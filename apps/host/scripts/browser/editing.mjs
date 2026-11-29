@@ -18,9 +18,16 @@
 // takes the keyboard off the page, which ends an edit as any focus leaving
 // the grid does, the engine keeping what was typed: so the editor is
 // audited while it is open, and each state puts the keyboard back on its
-// cell first. It ends with the draft discarded by the notice's Load the
-// saved record, back on the orders' Records, where the filter's states
-// begin.
+// cell first. Then the new record as a row pinned under the page (0180):
+// New record drawing it, its first cell saying so; ArrowDown from the
+// page's last row reaching it in the same column, the line saying what it
+// is -- AG Grid's live region says nothing of a pinned row -- and drawn
+// below that row inside the well, ArrowUp going back; Tab from it leaving
+// the grid in one stop and Shift+Tab coming back onto it, the open
+// record's row; F2 on it putting the keyboard in an editor named for the
+// new record; and axe and the contrast of its text decided while it is
+// drawn. It ends with the order opened again, no row pinned, back on the
+// orders' Records, where the filter's states begin.
 //
 // PostgreSQL only, as the gate is. What the engines answer -- invalid,
 // declined, refused, lost, a save out holding the next row -- is the jsdom
@@ -48,6 +55,48 @@ const cellOf = (page, record, colId) =>
     .first()
     .locator(`[role="gridcell"][col-id="${colId}"]`)
 
+/** What the new record's row says in its first cell, and what the line says when the person's keyboard comes to it (grid-edit.ts's NEW_MARK and NEW_ROW_SAID). */
+const NEW_MARK = 'New record'
+const NEW_ROW_SAID = 'New record, under the page. F2 edits it; Tab past its last cell creates it and opens the next, and Enter creates it.'
+
+/** The cell of `colId` in the row pinned under the page (0180): by the `row-index` AG Grid writes on a pinned row, `b-` and its place, and the cell's `col-id` -- the tree names a row by its cells' text alone. */
+const pinnedCell = (page, colId) => grid(page).locator(`[role="row"][row-index="b-0"] [role="gridcell"][col-id="${colId}"]`)
+
+/** Whether the pinned row's first cell says `text`. */
+async function pinnedSays(page, text) {
+  const said = (await pinnedCell(page, 'id').textContent()) ?? ''
+  return said === text ? null : `its first cell says "${said}"`
+}
+
+/** Whether the keyboard is on the pinned row's cell of `colId`. */
+async function keyOnPinned(page, colId) {
+  const cell = pinnedCell(page, colId)
+  await until(async () => (await focusedOn(page, cell)) === null, 'not on the row under the page').catch(() => null)
+  return focusedOn(page, cell)
+}
+
+/**
+ * Whether the pinned row is drawn inside the well and below the page's row
+ * of `record`, not over it: a geometry read, which the tree has none of.
+ */
+async function pinnedInView(page, record) {
+  const well = await grid(page).boundingBox()
+  const pinned = await pinnedCell(page, 'group').boundingBox()
+  const row = await cellOf(page, record, 'group').boundingBox()
+  if (well === null || pinned === null || row === null) return 'a box was not drawn'
+  if (pinned.y < row.y + row.height - 1)
+    return `the row under the page starts at ${String(pinned.y)}, inside the page's row ending at ${String(row.y + row.height)}`
+  return pinned.y + pinned.height <= well.y + well.height + 1
+    ? null
+    : `it ends at ${String(pinned.y + pinned.height)}, past the well's ${String(well.y + well.height)}`
+}
+
+/** Whether the keyboard has left the Records grid. */
+async function outsideGrid(page) {
+  const inside = await grid(page).evaluate((element) => element.contains(document.activeElement))
+  return inside ? `the focus is still in the grid, on ${await describeFocus(page)}` : null
+}
+
 /** Whether the keyboard is in the editor named `name`, inside the grid's well. */
 const inEditor = (page, name) =>
   page.evaluate(
@@ -62,10 +111,10 @@ const inEditor = (page, name) =>
 export function editingJourney(plane, gate, run) {
   const { check } = gate
   const at = { record: '', notes: `edited in its row at width ${String(run.customer)}` }
-  const editor = (label) => `${label}, Order ${at.record}`
-  const keyIn = async (page, label, problem) => {
-    await until(() => inEditor(page, editor(label)), problem).catch(() => null)
-    return (await inEditor(page, editor(label))) ? null : `${problem}: the focus is on ${await describeFocus(page)}`
+  const editor = (label, noun) => `${label}, ${noun ?? `Order ${at.record}`}`
+  const keyIn = async (page, label, problem, noun) => {
+    await until(() => inEditor(page, editor(label, noun)), problem).catch(() => null)
+    return (await inEditor(page, editor(label, noun))) ? null : `${problem}: the focus is on ${await describeFocus(page)}`
   }
   /** F2 on the open row's Group cell, the keyboard there first: the gate's measure took it off the page. */
   const editGroup = async (page) => {
@@ -150,6 +199,53 @@ export function editingJourney(plane, gate, run) {
         const notice = page.getByRole('region', { name: /^(React|Angular) Not saved$/ }).first()
         await notice.getByRole('button', { name: 'Load the saved record', exact: true }).click()
         await notice.waitFor({ state: 'detached', ...WITHIN })
+      },
+    ],
+    [
+      'The new record as a row under the page',
+      async (page) => {
+        // New record: the detail holds a new record, and the grid draws it pinned under the page (0180).
+        await records(page).getByRole('button', { name: 'New record', exact: true }).click()
+        await page.getByRole('heading', { level: 3, name: 'New record', exact: true }).waitFor(WITHIN)
+        await pinnedCell(page, 'group').waitFor(WITHIN)
+        check('New record draws its row under the page, its first cell saying so', await pinnedSays(page, NEW_MARK))
+        // The arrows, as AG Grid moves them: from the page's last row down to the pinned row and back, the line saying what the row is.
+        await cellOf(page, at.record, 'group').focus()
+        await page.keyboard.press('ArrowDown')
+        check('ArrowDown from the page’s last row reaches the row under the page, in the same column', await keyOnPinned(page, 'group'))
+        await until(async () => (await status(page).textContent()) === NEW_ROW_SAID, 'the line never said what the row is').catch(() => null)
+        const said = (await status(page).textContent()) ?? ''
+        check('and the line says what the row is and what its keys do', said === NEW_ROW_SAID ? null : `it says "${said}"`)
+        check('the row under the page is drawn below the page’s last row, inside the well', await pinnedInView(page, at.record))
+        await page.keyboard.press('ArrowUp')
+        check('ArrowUp from it goes back to the page’s last row', await focusedOn(page, cellOf(page, at.record, 'group')))
+        // Tab, with the grid one Tab stop: from the pinned row out of the grid, and Shift+Tab back onto it, the open record's row.
+        await pinnedCell(page, 'group').focus()
+        await page.keyboard.press('Tab')
+        check('Tab from the row under the page leaves the grid in one stop', await outsideGrid(page))
+        await page.keyboard.press('Shift+Tab')
+        check('and Shift+Tab comes back onto it, the open record’s row', await keyOnPinned(page, 'id'))
+        // F2 on it: an editor of the page's own inside the well, named for its field and the new record.
+        await pinnedCell(page, 'group').focus()
+        await page.keyboard.press('F2')
+        check(
+          'F2 on the row under the page puts the keyboard in its editor, named for its field and the new record',
+          await keyIn(page, 'Group', 'no editor', 'new record'),
+        )
+        await page.keyboard.press('Escape')
+        // Audited with the row drawn, before the next states, which begin from the orders' Records with a saved record open.
+        const drawn = await audit(page)
+        gate.axe(drawn.axe)
+        check('the row under the page drawn: axe finds nothing at WCAG 2.2 AA', drawn.violations.length === 0 ? null : drawn.violations.join('; '))
+        const contrast = await decide(page, drawn.undecided)
+        const faint = [
+          ...contrast.left.slice(0, 4).map((each) => `undecided: ${each}`),
+          ...contrast.failing.map((entry) => `${entry.name} ${String(entry.ratio)}:1`),
+        ]
+        check('and the contrast of its text decided, on the pixels at 4.5:1 or more', faint.length === 0 ? null : faint.join('; '))
+        await cellOf(page, at.record, 'id').click()
+        await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)
+        await pinnedCell(page, 'group').waitFor({ state: 'detached', ...WITHIN })
       },
     ],
   ]
