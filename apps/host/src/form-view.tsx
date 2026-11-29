@@ -369,8 +369,9 @@ export function FormView({
           tree={childForms.find((each) => each.child.form === formId)?.child.field ?? null}
           onTreeOpen={master.openFrom}
           edit={edit}
-          // The new record's row is the detail's already: Enter moves to it, as on the open record's row, and in Drill down Space too (0090, 0180).
-          onNewRow={(how) => (how === 'enter' || (drilling && how === 'space') ? toDetail() : undefined)}
+          // The new record's row is the detail's already: Enter moves to it, as on the open record's row, and in Drill down, where every
+          // open goes down a level, a click and Space too (0090, 0180) -- as `openFrom` moves on the open record's row.
+          onNewRow={(how) => (how === 'enter' || drilling ? toDetail() : undefined)}
         />
         {splitter === null ? null : (
           <Split

@@ -122,11 +122,11 @@ function how(key: string | null, over: Partial<PublishedForm> = {}, record: Form
   })
 }
 
-/** How `key` of the new record the detail holds is edited in its row under the page (0180), read from the create's copy. */
-function howNew(key: string, over: Partial<PublishedForm> = {}) {
+/** How `key` of the new record the detail holds -- its answers `answers`, a copy's among them (0107) -- is edited in its row under the page (0180), read from the create's copy. */
+function howNew(key: string, over: Partial<PublishedForm> = {}, answers: FormRecord['answers'] = {}) {
   const published = definition(over)
   const copy = drawnCopies(published).of(undefined, false)
-  return cellEdit({ definition: published, row: { record: null, version: null, answers: {} }, field: key, drawn: drawnOf(copy, key), fresh: true })
+  return cellEdit({ definition: published, row: { record: null, version: null, answers }, field: key, drawn: drawnOf(copy, key), fresh: true })
 }
 
 describe('which cells are edited in the grid, which in the form, and which never (0179)', () => {
@@ -331,8 +331,23 @@ describe('the new record, a row pinned under the page (0180)', () => {
     expect(howNew('secret')).toEqual({ kind: 'never', why: 'You may read Secret, not change it.' })
     const updateOnly = { writable: { create: ['amount'], update: ['amount', 'due'] } }
     expect(howNew('due', updateOnly)).toEqual({ kind: 'never', why: 'Due is changed once the record is created.' })
-    // Not a version that has ended, whatever the answers hold: nothing of a new record has ended.
+    // A saved row with no token is still one that cannot be opened: only the detail's new record goes without one.
     expect(how('amount', {}, { ...SAVED, record: null })).toEqual({ kind: 'never', why: CANNOT_OPEN })
+  })
+
+  // The words of a field the new row does not write are the create's,
+  // never a saved record's: a new record has not ended, whatever its
+  // answers hold -- a copy of an ended version carries its end (0107,
+  // 0113) -- and a person who may create and not update writes it all
+  // the same. Read as an update's, the row would say it is history, or
+  // read only, of a record that does not exist yet.
+  test('a field it does not write says why in the create’s words, not the update’s', () => {
+    const versions = { versions: { from: 'due', to: 'until', key: ['number'] } }
+    expect(howNew('secret', versions, { until: '2026-01-01' })).toEqual({ kind: 'never', why: 'You may read Secret, not change it.' })
+    expect(howNew('amount', versions, { until: '2026-01-01' })).toEqual({ kind: 'cell', editor: 'text' })
+    const createOnly = { operations: ['read', 'create'] as PublishedForm['operations'], writable: { create: ['amount'], update: null } }
+    expect(howNew('secret', createOnly)).toEqual({ kind: 'never', why: 'You may read Secret, not change it.' })
+    expect(howNew('amount', createOnly)).toEqual({ kind: 'cell', editor: 'text' })
   })
 
   // A new record's state field is the moves a create may start it in
