@@ -1,6 +1,6 @@
 # 0107 — A record is duplicated into a new one, of the fields the server names, without its key
 
-- **Status:** accepted; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): the record's header gains Duplicate record, which the unsaved-changes guard asks about as it asks about New record
+- **Status:** accepted; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): the record's header gains Duplicate record, which the unsaved-changes guard asks about as it asks about New record; extended by [0180](0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md): the copy is drawn as a row pinned under the Records grid's page too, the open record's draft
 - **Date:** 2026-10-29
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/data-core/src/records/copy.test.ts` -- the

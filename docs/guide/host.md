@@ -313,6 +313,28 @@ form shows. Under Both the grid edits the React form; in Drill down every
 cell is edited in the form; child sections' grids are not edited in their
 cells.
 
+A new record is a row of the Records grid too
+([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)). New record, Duplicate record, or Tab past the last
+cell of the page's last row draws it pinned under the page, its first cell
+saying New record and its cells what the form starts with -- a default, a
+copy's answers -- edited as the open row's are, its editors named
+"Status, new record". The arrows reach it from the page's last row, and the
+grid's line says what it is and what its keys do. Tab past its last cell
+creates it: the row stays where it was, saying Created and its token, the
+line says "Created Order `k1:51`.", and a new record opens under it with
+the keyboard in its first cell, so you can type one record after another.
+Enter creates it and ends the edit. A field the create needs that the grid
+does not show -- a column you hid, a lookup -- is named on the line as the
+record's form's to fix. Records created there stay under the page until it
+is read again -- a page turn, a search, a sort, a filter, Ask again, the
+form's Save -- when they take their places in the list; where the grid has
+no room for them all, the oldest go first. A create whose answer was lost
+keeps the row, which says it may have been saved, and nothing more is
+created from it until the record's notice has checked. A row under the page
+has no box and no Delete, and `=` keeps none of its values. Where you may
+not create, or where a together child requires rows of a new record, there
+is no new row: New record empties the form, as before.
+
 Where the server offers you delete, the open record's header has Delete
 record, a child row's its own Delete, and each grid row a Delete button
 named for its record, which the arrow keys reach without making the grid

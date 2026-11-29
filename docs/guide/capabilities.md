@@ -591,6 +591,16 @@ get*](../../README.md#what-you-get) is the short version, and
   page read again; one not stored says so in its first cell and on the
   grid's line. One draft at a time, and a row saved keeps its place until
   the page is read again.
+- **A new record is a row under the page**, since
+  [0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md): New record, Duplicate record or Tab past the page's last
+  row draws the new record pinned under the Records grid's page, its cells
+  the create's with their defaults. Tab past its last cell creates it --
+  Created and its token, kept under the page until the page is read again
+  -- and opens the next with the keyboard in its first cell, so records are
+  entered row after row; Enter creates it and ends the edit. A create whose
+  answer was lost holds the row until it is checked. No new row where you
+  may not create, or where a together child requires rows of a new
+  record.
 - **One definition, both renderers**, through one client; the host page
   draws a record in React, Angular or both, as the person chooses
   ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md),

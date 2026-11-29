@@ -1,0 +1,162 @@
+# 0180 — A new record is a row pinned under the page, and Tab past its last cell creates it and opens the next
+
+- **Status:** accepted; extends [0179](0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md): a new record the detail holds is a row of the Records grid too, pinned under the page, edited in its cells as the open record's draft, and Tab past the page's last row goes on to it; extends [0107](0107-a-record-is-duplicated-into-a-new-one-of-the-fields-the-server-names.md): Duplicate record's copy is drawn in that row; extends [0122](0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md): the row's cells are the create's copy's, with its starting defaults (0149), and say why in the create's words where a field is not given
+- **Date:** 2026-11-29
+- **Deciders:** Daniel Bacher
+- **Verified by:** written on a machine with Docker on 2026-11-28 and
+  2026-11-29, one host file at a time.
+  Ran without a database, each watched failing against the rules before
+  they were written (nine of the new cases failing on missing rules):
+  `apps/host/src/grid-edit.test.ts` -- the new row's cells read from the
+  create's copy, a field written on create only edited there, one the
+  create does not take in the create's words, its state field a select of
+  the states a create starts in; the row's mark, New record or Created and
+  its token, the state's mark first; where Tab past a row goes, the page's
+  next row, then each record created under it, then the new row or
+  nowhere; no new row where the person may not create or a together child
+  requires rows of a new record; the pinned rows, the oldest created leaving
+  first where the well has no room; the line's words for a create and a
+  lost one; and that what was set while a new record had no token is the
+  record it created and no other form's (watched failing with that rule
+  taken out). `apps/host/src/grid-sizing.test.ts` -- a well's height with
+  rows pinned under its page, and how many it can pin at its cap.
+  `apps/host/src/session-work.test.ts` -- a lost create holds the form in
+  HELD's words until the person says to enter it again (watched failing
+  with the hold left out of `held()`). `cell-editors.test.tsx`,
+  `choose-column.test.tsx` and `grid-widths.test.tsx` ran and pass.
+  Ran on both engines: `apps/host/src/grid-new-row.test.tsx` -- in React
+  and in Angular, New record drawing a row under the page, its first cell
+  New record, Status at its default, and a cell's typing in the record's
+  form; a price's product, written on create only, edited in the new row;
+  a required field the grid does not show named on the line as the
+  record's form's, nothing sent; Tab past the page's last row saving it and
+  opening a new record, Tab past that row's last cell creating it, pinned
+  where it was as Created and its token while the next opens with the
+  keyboard in its first cell and the line still saying what was created,
+  Enter creating the last with the keyboard on its cell, and the page read
+  again listing them and pinning none; a lost create holding the row, its
+  line saying no new row opens until it is checked, F2 saying HELD and
+  nothing sent; the arrows reaching the row from the page's last and back,
+  the line saying what it is; and no new row where a together child
+  requires rows of a new record. Its first run failed fourteen of sixteen
+  -- the row never drawn, the render that held the new record not drawing
+  it -- and, as it was mended, the editor of a row drawn as it opened lost
+  the keyboard to its own cell, a create drew the new row away before its
+  answer, and the line said the row's words over what was created: each
+  fixed, and the together case and the held case watched failing with
+  their rules taken out. `apps/host/src/page.test.tsx` -- axe and a name on
+  every control with the new row drawn, in edit, its create out, created
+  with the next under it, and a lost create held. `grid-editing.test.tsx`,
+  `in-flight.test.tsx` and `grid-keys.test.tsx` ran again, PR 5's flows
+  being touched, and `duplicate.test.tsx`, `defaults.test.tsx` and
+  `journey.test.tsx`, whose new records now draw the row; each passed.
+  `apps/host/scripts/browser/editing.mjs`'s state of the new row ran on
+  2026-11-29 in Chromium alone, on that machine, at every width of the
+  gate, the whole gate passing: the row drawn and named, ArrowDown reaching
+  it and ArrowUp leaving it, the line saying what it is, the row drawn
+  below the page's last inside the well, Tab leaving the grid in one stop
+  and Shift+Tab coming back onto it, F2's editor named for the new record,
+  and axe and its text's contrast. Firefox and WebKit run it first in CI,
+  and a check one of them fails becomes a fact of 0058's table. What it
+  rests on was measured beforehand, on 2026-11-28, in jsdom and in
+  Chromium with Playwright 1.63.0, against AG Grid Community 36.2.0 as the
+  page configures it, with throwaway harnesses since deleted.
+
+## Context
+
+0179 made the open record's row of the Records grid its form's draft,
+edited in its cells and saved when it is left. A new record had no row:
+New record and Duplicate record emptied the detail's form, and the
+records a person types one after another were each a New record, a form
+filled in and a Save, the grid shown again only once the page was read.
+Entry of many records is the case a grid is best at, and the one the page
+served worst.
+
+AG Grid's infinite row model has no row of its own for a record that is
+not listed yet, and inserting one into a page would shift every row under
+the keyboard and the pager's count. Pinned rows sit outside the page: the
+measurements of 2026-11-28 found them drawn under page 1 and page 2 alike,
+reached by the arrows from the page's last row without a datasource
+request, and given focus and editors by AG Grid's own calls -- as long as
+every call says the row is pinned, since a row's index alone is the page's.
+
+## Decision
+
+Wherever the detail holds a new record -- New record, Duplicate record, or
+Tab past the page's last row -- the Records grid draws it as a row pinned
+under the page, its cells the create's copy's with their starting
+defaults, its first cell saying New record. It is the open record's
+draft as 0179's open row is: the same engine, the same editors, the same
+save. Tab past its last editable cell creates it, and so does Enter,
+whether or not the grid typed in it; created, it keeps its place under the
+page, Created and its token, until the page is read again, and Tab opens a
+new record under it with the keyboard in its first editable cell, once the
+created one is every pane's. A create whose answer was lost holds the row,
+as the session holds its Save, and opens no further one. Where the person
+may not create, or a together child requires rows of a new record (0155),
+there is no new row.
+
+## Consequences
+
+- **Entry row after row.** Tab past a row's last cell goes to the next row
+  drawn -- the page's, then each record created under it, then the new
+  row -- so a person types records one after another without leaving the
+  grid, each created as they leave it, and sees what they made in the
+  rows above. The line says Created and the token; the detail shows each
+  record as it is created and then the next new one.
+- **One draft, one truth, still.** The row is the session's engine, so a
+  required field the grid does not show -- hidden in Columns, or a lookup
+  the record's form edits -- is named on the line as the record's form's,
+  and the form shows it; the create is the form's own, with the outcomes
+  every create has. A created row keeps the new row's id in the grid, so
+  AG Grid draws it in place with the keyboard where it was.
+- **What is heard.** AG Grid's live region says nothing of a pinned row, so
+  the row's first cell names it -- New record, or Created and its token --
+  and the grid's line says what the row is and what its keys do when the
+  person's keyboard comes to it, by an arrow, Home, End, the page keys or
+  a press; never when the page put the keyboard there, which would speak
+  over what was just created. An editor there is named "Status, new
+  record".
+- **What it costs.** A row pinned under the page is of no page: it has no
+  box and no Delete, `=` keeps no value of it, it is never selected -- AG
+  Grid refuses to -- so its bar is drawn by the edit and `aria-selected`
+  says nothing of it, and Space on the new row opens nothing, it being
+  open, while Enter shows the record as on the open row. With more rows
+  after the page, its `aria-rowindex` skips one, the infinite model's
+  overflow row, and the grid's `aria-rowcount` is -1; nothing mends that
+  short of telling AG Grid a last row. The records created stay pinned only
+  until the page is read again -- a page turn, a search, a sort, a filter,
+  Ask again, the form's Save -- when the list places them by its sort, and
+  where the well cannot hold them all above two of the page's rows, the
+  oldest leave first. Home, End, Page Up and Page Down on the pinned row go
+  to the page's rows as AG Grid moves them -- Home and Page Up to its first,
+  End to its last row's last cell, Page Down by the page's height from its
+  first, measured in Chromium -- never within the pinned rows. A create
+  from the grid sends no rows with it, which is why a together child that
+  requires them removes the row; a lost create stops the entry until its
+  notice checks it. Firefox and WebKit were not measured before the browser
+  gate's first run.
+- **What it forecloses.** Several new records at once, each a draft: there
+  is one new row, the detail's, as there is one open row.
+
+## Alternatives considered
+
+- **A row inserted into the page**, where the new record would sort. It
+  would move every row under it, change the pager's count, and ask the
+  datasource for a block that does not exist; the infinite model's rows
+  are the server's answer, and a row of the page's own among them would be
+  the grid's second truth.
+- **The created record moved into the page at once**, its place found by
+  reading the page again after each create. Every row would move under
+  the keyboard on each Tab, which 0179 refused for a saved row for the
+  same reason.
+- **A new row always drawn**, whether or not the detail holds a new record.
+  It would be a second draft beside the open record's, which 0179's
+  one-draft rule forecloses; drawn only for the detail's new record, the
+  row and the form stay one.
+- **Created rows given their token as their id**, as the measurements
+  first suggested. AG Grid drew the row anew in a later frame, and the
+  keyboard was lost with the row it was in; keeping the new row's id draws
+  it in place.
+- **Tab past a new row's last cell ending the edit**, Enter alone creating.
+  Entry would stop at each record, the one thing the row is for.

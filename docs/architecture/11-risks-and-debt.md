@@ -614,6 +614,17 @@ Drill down level or together tab edited in cells, and, while a cell is in
 edit, the form's error summary holding the keyboard for a moment only,
 which a screen reader may begin to say before the editor again
 ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
+A new record's row pinned under the page is of no page: no box, no
+Delete, no value `=` keeps, never selected, so `aria-selected` says
+nothing of it, and, with more rows after the page, its `aria-rowindex`
+one past the infinite model's overflow row while `aria-rowcount` is -1;
+the records created there stay pinned only until the page is read again,
+the oldest leaving where the well cannot hold them above two of the
+page's rows; Home, End, Page Up and Page Down on it go to the page's
+rows as AG Grid moves them; a create from it sends no rows, so a form a
+together child requires rows of has none; and a lost create stops the
+entry until its notice checks it
+([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
 An action over the open record is offered in its detail alone, never a
 child row's or a Drill down level's; every run asks a
 confirmation, after its dialog where it has one, even where its

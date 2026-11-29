@@ -454,6 +454,30 @@ with Docker, one at a time, and passed, and `grid-editing.test.tsx`,
 `page.test.tsx` passed again after the review's fixes; the browser gates
 ran in CI alone.
 
+The new record as a row pinned under the page
+([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)) was written on 2026-11-28 and 2026-11-29 on a machine with
+Docker, one host file at a time. Without a database, each watched failing
+against rules not yet written: the new row's cells read from the create's
+copy, its mark, where Tab goes past a row, when the grid offers a new row,
+which rows are pinned where the well has no room, the line's words for a
+create, and a new record's form keeping what was set before it had a token
+(`apps/host/src/grid-edit.test.ts`); a well's height with pinned rows
+(`grid-sizing.test.ts`); and a lost create holding the form
+(`session-work.test.ts`). On both engines: New record drawing the row in
+each renderer, a field written on create only edited there, a required
+field the grid does not show named on the line, entry row after row from
+the page's last row through two creates, a lost create held, the arrows
+reaching the row, and no row where a together child requires rows
+(`grid-new-row.test.tsx`, whose first run failed fourteen of sixteen, the
+row never drawn); axe and a name in each of the row's states
+(`page.test.tsx`); and PR 5's `grid-editing.test.tsx`, `in-flight.test.tsx`
+and `grid-keys.test.tsx` again, with `duplicate.test.tsx`, `defaults.test.tsx`
+and `journey.test.tsx`, each passing. What AG Grid does with a pinned row of the
+infinite model was measured first, on 2026-11-28, in jsdom and in Chromium,
+with harnesses since deleted. The browser gate's state of the row ran on
+2026-11-29 in Chromium alone, at every width, the whole gate passing;
+Firefox and WebKit run it first in CI.
+
 The host page's change of the records chosen and the studio's grant of it
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)) were written on 2026-11-22 without a database. What needs
 none ran and was watched failing with its rule taken out: the fields

@@ -19,6 +19,10 @@ which are kept unchanged under a heading of their own below it (0171).
   draws it, and the row is saved by the form's own Save when it is left,
   stored in place. The row and the form are one draft, so nothing merges
   and nothing new reaches the server.
+- **A new record is a row pinned under the Records grid's page**
+  ([0180](docs/decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)): Tab past its last cell creates it, keeps it there as
+  Created, and opens the next, so records are entered row after row without
+  leaving the grid; a lost create holds the row until it is checked.
 
 ### Changed
 

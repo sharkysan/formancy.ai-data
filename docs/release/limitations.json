@@ -3201,7 +3201,7 @@
       ]
     },
     "0107": {
-      "reviewed": "sha256:45e34e1057fe04cd4df2622623ff626da93e1f6d7e6cf27ec270e617de8dbc27",
+      "reviewed": "sha256:ba909538487a2218507263977186387588b0e9e7c1a8c5b284ef01a05ebdc07c",
       "limitations": [
         {
           "area": "host",
@@ -3528,7 +3528,7 @@
       ]
     },
     "0122": {
-      "reviewed": "sha256:6bef9df5b975d620f07604cf73ed17a3332545effd41aa04e7493b347ee08823",
+      "reviewed": "sha256:08f0773665d002bcda0b4436b5db60c530a1f2d920bed739fdb74f1f7bb511a7",
       "limitations": [
         {
           "area": "host",
@@ -5505,7 +5505,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:8a156d2abd59d7399980ded41c161f7933df99e76d98e35eca127e1e81a55a13",
+      "reviewed": "sha256:03c7cf96ff8244187eb0b65506b311f3d3e2380c2a42ff4fc745c8a865d456df",
       "limitations": [
         {
           "area": "host",
@@ -5558,6 +5558,47 @@
         {
           "area": "host",
           "says": "While a cell is in edit the record's form's error summary holds the keyboard for a moment only, so a screen reader may begin to say it before the editor is said again."
+        }
+      ]
+    },
+    "0180": {
+      "reviewed": "sha256:83c1f4e24f55017c8e2ff3147cbf82d88108118abea6fb79129696282f897aff",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A new record is a row of the Records grid only where the detail holds one -- New record, Duplicate record, or Tab past the page's last row -- and there is none where a together child requires rows of a new record.",
+          "heldBy": "apps/host/src/grid-new-row.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Records created in the row under the Records grid's page stay there only until the page is read again, when the list places them by its sort.",
+          "heldBy": "apps/host/src/grid-new-row.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Where the well cannot hold every record created under the page above two of the page's own rows, the oldest leave the pinned rows first.",
+          "heldBy": "apps/host/src/grid-edit.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A row pinned under the page has no box and no Delete, keeps no value for `=`, and is never selected, so `aria-selected` says nothing of it."
+        },
+        {
+          "area": "host",
+          "says": "With more rows after the page, a pinned row's `aria-rowindex` is one past the infinite model's overflow row, and the grid's `aria-rowcount` is -1."
+        },
+        {
+          "area": "host",
+          "says": "Home, End, Page Up and Page Down on a pinned row go to the page's rows as AG Grid moves them, never among the pinned rows."
+        },
+        {
+          "area": "host",
+          "says": "A create whose answer was lost holds the new row, and no further row opens from it until the record's notice has checked it.",
+          "heldBy": "apps/host/src/grid-new-row.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "AG Grid's live region says nothing of a pinned row; the grid's line says what it is when the person's keyboard comes to it, and nothing when the page puts the keyboard there."
         }
       ]
     }
