@@ -5562,7 +5562,7 @@
       ]
     },
     "0180": {
-      "reviewed": "sha256:83c1f4e24f55017c8e2ff3147cbf82d88108118abea6fb79129696282f897aff",
+      "reviewed": "sha256:8adc81ece1fe6e84a8fff12e73a6487fe3a803d311f1a443abaf99e3e003e241",
       "limitations": [
         {
           "area": "host",
@@ -5581,7 +5581,12 @@
         },
         {
           "area": "host",
-          "says": "A row pinned under the page has no box and no Delete, keeps no value for `=`, and is never selected, so `aria-selected` says nothing of it."
+          "says": "A row pinned under the page has no box and no Delete, and keeps no value for `=`.",
+          "heldBy": "apps/host/src/grid-new-row.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A row pinned under the page is never selected, so `aria-selected` says nothing of it."
         },
         {
           "area": "host",

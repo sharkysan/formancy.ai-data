@@ -470,13 +470,21 @@ the page's last row through two creates, a lost create held, the arrows
 reaching the row, and no row where a together child requires rows
 (`grid-new-row.test.tsx`, whose first run failed fourteen of sixteen, the
 row never drawn); axe and a name in each of the row's states
-(`page.test.tsx`); and PR 5's `grid-editing.test.tsx`, `in-flight.test.tsx`
+(`page.test.tsx`); and 0179's `grid-editing.test.tsx`, `in-flight.test.tsx`
 and `grid-keys.test.tsx` again, with `duplicate.test.tsx`, `defaults.test.tsx`
 and `journey.test.tsx`, each passing. What AG Grid does with a pinned row of the
 infinite model was measured first, on 2026-11-28, in jsdom and in Chromium,
 with harnesses since deleted. The browser gate's state of the row ran on
 2026-11-29 in Chromium alone, at every width, the whole gate passing;
-Firefox and WebKit run it first in CI.
+Firefox and WebKit run it first in CI. A review's cases followed the same
+day in `grid-new-row.test.tsx` on both engines, each watched failing with
+its rule taken out: Duplicate record's copy drawn in the row, a create
+from Tab or Enter where the form and not the grid typed its answers, a
+created row with no box, no Delete and no value for `=`, a lost create's
+Tab asking nothing further, a click and Space on the row going down in
+Drill down -- the click a defect the case found -- and the together case
+read again once AG Grid's frames have run; and in `grid-edit.test.ts` a
+field the row does not write said in the create's words.
 
 The host page's change of the records chosen and the studio's grant of it
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)) were written on 2026-11-22 without a database. What needs

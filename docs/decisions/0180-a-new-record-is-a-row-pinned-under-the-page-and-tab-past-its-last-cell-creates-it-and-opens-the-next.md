@@ -44,10 +44,26 @@
   the keyboard to its own cell, a create drew the new row away before its
   answer, and the line said the row's words over what was created: each
   fixed, and the together case and the held case watched failing with
-  their rules taken out. `apps/host/src/page.test.tsx` -- axe and a name on
+  their rules taken out. A review's cases followed on 2026-11-29, in the
+  same file on both engines, each watched failing with its rule taken out:
+  Duplicate record drawing its copy as the row, its notes and its status
+  placed (failing with the new row drawn from the page and not from the
+  engine); Tab past the new row's last cell and Enter creating it where its
+  answers were typed in the record's form and not in its cells (failing
+  with each create left to the saved row's rule); a record created there
+  with no box, no Delete and no value for `=` (failing with each of the
+  three rules out); a lost create's Tab asking nothing further (failing
+  with the onward step run on a lost answer); in Drill down a click and
+  Space on the new row going down to the record (the click failing before
+  `form-view.tsx` moved on it, Space with Space's rule out); and the
+  together case read again once AG Grid's frames have run (failing with
+  its rule out). `grid-edit.test.ts` gained a field the new row does not
+  write said in the create's words where its answers hold an end or the
+  person may create and not update (failing with each `fresh` guard out).
+  `apps/host/src/page.test.tsx` -- axe and a name on
   every control with the new row drawn, in edit, its create out, created
   with the next under it, and a lost create held. `grid-editing.test.tsx`,
-  `in-flight.test.tsx` and `grid-keys.test.tsx` ran again, PR 5's flows
+  `in-flight.test.tsx` and `grid-keys.test.tsx` ran again, 0179's flows
   being touched, and `duplicate.test.tsx`, `defaults.test.tsx` and
   `journey.test.tsx`, whose new records now draw the row; each passed.
   `apps/host/scripts/browser/editing.mjs`'s state of the new row ran on
@@ -121,7 +137,8 @@ there is no new row.
   box and no Delete, `=` keeps no value of it, it is never selected -- AG
   Grid refuses to -- so its bar is drawn by the edit and `aria-selected`
   says nothing of it, and Space on the new row opens nothing, it being
-  open, while Enter shows the record as on the open row. With more rows
+  open, while Enter shows the record as on the open row -- and in Drill
+  down a click and Space do too, as every open does there (0090). With more rows
   after the page, its `aria-rowindex` skips one, the infinite model's
   overflow row, and the grid's `aria-rowcount` is -1; nothing mends that
   short of telling AG Grid a last row. The records created stay pinned only

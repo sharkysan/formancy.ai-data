@@ -323,7 +323,10 @@ grid's line says what it is and what its keys do. Tab past its last cell
 creates it: the row stays where it was, saying Created and its token, the
 line says "Created Order `k1:51`.", and a new record opens under it with
 the keyboard in its first cell, so you can type one record after another.
-Enter creates it and ends the edit. A field the create needs that the grid
+Enter creates it and ends the edit. Both create it even where you typed
+its answers in the record's form rather than in its cells. In Drill down
+a click or Space on it goes down to the record, as on any row. A field the
+create needs that the grid
 does not show -- a column you hid, a lookup -- is named on the line as the
 record's form's to fix. Records created there stay under the page until it
 is read again -- a page turn, a search, a sort, a filter, Ask again, the
