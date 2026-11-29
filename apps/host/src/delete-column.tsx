@@ -71,7 +71,9 @@ const DELETE_LOOK: CSSProperties = {
  * this cell hands it to its button whenever the cell itself is focused, so
  * the arrow keys reach a real button named for the record; the button is
  * `tabIndex` -1, so Tab still leaves the grid in one stop. A row with no
- * token has none: it cannot be addressed.
+ * token has none: it cannot be addressed. Nor has a row pinned under the
+ * page (0180): it is not of the page, and its record is deleted from the
+ * detail once it is opened.
  */
 function DeleteCell(params: ICellRendererParams<GridRow> & { remove: RowDelete }): ReactElement | null {
   const button = useRef<HTMLButtonElement>(null)
@@ -85,7 +87,7 @@ function DeleteCell(params: ICellRendererParams<GridRow> & { remove: RowDelete }
     return () => cell.removeEventListener('focus', forward)
   }, [cell])
   const row = params.data
-  if (row === undefined || row.record === null) return null
+  if (row === undefined || row.record === null || params.node.rowPinned != null) return null
   const { remove } = params
   const said = remove.said === undefined ? { text: 'Delete', name: `Delete ${remove.noun} ${row.record}` } : remove.said(row)
   if (said === null) return null

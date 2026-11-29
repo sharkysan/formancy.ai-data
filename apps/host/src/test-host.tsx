@@ -308,15 +308,31 @@ export function stamp(prefix: string): string {
 }
 
 /**
- * The data rows of a grid: the rows with cells, less the row of its header
- * boxes (0132), whose cells hold controls named Filter and a column's label.
+ * The data rows of a grid's page: the rows with cells, less the row of its
+ * header boxes (0132), whose cells hold controls named Filter and a
+ * column's label, and less the rows pinned under the page (0180) -- the new
+ * record's, and those created there -- which are of no page. Those are a
+ * DOM read: the accessibility tree names a row by its cells' text alone,
+ * and AG Grid marks a pinned row by its `row-index`, `b-` and its place
+ * under the page (`pinnedRows`).
  */
 export function dataRows(grid: HTMLElement): HTMLElement[] {
   const boxed = (row: HTMLElement): boolean =>
     within(row).queryAllByRole('textbox', { name: /^Filter / }).length + within(row).queryAllByRole('combobox', { name: /^Filter / }).length > 0
   return within(grid)
     .getAllByRole('row')
-    .filter((row) => within(row).queryAllByRole('gridcell').length > 0 && !boxed(row))
+    .filter((row) => within(row).queryAllByRole('gridcell').length > 0 && !boxed(row) && !isPinned(row))
+}
+
+/** Whether `row` is pinned under its grid's page (0180): a DOM read, said above. */
+const isPinned = (row: HTMLElement): boolean => (row.getAttribute('row-index') ?? '').startsWith('b-')
+
+/** The rows pinned under a grid's page (0180), in their order: a DOM read, as `dataRows` says. */
+export function pinnedRows(grid: HTMLElement): HTMLElement[] {
+  return within(grid)
+    .getAllByRole('row')
+    .filter((row) => isPinned(row))
+    .sort((a, b) => Number((a.getAttribute('row-index') ?? '').slice(2)) - Number((b.getAttribute('row-index') ?? '').slice(2)))
 }
 
 /** The cell at `index` of a grid's first data row: what a test clicks or focuses to reach a record, never a header box's cell. */

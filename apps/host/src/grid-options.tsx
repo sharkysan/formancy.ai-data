@@ -8,6 +8,7 @@ import {
   LocaleModule,
   ModuleRegistry,
   PaginationModule,
+  PinnedRowModule,
   RenderApiModule,
   RowApiModule,
   RowSelectionModule,
@@ -27,7 +28,7 @@ import { keyOptions } from './grid-keys.js'
 import type { KeyCallbacks } from './grid-keys.js'
 import { roomGrid, ROW_HEIGHT } from './grid-theme.js'
 import { boxKeys, HeaderBox, NeverFilter } from './header-filter.js'
-import type { GridEdit } from './use-grid-edit.js'
+import type { GridEdit } from './grid-edit-api.js'
 import { changedWidths, headerFloor, WIDEST } from './widths.js'
 import type { ColumnWidth, WidthChange } from './widths.js'
 
@@ -82,7 +83,9 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  * for the page's own words in AG Grid's live region, ColumnApiModule for
  * reading the headers' sort and showing the section's on them (0105),
  * CustomFilterModule for the floating row that holds each header's box
- * (0132), CustomEditorModule for the open record's cells' editors (0179);
+ * (0132), CustomEditorModule for the open record's cells' editors (0179),
+ * PinnedRowModule for the new record's row and those created under the
+ * page (0180);
  * grid-keys.test.tsx fails on the console error AG Grid writes for an
  * option whose module is missing.
  */
@@ -98,6 +101,7 @@ export const GRID_MODULES: readonly Module[] = [
   ColumnApiModule,
   CustomFilterModule,
   CustomEditorModule,
+  PinnedRowModule,
 ]
 ModuleRegistry.registerModules([...GRID_MODULES])
 
@@ -113,12 +117,14 @@ const MARK_LOOK = { marginLeft: '8px', fontWeight: 600 } as const
  * The first shown column's cell: the value after a slot that holds a violet
  * bar on the open row, the shape that says "open" (UX-SPEC §5.9). SVG attributes,
  * no CSS rule: nothing inside the grid is styled by the host. Hidden from
- * the accessibility tree, where `aria-selected` says it. Then the open
- * row's mark, where its draft's save is out or did not store (0179): text,
- * read with the row.
+ * the accessibility tree, where `aria-selected` says it -- on a row of the
+ * page, since a row pinned under it is never selected, and its bar is the
+ * edit's (0180). Then the row's mark: the open row's, where its draft's
+ * save is out or did not store (0179), and what a pinned row is -- New
+ * record, or Created and its token (0180): text, read with the row.
  */
 function OpenCell(params: ICellRendererParams<GridRow> & { edit?: GridEdit }): ReactElement {
-  const open = params.node.isSelected() === true
+  const open = params.node.isSelected() === true || (params.node.rowPinned != null && params.edit?.isOpen(params.data) === true)
   const mark = params.edit?.mark(params.data) ?? ''
   return (
     <>
@@ -324,6 +330,8 @@ export function gridOptionsFor({ labelledBy, firstColumn, on }: { labelledBy: st
     // A column made since, by a change of the form's columns, at the width it was made at.
     onGridColumnsChanged: (event) => seed(event.api),
     onGridSizeChanged: () => on.resized(),
+    // The rows pinned under the page changed (0180): the well is as tall as the page and them.
+    onPinnedRowDataChanged: () => on.resized(),
     onSortChanged: () => on.sorted(),
     // The person's own: a drag let go, Alt and an arrow, or the panel's
     // width (`drawWidths`) -- AG Grid's `uiColumnResized`, each step of a

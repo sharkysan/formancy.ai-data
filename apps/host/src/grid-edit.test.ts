@@ -18,8 +18,16 @@ import {
   STALE_KEPT,
   CHECK_IT,
   outcomeSaid,
+  HELD_ROW,
+  isHere,
+  NEW_MARK,
+  offersNewRow,
+  onwardFrom,
+  pinnedRows,
+  rowMark,
 } from './grid-edit.js'
 import type { DrawnField } from './grid-edit.js'
+import type { GridRow } from './grid-datasource.js'
 
 /*
  * Which of a grid's cells a person edits there, which in the record's form
@@ -112,6 +120,13 @@ function how(key: string | null, over: Partial<PublishedForm> = {}, record: Form
     field: key,
     drawn: drawn ?? (key === null ? undefined : drawnOf(copy, key)),
   })
+}
+
+/** How `key` of the new record the detail holds is edited in its row under the page (0180), read from the create's copy. */
+function howNew(key: string, over: Partial<PublishedForm> = {}) {
+  const published = definition(over)
+  const copy = drawnCopies(published).of(undefined, false)
+  return cellEdit({ definition: published, row: { record: null, version: null, answers: {} }, field: key, drawn: drawnOf(copy, key), fresh: true })
 }
 
 describe('which cells are edited in the grid, which in the form, and which never (0179)', () => {
@@ -278,10 +293,126 @@ describe('what the grid’s line says of a save (0179)', () => {
     expect(outcomeSaid({ kind: 'unknown', message: 'Lost.', unknown: {} } as never, order)).toEqual({ said: [`Lost. ${CHECK_IT}`], kind: 'refused' })
   })
 
+  // A create says what it made, by the token it was given (0180): "Saved"
+  // would name a record the person never opened. A lost one says no new
+  // row opens until it is checked -- a second create would be a second
+  // record, so the row is held, and the line says why nothing went on.
+  test('a create in the new row says Created, and a lost one that no new row opens until it is checked', () => {
+    const order = { noun: 'Order', token: 'k1:51', declinedBy: '' }
+    expect(outcomeSaid({ kind: 'created', message: 'Created record k1:51.' }, order)).toEqual({
+      said: ['Created Order ', { code: 'k1:51' }, '.'],
+      kind: 'stored',
+    })
+    expect(outcomeSaid({ kind: 'unknown', message: 'Lost.', unknown: {} } as never, { ...order, fresh: true })).toEqual({
+      said: [`Lost. ${CHECK_IT} ${HELD_ROW}`],
+      kind: 'refused',
+    })
+  })
+
   // The first invalid cell shown takes the keyboard; the rest are named on the line as the form's.
   test('an invalid save names the fields to fix, in the cell and in the record’s form', () => {
     expect(invalidSaid('Amount', [])).toBe('Not saved: Amount is to fix.')
     expect(invalidSaid('Amount', ['Notes'])).toBe("Not saved: Amount is to fix, and Notes in the record's form.")
     expect(invalidSaid(null, ['Notes', 'Time'])).toBe("Not saved: Notes and Time are to fix in the record's form.")
+  })
+})
+
+describe('the new record, a row pinned under the page (0180)', () => {
+  // The new row is the detail's new record, drawn with the create's copy:
+  // a field written on create only is edited there -- never on a saved
+  // record (0122) -- though the row has no token or version yet, which
+  // would otherwise say it cannot be opened; a field the create does not
+  // take says so in the create's words, not the update's.
+  test('its cells are the create copy’s, a field written on create only among them', () => {
+    expect(howNew('number')).toEqual({ kind: 'cell', editor: 'text' })
+    expect(howNew('amount')).toEqual({ kind: 'cell', editor: 'text' })
+    expect(howNew('customer')).toEqual({ kind: 'form' })
+    expect(howNew('id')).toEqual({ kind: 'never', why: 'Id is not written from this form.' })
+    expect(howNew('secret')).toEqual({ kind: 'never', why: 'You may read Secret, not change it.' })
+    const updateOnly = { writable: { create: ['amount'], update: ['amount', 'due'] } }
+    expect(howNew('due', updateOnly)).toEqual({ kind: 'never', why: 'Due is changed once the record is created.' })
+    // Not a version that has ended, whatever the answers hold: nothing of a new record has ended.
+    expect(how('amount', {}, { ...SAVED, record: null })).toEqual({ kind: 'never', why: CANNOT_OPEN })
+  })
+
+  // A new record's state field is the moves a create may start it in
+  // (0127), from no state: a select of those, as the form draws it.
+  test('its state field is a select of the states a create starts in', () => {
+    expect(howNew('status')).toEqual({ kind: 'cell', editor: 'select' })
+    const copy = drawnCopies(definition()).of(undefined, false)
+    expect(drawnOf(copy, 'status')?.def.options?.map((option) => option.value)).toEqual(['draft'])
+  })
+
+  // The row's first cell names it: the accessibility tree names a row by
+  // its cells' text alone, and AG Grid's live region says nothing of a
+  // pinned row, so without the mark a new row would be a row of empty
+  // cells and a created one a row like any listed. The state's mark comes
+  // first, since a save out or not stored is what the person must hear.
+  test('a pinned row says New record or Created and its token, unless its save is out or did not store', () => {
+    expect(rowMark('new', null, { kind: 'clean' })).toBe(NEW_MARK)
+    expect(rowMark('new', null, { kind: 'edited' })).toBe(NEW_MARK)
+    expect(rowMark('new', null, { kind: 'saving' })).toBe('Saving…')
+    expect(rowMark('new', null, { kind: 'unknown', message: 'm' })).toBe('May have been saved')
+    expect(rowMark('created', 'k1:51', null)).toBe('Created k1:51')
+    expect(rowMark('created', 'k1:51', { kind: 'refused', outcome: 'stale', message: 'm' })).toBe('Not saved')
+    expect(rowMark('listed', 'k1:9', { kind: 'clean' })).toBe('')
+  })
+
+  // Tab past a row's last editable cell goes to the next row drawn: the
+  // page's, then each record created under it, then the new row -- where
+  // the grid offers one -- or nowhere, the edit ending. A Tab past the
+  // new row's last cell creates it and opens the next ('new'): without it
+  // entry would stop at the first row.
+  test('Tab past a row goes to the next row on the page, then under it, then the new row', () => {
+    const body = (rowIndex: number) => ({ rowIndex, rowPinned: null })
+    const pinned = (rowIndex: number) => ({ rowIndex, rowPinned: 'bottom' as const })
+    const ask = { last: 49, created: 2, offersNew: true }
+    expect(onwardFrom(body(3), ask)).toEqual({ kind: 'row', place: body(4) })
+    expect(onwardFrom(body(49), ask)).toEqual({ kind: 'row', place: pinned(0) })
+    expect(onwardFrom(pinned(0), ask)).toEqual({ kind: 'row', place: pinned(1) })
+    expect(onwardFrom(pinned(1), ask)).toEqual({ kind: 'new' })
+    expect(onwardFrom(pinned(2), ask)).toEqual({ kind: 'new' })
+    expect(onwardFrom(body(49), { ...ask, created: 0 })).toEqual({ kind: 'new' })
+    expect(onwardFrom(body(49), { ...ask, created: 0, offersNew: false })).toEqual({ kind: 'end' })
+    expect(onwardFrom(pinned(1), { ...ask, offersNew: false })).toEqual({ kind: 'end' })
+  })
+
+  // No new row where the person may not create, or where a together child
+  // requires rows of a new record (0155): the grid cannot add those rows,
+  // so a create from it would be refused at the bound every time.
+  test('the grid offers a new row only where a create from it can be made', () => {
+    expect(offersNewRow(['read', 'create', 'update'], [])).toBe(true)
+    expect(offersNewRow(['read', 'update'], [])).toBe(false)
+    expect(offersNewRow(['read', 'create'], [undefined, { min: 0 }])).toBe(true)
+    expect(offersNewRow(['read', 'create'], [{ min: 1 }])).toBe(false)
+  })
+
+  // The rows pinned under the page: each record created there, in the
+  // order made, then the new row. Where the well has room for fewer --
+  // two of the page's own rows kept above them -- the oldest created go
+  // first, so the new row, the one the keyboard is in, is never cut off.
+  test('the pinned rows are the records created, then the new row, the oldest created leaving where the well has no room', () => {
+    const row = (id: string): GridRow => ({ id, record: id, version: '1', answers: {}, labels: {} })
+    const fresh: GridRow = { id: 'new-1', record: null, version: null, answers: {}, labels: {} }
+    const created = [row('k1:1'), row('k1:2'), row('k1:3')]
+    expect(pinnedRows(created, fresh, Number.POSITIVE_INFINITY).map((each) => each.id)).toEqual(['k1:1', 'k1:2', 'k1:3', 'new-1'])
+    expect(pinnedRows(created, fresh, 3).map((each) => each.id)).toEqual(['k1:2', 'k1:3', 'new-1'])
+    expect(pinnedRows(created, null, 2).map((each) => each.id)).toEqual(['k1:2', 'k1:3'])
+    expect(pinnedRows(created, fresh, 1).map((each) => each.id)).toEqual(['new-1'])
+    expect(pinnedRows([], null, 4)).toEqual([])
+  })
+
+  // A new record's form keeps its engine, and so its generation, once it
+  // has created its record: a state or a wait set while it had no token is
+  // that record's -- else the Created row's answer would drop the next
+  // row Tab asked for. Another session's form, or one opened again, is not.
+  test('what was set while a new record had no token is the record it created, and no other form’s', () => {
+    const session = {}
+    const held = { session, token: null, generation: 3 }
+    expect(isHere(held, { session, token: 'k1:51', generation: 3 })).toBe(true)
+    expect(isHere(held, { session, token: null, generation: 3 })).toBe(true)
+    expect(isHere(held, { session, token: 'k1:51', generation: 4 })).toBe(false)
+    expect(isHere(held, { session: {}, token: 'k1:51', generation: 3 })).toBe(false)
+    expect(isHere({ session, token: 'k1:9', generation: 3 }, { session, token: 'k1:51', generation: 3 })).toBe(false)
   })
 })

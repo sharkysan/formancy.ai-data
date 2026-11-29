@@ -133,12 +133,16 @@ function Grid({ told, session, page }: { told: Told; session: ReturnType<typeof 
     sessions: [session],
     openRef,
     openToken: 'k1:1',
+    holdsNew: false,
     grid: handle,
     after,
     open: () => {},
     toRecord: () => {
       told.shown += 1
     },
+    // A form this person may not create with: no new row under the page (0180).
+    offersNew: false,
+    newRow: () => {},
   })
   const [options] = useState(() =>
     gridOptionsFor({

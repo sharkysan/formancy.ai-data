@@ -1,0 +1,326 @@
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { CHECK_IT, HELD_ROW, NEW_MARK, NEW_ROW_SAID } from './grid-edit.js'
+import { HELD } from './session.js'
+import { focusedName } from './test-accessible.js'
+import { openColumns, showBox } from './test-columns.js'
+import {
+  chooseForm,
+  chooseRenderer,
+  control,
+  dataRows,
+  gridSection,
+  gridStatus,
+  mount,
+  newRecord,
+  pinnedRows,
+  RENDERERS,
+  searchRecords,
+  signIn,
+  stamp,
+  unknownNotice,
+} from './test-host.js'
+import type { RendererName, User } from './test-host.js'
+import { losingWrites } from './test-network.js'
+import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
+import type { Engine, Plane } from './test-plane.js'
+
+/*
+ * The new record as a row pinned under the Records grid's page (0180),
+ * against the real server on both engines: drawn wherever the detail holds
+ * a new record, its cells the create copy's with their starting defaults
+ * (0122, 0149) -- a field written on create only edited there, and never on
+ * a saved record's row; Tab past the page's last row opening one, and Tab
+ * past its last editable cell creating it, the record pinned where it was,
+ * Created, and the next new row opened with the keyboard in its first cell,
+ * so entry goes on row after row, until the page is read again; Enter
+ * creating it and ending the edit; a required field the grid does not show
+ * named on the line as the record's form's; a create whose answer was lost
+ * holding the row, as the session holds its Save, with no further row
+ * opened; the arrows reaching the row, the line saying what it is; and no
+ * new row where a together child requires rows of a new record (0155).
+ *
+ * Found by role and accessible name. The reads the accessibility tree
+ * cannot answer, said where they are made: a row pinned under the page by
+ * the `row-index` AG Grid writes on it (test-host.tsx's `pinnedRows`), a
+ * cell by its `col-id`, and a row of the page by its Id cell's text, since
+ * the tree names a cell by its value alone and a row by its cells' text.
+ * What a browser alone shows -- the arrows and Tab reaching a pinned row,
+ * the well's height -- is the browser gate's (scripts/browser/editing.mjs).
+ */
+
+let plane: Plane
+
+beforeAll(async () => {
+  plane = await startPlane({ deletes: true, versions: true, saves: true })
+})
+
+afterAll(async () => {
+  await plane?.close()
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
+
+const ARRIVES = { timeout: 15_000 }
+const records = (): HTMLElement => within(gridSection('Records')).getByRole('grid', { name: 'Records' })
+const keyOf = (token: string): string => token.slice(token.indexOf(':') + 1)
+/** What the Records grid's line says. */
+const line = (): string => gridStatus('Records')?.textContent ?? ''
+
+/** A cell of `row` by the `col-id` AG Grid writes on it: a DOM read, said above. */
+function colOf(row: HTMLElement | undefined, colId: string): HTMLElement {
+  const cell =
+    row === undefined
+      ? undefined
+      : within(row)
+          .queryAllByRole('gridcell')
+          .find((each) => each.getAttribute('col-id') === colId)
+  if (cell === undefined) throw new Error(`no ${colId} cell`)
+  return cell
+}
+
+/** The cell of `colId` in the row pinned at `index` under the page; the last, the new row, where `index` is omitted. */
+function pinnedCell(colId: string, index?: number): HTMLElement {
+  const pinned = pinnedRows(records())
+  return colOf(pinned[index ?? pinned.length - 1], colId)
+}
+
+/** The cell of `colId` in the page's row whose Id says `token`'s key. */
+function pageCell(token: string, colId: string): HTMLElement {
+  return colOf(
+    dataRows(records()).find((row) => (colOf(row, 'id').textContent ?? '').startsWith(keyOf(token))),
+    colId,
+  )
+}
+
+/** The answers of every create the page sent for `formId` since the `from`-th request. */
+const creates = (formId: string, from: number): number =>
+  plane.sent.slice(from).filter((request) => request.method === 'POST' && request.path === `/v1/forms/${formId}/records/create`).length
+
+/** `count` removable records of tenant 1's, noted `note`, made beside the page: their tokens, in key order. */
+async function removables(engine: Engine, note: string, count = 1): Promise<string[]> {
+  const made: string[] = []
+  for (let n = 0; n < count; n += 1) {
+    const created = await plane.clerk.create(engine.removable, { note })
+    if (!created.ok || created.value.record === null) throw new Error('a removable record was not created')
+    made.push(created.value.record)
+  }
+  return made
+}
+
+/** A fresh order of tenant 1's noted `notes`, made beside the page. */
+async function freshOrder(engine: Engine, notes: string): Promise<string> {
+  const definition = await plane.clerk.form(engine.formId)
+  if (!definition.ok) throw new Error(definition.message)
+  const source = definition.value.form.model.fields.find((field) => field.key === 'customer')?.optionsSource ?? ''
+  const found = await plane.clerk.query(engine.formId, source, { operation: 'create', search: 'Muster' })
+  if (!found.ok || found.value.rows[0] === undefined) throw new Error('no customer to order for')
+  const created = await plane.clerk.create(engine.formId, {
+    customer: found.value.rows[0].token,
+    order_date: EDGES.orderDate,
+    status: 'placed',
+    amount: '1',
+    notes,
+  })
+  if (!created.ok || created.value.record === null) throw new Error('the order was not created')
+  return created.value.record
+}
+
+/** The page through `fetch`, signed in as tenant 1's clerk, `formId` chosen in `renderer`, and -- given `words` -- its Records searched until they list `tokens`. */
+async function onForm(formId: string, renderer: RendererName, words?: string, tokens: readonly string[] = [], fetch = plane.fetch): Promise<User> {
+  const user = mount(fetch)
+  await signIn(user, TOKENS.clerk)
+  await chooseForm(user, formId)
+  await chooseRenderer(user, renderer)
+  if (words !== undefined) await searchRecords(user, words, tokens.map(keyOf))
+  return user
+}
+
+/** New record pressed, and the detail holding it. */
+async function startNew(user: User): Promise<void> {
+  await newRecord(user)
+  await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES)
+}
+
+/** F2 on `cell`, and the keyboard in the editor named `name`. */
+async function edit(user: User, cell: HTMLElement, name: string): Promise<void> {
+  cell.focus()
+  await user.keyboard('{F2}')
+  await waitFor(() => expect(focusedName()).toBe(name), ARRIVES)
+}
+
+/** What the line says once a create of `title` other than `before` is stored: its token, read as it says it. */
+async function createdOf(title: string, before?: string): Promise<string> {
+  const pattern = new RegExp(`^Created ${title} (k\\d+:\\S+)\\.$`)
+  return waitFor(() => {
+    const token = pattern.exec(line())?.[1]
+    if (token === undefined || token === before) throw new Error(`the line says "${line()}"`)
+    return token
+  }, ARRIVES)
+}
+
+/** What the database holds for `token`, read by the clerk beside the page. */
+async function stored(formId: string, token: string): Promise<Record<string, unknown>> {
+  const read = await plane.clerk.read(formId, token)
+  if (!read.ok) throw new Error(read.message)
+  return read.value.answers
+}
+
+describe.each(ENGINES)('the new record as a row under the page on $engine', (engine: Engine) => {
+  // Wherever the detail holds a new record, the grid draws it pinned under
+  // the page, its cells the create copy's with their starting defaults --
+  // Status at draft (0149) -- and what a cell types is the form's too,
+  // since the row is its draft. Without the row a new record had no place
+  // in the grid; drawn with the update's copy, its defaults and the fields
+  // a create alone takes would be missing.
+  test.each(RENDERERS)('in %s, New record draws a row under the page, its defaults drawn and its cells the form’s draft', async (renderer) => {
+    const notes = stamp('fresh')
+    const token = await freshOrder(engine, notes)
+    const user = await onForm(engine.formId, renderer, notes, [token])
+    expect(pinnedRows(records())).toEqual([])
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    expect(pinnedCell('id').textContent).toBe(NEW_MARK)
+    await waitFor(() => expect(pinnedCell('status').textContent).toBe('draft'), ARRIVES)
+    expect(dataRows(records())).toHaveLength(1)
+    await edit(user, pinnedCell('group'), 'Group, new record')
+    await user.keyboard('Pinned')
+    await waitFor(() => expect(control(renderer, 'Group').value).toBe('Pinned'), ARRIVES)
+  })
+
+  // A price's product and start are written on create only (0122): the new
+  // row edits them in its cells, its typing the form's -- drawn with the
+  // update's copy, as a saved price is, both would be refused there. That
+  // a saved price's row refuses them is grid-edit.test.ts's, read from the
+  // same copies.
+  test('a field written on create only is edited in the new row', async () => {
+    const user = await onForm(engine.price, 'React')
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    await edit(user, pinnedCell('product_no'), 'Product no, new record')
+    await user.keyboard('4242')
+    await user.keyboard('{Tab}')
+    await waitFor(() => expect(focusedName()).toBe('Valid from, new record'), ARRIVES)
+    const product = within(screen.getByRole('form', { name: 'Price, React' })).getByLabelText<HTMLInputElement>('Product no', { exact: true })
+    await waitFor(() => expect(product.value).toBe('4242'), ARRIVES)
+  })
+
+  // A required field the grid does not show -- Order date hidden in
+  // Columns, Customer a lookup the record's form edits -- is named on the
+  // line as the form's to fix, and nothing is sent: a create the engine
+  // refuses would otherwise leave the person looking for a cell that is
+  // not there.
+  test('a required field the grid does not show is named on the line as the record’s form’s, and nothing is sent', async () => {
+    const user = await onForm(engine.formId, 'React')
+    await openColumns(user, 'Records')
+    await user.click(showBox('Records', 'Order date'))
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    await edit(user, pinnedCell('amount'), 'Amount, new record')
+    await user.keyboard('3')
+    const before = plane.sent.length
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(line()).toBe("Not saved: Customer and Order date are to fix in the record's form."), ARRIVES)
+    expect(pinnedCell('id').textContent).toBe('Not saved')
+    expect(creates(engine.formId, before)).toBe(0)
+  })
+
+  // Entry row after row: Tab past the page's last row saves it and opens a
+  // new record under the page, the keyboard in its first editable cell;
+  // Tab past that row's last cell creates it, pins it where it was,
+  // Created and its token, and opens the next; Enter creates the last and
+  // ends the edit, the keyboard on its cell. The created rows stay until
+  // the page is read again, which lists them. Without the next row the
+  // entry would stop at each record; without the Created rows a person
+  // could not see what they had made.
+  test('Tab past the page’s last row opens a new record, Tab past its last cell creates it and opens the next, and Enter creates the last', async () => {
+    const note = stamp('entry')
+    const [listed] = (await removables(engine, note)) as [string]
+    // Searched for all but the note's last letter: the search for the whole of it, at the end, is a new list, which a search for the same words would not be.
+    const user = await onForm(engine.removable, 'React', note.slice(0, -1), [listed])
+    await user.click(pageCell(listed, 'id'))
+    await screen.findByRole('heading', { level: 3, name: `Removable ${listed}` }, ARRIVES)
+    await edit(user, pageCell(listed, 'note'), `Note, Removable ${listed}`)
+    await user.keyboard(`{Control>}a{/Control}{Backspace}${note} listed`)
+    await user.keyboard('{Tab}')
+    await waitFor(() => expect(focusedName()).toBe('Note, new record'), ARRIVES)
+    expect((await stored(engine.removable, listed))['note']).toBe(`${note} listed`)
+
+    await user.keyboard(`${note} first`)
+    await user.keyboard('{Tab}')
+    const first = await createdOf('Removable')
+    await waitFor(() => expect(focusedName()).toBe('Note, new record'), ARRIVES)
+    // The page put the keyboard in the next row, so the line still says what was created, not what the row is.
+    expect(line()).toBe(`Created Removable ${first}.`)
+    expect(pinnedRows(records())).toHaveLength(2)
+    expect(pinnedCell('id', 0).textContent).toBe(`${keyOf(first)}Created ${first}`)
+
+    await user.keyboard(`${note} second`)
+    await user.keyboard('{Enter}')
+    const second = await createdOf('Removable', first)
+    await screen.findByRole('heading', { level: 3, name: `Removable ${second}` }, ARRIVES)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(2), ARRIVES)
+    expect(pinnedCell('id', 1).textContent).toBe(`${keyOf(second)}Created ${second}`)
+    await waitFor(() => expect(document.activeElement).toBe(pinnedCell('note', 1)), ARRIVES)
+    expect([(await stored(engine.removable, first))['note'], (await stored(engine.removable, second))['note']]).toEqual([`${note} first`, `${note} second`])
+
+    // The page read again: the records created under it are listed, and leave the pinned rows.
+    await searchRecords(user, note, [listed, first, second].map(keyOf))
+    expect(pinnedRows(records())).toEqual([])
+  })
+
+  // A create whose answer was lost may have made the record (0031): the
+  // row says so and stays the new row, the line says to check it and that
+  // no new row opens until then, and F2 on it says the session's HELD --
+  // a second create from the row would be a second record.
+  test('a create whose answer was lost holds its row, and opens no further one', async () => {
+    const note = stamp('lost')
+    const losing = losingWrites(plane.fetch, { when: 'after' })
+    const user = await onForm(engine.removable, 'React', undefined, [], losing.fetch)
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    await edit(user, pinnedCell('note'), 'Note, new record')
+    await user.keyboard(note)
+    await user.keyboard('{Tab}')
+    await waitFor(() => expect(pinnedCell('id').textContent).toBe('May have been saved'), ARRIVES)
+    expect(line().endsWith(`${CHECK_IT} ${HELD_ROW}`)).toBe(true)
+    expect(pinnedRows(records())).toHaveLength(1)
+    expect(unknownNotice('React')).not.toBeNull()
+    const before = plane.sent.length
+    pinnedCell('note').focus()
+    await user.keyboard('{F2}')
+    await waitFor(() => expect(line()).toBe(HELD), ARRIVES)
+    expect(screen.queryByRole('textbox', { name: 'Note, new record' })).toBeNull()
+    expect(creates(engine.removable, before)).toBe(0)
+  })
+
+  // The arrows reach the new row from the page's last row and go back, as
+  // AG Grid moves them, and the line says what the row is and what the
+  // keys do there: AG Grid's live region says nothing of a pinned row, so
+  // without it the row would be heard as its cells alone.
+  test('the arrows reach the new row from the page’s last row, and the line says what it is', async () => {
+    const note = stamp('arrows')
+    const [listed] = (await removables(engine, note)) as [string]
+    const user = await onForm(engine.removable, 'React', note, [listed])
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    pageCell(listed, 'note').focus()
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(document.activeElement).toBe(pinnedCell('note')), ARRIVES)
+    await waitFor(() => expect(line()).toBe(NEW_ROW_SAID), ARRIVES)
+    await user.keyboard('{ArrowUp}')
+    await waitFor(() => expect(document.activeElement).toBe(pageCell(listed, 'note')), ARRIVES)
+  })
+
+  // A together child requires one to three lines of a new saved order
+  // (0155): the grid cannot add them, so it draws no new row, and a create
+  // from it would be refused at the bound every time.
+  test('draws no new row where a together child requires rows of a new record', async () => {
+    const user = await onForm(engine.savedOrder, 'React')
+    await startNew(user)
+    expect(pinnedRows(records())).toEqual([])
+  })
+})

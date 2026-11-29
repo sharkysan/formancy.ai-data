@@ -4,23 +4,23 @@ import type { GridApi, IRowNode } from 'ag-grid-community'
 import { parsePath } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import { fieldHeading } from '@formancy/data-client'
-import type { DataClient, FormRecord, PublishedForm } from '@formancy/data-client'
-import type { CellEditing, EditKey } from './cell-editors.js'
+import type { FormRecord } from '@formancy/data-client'
+import type { EditKey } from './cell-editors.js'
 import { CHOOSE_COLUMN } from './choose-column.js'
 import { DELETE_COLUMN } from './delete-column.js'
-import type { MasterOpen } from './detail.js'
 import { drawnCopies } from './drawn-copies.js'
-import type { GridColumn, GridRow } from './grid-datasource.js'
-import { cellEdit, drawnOf, invalidSaid, leaving, markOf, outcomeSaid, SAVE_WAITED, settled, stepFrom } from './grid-edit.js'
-import type { CellEdit, DrawnField, RowState } from './grid-edit.js'
+import { answered } from './grid-answer.js'
+import type { Answering, OpenRecord } from './grid-answer.js'
+import type { GridRow } from './grid-datasource.js'
+import type { GridEdit, GridEditOptions } from './grid-edit-api.js'
+import { cellEdit, createdSaid, drawnOf, formAt, isHere, leaving, NEW_ROW_SAID, onwardFrom, rowMark, samePlace, SAVE_WAITED, stepFrom } from './grid-edit.js'
+import type { CellEdit, DrawnField, FormAt, Onward, RowPlace, RowState } from './grid-edit.js'
+import { createPinnedRows, focusAt, lastOnPage, nodeAt, placeOf, rowNode } from './grid-rows.js'
 import type { Said } from './leave.js'
 import { focusField, hearSaves, reachOf } from './pane-reach.js'
 import type { SaveFrom } from './pane-reach.js'
 import { renderersOf } from './panes.js'
-import type { RendererChoice } from './prefs.js'
-import type { RecordGridHandle, RowAt } from './record-grid.js'
 import type { SaveResult, Session } from './session.js'
-import { DECLINED_BY } from './words.js'
 
 /*
  * The Records grid's edit of the open record in its row (0179): the open
@@ -30,7 +30,8 @@ import { DECLINED_BY } from './words.js'
  * row is the pane's own Save (pane-reach.ts): the same create and update
  * plan, route and outcomes. What is edited where, the row's states and
  * when it is left are grid-edit.ts's; this does them on AG Grid and the
- * page.
+ * page. Where the detail holds a new record, its row is pinned under the
+ * page (0180, grid-rows.ts), the records created there above it.
  *
  * - **F2 or a double click** on a cell of another row leaves the open one
  *   -- saving it first where the grid edited it -- opens the record as
@@ -41,12 +42,20 @@ import { DECLINED_BY } from './words.js'
  *   character starts nothing (grid-keys.ts).
  * - **In an editor** Tab and Shift+Tab go to the row's next and previous
  *   editable cell shown; past the last, the row is saved and, once it is,
- *   the next row on the page is edited in its first; before the first, and
- *   on Enter, the row is saved and the edit ends, the keyboard on the cell.
- *   Escape puts the cell back and ends the edit, the row's other changes
- *   kept and its state as the editor began: a row the grid had not edited
- *   is not edited, so leaving it saves nothing the form alone typed, and a
- *   row not saved still says so.
+ *   the next row drawn is edited in its first -- past the page's last, each
+ *   record created under it, then the new row (0180); before the first,
+ *   and on Enter, the row is saved and the edit ends, the keyboard on the
+ *   cell. Escape puts the cell back and ends the edit, the row's other
+ *   changes kept and its state as the editor began: a row the grid had not
+ *   edited is not edited, so leaving it saves nothing the form alone typed,
+ *   and a row not saved still says so.
+ * - **The new row** (0180) is created by Tab past its last editable cell
+ *   and by Enter, whether or not the grid typed in it, the person having
+ *   asked; created, it is pinned where it was, Created, until the page is
+ *   read again, and on Tab a new record is opened under it with the
+ *   keyboard in its first cell, once the created one is every pane's. A
+ *   create whose answer was lost holds the row, as the session holds its
+ *   Save (HELD), and opens no further row.
  * - **A row is saved when it is left**, where the grid edited it since it
  *   was opened or saved and its answers still differ: the keyboard or a
  *   press moving to another row, Tab past its last cell, Enter. Focus
@@ -61,94 +70,23 @@ import { DECLINED_BY } from './words.js'
  *   the generation of its form: a form opened again (discarded, New, Load)
  *   or the other renderer's shown starts clean, and what waited on the
  *   form before goes with it, never opened by a later save.
- * - **Saved**, the row takes what is stored and its version in place, and
- *   no page is read, so no row moves under the keyboard: its sort places it
- *   once the page is read again. A lookup's label is asked for where the
- *   save changed it.
- * - **Not stored**, the row's first cell says so and the line says why, in
- *   the session's words; invalid, the first invalid cell shown takes the
- *   keyboard in its editor, the line naming the rest. A save of the form's
- *   that did not store marks the row too: it is the same draft.
+ * - **Saved, or not stored**, the row says what its save came to, as
+ *   grid-answer.ts decides: what is stored drawn in place, no page read.
+ * - **What is heard on a pinned row** is the line's: AG Grid's live region
+ *   says nothing of one, so the line says what the row is and what the keys
+ *   do there when the person's keyboard comes to it.
  */
-
-/** What a record grid asks of the open record's edit, and tells it: every grid callback that edits, beside what its editors ask (cell-editors.tsx). */
-export interface GridEdit extends CellEditing {
-  /** How the cell of `colId` on `row` is edited (grid-edit.ts): on the open row read from the engine, on another from the copy it would be drawn with. */
-  how(row: GridRow | undefined, colId: string): CellEdit
-  /** AG Grid's `editable`: the open row's cell, edited in its cell, with no save of it out and nothing holding its Save. */
-  editable(row: GridRow | undefined, colId: string): boolean
-  /** The row as the grid draws it: the open record's from its engine, every other as listed. */
-  drawn(row: GridRow | undefined): GridRow | undefined
-  /** What the row's first cell says after its value: the open row's state. */
-  mark(row: GridRow | undefined): string
-  /** F2 or a double click on the cell of `colId` on `row`, at `rowIndex`. */
-  start(row: GridRow | undefined, colId: string, rowIndex: number | null): void
-  /** A row asked for by a press, Space or Enter: `go` opens it once the open row is left -- saved first, or its save answered. */
-  leave(token: string, go: () => void): void
-  /** The keyboard moved to the row at `rowIndex`. */
-  moved(rowIndex: number | null): void
-  /** The grid's api, once it is made; null once it is gone. */
-  attach(api: GridApi<GridRow> | null): void
-}
-
-export interface GridEditOptions {
-  client: DataClient
-  formId: string
-  definition: PublishedForm
-  /** The form's title, which names its records: "Order k1:9". */
-  title: string
-  columns: readonly GridColumn[]
-  renderer: RendererChoice
-  /** Drill down, where the grid is hidden once a record opens. */
-  drilling: boolean
-  sessions: readonly Session[]
-  openRef: RefObject<MasterOpen>
-  /** The record open now: its row is drawn from the engine from the render that shows it. */
-  openToken: string | null
-  grid: RefObject<RecordGridHandle | null>
-  /** The form's way to act once the page has rendered (after-render.ts). */
-  after: (action: () => void) => void
-  /** `token` opened as Space opens a row, through the guard, and `then` once it is open. */
-  open: (token: string, at: RowAt, then: () => void) => void
-  /** The record shown, as Enter shows it: in Separate views its view, in Drill down its level. */
-  toRecord: () => void
-}
 
 /** Whether two answers are the same value: answers are JSON, so their JSON is. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** The open record, the session of the form the detail draws, and that form's engine and generation. */
-interface OpenRecord {
-  token: string
-  session: Session
-  engine: FormEngine
-  generation: number
-}
-
-/** The form a row's state or a wait was set in: its session, its record and the generation of its form. */
-interface FormAt {
-  session: Session
-  token: string
-  generation: number
-}
-
-const formAt = ({ session, token, generation }: OpenRecord): FormAt => ({ session, token, generation })
-
-/**
- * Whether `held` was set in the form open now. Neither a generation nor a
- * record says which session: two renderers' forms of one record are opened
- * together, so their generations are the same number, and showing the
- * other renderer, its draft discarded, is a form of its own.
- */
-function isHere<T extends FormAt>(held: T | null, open: OpenRecord | null): held is T {
-  return held !== null && open !== null && held.session === open.session && held.token === open.token && held.generation === open.generation
-}
+type FormHere = FormAt<Session>
 
 /** The open record's edit in its row of the Records grid. */
 export function useGridEdit(options: GridEditOptions): GridEdit {
   const latest = useRef(options)
   latest.current = options
-  const { definition, sessions, renderer, openToken } = options
+  const { definition, sessions, renderer, openToken, holdsNew } = options
   const edit = useMemo(() => createGridEdit(latest, drawnCopies(definition)), [definition])
 
   // The open row drawn from its engine as it changes: each answer typed in the form, each form opened, each save.
@@ -171,7 +109,7 @@ export function useGridEdit(options: GridEditOptions): GridEdit {
       unhear()
     }
   }, [edit, sessions, renderer])
-  useEffect(() => edit.refresh(), [edit, openToken])
+  useEffect(() => edit.refresh(), [edit, openToken, holdsNew])
   return edit
 }
 
@@ -182,30 +120,47 @@ function createGridEdit(
   copies: ReturnType<typeof drawnCopies>,
 ): GridEdit & { refresh(): void; heard(result: SaveResult | null, from: SaveFrom): void } {
   let api: GridApi<GridRow> | null = null
+  /** How many rows the well can pin under its page: as many as it likes until the grid says (0180). */
+  let room = (): number => Number.POSITIVE_INFINITY
+  const pinned = createPinnedRows()
   /** The open row's state, for the form it was set in: a form opened again -- discarded, loaded, the other renderer's shown -- starts clean. */
-  let row: (FormAt & { state: RowState }) | null = null
+  let row: (FormHere & { state: RowState }) | null = null
   /** The field whose editor is open. */
   let editing: string | null = null
   /** The open row's state as the editor open now began: what Escape, which gives that cell's typing up, gives back. */
-  let began: (FormAt & { state: RowState }) | null = null
+  let began: (FormHere & { state: RowState }) | null = null
   /** What waits for the open row's save to store: another row, opened -- from the form it was asked in, and only while that form is open. */
-  let pending: (FormAt & { go: () => void }) | null = null
-  /** The record last drawn from its engine: drawn as listed again once another is open. */
-  let drawnToken: string | null = null
+  let pending: (FormHere & { go: () => void }) | null = null
+  /** The row last drawn from its engine, by its id: drawn as listed again once another is open. */
+  let drawnId: string | null = null
+  /** Whether the person moved the keyboard last -- a key of AG Grid's own, or a press -- and the pinned row whose words the line last said: said once each time the person comes to it. */
+  let moving = false
+  let reached: string | null = null
 
   const now = (): GridEditOptions => latest.current
   const live = (): GridApi<GridRow> | null => (api === null || api.isDestroyed() ? null : api)
   /** The session the detail draws: the first renderer shown, React under Both. */
   const sessionShown = (): Session | undefined => now().sessions.find((each) => each.renderer === renderersOf(now().renderer)[0])
-  /** The open record, its session and its engine, while that session holds it. */
+  /** The open record, its session and its engine, while that session holds it -- or the new record, where the grid draws one (0180), and the record it created until the detail shows it. */
   function opened(): OpenRecord | null {
     const open = now().openRef.current
     const session = sessionShown()
-    if (open?.kind !== 'record' || session === undefined || session.state().record !== open.token) return null
+    if (open === null || session === undefined) return null
+    const held = session.state().record ?? null
     const form = session.opened()
-    return { token: open.token, session, engine: form.engine, generation: form.generation }
+    const at = { session, engine: form.engine, generation: form.generation }
+    if (open.kind === 'record') return held === open.token ? { token: open.token, ...at } : null
+    return open.kind === 'new' && now().offersNew ? { token: held, ...at } : null
   }
-  const nodeOf = (token: string): IRowNode<GridRow> | undefined => live()?.getRowNode(token)
+  /** The open record's row: on the page, or pinned under it -- the new row, or one created there. */
+  function openNode(open: OpenRecord | null): IRowNode<GridRow> | undefined {
+    const grid = live()
+    if (grid === null || open === null) return undefined
+    const id = open.token ?? pinned.newId()
+    return id === null ? undefined : rowNode(grid, id)
+  }
+  const isOpenRow = (gridRow: GridRow | undefined, open: OpenRecord | null): boolean =>
+    gridRow !== undefined && open !== null && (open.token === null ? gridRow.record === null && gridRow.id === pinned.newId() : gridRow.record === open.token)
   const stateNow = (): RowState => (isHere(row, opened()) ? row.state : { kind: 'clean' })
   const labelOf = (field: string): string => {
     const def = now().definition.form.model.fields.find((each) => each.key === field)
@@ -213,18 +168,39 @@ function createGridEdit(
   }
   const tell = (said: Said, kind: 'stored' | 'refused' | 'pending' = 'refused'): void => now().grid.current?.tell(said, kind)
 
+  /** The keyboard put on a cell by the page, not by the person: the line says nothing of a row reached so. */
+  function reachCell(grid: GridApi<GridRow>, at: RowPlace, colId: string): void {
+    focusAt(grid, at, colId)
+  }
+
+  /** The rows pinned under the page drawn as they are now (0180): the records created there, and the new record's row where the detail holds one. */
+  function syncPinned(): void {
+    const grid = live()
+    if (grid === null) return
+    const open = opened()
+    // The new row's create stored, and not drawn as created yet (grid-answer.ts): the row stays, and the keyboard in it, until it is.
+    const creating =
+      open?.token != null &&
+      isHere(row, open) &&
+      row.token === null &&
+      row.state.kind === 'saving' &&
+      !pinned.created().some((each) => each.record === open.token)
+    pinned.draw(grid, open !== null && (open.token === null || creating) ? pinned.newRow(open) : null, room())
+  }
+
   /** The open row's cells, and the row drawn from its engine before, drawn again: all but the cell in edit, whose editor holds it. */
   function refresh(): void {
     const grid = live()
     if (grid === null) return
-    const open = opened()
-    const tokens = [...new Set([drawnToken, open?.token ?? null])].filter((token): token is string => token !== null)
-    drawnToken = open?.token ?? null
-    const rowNodes = tokens.map(nodeOf).filter((node): node is IRowNode<GridRow> => node !== undefined)
+    syncPinned()
+    const id = openNode(opened())?.data?.id ?? null
+    const ids = [...new Set([drawnId, id])].filter((each): each is string => each !== null)
+    drawnId = id
+    const rowNodes = ids.map((each) => rowNode(grid, each)).filter((node): node is IRowNode<GridRow> => node !== undefined)
     if (rowNodes.length === 0) return
     // Never a cell AG Grid has an editor open in: drawn again, its editor would go, and the keyboard with it.
     const inEdit = new Set([editing, ...grid.getEditingCells().map((cell) => cell.column?.getColId())])
-    const columns = (grid.getColumns() ?? []).map((column) => column.getColId()).filter((id) => !inEdit.has(id))
+    const columns = (grid.getColumns() ?? []).map((column) => column.getColId()).filter((colId) => !inEdit.has(colId))
     grid.refreshCells({ rowNodes, columns, force: true })
   }
 
@@ -246,17 +222,17 @@ function createGridEdit(
     if (gridRow === undefined) return { kind: 'never', why: null }
     const field = colId === CHOOSE_COLUMN || colId === DELETE_COLUMN ? null : colId
     const open = opened()
-    const isOpen = open !== null && gridRow.record === open.token
+    const isOpen = open !== null && isOpenRow(gridRow, open)
     const record: FormRecord = { record: gridRow.record, version: gridRow.version, answers: gridRow.answers as FormRecord['answers'] }
     const drawn = field === null ? undefined : isOpen ? liveField(open.engine, field) : drawnOf(copies.of(record, false), field)
-    const decided = cellEdit({ definition: now().definition, row: drawnRow(gridRow) ?? gridRow, field, drawn })
+    const decided = cellEdit({ definition: now().definition, row: drawnRow(gridRow) ?? gridRow, field, drawn, fresh: isOpen && open.token === null })
     // In Drill down a record opened goes down a level and the grid is hidden: its cells are the form's there.
     return now().drilling && decided.kind === 'cell' ? { kind: 'form' } : decided
   }
 
   function drawnRow(gridRow: GridRow | undefined): GridRow | undefined {
     const open = opened()
-    if (gridRow === undefined || open === null || gridRow.record !== open.token) return gridRow
+    if (gridRow === undefined || open === null || !isOpenRow(gridRow, open)) return gridRow
     const answers = (open.engine.value() ?? {}) as Record<string, unknown>
     // A lookup's label is the page's where its answer is the one listed; changed, the cell shows its token until it is asked for.
     const labels = Object.fromEntries(Object.entries(gridRow.labels).filter(([key]) => same(answers[key], gridRow.answers[key])))
@@ -275,30 +251,54 @@ function createGridEdit(
 
   function editable(gridRow: GridRow | undefined, colId: string): boolean {
     const open = opened()
-    if (open === null || gridRow?.record !== open.token) return false
+    if (open === null || !isOpenRow(gridRow, open)) return false
     if (stateNow().kind === 'saving' || open.session.isSaving() || open.session.held() !== undefined) return false
     return how(gridRow, colId).kind === 'cell'
   }
 
   /** The editor opened on the open row's cell of `field`, the keyboard in it. */
-  function begin(rowIndex: number, field: string): void {
+  function begin(field: string): void {
     const grid = live()
     const open = opened()
-    const node = open === null ? undefined : nodeOf(open.token)
-    if (open === null || grid === null || node === undefined || !editable(node.data, field)) return
-    grid.ensureIndexVisible(rowIndex)
-    grid.setFocusedCell(rowIndex, field)
+    const node = openNode(open)
+    const at = placeOf(node)
+    if (open === null || grid === null || node === undefined || at === null || !editable(node.data, field)) return
+    // A row pinned under the page just drawn has its cells made in AG Grid's next animation frame, which then puts the keyboard on the
+    // focused cell, out of an editor open in it (0180): made now, the editor keeps it.
+    if (at.rowPinned !== null) grid.flushAllAnimationFrames()
+    reachCell(grid, at, field)
     editing = field
     began = { ...formAt(open), state: stateNow() }
-    grid.startEditingCell({ rowIndex, colKey: field })
+    grid.startEditingCell({ rowIndex: at.rowIndex, colKey: field, ...(at.rowPinned === null ? {} : { rowPinned: at.rowPinned }) })
+  }
+
+  /** The new record's row edited in its first editable cell, or, with none, the keyboard on its first cell (0180). */
+  function beginFirst(): void {
+    // Drawn first: the render that opened the record may run this before the effect that draws its row. A row drawn only now is
+    // edited a render later, once AG Grid has drawn its cells: begun before, AG Grid puts the keyboard on the cell when it draws it,
+    // and the editor, open, has none (measured in jsdom on 2026-11-29).
+    const before = pinned.newId()
+    refresh()
+    if (pinned.newId() !== before) {
+      now().after(beginFirst)
+      return
+    }
+    const grid = live()
+    const open = opened()
+    const node = openNode(open)
+    const at = placeOf(node)
+    if (grid === null || open?.token !== null || node === undefined || at === null) return
+    const first = cellsOf(node.data)[0]
+    if (first !== undefined) begin(first)
+    else reachCell(grid, at, grid.getAllDisplayedColumns()[0]?.getColId() ?? '')
   }
 
   /** The edit ended and the keyboard on its cell. */
-  function end(rowIndex: number, field: string, cancel: boolean): void {
+  function end(at: RowPlace, field: string, cancel: boolean): void {
     const grid = live()
     if (grid === null) return
     grid.stopEditing(cancel)
-    grid.setFocusedCell(rowIndex, field)
+    reachCell(grid, at, field)
   }
 
   /** The keyboard on `field` in the record's form, the record shown as Enter shows it. */
@@ -316,7 +316,7 @@ function createGridEdit(
     if (open === null) return
     pending = then === undefined ? null : { ...formAt(open), go: then }
     setState({ kind: 'saving' })
-    tell([`Saving ${now().title} `, { code: open.token }, '…'], 'pending')
+    tell(open.token === null ? ['Creating the new record…'] : [`Saving ${now().title} `, { code: open.token }, '…'], 'pending')
     const reach = reachOf(open.session)
     if (reach !== undefined) {
       // The pane tells `heard` its answer, as it tells every save it answers.
@@ -328,87 +328,63 @@ function createGridEdit(
     heard(await open.session.save(submitted.ok ? { ok: true, data: open.engine.value() } : { ok: false }), 'grid')
   }
 
-  /** What is stored, in the open row in place, its version among it; a lookup it changed asked for its label. */
-  function stored(open: OpenRecord): void {
-    const node = nodeOf(open.token)
-    if (node?.data === undefined) return
-    const saved = open.session.saved()
-    const answers = { ...node.data.answers, ...saved.answers }
-    const labels = Object.fromEntries(Object.entries(node.data.labels).filter(([key]) => same(answers[key], node.data?.answers[key])))
-    const data: GridRow = { ...node.data, version: saved.version, answers, labels }
-    node.setData(data)
-    const { client, formId, columns } = now()
-    for (const column of columns) {
-      const token = answers[column.key]
-      if (column.source === null || typeof token !== 'string' || token === '' || labels[column.key] !== undefined) continue
-      void client.resolve(formId, column.source, { operation: 'read', tokens: [token] }).then((named) => {
-        const label = named.ok ? named.value.find((each) => each.token === token)?.label : undefined
-        if (label === undefined || node.data?.version !== data.version) return
-        node.setData({ ...node.data, labels: { ...node.data.labels, [column.key]: label } })
-      })
-    }
+  /** What an answer reads of this edit, and does through it (grid-answer.ts). */
+  const answering: Answering = {
+    live,
+    opened,
+    openNode,
+    pinned,
+    syncPinned,
+    state: () => (isHere(row, opened()) ? row : null),
+    setState,
+    waiting(open, take) {
+      if (!isHere(pending, open)) pending = null
+      if (!take) return undefined
+      const go = pending?.go
+      pending = null
+      return go
+    },
+    tell,
+    begin,
+    cellsOf,
+    labelOf,
+    options: now,
   }
 
-  /** A save of the open record a pane answered, from its Save or from the grid: the row's state, what it holds, and where the keyboard goes. */
+  /** A save of the open record a pane answered, from its Save or from the grid (grid-answer.ts). */
   function heard(result: SaveResult | null, from: SaveFrom): void {
-    // A press of the form's that sent nothing -- its engine refused it, a save was out, a create's loss held it, a row's form refused -- is
-    // about that press, which the form says, not the draft's save; and a form replaced since is not the row's.
-    if (from === 'form' && (result === null || result.kind === 'busy' || result.kind === 'held' || result.kind === 'rows')) return
-    const open = opened()
-    // A row asked for in a form replaced since -- discarded, New, Load, the other renderer shown -- went with that form's draft.
-    if (!isHere(pending, open)) pending = null
-    // A replaced form's save: not the open form's, whose row and wait are its own save's to settle.
-    if (result?.kind === 'replaced') return
-    const go = pending?.go
-    pending = null
-    if (open === null) return
-    setState(settled(result))
-    if (result?.kind === 'saved' || result?.kind === 'created') {
-      // Stored by the form's Save, for which the page is read again: a row asked for while it was out goes on now.
-      if (from === 'form') {
-        go?.()
-        return
-      }
-      stored(open)
-      tell(outcomeSaid(result, { noun: now().title, token: open.token, declinedBy: DECLINED_BY }).said, 'stored')
-      go?.()
-      return
-    }
-    if (from === 'form') return
-    if (result === null || result.kind === 'invalid') {
-      invalid(open, result)
-      return
-    }
-    tell(outcomeSaid(result, { noun: now().title, token: open.token, declinedBy: DECLINED_BY }).said)
+    answered(answering, result, from)
   }
 
-  /** An invalid save, by the engine or the server: the first invalid cell shown in its editor, the rest named on the line. */
-  function invalid(open: OpenRecord, result: SaveResult | null): void {
-    const node = nodeOf(open.token)
-    const { engine } = open
-    // What the form shows as wrong; failing that, every field the engine holds a problem on -- a server's verdict among them.
-    const shown = engine.visibleErrors().map((each) => each.path)
-    const wrong = shown.length > 0 ? shown : engine.fieldPaths().filter((path) => engine.getFieldSnapshot(parsePath(path)).errors.length > 0)
-    if (wrong.length === 0) {
-      tell(result === null ? ['Not saved.'] : outcomeSaid(result, { noun: now().title, token: open.token, declinedBy: DECLINED_BY }).said)
-      return
-    }
-    const first = cellsOf(node?.data).find((field) => wrong.includes(field)) ?? null
-    const rest = wrong.filter((field) => field !== first).map(labelOf)
-    const declined = result?.kind === 'invalid' && result.declined === true ? ` ${DECLINED_BY}` : ''
-    tell([`${invalidSaid(first === null ? null : labelOf(first), rest)}${declined}`])
-    const rowIndex = node?.rowIndex ?? null
-    // After the render that draws the problems, whose summary in the form takes the keyboard as it does on a Save there.
-    if (first !== null && rowIndex !== null) now().after(() => begin(rowIndex, first))
-  }
-
-  /** The next row of the page shown after `rowIndex`, if it has one. */
-  function nextRow(rowIndex: number): IRowNode<GridRow> | null {
+  /** Where Tab past the last cell of the row at `at` goes on to (grid-edit.ts's `onwardFrom`), on this grid. */
+  function onward(at: RowPlace): Onward {
     const grid = live()
-    if (grid === null) return null
-    const last = (grid.paginationGetCurrentPage() + 1) * grid.paginationGetPageSize() - 1
-    const node = rowIndex + 1 > last ? undefined : grid.getDisplayedRowAtIndex(rowIndex + 1)
-    return node?.data === undefined || node.rowIndex === null ? null : node
+    if (grid === null) return { kind: 'end' }
+    const created = grid.getPinnedBottomRowCount() - (pinned.newId() === null ? 0 : 1)
+    return onwardFrom(at, { last: lastOnPage(grid), created, offersNew: now().offersNew })
+  }
+
+  /** The row at `at` edited in its first editable cell -- as the copy it would be drawn with says, its engine deciding once it is read -- or, with none, the keyboard on its cell of `field`. */
+  function toRow(at: RowPlace, field: string): void {
+    const grid = live()
+    const target = grid === null ? undefined : nodeAt(grid, at)
+    if (grid === null || target?.data === undefined) return
+    const first = cellsOf(target.data)[0]
+    if (first === undefined) reachCell(grid, at, field)
+    else start(target.data, first, at)
+  }
+
+  /** A new record opened under the page (0180), its row edited in its first cell; `fresh`, after the one this row created, once that is every pane's. */
+  function toNewRow(at: RowPlace, field: string, fresh: boolean): void {
+    const made = fresh ? (opened()?.token ?? undefined) : undefined
+    now().newRow(
+      beginFirst,
+      () => {
+        const grid = live()
+        if (grid !== null) reachCell(grid, at, field)
+      },
+      made ?? undefined,
+    )
   }
 
   function leave(token: string, go: () => void): void {
@@ -423,27 +399,28 @@ function createGridEdit(
     else void save(go)
   }
 
-  function start(gridRow: GridRow | undefined, colId: string, rowIndex: number | null): void {
-    if (gridRow === undefined || rowIndex === null) return
+  function start(gridRow: GridRow | undefined, colId: string, at: RowPlace | null): void {
+    if (gridRow === undefined || at === null) return
     const decided = how(gridRow, colId)
     if (decided.kind === 'never') {
       if (decided.why !== null) tell([decided.why])
       return
     }
     const open = opened()
-    const token = gridRow.record
-    if (token === null) return
-    if (open === null || open.token !== token) {
+    if (open === null || !isOpenRow(gridRow, open)) {
+      const token = gridRow.record
+      if (token === null) return
       // Another row: the open one left, this record opened as Space opens it, and then edited -- or said why not, as its engine draws it.
       const listed = gridRow.version
       leave(token, () =>
-        now().open(token, { rowIndex, colId }, () => {
-          const node = nodeOf(token)
-          if (node?.data === undefined || node.rowIndex === null) return
+        now().open(token, { ...at, colId }, () => {
+          const grid = live()
+          const node = grid === null ? undefined : rowNode(grid, token)
+          if (node?.data === undefined) return
           const read = opened()
           if (read !== null && read.session.state().version !== listed)
             tell([`Opened ${now().title} `, { code: token }, ' as it is stored now: it changed since this page listed it.'], 'pending')
-          start(node.data, colId, node.rowIndex)
+          start(node.data, colId, placeOf(node))
         }),
       )
       return
@@ -458,44 +435,54 @@ function createGridEdit(
       return
     }
     if (decided.kind === 'form') toField(colId)
-    else begin(rowIndex, colId)
+    else begin(colId)
   }
 
   function key(field: string, pressed: EditKey): void {
     const open = opened()
-    const node = open === null ? undefined : nodeOf(open.token)
-    const rowIndex = node?.rowIndex
-    if (open === null || node === undefined || rowIndex === null || rowIndex === undefined) return
+    const node = openNode(open)
+    const at = placeOf(node)
+    if (open === null || node === undefined || at === null) return
+    const fresh = open.token === null
     const leaves = (): boolean => leaving(stateNow(), open.session.changed(), open.session.isSaving()) === 'save'
     if (pressed === 'cancel') {
       // The cell's typing given up, and the row's state with it: a row the grid had not edited is not, and one not saved still says so.
       if (isHere(began, open) && stateNow().kind !== 'saving') setState(began.state)
-      return end(rowIndex, field, true)
+      return end(at, field, true)
     }
     if (pressed === 'end') {
-      end(rowIndex, field, false)
-      if (leaves()) void save()
+      end(at, field, false)
+      // Enter on the new row creates it, whether or not the grid typed in it: the person asked for it (0180).
+      if (fresh || leaves()) void save()
       return
     }
     const step = stepFrom(cellsOf(node.data), field, pressed === 'back')
     if (step.kind === 'cell') {
       live()?.stopEditing()
-      begin(rowIndex, step.field)
+      begin(step.field)
       return
     }
-    end(rowIndex, field, false)
-    const next = pressed === 'next' ? nextRow(rowIndex) : null
-    // Past the last cell, the next row in its first editable cell -- as the copy it would be drawn with says, its engine deciding once it is read.
-    const onward =
-      next === null
-        ? null
-        : (): void => {
-            const first = cellsOf(next.data)[0]
-            if (first === undefined) live()?.setFocusedCell(next.rowIndex ?? 0, field)
-            else start(next.data, first, next.rowIndex)
-          }
-    if (leaves()) void save(onward ?? undefined)
-    else onward?.()
+    end(at, field, false)
+    // Past the last cell, the next row drawn in its first editable cell, or a new record's row (0180); before the first, nowhere.
+    const next: Onward = pressed === 'next' ? onward(at) : { kind: 'end' }
+    const go = next.kind === 'row' ? (): void => toRow(next.place, field) : next.kind === 'new' ? (): void => toNewRow(at, field, fresh) : undefined
+    // Tab past the new row's last cell creates it, as Enter does.
+    if ((fresh && pressed === 'next') || leaves()) void save(go)
+    else go?.()
+  }
+
+  /** The keyboard come to the row at `at`: on a pinned row the person came to, the line says what it is, since AG Grid's live region does not (0180). */
+  function words(at: RowPlace): void {
+    const grid = live()
+    const data = grid === null || at.rowPinned !== 'bottom' ? undefined : nodeAt(grid, at)?.data
+    // The person's, where a key of AG Grid's own or a press came before it, as AG Grid says them, in order; else the page put it there.
+    const person = moving
+    moving = false
+    const id = data?.id ?? null
+    if (id === reached) return
+    reached = id
+    if (data === undefined || !person) return
+    tell(data.record === null ? [NEW_ROW_SAID] : createdSaid(now().title, data.record), 'pending')
   }
 
   return {
@@ -504,28 +491,52 @@ function createGridEdit(
     how,
     editable,
     drawn: drawnRow,
-    mark: (gridRow) => (gridRow !== undefined && gridRow.record !== null && gridRow.record === opened()?.token ? markOf(stateNow()) : ''),
+    mark(gridRow) {
+      if (gridRow === undefined) return ''
+      const state = isOpenRow(gridRow, opened()) ? stateNow() : null
+      const pinnedAs =
+        gridRow.record === null ? (gridRow.id === pinned.newId() ? 'new' : null) : pinned.created().some((each) => each.id === gridRow.id) ? 'created' : null
+      return rowMark(pinnedAs ?? 'listed', gridRow.record, state)
+    },
+    isOpen: (gridRow) => isOpenRow(gridRow, opened()),
+    openPinned() {
+      const node = openNode(opened())
+      return node?.rowPinned === 'bottom' ? (node.rowIndex ?? null) : null
+    },
     start,
     leave,
     key,
-    moved(rowIndex) {
+    moved(at) {
+      if (at === null) return
+      words(at)
       const open = opened()
-      const node = open === null ? undefined : nodeOf(open.token)
-      if (open === null || node === undefined || rowIndex === null || node.rowIndex === rowIndex) return
+      const here = placeOf(openNode(open))
+      if (open === null || here === null || samePlace(here, at)) return
       // The form's Save out is the row's save: its answer is the row's, and nothing is sent beside it.
       if (leaving(stateNow(), open.session.changed(), open.session.isSaving()) === 'save') void save()
     },
-    attach(made) {
+    moving() {
+      moving = true
+    },
+    listed() {
+      pinned.listed()
+      syncPinned()
+    },
+    attach(made, fits) {
       api = made
+      if (fits !== undefined) room = fits
       refresh()
     },
     engine: () => opened()?.engine ?? null,
     editorFor(field) {
       const open = opened()
-      const decided = open === null ? undefined : how(nodeOf(open.token)?.data, field)
+      const decided = open === null ? undefined : how(openNode(open)?.data, field)
       return decided?.kind === 'cell' ? decided.editor : null
     },
-    nameOf: (field) => `${labelOf(field)}, ${now().title} ${opened()?.token ?? ''}`,
+    nameOf(field) {
+      const token = opened()?.token ?? null
+      return `${labelOf(field)}, ${token === null ? 'new record' : `${now().title} ${token}`}`
+    },
     put(field, value) {
       const open = opened()
       if (open === null) return

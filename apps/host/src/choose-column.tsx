@@ -61,8 +61,8 @@ function ChooseCell(params: ICellRendererParams<GridRow> & { choice: ChosenRows 
     if (document.activeElement === cell) box.current?.focus({ preventScroll: true })
     return () => cell.removeEventListener('focus', forward)
   }, [cell])
-  // A row with no token, or none at a version, cannot be addressed by a run: no box.
-  if (row === undefined || token === null || row.version === null) return null
+  // A row with no token, or none at a version, cannot be addressed by a run: no box. Nor a row pinned under the page (0180), which is of no page.
+  if (row === undefined || token === null || row.version === null || params.node.rowPinned != null) return null
   return (
     <input
       type="checkbox"

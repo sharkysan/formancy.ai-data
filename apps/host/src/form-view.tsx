@@ -13,6 +13,7 @@ import { Detail } from './detail.js'
 import { DrillLevel } from './drill-level.js'
 import { FormHead, savedWith } from './form-head.js'
 import { columnsOf } from './grid-datasource.js'
+import { offersNewRow } from './grid-edit.js'
 import type { GridRow } from './grid-datasource.js'
 import { useGuardContext } from './guard.js'
 import type { Layout, View } from './layout.js'
@@ -53,7 +54,8 @@ import { DISCARDED, useMasterRecord } from './use-master-record.js'
  * its field, which goes a Drill down level below it, from any layout (0141). What the
  * detail holds, and every way it changes, is use-master-record.ts's. The open record's
  * row of the grid is its draft too, edited in its cells and saved when it is left
- * (use-grid-edit.ts, 0179): a row asked for leaves it first.
+ * (use-grid-edit.ts, 0179): a row asked for leaves it first. A new record is a row
+ * pinned under the page, where the grid offers one (0180).
  */
 export function FormView({
   client,
@@ -157,10 +159,16 @@ export function FormView({
     sessions,
     openRef,
     openToken: open?.kind === 'record' ? open.token : null,
+    holdsNew: open?.kind === 'new',
     grid,
     after,
     open: (token, at, then) => master.askRow(token, 'space', at, then),
     toRecord: () => void reveal('record'),
+    offersNew: offersNewRow(
+      definition.operations,
+      childForms.map((each) => each.child.together),
+    ),
+    newRow: master.startNewRow,
   })
   const canDelete = definition.operations.includes('delete') && definition.deleting !== null
   const removal = useDeleteFlow({
@@ -361,6 +369,8 @@ export function FormView({
           tree={childForms.find((each) => each.child.form === formId)?.child.field ?? null}
           onTreeOpen={master.openFrom}
           edit={edit}
+          // The new record's row is the detail's already: Enter moves to it, as on the open record's row, and in Drill down Space too (0090, 0180).
+          onNewRow={(how) => (how === 'enter' || (drilling && how === 'space') ? toDetail() : undefined)}
         />
         {splitter === null ? null : (
           <Split
