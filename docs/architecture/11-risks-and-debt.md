@@ -622,8 +622,13 @@ the records created there stay pinned only until the page is read again,
 the oldest leaving where the well cannot hold them above two of the
 page's rows; Home, End, Page Up and Page Down on it go to the page's
 rows as AG Grid moves them; a create from it sends no rows, so a form a
-together child requires rows of has none; and a lost create stops the
-entry until its notice checks it
+together child requires rows of has none; a lost create stops the
+entry until its notice checks it; and every record grid carries AG Grid's
+pinned row model, which asks for a read of the viewport after every
+drawing of rows -- in jsdom, where that height reads as NaN, a drawing at
+every frame -- so the host's suites rest on their setup saying the
+viewport's height as 0px, a correction keyed to AG Grid's own class for
+it, which `apps/host/src/grid-at-rest.test.tsx` fails without
 ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
 An action over the open record is offered in its detail alone, never a
 child row's or a Drill down level's; every run asks a

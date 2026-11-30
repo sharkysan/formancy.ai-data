@@ -77,6 +77,33 @@
   rests on was measured beforehand, on 2026-11-28, in jsdom and in
   Chromium with Playwright 1.63.0, against AG Grid Community 36.2.0 as the
   page configures it, with throwaway harnesses since deleted.
+  CI's first run of it (run 46216215980) failed 26 tests in 11 host files
+  on both engines -- `drill.test.tsx`, `grid-new-row.test.tsx`,
+  `grid-editing.test.tsx`, `children.test.tsx`, `plane.test.tsx` among
+  them -- each waiting out a page or a save not answered within fifteen
+  seconds, and every host file with a grid ran slower; each had passed
+  alone. Measured on 2026-11-30 on a machine with Docker, over databases
+  holding more than a page of tenant 1's orders, as a shard's files leave
+  them, with a profile of the test's worker: PinnedRowModule gives every
+  grid AG Grid's pinned row model, whose every drawing of rows asks for a
+  read of the viewport in the next animation frame; jsdom's computed
+  height for the viewport is "auto", read as NaN, which no earlier read
+  equals, so each read drew the rows again -- a drawing at every frame for
+  every grid mounted, each measuring the scrollbar with a box added to the
+  body and taken away, and each of those changes running every
+  `waitFor`'s query again, in the one thread the file's server answers in.
+  A search's two rows arrived 6.6 s after they were asked for, against
+  0.7 s on main's code. `apps/host/src/test-setup.ts` says that height as
+  0px; `apps/host/src/grid-at-rest.test.tsx` -- a page with more after
+  it, with nothing pinned and with the new row pinned, asking for no frame
+  and changing nothing at rest -- was watched failing without it (36 and
+  42 frames, and as many changes, in half a second) and passes with it,
+  as its first case does on main's code. With it the search arrived in
+  0.7 s, and Drill down's axe case took 31 s on each engine, as on main's
+  code, against 49 s without it. The 11 files and `grid-at-rest.test.tsx`
+  then ran in one sequence, one file at a time, over those databases, all
+  241 tests passing; the parallel load of a CI shard, under which the
+  waits ran out, was not reproduced on that machine.
 
 ## Context
 
@@ -152,7 +179,15 @@ there is no new row.
   from the grid sends no rows with it, which is why a together child that
   requires them removes the row; a lost create stops the entry until its
   notice checks it. Firefox and WebKit were not measured before the browser
-  gate's first run.
+  gate's first run. Every record grid carries AG Grid's pinned row model,
+  whether or not it pins a row, and AG Grid 36.2.0's asks for a read of
+  the viewport in the next frame after every drawing of rows: one read
+  more in a browser, and in jsdom, where the viewport's height reads as
+  NaN and so as changed at every read, a drawing at every frame for as
+  long as the grid is mounted. The host's suites run with that height
+  said as 0px in their setup (`apps/host/src/test-setup.ts`), a
+  correction keyed to AG Grid's own class for the viewport, which
+  `apps/host/src/grid-at-rest.test.tsx` fails without.
 - **What it forecloses.** Several new records at once, each a draft: there
   is one new row, the detail's, as there is one open row.
 

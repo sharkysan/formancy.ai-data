@@ -484,7 +484,17 @@ created row with no box, no Delete and no value for `=`, a lost create's
 Tab asking nothing further, a click and Space on the row going down in
 Drill down -- the click a defect the case found -- and the together case
 read again once AG Grid's frames have run; and in `grid-edit.test.ts` a
-field the row does not write said in the create's words.
+field the row does not write said in the create's words. CI's first run
+failed 26 tests in 11 host files, pages and saves not answered within
+fifteen seconds. The cause, measured on 2026-11-30 over databases holding
+more than a page of orders: with PinnedRowModule every grid asked for a
+read of its viewport after every drawing, and jsdom's viewport height,
+read as NaN, never matched the last, so every grid mounted drew its rows
+at every frame in the thread the file's server answers in. The host's
+`test-setup.ts` now says that height as 0px, and
+`apps/host/src/grid-at-rest.test.tsx` -- a grid at rest asks for no frame
+and changes nothing -- was watched failing without it; the 11 files then
+passed in one sequence over those databases.
 
 The host page's change of the records chosen and the studio's grant of it
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)) were written on 2026-11-22 without a database. What needs
