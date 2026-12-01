@@ -26,7 +26,10 @@ import type { CellEditor } from './grid-edit.js'
  *   error summary, which focuses itself when a first problem appears --
  *   as a keystroke here can make one, after a save touched every field --
  *   gives it back, and AG Grid never hears it leave. A press on the
- *   summary's region itself, not one of its links, gives it back too.
+ *   summary's region itself, not one of its links, gives it back too; and
+ *   so does AG Grid's putting it on the editor's own cell before a key has
+ *   ended the edit, as it does on a row pinned under the page drawn as its
+ *   editor opens (0180).
  * - **Named for its field and record**: "Status, Order k1:9". Invalid --
  *   by the engine or by the server, once a save has said so -- it is
  *   `aria-invalid`, described by the form's own sentence for each problem,
@@ -121,6 +124,8 @@ function Editor({ edit, field, engine, editor }: { edit: CellEditing; field: str
   useEffect(() => {
     const element = control.current
     if (element === null) return undefined
+    /** A key handed to the page, which ends or moves the edit: the keyboard leaving for its cell is the page's then. */
+    let handed = false
     const onKey = (event: KeyboardEvent): void => {
       // Every key is the editor's: AG Grid hears none while it edits.
       event.stopPropagation()
@@ -128,14 +133,20 @@ function Editor({ edit, field, engine, editor }: { edit: CellEditing; field: str
         event.key === 'Tab' ? (event.shiftKey ? 'back' : 'next') : event.key === 'Enter' ? 'end' : event.key === 'Escape' ? 'cancel' : null
       if (key === null) return
       event.preventDefault()
+      handed = true
       if (key === 'cancel') edit.put(field, start.current)
       edit.key(field, key)
     }
     const onLeave = (event: FocusEvent): void => {
       // The record's form's error summary focuses itself when its first problem appears, and a keystroke here can be what makes it --
       // after a save, which touches every field. AG Grid, which ends an edit whose cell loses the keyboard, never hears it go, and the
-      // keyboard comes back here once the summary has taken it: this editor's description says the problem.
-      if (!(event.relatedTarget instanceof Element) || !event.relatedTarget.matches(SUMMARY)) return
+      // keyboard comes back here once the summary has taken it: this editor's description says the problem. So does AG Grid's putting
+      // it on this editor's own cell while the edit is open -- a row pinned under the page, drawn as its editor opened (0180) -- since
+      // only a key handed to the page, or a press elsewhere, ends an edit.
+      const to = event.relatedTarget
+      const summary = to instanceof Element && to.matches(SUMMARY)
+      const ownCell = !handed && to instanceof Element && to === element.closest('[role="gridcell"]')
+      if (!summary && !ownCell) return
       event.stopPropagation()
       queueMicrotask(() => {
         if (element.isConnected) element.focus()

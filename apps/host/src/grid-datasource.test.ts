@@ -437,3 +437,41 @@ describe("a grid's columns", () => {
     expect(columnsOf(referenced, null).map((column) => column.label)).toEqual(['quantity'])
   })
 })
+
+describe('a block of a page AG Grid does not show (0180)', () => {
+  // AG Grid looks a row pinned under the page up by its index alone, as a
+  // row of the page -- on every focus of a pinned cell, and in its moves --
+  // which past page 1 makes a block of page 1 it does not show. Asked of
+  // the server, page 1 came back to the hooks as the page read again: the
+  // line and the pager on rows 1-50 over the page drawn, the records created
+  // under it no longer pinned, a choice made on it cleared; and a page
+  // turn's own ask, on its way, was aborted. Such a block is answered as
+  // failed, asking and saying nothing, and the turn's ask goes on.
+  test('is answered as failed, asking the server nothing, telling the hooks nothing, and leaving the page’s ask on its way', async () => {
+    const whole = Array.from({ length: 50 }, (_, index) => index + 1)
+    const answers: Array<(answer: Outcome<RecordList>) => void> = []
+    const asked: Array<Partial<RecordListQuery>> = []
+    const client: ListClient = {
+      list: (_formId, query = {}) => {
+        asked.push(query)
+        return new Promise((resolve) => answers.push(resolve))
+      },
+      resolve: () => Promise.reject(new Error('no lookup column asks')),
+    }
+    let shown = 0
+    const { hooks, calls } = told()
+    const source = datasource(client, { ...hooks, shows: (start) => start === shown })
+    source.getRows(block(0).params)
+    answers[0]?.(page(whole, 'c1:50'))
+    await settled()
+    // Next rows: page 2 asked first, and AG Grid moved to it.
+    const turn = source.askFirst(50, 100)
+    shown = 50
+    const before = calls.length
+    const stray = block(0)
+    source.getRows(stray.params)
+    expect({ got: stray.got, asked: asked.length, said: calls.slice(before) }).toEqual({ got: 'failed', asked: 2, said: [] })
+    answers[1]?.(page([51], null))
+    expect(await turn).toBe('ready')
+  })
+})

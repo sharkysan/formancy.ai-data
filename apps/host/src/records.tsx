@@ -17,7 +17,7 @@ import { RecordTree } from './record-tree.js'
 import { Segmented } from './segmented.js'
 import { SelectionBar } from './selection-bar.js'
 import type { Selection } from './selection-bar.js'
-import type { GridEdit } from './use-grid-edit.js'
+import type { GridEdit } from './grid-edit-api.js'
 import { useGridState } from './use-grid-state.js'
 import { useOwnViews } from './use-own-views.js'
 import { ViewPicker } from './view-picker.js'
@@ -42,7 +42,8 @@ import { ViewPicker } from './view-picker.js'
  * this person an action over a selection, or a deletion or a change of the
  * records chosen, the grid has a column of boxes and what may be done with
  * the records chosen is a bar above its well (0166, 0174, 0176). The open
- * record's cells are edited in its row of the grid (0179).
+ * record's cells are edited in its row of the grid (0179), and a new
+ * record's in a row pinned under the page (0180).
  */
 /** The Records panel's grid, kept apart from every child section's (0106). */
 const RECORDS: GridSection = { kind: 'records' }
@@ -71,6 +72,7 @@ export function Records({
   tree,
   onTreeOpen,
   edit,
+  onNewRow,
 }: {
   client: DataClient
   formId: string
@@ -103,6 +105,8 @@ export function Records({
   onTreeOpen: (token: string, how: OpenHow, back: () => void) => void
   /** The open record's edit in its row (0179). */
   edit?: GridEdit
+  /** Space, Enter or a press on the new record's row pinned under the page (0180). */
+  onNewRow?: (how: OpenHow) => void
 }): ReactElement {
   const [typed, setTyped] = useState(search)
   const [shape, setShape] = useState<'grid' | 'tree'>('grid')
@@ -268,6 +272,7 @@ export function Records({
             {...(selection.offered ? { choose: selection.rows, aboveWell: <SelectionBar selection={selection} idBase="records-choice" /> } : {})}
             drilling={drilling}
             {...(edit === undefined ? {} : { edit })}
+            {...(onNewRow === undefined ? {} : { onNewRow })}
             onOpen={onOpen}
             onSort={state.setSort}
             onWidths={state.setWidths}

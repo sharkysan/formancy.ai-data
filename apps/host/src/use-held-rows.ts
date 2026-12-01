@@ -44,7 +44,26 @@ import type { GridRow, GridSource } from './grid-datasource.js'
  * after a save or a delete with no other list asked for, by Ask again after
  * a refusal of AG Grid's own, or once a list starts again (0108), is asked
  * by AG Grid, as before.
+ *
+ * A page moved to whose block AG Grid holds already is asked for again
+ * (`onPage`): a block AG Grid made of a page it did not show, looking a
+ * row pinned under the page up by its index (0180), was answered as failed
+ * (grid-datasource.ts), and AG Grid draws a block it holds without asking
+ * for it -- its rows empty, the rows asked first never taken and the line
+ * still asking.
  */
+
+/**
+ * AG Grid moved to `page`: where it holds that page's block already --
+ * loaded or failed, rather than made by the move and still to be asked for
+ * -- every block is purged, so AG Grid asks for the page's and is answered
+ * as any block is. A page is one block, its number the key AG Grid's
+ * `getCacheBlockState` gives it, since a block is a page's size.
+ */
+function onPage(grid: GridApi<GridRow>, page: number): void {
+  const held = (grid.getCacheBlockState() as Record<string, { pageStatus?: string } | undefined>)[String(page)]
+  if (held !== undefined && held.pageStatus !== 'needsLoading' && held.pageStatus !== 'loading') grid.purgeInfiniteCache()
+}
 
 /** A page asked for first: from which list, from which row, and what shows it once it has answered -- false where AG Grid did not move to it. */
 interface Asked {
@@ -163,7 +182,10 @@ export function useHeldRows(api: RefObject<GridApi<GridRow> | null>, datasource:
     if (grid === null || grid.isDestroyed()) return
     // Asked first from the first page, AG Grid is still on it: it asks for it again.
     if (grid.paginationGetCurrentPage() === 0) grid.purgeInfiniteCache()
-    else grid.paginationGoToFirstPage()
+    else {
+      grid.paginationGoToFirstPage()
+      onPage(grid, 0)
+    }
   }, [api])
 
   /** The newest list asked for and not shown: on its way, or refused and standing. */
@@ -205,7 +227,9 @@ export function useHeldRows(api: RefObject<GridApi<GridRow> | null>, datasource:
         show: () => {
           if (grid.isDestroyed()) return true
           grid.paginationGoToPage(page)
-          return grid.paginationGetCurrentPage() === page
+          if (grid.paginationGetCurrentPage() !== page) return false
+          onPage(grid, page)
+          return true
         },
       })
     },

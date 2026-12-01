@@ -761,6 +761,14 @@ user interface is the rule, and this is what each part of it rests on.
   says "F2 edits it" where it does; and the row's first cell and the
   grid's line say what its save came to, each sentence a new element
   ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
+  A new record is a row pinned under the page, its first cell naming it --
+  New record, or Created and its token -- since the tree names a row by its
+  cells' text and AG Grid's live region says nothing of a pinned row; the
+  grid's line says what it is and what its keys do when the person's
+  keyboard comes to it, and never when the page put the keyboard there;
+  its editors are named "Status, new record"; and the grid stays one Tab
+  stop, Tab into it landing on that row where it is the open record's
+  ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
 - **Accessible name only.** Tests find elements by role and accessible name
   ([formancy.ai 0034](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0034-accessible-name-only.md));
   where the tree cannot answer, a test reads the DOM and its header says

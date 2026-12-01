@@ -24,6 +24,7 @@ import {
   notice,
   openForm,
   openWith,
+  pinnedRows,
   pane,
   paper,
   RENDERERS,
@@ -219,6 +220,53 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
       timeout: 15_000,
     })
     expect(await floor('its row not saved')).toEqual(CLEAN('its row not saved'))
+  })
+
+  // The new record as a row pinned under the page (0180), held to the
+  // floor in each state a person reaches: drawn, a cell of it in edit, its
+  // create out, created with the next new row opened under it, and a
+  // create whose answer was lost, held. A row whose first cell names
+  // nothing, an editor with no name, or a mark that broke its cell, is
+  // what this finds. Its rows and cells are read by AG Grid's `row-index`
+  // and `col-id` (test-host.tsx's `pinnedRows`): the tree names a row by
+  // its cells' text alone, and a cell by its value.
+  test('passes the floor with the new record’s row drawn, in edit, creating, created and held', async () => {
+    const holding = holdingWrites(plane.fetch)
+    const losing = losingWrites(plane.fetch, { when: 'after' })
+    let lose = false
+    const user = mount((input, init) => (lose ? losing.fetch : holding.fetch)(input, init))
+    await signIn(user, TOKENS.clerk)
+    await chooseForm(user, removable)
+    await newRecord(user)
+    await screen.findByRole('heading', { level: 3, name: 'New record' }, { timeout: 15_000 })
+    const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
+    const note = (): HTMLElement =>
+      within(pinnedRows(grid).at(-1) as HTMLElement)
+        .getAllByRole('gridcell')
+        .find((cell) => cell.getAttribute('col-id') === 'note') as HTMLElement
+    const edit = async (text: string): Promise<void> => {
+      note().focus()
+      await user.keyboard('{F2}')
+      await waitFor(() => expect(focusedName()).toBe('Note, new record'), { timeout: 15_000 })
+      await user.keyboard(text)
+    }
+    await waitFor(() => expect(pinnedRows(grid)).toHaveLength(1), { timeout: 15_000 })
+    expect(await floor('the new row drawn')).toEqual(CLEAN('the new row drawn'))
+    await edit(stamp('floor-new'))
+    expect(await floor('the new row in edit')).toEqual(CLEAN('the new row in edit'))
+    await user.keyboard('{Tab}')
+    await waitFor(() => expect(holding.held).toHaveLength(1), { timeout: 15_000 })
+    expect(await floor('the new row creating')).toEqual(CLEAN('the new row creating'))
+    holding.answer()
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Created Removable k\d+:\S+\.$/), { timeout: 15_000 })
+    await waitFor(() => expect(pinnedRows(grid)).toHaveLength(2), { timeout: 15_000 })
+    expect(await floor('a row created, the next under it')).toEqual(CLEAN('a row created, the next under it'))
+
+    lose = true
+    await edit(stamp('floor-lost'))
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(pinnedRows(grid).at(-1)?.textContent).toContain('May have been saved'), { timeout: 15_000 })
+    expect(await floor('a lost create, held')).toEqual(CLEAN('a lost create, held'))
   })
 
   // A save and a delete the deployment's trigger refused in words for the

@@ -3,7 +3,7 @@ import type { RefObject } from 'react'
 import type { GridApi } from 'ag-grid-community'
 import type { ArrangedColumn } from './columns.js'
 import type { GridRow } from './grid-datasource.js'
-import { hiddenWell, sizedToContent, sizing, wellHeight } from './grid-sizing.js'
+import { hiddenWell, pinnedRoom, sizedToContent, sizing, wellHeight } from './grid-sizing.js'
 import type { SizeState, SizeWant } from './grid-sizing.js'
 import { ROW_HEIGHT } from './grid-theme.js'
 import { CONTENT_WIDTH } from './widths.js'
@@ -22,10 +22,11 @@ import type { ColumnWidth } from './widths.js'
  * Where the well is hidden the size is owed, and made when the well is
  * drawn again, which its size changing from nothing says.
  *
- * And the grid's well as tall as its page, never past its cap (`fit`):
- * after each size, after each page the grid lists or is refused, each time
- * AG Grid says the grid's size changed, and each time the header's height
- * does.
+ * And the grid's well as tall as its page and the rows pinned under it
+ * (0180), never past its cap (`fit`): after each size, after each page the
+ * grid lists or is refused, each time AG Grid says the grid's size or its
+ * pinned rows changed, and each time the header's height does; and how many
+ * rows the well can pin under its page within that cap (`room`).
  *
  * A column whose width the person set is never sized, whatever asks
  * (`sizedToContent`): its width is the person's until Fit or Reset columns
@@ -50,7 +51,13 @@ export function useGridSizing({
   widths: readonly ColumnWidth[]
   /** The keys of the columns with a box under their header (0132), as one string: a change of them changes the header's height. */
   boxedKeys: string
-}): { fit: () => void; sizeOnce: () => void; sizeWaiting: (rows: number) => void; sizeColumns: (columns: readonly string[]) => void } {
+}): {
+  fit: () => void
+  room: () => number
+  sizeOnce: () => void
+  sizeWaiting: (rows: number) => void
+  sizeColumns: (columns: readonly string[]) => void
+} {
   /** The widths set, read when a size is made: a task after it is asked for. */
   const kept = useRef(widths)
   kept.current = widths
@@ -67,13 +74,24 @@ export function useGridSizing({
     const container = well.current
     if (container === null) return
     const header = container.querySelector('.ag-header')?.getBoundingClientRect().height || 40
-    const height = wellHeight(header, shown.current.loaded ? shown.current.rows : 0, Number.parseFloat(getComputedStyle(container).maxHeight))
+    const grid = api.current
+    const pinned = grid === null || grid.isDestroyed() ? 0 : grid.getPinnedBottomRowCount()
+    const height = wellHeight(header, shown.current.loaded ? shown.current.rows : 0, Number.parseFloat(getComputedStyle(container).maxHeight), pinned)
     container.style.height = `${String(height)}px`
     // Never shorter than its header and one whole row: a panel short of
     // room shrinks the well to its least (records.css), which was a row
-    // under one header row, and less than one under the boxes' row (0132).
-    container.style.minHeight = `${String(Math.ceil(header + ROW_HEIGHT + 18))}px`
-  }, [well, shown])
+    // under one header row, and less than one under the boxes' row (0132) --
+    // and the rows pinned under the page, the new one among them (0180).
+    container.style.minHeight = `${String(Math.ceil(header + ROW_HEIGHT + 18 + pinned * (ROW_HEIGHT + 1)))}px`
+  }, [api, well, shown])
+
+  /** How many rows the well can pin under its page within its cap, two of the page's own kept above them (0180). A DOM read, as `fit`'s. */
+  const room = useCallback(() => {
+    const container = well.current
+    if (container === null) return Number.POSITIVE_INFINITY
+    const header = container.querySelector('.ag-header')?.getBoundingClientRect().height || 40
+    return pinnedRoom(header, Number.parseFloat(getComputedStyle(container).maxHeight))
+  }, [well])
 
   /** `columns` sized to their content, but those whose width the person set: never past CONTENT_WIDTH, never below their floor. */
   const toContent = useCallback((grid: GridApi<GridRow>, columns: readonly string[]) => {
@@ -194,5 +212,5 @@ export function useGridSizing({
     return () => observer.disconnect()
   }, [well, fit, boxedKeys])
 
-  return { fit, sizeOnce, sizeWaiting, sizeColumns }
+  return { fit, room, sizeOnce, sizeWaiting, sizeColumns }
 }

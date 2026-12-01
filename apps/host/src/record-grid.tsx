@@ -16,9 +16,10 @@ import { columnDefsOf, drawWidths, gridOptionsFor, select, took } from './grid-o
 import type { SizeState } from './grid-sizing.js'
 import type { Said } from './leave.js'
 import { Pager } from './pager.js'
+import { focusAt, placeOf, rowNode } from './grid-rows.js'
 import { useGridLine } from './use-grid-line.js'
 import { useGridSizing } from './use-grid-sizing.js'
-import type { GridEdit } from './use-grid-edit.js'
+import type { GridEdit } from './grid-edit-api.js'
 import { useGridSort } from './use-grid-sort.js'
 import { useHeaderFilters } from './use-header-filters.js'
 import { useHeaderFloors } from './use-header-floors.js'
@@ -51,7 +52,9 @@ export type { OpenHow } from './grid-keys.js'
  * Given the open record's edit (use-grid-edit.ts, 0179) -- the Records
  * grid's alone -- the open row is drawn from the record's engine, its cells
  * edited there, and what F2, a double click and the keyboard leaving the
- * row do are the edit's; its line says what the row's save came to.
+ * row do are the edit's; its line says what the row's save came to. Where
+ * the detail holds a new record, the edit pins its row under the page, the
+ * records created there above it until a page is drawn again (0180).
  *
  * What it holds itself: whether its page has answered and how many rows it
  * drew, and the open record's row selected in the grid after every page --
@@ -86,10 +89,11 @@ export type { OpenHow } from './grid-keys.js'
  * (`widthOf`).
  */
 
-/** Where a row was asked for from, so the keyboard can be given back there. */
+/** Where a row was asked for from, so the keyboard can be given back there: a row pinned under the page by its pinning too (0180). */
 export interface RowAt {
   rowIndex: number
   colId: string
+  rowPinned?: 'bottom' | null
 }
 
 export interface RecordGridHandle {
@@ -179,6 +183,8 @@ export interface RecordGridProps {
   onListed?: () => void
   /** The open record's edit in its row (0179): the Records grid's alone. */
   edit?: GridEdit
+  /** Space or Enter, or a press, on the new record's row pinned under the page (0180), which is the detail's already. */
+  onNewRow?: (how: OpenHow) => void
 }
 
 export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function RecordGrid(props, handle): ReactElement {
@@ -226,7 +232,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
   }, [])
 
   const { boxedKeys, headers } = useHeaderFilters(api)
-  const { fit, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths, boxedKeys })
+  const { fit, room, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths, boxedKeys })
   const { showSort, sorted } = useGridSort(api, sort, (told) => props.onSort(told))
   const { status, pager, asking, retryRef, line } = useGridLine({ quiet, parent: parent?.record, noun: props.noun })
 
@@ -246,6 +252,8 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
       answered: (start, rows, hasMore, asked, from) => {
         if (!ours(from) || !took(api.current, start, rows)) return
         heldNow.current?.heard()
+        // The page read again: the records created under it leave the pinned rows, its sort placing them (0180).
+        latest.current.edit?.listed()
         // A page left empty that is not the first -- its last row deleted --
         // says nothing: with fewer rows than the page starts at, AG Grid's
         // pagination moves to the last page there is and asks for it, which
@@ -303,6 +311,11 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         line.restart()
         setTimeout(() => heldNow.current?.restart(), 0)
       },
+      // The page AG Grid shows: a block of another is of its own lookups by a pinned row's index (grid-datasource.ts, 0180).
+      shows: (start) => {
+        const grid = api.current
+        return grid === null || grid.isDestroyed() || grid.paginationGetCurrentPage() * grid.paginationGetPageSize() === start
+      },
     }),
     [applySelection, fit, sizeOnce, sizeWaiting, line, headers],
   )
@@ -332,23 +345,23 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
     () => ({
       focusRecord(token, colId = firstShown.current) {
         const grid = api.current
-        const node = grid?.getRowNode(token)
-        if (grid === null || grid === undefined || grid.isDestroyed() || node === undefined || node.rowIndex === null) return false
-        grid.ensureIndexVisible(node.rowIndex)
-        grid.setFocusedCell(node.rowIndex, colId)
+        // On the page, or pinned under it -- a record created there (0180).
+        const at = grid === null || grid.isDestroyed() ? null : placeOf(rowNode(grid, token))
+        if (grid === null || at === null) return false
+        focusAt(grid, at, colId)
         return true
       },
-      focusAt({ rowIndex, colId }) {
+      focusAt({ rowIndex, colId, rowPinned = null }) {
         const grid = api.current
         if (grid === null || grid.isDestroyed()) return
-        grid.ensureIndexVisible(rowIndex)
-        grid.setFocusedCell(rowIndex, colId)
+        focusAt(grid, { rowIndex, rowPinned }, colId)
       },
       focusFirst() {
         const grid = api.current
-        if (grid === null || grid.isDestroyed() || shown.current.rows === 0 || firstShown.current === '') return false
-        grid.ensureIndexVisible(0)
-        grid.setFocusedCell(0, firstShown.current)
+        if (grid === null || grid.isDestroyed() || firstShown.current === '') return false
+        // A page with no rows, and a row pinned under it -- the new record (0180): that row.
+        if (shown.current.rows === 0 && grid.getPinnedBottomRowCount() === 0) return false
+        focusAt(grid, { rowIndex: 0, rowPinned: shown.current.rows === 0 ? 'bottom' : null }, firstShown.current)
         return true
       },
       reload() {
@@ -415,9 +428,10 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         firstColumn: () => firstShown.current,
         on: {
           openToken: () => latest.current.openToken,
+          openPinned: () => latest.current.edit?.openPinned() ?? null,
           ready: (ready) => {
             api.current = ready
-            latest.current.edit?.attach(ready)
+            latest.current.edit?.attach(ready, room)
             if (!shown.current.loaded) ready.setGridAriaProperty('busy', 'true')
             headers.ready(ready)
             // The sort the section opens on: a default view's (0105).
@@ -426,19 +440,27 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
           sorted,
           widthsSet: (changes) => latest.current.onWidths(changes),
           resized: fit,
-          asked: (row, how, rowIndex, colId) => {
+          asked: (row, how, at, colId) => {
             if (row === undefined) return
-            if (row.record === null) line.cannotOpen()
-            else latest.current.onOpen(row.record, how, { rowIndex: rowIndex ?? 0, colId })
+            // The new record's row is the detail's already (0180): what Space and Enter do there is the page's.
+            if (row.record === null && at?.rowPinned === 'bottom') latest.current.onNewRow?.(how)
+            else if (row.record === null) line.cannotOpen()
+            else latest.current.onOpen(row.record, how, { rowIndex: at?.rowIndex ?? 0, rowPinned: at?.rowPinned ?? null, colId })
           },
           drilling: () => latest.current.drilling === true,
           edits: (row, colId) => {
             const how = latest.current.edit?.how(row, colId)
             return how === undefined || how.kind === 'never' ? null : how.kind
           },
-          edit: (row, colId, rowIndex) => latest.current.edit?.start(row, colId, rowIndex),
-          moved: (rowIndex) => latest.current.edit?.moved(rowIndex),
-          example: (row, colId) => {
+          edit: (row, colId, at) => latest.current.edit?.start(row, colId, at),
+          moved: (at) => latest.current.edit?.moved(at),
+          moving: () => latest.current.edit?.moving(),
+          example: (row, colId, at) => {
+            // A row pinned under the page is of no list (0180): its value is no condition of one.
+            if (at?.rowPinned === 'bottom') {
+              line.say(["= keeps a value of the page's rows; this row is under the page."])
+              return
+            }
             if (headers.example(row, colId)) return
             const label = latest.current.columns.find((column) => column.key === colId)?.label ?? colId
             line.say([`= keeps no value of ${label}: the filter cannot say one.`])
@@ -446,7 +468,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         },
       }),
     // The options are the grid's for its life; what changes is read through `latest` and `firstShown`.
-    [labelledBy, fit, showSort, sorted, line, headers],
+    [labelledBy, fit, room, showSort, sorted, line, headers],
   )
 
   return (

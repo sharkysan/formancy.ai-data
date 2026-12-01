@@ -454,6 +454,64 @@ with Docker, one at a time, and passed, and `grid-editing.test.tsx`,
 `page.test.tsx` passed again after the review's fixes; the browser gates
 ran in CI alone.
 
+The new record as a row pinned under the page
+([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)) was written on 2026-11-28 and 2026-11-29 on a machine with
+Docker, one host file at a time. Without a database, each watched failing
+against rules not yet written: the new row's cells read from the create's
+copy, its mark, where Tab goes past a row, when the grid offers a new row,
+which rows are pinned where the well has no room, the line's words for a
+create, and a new record's form keeping what was set before it had a token
+(`apps/host/src/grid-edit.test.ts`); a well's height with pinned rows
+(`grid-sizing.test.ts`); and a lost create holding the form
+(`session-work.test.ts`). On both engines: New record drawing the row in
+each renderer, a field written on create only edited there, a required
+field the grid does not show named on the line, entry row after row from
+the page's last row through two creates, a lost create held, the arrows
+reaching the row, and no row where a together child requires rows
+(`grid-new-row.test.tsx`, whose first run failed fourteen of sixteen, the
+row never drawn); axe and a name in each of the row's states
+(`page.test.tsx`); and 0179's `grid-editing.test.tsx`, `in-flight.test.tsx`
+and `grid-keys.test.tsx` again, with `duplicate.test.tsx`, `defaults.test.tsx`
+and `journey.test.tsx`, each passing. What AG Grid does with a pinned row of the
+infinite model was measured first, on 2026-11-28, in jsdom and in Chromium,
+with harnesses since deleted. The browser gate's state of the row ran on
+2026-11-29 in Chromium alone, at every width, the whole gate passing;
+Firefox and WebKit run it first in CI. A review's cases followed the same
+day in `grid-new-row.test.tsx` on both engines, each watched failing with
+its rule taken out: Duplicate record's copy drawn in the row, a create
+from Tab or Enter where the form and not the grid typed its answers, a
+created row with no box, no Delete and no value for `=`, a lost create's
+Tab asking nothing further, a click and Space on the row going down in
+Drill down -- the click a defect the case found -- and the together case
+read again once AG Grid's frames have run; and in `grid-edit.test.ts` a
+field the row does not write said in the create's words. CI's first run
+failed 26 tests in 11 host files, pages and saves not answered within
+fifteen seconds. The cause, measured on 2026-11-30 over databases holding
+more than a page of orders: with PinnedRowModule every grid asked for a
+read of its viewport after every drawing, and jsdom's viewport height,
+read as NaN, never matched the last, so every grid mounted drew its rows
+at every frame in the thread the file's server answers in. The host's
+`test-setup.ts` now says that height as 0px, and
+`apps/host/src/grid-at-rest.test.tsx` -- a grid at rest asks for no frame
+and changes nothing -- was watched failing without it; the 11 files then
+passed in one sequence over those databases. A review of that correction
+found the same loop in a browser for a grid under a hidden element,
+measured on 2026-12-01 in Chromium and Firefox against AG Grid's own
+build, and mended by a rule of the grid's theme that says that viewport's
+height as 0px: the browser gate's Drill down journey checks that a grid
+drawn in a hidden tab asks for no frame once drawn, watched failing in
+Chromium against the built page without the rule. jsdom has none of AG
+Grid's theme CSS, so no host suite holds it. And past page 1, AG Grid
+looked a pinned row up by its index as a row of page 1 on every focus of
+it, asking the server for page 1, which the grid took for its page read
+again: `grid-new-row.test.tsx`'s cases on a later page, on both engines,
+were watched failing with each of the three rules that mend it taken out
+in turn -- such a block asked of the server, a page AG Grid already holds
+drawn without asking for it, after a page turn and after a list starts
+again, and Page Down left to AG Grid -- and `grid-datasource.test.ts`'s
+own case with the first; fourteen host files touched or reached by the
+change then ran in one sequence, one at a time, each passing.
+
 The host page's change of the records chosen and the studio's grant of it
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)) were written on 2026-11-22 without a database. What needs
 none ran and was watched failing with its rule taken out: the fields

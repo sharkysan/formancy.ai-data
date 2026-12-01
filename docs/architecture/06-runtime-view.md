@@ -1493,3 +1493,45 @@ start a database and the browser gate were written without one, and CI is
 their first run. What it costs: a read per row entered, a row out of its
 sort until the page is read again, one draft at a time, and the form's
 fields for a textarea, a time, a timestamp and a lookup (§11).
+
+## 6.20 A new record as a row under the page
+
+1. Wherever the detail holds a new record -- New record, Duplicate record,
+   or Tab past the page's last row -- `apps/host/src/use-grid-edit.ts` pins
+   its row under the Records grid's page ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)), through
+   `grid-rows.ts`: drawn by AG Grid's pinned rows, outside the infinite
+   model's page, so no block is asked for it. It is the open record's draft
+   as 0179's open row is, its cells read from the create's copy and drawn
+   from the engine, its first cell saying New record. Where the person may
+   not create, or a together child requires rows of a new record, there is
+   none (`grid-edit.ts`'s `offersNewRow`).
+2. Every call that reaches it says it is pinned: a row's index alone is the
+   page's. The arrows reach it as AG Grid moves them, and the grid's line
+   says what it is when the person's keyboard comes to it, AG Grid's live
+   region saying nothing of a pinned row. F2 edits a cell of it in an
+   editor of the page's own; a row drawn as its editor opens has its cells
+   made at once, and an editor gives the keyboard back from its own cell.
+3. Tab past its last editable cell, and Enter, send the pane's own Save --
+   `records/create`, with the outcomes every create has. Stored,
+   `grid-answer.ts` keeps the row where it was, Created and its token, by
+   the new row's own id, so AG Grid draws it in place with the keyboard
+   where it was, before the row's state moves on; on Tab, once the created
+   record is every pane's, `use-master-record.ts` opens a new record
+   through the guard, and its row is edited in its first editable cell.
+4. Refused, the row says so and the line names what to fix -- a required
+   field the grid does not show as the record's form's. Lost, the row is
+   held as the session holds its Save (HELD), and no further row opens
+   until the record's notice has checked it.
+5. A page drawn -- a page turn, a search, a sort, a filter, Ask again, the
+   form's Save -- drops the records created under it from the pinned rows,
+   and the list places them by its sort.
+
+Held by `apps/host/src/grid-edit.test.ts`, `grid-sizing.test.ts` and
+`session-work.test.ts` without a server, and on both engines by
+`grid-new-row.test.tsx` and `page.test.tsx`, with the browser gate's state
+in `apps/host/scripts/browser/editing.mjs`, run in Chromium and first in
+Firefox and WebKit in CI. What it
+costs: a pinned row of no page -- no box, no Delete, no selection, its
+`aria-rowindex` one past a gap where more rows follow -- created records
+pinned only until the page is read again, and the oldest leaving where the
+well cannot hold them (§11).

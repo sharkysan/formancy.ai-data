@@ -1,7 +1,7 @@
 import { createDataClient } from '@formancy/data-client'
 import type { PublishedForm } from '@formancy/data-client'
 import { describe, expect, test } from 'vitest'
-import { createSession } from './session.js'
+import { createSession, HELD } from './session.js'
 
 /*
  * What a pane's session says it would lose, and the host's copy of the form
@@ -344,5 +344,23 @@ describe("a new record starts with its column's default (0149)", () => {
     const numbered = session(defaulted(['read', 'create', 'update'], undefined, { field: 'line_no', moves: [{ from: null, to: '1' }], labels: [] }))
     numbered.open()
     expect(value(numbered)).toEqual({ line_no: 1, notes: 'open' })
+  })
+})
+
+describe('what holds a form whose create may have been stored (0031, 0180)', () => {
+  // A create whose answer the network lost may have made the record: the
+  // form's Save sends nothing until it is checked, and what holds it is
+  // asked by the grid too -- a new record's row would otherwise take an
+  // edit, and its Tab a second create, a second record.
+  test('a lost create holds the form, in HELD’s words, until the person says to enter it again', async () => {
+    const lost = createDataClient({ token: () => 'unused', fetch: () => Promise.reject(new TypeError('Failed to fetch')) })
+    const created = createSession({ client: lost, formId: 'pg-order-line', definition: definition(['read', 'create', 'update']), renderer: 'react' })
+    created.open()
+    expect(created.held()).toBeUndefined()
+    const result = await created.save({ ok: true, data: { order: null, line_no: 1, notes: 'lost' } })
+    expect(result?.kind).toBe('unknown')
+    expect(created.held()).toBe(HELD)
+    created.allowAgain()
+    expect(created.held()).toBeUndefined()
   })
 })

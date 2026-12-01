@@ -673,6 +673,12 @@ AG Grid and the page, the row drawn from the engine; `src/cell-editors.tsx`
 the editors, native controls of the page's own writing into the engine;
 and `src/pane-reach.ts` the pane's Save and fields, which the grid's save
 and F2 go through ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md));
+`src/grid-edit-api.ts` what the grid and the edit ask of each other,
+`src/grid-answer.ts` what a save's answer does to the row, and
+`src/grid-rows.ts` where a row is -- on the page or pinned under it -- and
+the rows pinned there: the new record the detail holds, and each record
+created there until the page is read again
+([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md));
 `src/unknown-notice.tsx` an unknown write (0031). The address names the
 form, layout and view, never the record (`src/layout.ts`), and an arrival
 whose address names no layout opens in the one the person chose last,

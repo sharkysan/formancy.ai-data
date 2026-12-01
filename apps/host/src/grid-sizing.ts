@@ -63,15 +63,36 @@ export function hiddenWell(well: Element | null): boolean {
   return well === null || well.closest('[hidden]') !== null
 }
 
+/** The 16px scrollbar AG Grid keeps under a page, and the well's 2px frame. */
+const SCROLLBAR = 16
+const FRAME = 2
+
+/** A row pinned under the page (0180): its band and the 1px edge AG Grid draws with it, measured in Chromium on 2026-11-28. */
+const PINNED_ROW = ROW_HEIGHT + 1
+
 /**
- * How tall a well is for `rows` rows: the header, a 36px band each (two
- * when there are none), the 16px scrollbar AG Grid keeps, and the frame --
- * and where the well's own max-height caps it, whole rows only, so no row is
- * cut by the scrollbar's band (UX-SPEC §3).
+ * How tall a well is for `rows` rows and `pinned` rows pinned under them
+ * (0180): the header, a 36px band each (two when there are none), the 16px
+ * scrollbar AG Grid keeps, each pinned row and its edge, and the frame --
+ * and where the well's own max-height caps it, whole rows of the page only
+ * in what the pinned rows leave, so no row is cut by the scrollbar's band
+ * (UX-SPEC §3).
  */
-export function wellHeight(header: number, rows: number, cap: number): number {
-  const band = 16
+export function wellHeight(header: number, rows: number, cap: number, pinned = 0): number {
+  const under = pinned * PINNED_ROW
   let bands = Math.max(rows, 2)
-  if (Number.isFinite(cap)) bands = Math.max(2, Math.min(bands, Math.floor((cap - header - band - 2) / ROW_HEIGHT)))
-  return Math.ceil(header + bands * ROW_HEIGHT + band + 2)
+  if (Number.isFinite(cap)) bands = Math.max(2, Math.min(bands, Math.floor((cap - header - SCROLLBAR - FRAME - under) / ROW_HEIGHT)))
+  return Math.ceil(header + bands * ROW_HEIGHT + SCROLLBAR + FRAME + under)
+}
+
+/**
+ * How many rows a well capped at `cap` can pin under its page (0180) with
+ * two of the page's own rows kept above them -- never fewer than one, the
+ * new row -- or no bound where nothing caps it. More, and the pinned rows
+ * pass the well's cap and the last of them, the one the keyboard is in, is
+ * cut off.
+ */
+export function pinnedRoom(header: number, cap: number): number {
+  if (!Number.isFinite(cap)) return Number.POSITIVE_INFINITY
+  return Math.max(1, Math.floor((cap - header - SCROLLBAR - FRAME - 2 * ROW_HEIGHT) / PINNED_ROW))
 }

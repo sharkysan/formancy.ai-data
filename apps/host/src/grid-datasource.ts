@@ -190,6 +190,8 @@ export interface DatasourceHooks {
   refused(message: string, code: string, ahead: boolean, from: GridSource): void
   /** A block with nowhere to start: the row it comes after is gone (0108), and the first page is where the list starts again. */
   restart(from: GridSource): void
+  /** Whether AG Grid shows the page that starts at `start`, read as a block is asked for: every block is, where this is not given. */
+  shows?(start: number): boolean
 }
 
 /** What a datasource asks the runtime plane: a page of records, and the labels of a page's lookups. */
@@ -246,6 +248,18 @@ export interface GridSource extends IDatasource {
  * is one first page, never one in the old order first. Until then it is
  * answered with the rows on screen, which stay, dimmed, while the new list
  * is asked for (0146); with none on screen yet, as failed.
+ *
+ * A block of a page AG Grid does not show (`shows`) is answered as failed,
+ * asking the server nothing, saying nothing and leaving the page's own ask
+ * on its way. AG Grid makes one where it looks a row pinned under the page
+ * up by its index alone, as a row of the page (0180) -- on every focus of
+ * a pinned cell, in AG Grid Community 36.2.0's `EditService.onCellFocused`,
+ * and in its moves -- which past page 1 is a row of page 1, whose block
+ * the page turn purged. Asked for, page 1 came back as the page read again:
+ * the line and the pager on rows 1-50 over the page drawn, the records
+ * created under it no longer pinned, a choice made on it cleared, and a
+ * page turn's own ask aborted. The block it leaves in the cache is asked
+ * for again when the page moves to it (use-held-rows.ts).
  */
 export function createDatasource({
   client,
@@ -332,6 +346,11 @@ export function createDatasource({
 
   const self: GridSource = {
     getRows(params) {
+      // A block of a page AG Grid does not show: of its own lookups, never the page's (above).
+      if (hooks.shows?.(params.startRow) === false) {
+        params.failCallback()
+        return
+      }
       if (!sameSort(sortOfModel(params.sortModel), sort)) {
         current?.abort()
         // With more after them where they had more: counted as the last, AG Grid would clamp a page turned to back to this one.

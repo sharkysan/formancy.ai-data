@@ -100,12 +100,40 @@ const cutCells = (grid) =>
   )
 
 /**
+ * How many animation frames the page asks for in half a second, a second
+ * after it is asked: none, at rest. `requestAnimationFrame` is read from
+ * the window at each call, AG Grid's among them, and is not in the
+ * document, so it is counted where it is called.
+ */
+const framesAtRest = (page) =>
+  page.evaluate(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    let frames = 0
+    const ask = window.requestAnimationFrame
+    window.requestAnimationFrame = (callback) => {
+      frames += 1
+      return ask.call(window, callback)
+    }
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    } finally {
+      window.requestAnimationFrame = ask
+    }
+    return frames
+  })
+
+/**
  * The customer's orders, a tab beside it (0142), loaded while that tab is
  * hidden: their list held until the customer's own tab is shown again, then
  * let go, the page drawn in the hidden panel, and the tab shown. AG Grid
  * measures a cell in a hidden panel as nothing: sized there, every column
  * kept its header's least width, and an order's date was cut. Sized once it
- * is drawn, no cell is (use-grid-sizing.ts).
+ * is drawn, no cell is (use-grid-sizing.ts). And once drawn there, the
+ * grid rests: AG Grid reads a viewport drawn nowhere as NaN tall, which no
+ * read before equals, and with PinnedRowModule (0180) every drawing of rows
+ * asks for that read in the next frame, so the hidden grid drew its rows at
+ * every frame for as long as its tab stayed hidden -- unless the grid's
+ * theme says that height as 0px (grid-theme.ts).
  */
 async function ordersLoadedHidden(page, at) {
   const { check } = at
@@ -139,6 +167,11 @@ async function ordersLoadedHidden(page, at) {
     "the customer's orders were never drawn in their hidden tab",
   )
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)))
+  const frames = await framesAtRest(page)
+  check(
+    'Drill down: a grid drawn in a hidden tab asks for no animation frame once drawn (0180)',
+    frames === 0 ? null : `${String(frames)} frames asked for in half a second`,
+  )
   await page.getByRole('tab', { name: 'Order', exact: true }).click(WITHIN)
   const orders = page.getByRole('grid', { name: 'Order', exact: true })
   await row(page, 'Order', at.order.slice(3)).waitFor(WITHIN)

@@ -22,7 +22,8 @@ import type { SaveResult, Session } from './session.js'
  * token, the next version of one (0115), a new record, or nothing -- and
  * every way the page changes it: a row of the grid or of the tree (0110)
  * opened through the guard, New, Duplicate record (0107), Change from a
- * date (0115), Load, a save one of its panes answered, and the record
+ * date (0115), Load, a save one of its panes answered, a new record the
+ * grid opens under its page, the keyboard kept there (0180), and the record
  * gone from the page. With it, what the detail says of what it holds: its
  * line, a Load's refusal, what the crumb calls the record, and the
  * record's answers as stored, which its sections' conditions read (0109).
@@ -91,6 +92,8 @@ export interface MasterRecord {
   /** A record opened from the grid or the tree (0110), through the guard; `toRow` gives the keyboard back to where it was opened from; `then`, once it is open. */
   openFrom: (token: string, how: OpenHow, toRow: () => void, then?: () => void) => void
   startNew: () => void
+  /** A new record opened from the grid (0180), the keyboard kept there: `then` once it is drawn, `back` on Keep editing; `created`, once that record is every pane's. */
+  startNewRow: (then: () => void, back: () => void, created?: string) => void
   /** Duplicate record (0107), or Change from a date (0115). */
   startCopy: (kind: 'duplicate' | 'change') => void
   load: (token: string) => void
@@ -118,7 +121,8 @@ export function useMasterRecord({
   toDetail,
   dropLevels,
 }: MasterRecordOptions): MasterRecord {
-  const { ask } = useGuardContext()
+  const guard = useGuardContext()
+  const { ask } = guard
   const newRef = useRef<HTMLButtonElement>(null)
   const loadRef = useRef<HTMLButtonElement>(null)
   const duplicateRef = useRef<HTMLButtonElement>(null)
@@ -182,22 +186,51 @@ export function useMasterRecord({
     )
   }
 
+  /** Every pane opened on a new record, and the detail's line saying so. */
+  function emptied(discarded: boolean): void {
+    opening.replaced()
+    dropLevels()
+    // Said before the panes open, as `close` says it: the grid draws the new record's row as they do, in the render that shows it (0180).
+    openRef.current = { kind: 'new' }
+    for (const session of sessions) session.open()
+    setOpen({ kind: 'new' })
+    setName(null)
+    setStored(null)
+    setLoadRefusal(null)
+    say([...(discarded ? DISCARDED : []), both ? 'Both forms are empty, for a new record.' : 'The form is empty, for a new record.'])
+  }
+
   function startNew(): void {
     ask(
       { kind: 'new' },
       (discarded) => {
-        opening.replaced()
-        dropLevels()
-        for (const session of sessions) session.open()
-        setOpen({ kind: 'new' })
-        setName(null)
-        setStored(null)
-        setLoadRefusal(null)
-        say([...(discarded ? DISCARDED : []), both ? 'Both forms are empty, for a new record.' : 'The form is empty, for a new record.'])
+        emptied(discarded)
         toDetail()
       },
       () => newRef.current?.focus(),
     )
+  }
+
+  /**
+   * A new record opened from the grid (0180) -- by Tab past its page's last
+   * row, or past a new row that created its record -- through the guard as
+   * New record is, the keyboard kept in the grid: `then` once it is drawn,
+   * `back` on Keep editing. After a create, once the record it made is every
+   * pane's -- another pane's work asked about first, as a create asks -- and
+   * only if it still is: a pane kept editing holds the detail where it is.
+   */
+  function startNewRow(then: () => void, back: () => void, created?: string): void {
+    const go = (): void =>
+      ask(
+        { kind: 'new' },
+        (discarded) => {
+          emptied(discarded)
+          after(then)
+        },
+        back,
+      )
+    if (created === undefined) go()
+    else guard.afterWaiting(() => (sessions.every((session) => session.state().record === created) ? go() : undefined))
   }
 
   /**
@@ -321,6 +354,7 @@ export function useMasterRecord({
     askRow,
     openFrom,
     startNew,
+    startNewRow,
     startCopy,
     load,
     answered,

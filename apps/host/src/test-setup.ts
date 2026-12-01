@@ -1,7 +1,8 @@
 /**
  * The test environment the page needs: Angular's, as the examples page sets
- * it up, and two corrections for what runs beside the page: the server, and
- * the live demo's Worker.
+ * it up, two corrections for what runs beside the page: the server, and
+ * the live demo's Worker, and one for what jsdom does not lay out: the
+ * height of AG Grid's viewport.
  *
  * `@angular/compiler` first: the form component is compiled by the plugin,
  * but Angular's own injectables are still compiled just in time, and without
@@ -43,6 +44,43 @@ Object.defineProperty(globalThis, 'Uint8Array', {
  * uses, for write ids -- is the same function.
  */
 Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true, writable: true })
+
+/*
+ * jsdom lays nothing out: AG Grid's viewport (`.ag-grid-viewport`, its
+ * `eGridViewport`) is 0 tall by its `clientHeight` and `offsetHeight`, as
+ * every box is, but its computed `height` is "auto", which AG Grid 36.2.0
+ * parses as the viewport's height (`checkBodyHeight`) and reads as NaN. NaN
+ * is never the height read before, so every read said the height changed,
+ * and AG Grid drew its rows again. Once PinnedRowModule is registered
+ * (0180), every drawing says its pinned rows' height changed -- whether it
+ * did or not, and with no row pinned -- and asks for another read in the
+ * next animation frame: each grid on the page drew its rows at every frame
+ * for as long as it was mounted, adding a box to the body and taking it
+ * away each time to measure its scrollbar, and each of those changes ran
+ * every `waitFor`'s query again. That took the thread this file's server
+ * answers in too: CI run 46216215980 failed 26 tests in 11 files, a page
+ * or a save not answered within fifteen seconds, and every file with a
+ * grid ran slower (measured on 2026-11-30: a list of two rows arrived 6.6 s
+ * after it was asked for, against 0.7 s without the module).
+ *
+ * The viewport's computed height is said as its other measures say it,
+ * 0px, where jsdom says "auto". A browser says it too of a viewport drawn
+ * nowhere -- a grid under an element the page hides -- which looped the
+ * same way until the grid's theme said that height as 0px (grid-theme.ts's
+ * `HIDDEN_VIEWPORT`); of a grid drawn it says a length, and nothing loops.
+ * AG Grid puts none of its theme's CSS into jsdom, so here every viewport
+ * is said as 0px, hidden or not, and that the theme's rule holds is the
+ * browser gate's (scripts/browser/drilling.mjs). Nothing else reads it --
+ * the other measures of the viewport AG Grid takes are its `clientHeight`
+ * and `offsetHeight` -- so a height read once and never changing is all
+ * this changes. grid-at-rest.test.tsx fails without it.
+ */
+const computedStyle = window.getComputedStyle.bind(window)
+window.getComputedStyle = (element: Element, pseudo?: string | null): CSSStyleDeclaration => {
+  const style = computedStyle(element, pseudo)
+  if (style.height === 'auto' && element.classList.contains('ag-grid-viewport')) Object.defineProperty(style, 'height', { value: '0px' })
+  return style
+}
 
 /*
  * How long a `findBy` or a `waitFor` waits for the page by default: fifteen
