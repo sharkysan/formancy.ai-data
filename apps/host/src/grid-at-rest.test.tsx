@@ -26,6 +26,12 @@ import { columnDefsOf, gridOptionsFor } from './grid-options.js'
  * 46216215980 failed 26 tests in 11 files, each waiting out a page or a
  * save the server could not answer within fifteen seconds.
  *
+ * A grid under an element the page hides loops the same way in a browser,
+ * which also reads a viewport drawn nowhere as "auto": the grid's theme
+ * says that height as 0px (grid-theme.ts), and the browser gate holds it
+ * (scripts/browser/drilling.mjs), since AG Grid puts none of its theme's
+ * CSS into jsdom and the suite's setup says every viewport's height here.
+ *
  * Two reads the accessibility tree cannot answer, made where they are: the
  * document's changes, by a MutationObserver -- AG Grid measured its
  * scrollbar at each of those frames by a box it added to the body and took

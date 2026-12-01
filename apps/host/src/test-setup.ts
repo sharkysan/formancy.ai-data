@@ -64,11 +64,16 @@ Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: tr
  * after it was asked for, against 0.7 s without the module).
  *
  * The viewport's computed height is said as its other measures say it,
- * 0px, where jsdom says "auto". In a browser it is a length, and nothing
- * loops: the next read finds the same height. Nothing else reads it -- the
- * other measures of the viewport AG Grid takes are its `clientHeight` and
- * `offsetHeight` -- so a height read once and never changing is all this
- * changes. grid-at-rest.test.tsx fails without it.
+ * 0px, where jsdom says "auto". A browser says it too of a viewport drawn
+ * nowhere -- a grid under an element the page hides -- which looped the
+ * same way until the grid's theme said that height as 0px (grid-theme.ts's
+ * `HIDDEN_VIEWPORT`); of a grid drawn it says a length, and nothing loops.
+ * AG Grid puts none of its theme's CSS into jsdom, so here every viewport
+ * is said as 0px, hidden or not, and that the theme's rule holds is the
+ * browser gate's (scripts/browser/drilling.mjs). Nothing else reads it --
+ * the other measures of the viewport AG Grid takes are its `clientHeight`
+ * and `offsetHeight` -- so a height read once and never changing is all
+ * this changes. grid-at-rest.test.tsx fails without it.
  */
 const computedStyle = window.getComputedStyle.bind(window)
 window.getComputedStyle = (element: Element, pseudo?: string | null): CSSStyleDeclaration => {
