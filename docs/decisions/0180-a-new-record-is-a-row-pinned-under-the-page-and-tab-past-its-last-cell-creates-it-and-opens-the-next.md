@@ -104,6 +104,48 @@
   then ran in one sequence, one file at a time, over those databases, all
   241 tests passing; the parallel load of a CI shard, under which the
   waits ran out, was not reproduced on that machine.
+  A review of that correction on 2026-11-30 found two things more, each
+  measured and mended on 2026-12-01 on a machine with Docker, one host
+  file at a time. A grid under an element the page hides loops in a
+  browser too, since a browser reads the viewport of a grid drawn nowhere
+  as "auto", as jsdom reads every one: against AG Grid's ESM build with
+  the page's options, in Playwright 1.63.0, a hidden grid that drew its
+  rows once asked for 120 animation frames a second in Chromium and 42 in
+  Firefox, none without PinnedRowModule, and none with the theme's rule
+  that says that height as 0px (`apps/host/src/grid-theme.ts`), the
+  viewport 698px tall with it and without it once shown again. The
+  browser gate's Drill down journey (`apps/host/scripts/browser/drilling.mjs`)
+  gained the check that a grid drawn in a hidden tab asks for no frame
+  once drawn, run alone in Chromium against the built page: 120 frames in
+  half a second without the rule, none with it. jsdom has none of AG
+  Grid's theme CSS, so no host suite can hold it. And past page 1, AG
+  Grid looks a row pinned under the page up by its index alone -- on
+  every focus of one, in its `EditService.onCellFocused`, and in its
+  moves -- as a row of page 1, whose block the page turn purged:
+  ArrowDown onto the new row on page 2 asked the server for page 1, and
+  the grid took the answer for its page read again, its line saying rows
+  1-50 and Previous rows offered no more, over page 2's rows.
+  `grid-new-row.test.tsx`'s case on a later page, on both engines -- the
+  arrows, Ctrl and an arrow, Page Up, Page Down and a press on the new row
+  asking for no list, and Previous rows then drawing page 1 -- was
+  watched failing three ways, each with one rule taken out: with a block
+  of a page AG Grid does not show asked of the server
+  (`grid-datasource.ts`'s `shows`), ArrowDown asked for page 1; with a
+  page AG Grid already holds not asked for again when moved to
+  (`use-held-rows.ts`), Previous rows left the line at "Loading rows
+  1–50."; and with Page Down left to AG Grid, the keyboard reached no row
+  of the page. A second case there, a list that starts again (0108) on
+  page 2 after the keyboard was on the new row, was watched failing with
+  that rule taken out of the restart, the line left at "Loading rows
+  101–150." and page 1 never drawn. `grid-datasource.test.ts` gained the
+  datasource's own case, watched failing without `shows`: such a block
+  asked the server, said it was loading and aborted the page turn's ask.
+  Then `grid-new-row.test.tsx`, `grid-datasource.test.ts`,
+  `grid-at-rest.test.tsx`, `grid-theme.test.ts`, `grid-keys.test.tsx`,
+  `held-rows.test.tsx`, `workspace.test.tsx`, `delete-rows.test.tsx`,
+  `actions.test.tsx`, `filter.test.tsx`, `drill.test.tsx`,
+  `grid-editing.test.tsx`, `children.test.tsx` and `plane.test.tsx` ran
+  in one sequence, one file at a time, 283 tests passing.
 
 ## Context
 
@@ -119,9 +161,14 @@ AG Grid's infinite row model has no row of its own for a record that is
 not listed yet, and inserting one into a page would shift every row under
 the keyboard and the pager's count. Pinned rows sit outside the page: the
 measurements of 2026-11-28 found them drawn under page 1 and page 2 alike,
-reached by the arrows from the page's last row without a datasource
-request, and given focus and editors by AG Grid's own calls -- as long as
-every call says the row is pinned, since a row's index alone is the page's.
+reached by the arrows from the page's last row, and given focus and
+editors by AG Grid's own calls -- as long as every call says the row is
+pinned, since a row's index alone is the page's. They said the arrows
+reached the row without a datasource request on page 2 as well; that
+holds only while page 1's block is in AG Grid's cache. After a page turn
+it is not, and AG Grid's own code looks a pinned row up by its index
+alone on every focus of one, which makes that block again and asks for it
+(Consequences).
 
 ## Decision
 
@@ -173,21 +220,38 @@ there is no new row.
   Ask again, the form's Save -- when the list places them by its sort, and
   where the well cannot hold them all above two of the page's rows, the
   oldest leave first. Home, End, Page Up and Page Down on the pinned row go
-  to the page's rows as AG Grid moves them -- Home and Page Up to its first,
-  End to its last row's last cell, Page Down by the page's height from its
-  first, measured in Chromium -- never within the pinned rows. A create
+  to the page's rows, never within the pinned rows: Home and End as AG
+  Grid moves them, to the first row's first cell and the last row's last;
+  Page Up and Page Down by the page, to its first row and its last in the
+  same column, since AG Grid works their target out from the page's row of
+  the pinned row's index, which past page 1 is a row of page 1, not drawn.
+  Past page 1, AG Grid makes a block of page 1 whenever the keyboard
+  reaches a pinned row, its own lookups taking the row's index as the
+  page's; the datasource answers it as failed, asking the server nothing
+  and telling the grid's line nothing, and a page turn or a restart onto
+  page 1 asks for that page again rather than draw the block AG Grid holds.
+  That rests on AG Grid 36.2.0's code, read and measured, and on every
+  block of the page's own being the page AG Grid shows when it asks. A create
   from the grid sends no rows with it, which is why a together child that
   requires them removes the row; a lost create stops the entry until its
   notice checks it. Firefox and WebKit were not measured before the browser
   gate's first run. Every record grid carries AG Grid's pinned row model,
   whether or not it pins a row, and AG Grid 36.2.0's asks for a read of
-  the viewport in the next frame after every drawing of rows: one read
-  more in a browser, and in jsdom, where the viewport's height reads as
-  NaN and so as changed at every read, a drawing at every frame for as
-  long as the grid is mounted. The host's suites run with that height
-  said as 0px in their setup (`apps/host/src/test-setup.ts`), a
+  the viewport in the next frame after every drawing of rows. Where that
+  height reads as "auto" -- in a browser a grid under an element the page
+  hides, in jsdom every grid -- AG Grid reads NaN, a change at every read,
+  and draws the rows at every frame for as long as that lasts. So the
+  grid's theme carries one rule that is no colour: a viewport under an
+  element hidden by its `hidden` attribute is 0px tall
+  (`apps/host/src/grid-theme.ts`), which the browser gate's Drill down
+  journey holds. A grid hidden any other way would loop again; the page
+  hides its grids by that attribute alone, as its sizing takes them
+  (`apps/host/src/grid-sizing.ts`'s `hiddenWell`). jsdom has none of AG
+  Grid's theme CSS: the host's suites run with that height said as 0px
+  for every viewport in their setup (`apps/host/src/test-setup.ts`), a
   correction keyed to AG Grid's own class for the viewport, which
-  `apps/host/src/grid-at-rest.test.tsx` fails without.
+  `apps/host/src/grid-at-rest.test.tsx` fails without, so they cannot see
+  a hidden grid loop.
 - **What it forecloses.** Several new records at once, each a draft: there
   is one new row, the detail's, as there is one open row.
 
@@ -212,3 +276,19 @@ there is no new row.
   it in place.
 - **Tab past a new row's last cell ending the edit**, Enter alone creating.
   Entry would stop at each record, the one thing the row is for.
+- **A rule of the host's stylesheet for a hidden grid's viewport**, or
+  that height set on AG Grid's element by a ResizeObserver while the well
+  is hidden, which the same measurement found stopping the loop too. The
+  first is a host rule inside the grid, which `grid-theme.test.ts` and the
+  browser gate refuse; the second writes a style on AG Grid's element from
+  outside its theme, with an observer per grid. A part of the theme is
+  AG Grid's own way to add a rule to its grid.
+- **PinnedRowModule given to the Records grid alone**, among its own
+  modules. The child grids, which pin nothing, would not loop; the Records
+  grid would, hidden in Separate views' record view and in Drill down.
+- **The page moving the keyboard onto and along a pinned row itself**,
+  by AG Grid's `navigateToNextCell`. It kept AG Grid's moves from the
+  row's index, but not AG Grid's focus handler, which looks the row up as
+  the page's on every focus of a pinned cell, however it came there; the
+  datasource's answer covers every way, and the page takes only Page Up
+  and Page Down, whose target AG Grid works out wrong.

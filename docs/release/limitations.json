@@ -5562,7 +5562,7 @@
       ]
     },
     "0180": {
-      "reviewed": "sha256:d77b7af27d27db4cd1c0dbdace0962e88a0c0ab63400047ca3b0e23575d963ff",
+      "reviewed": "sha256:d188780f437eb1ce22a65d9e686a3cafebf413ada96bea1096b7afc5a75c4e84",
       "limitations": [
         {
           "area": "host",
@@ -5594,7 +5594,12 @@
         },
         {
           "area": "host",
-          "says": "Home, End, Page Up and Page Down on a pinned row go to the page's rows as AG Grid moves them, never among the pinned rows."
+          "says": "Home and End on a pinned row go to the page's first and last rows as AG Grid moves them, never among the pinned rows."
+        },
+        {
+          "area": "host",
+          "says": "Page Up and Page Down on a pinned row go to the page's first row and its last, in the same column, never among the pinned rows.",
+          "heldBy": "apps/host/src/grid-new-row.test.tsx"
         },
         {
           "area": "host",
@@ -5604,6 +5609,10 @@
         {
           "area": "host",
           "says": "AG Grid's live region says nothing of a pinned row; the grid's line says what it is when the person's keyboard comes to it, and nothing when the page puts the keyboard there."
+        },
+        {
+          "area": "host",
+          "says": "A record grid hidden by anything but an element's `hidden` attribute would draw its rows again at every animation frame while hidden, AG Grid reading its viewport's height as NaN there; the host page hides its grids by that attribute alone."
         }
       ]
     }

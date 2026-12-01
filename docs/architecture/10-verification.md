@@ -494,7 +494,23 @@ at every frame in the thread the file's server answers in. The host's
 `test-setup.ts` now says that height as 0px, and
 `apps/host/src/grid-at-rest.test.tsx` -- a grid at rest asks for no frame
 and changes nothing -- was watched failing without it; the 11 files then
-passed in one sequence over those databases.
+passed in one sequence over those databases. A review of that correction
+found the same loop in a browser for a grid under a hidden element,
+measured on 2026-12-01 in Chromium and Firefox against AG Grid's own
+build, and mended by a rule of the grid's theme that says that viewport's
+height as 0px: the browser gate's Drill down journey checks that a grid
+drawn in a hidden tab asks for no frame once drawn, watched failing in
+Chromium against the built page without the rule. jsdom has none of AG
+Grid's theme CSS, so no host suite holds it. And past page 1, AG Grid
+looked a pinned row up by its index as a row of page 1 on every focus of
+it, asking the server for page 1, which the grid took for its page read
+again: `grid-new-row.test.tsx`'s cases on a later page, on both engines,
+were watched failing with each of the three rules that mend it taken out
+in turn -- such a block asked of the server, a page AG Grid already holds
+drawn without asking for it, after a page turn and after a list starts
+again, and Page Down left to AG Grid -- and `grid-datasource.test.ts`'s
+own case with the first; fourteen host files touched or reached by the
+change then ran in one sequence, one at a time, each passing.
 
 The host page's change of the records chosen and the studio's grant of it
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)) were written on 2026-11-22 without a database. What needs
