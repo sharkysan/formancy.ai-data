@@ -11,6 +11,7 @@ import { CHOOSE_COLUMN } from './choose-column.js'
 import { DELETE_COLUMN } from './delete-column.js'
 import type { GridRow } from './grid-datasource.js'
 import type { RowPlace } from './grid-edit.js'
+import { focusAt, fromPinned, pageKey } from './grid-rows.js'
 
 /*
  * What a key or a press does on a record grid (0047), and what AG Grid's
@@ -46,8 +47,10 @@ import type { RowPlace } from './grid-edit.js'
  *   the page's row's too. It has no box and no Delete, so every key on it
  *   is the row's; Tab into the grid lands on it where it is the open
  *   record's. The arrows reach it as AG Grid moves them, from the page's
- *   last row and back; Home, End, Page Up and Page Down on it go to the
- *   page's rows, as AG Grid moves them, never through the page.
+ *   last row and back, and Home and End on it go to the page's first and
+ *   last rows; Page Up and Page Down on it are the page's, to the page's
+ *   first row and its last (grid-rows.ts's `fromPinned`), since AG Grid
+ *   works them out from page 1's row of the pinned row's index.
  * - **What AG Grid's live region says of a row** as the keyboard reaches
  *   one of its cells is what the keys do there: on a field's cell, what
  *   Space and Enter open, and that F2 edits it, in its cell or in the
@@ -179,9 +182,10 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
       editable: false,
       // Space and Enter belong to the page: AG Grid's own toggle never runs. Nor does an edit of its own (0179). A key AG Grid moves
       // the keyboard by is told as it is pressed, before AG Grid says where it went, which it says before the key itself (0180).
+      // Page Up and Page Down on a row pinned under the page are the page's too (`onCellKeyDown`, 0180).
       suppressKeyboardEvent: (params) => {
         if (!params.editing && params.event.type === 'keydown' && MOVES.has(params.event.key)) on.moving?.()
-        return kept(params)
+        return kept(params) || (!params.editing && params.node.rowPinned === 'bottom' && pageKey(params.event))
       },
     },
     grid: {
@@ -256,6 +260,13 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
         // F2 on a cell is the page's edit (0179): a box and a Delete hold none, and it says nothing there.
         if (key === 'F2') {
           if (!ownColumn(colId)) on.edit?.(event.data, colId, placeOfEvent(event))
+          return
+        }
+        // Page Up or Page Down on a row pinned under the page: kept from AG Grid (`suppressKeyboardEvent`), moved here (0180).
+        if (event.rowPinned === 'bottom' && keyboard !== null && keyboard !== undefined && pageKey(keyboard)) {
+          keyboard.preventDefault()
+          const to = fromPinned(event.api, key)
+          if (to !== null) focusAt(event.api, to, colId)
           return
         }
         // Space and Enter on a row's Delete are its button's, and Space on its box the box's: the browser presses or ticks it (0166).

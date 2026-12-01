@@ -17,10 +17,21 @@ import type { RowPlace } from './grid-edit.js'
  *   found among those drawn, never asked of the infinite row model, which
  *   makes a block for any index it is asked for (0179's CI); a pinned row
  *   by AG Grid's own pinned calls, since `getRowNode` and the page's walks
- *   never see one.
+ *   never see one. AG Grid's own code is not as careful: on every focus of
+ *   a pinned cell, and in its moves, it looks the row up by its index alone,
+ *   as a row of the page -- past page 1, of page 1, whose block the page
+ *   turn purged, so the infinite row model makes it again and asks for it,
+ *   which the datasource answers asking the server nothing
+ *   (grid-datasource.ts's `shows`).
  * - **A pinned row is not scrolled to.** `ensureIndexVisible` takes no
  *   `rowPinned` and would scroll the page to its row of the same index; a
  *   pinned row is drawn in view at every scroll of the page.
+ * - **Page Up and Page Down on a pinned row are the page's** (`fromPinned`):
+ *   AG Grid works their target out from the page's row of the pinned
+ *   row's index -- page 1's, past page 1 -- and moved the keyboard to a
+ *   row of page 1 that is not drawn. Page Up goes to the page's first row
+ *   and Page Down to its last, in the same column. Every other key moves
+ *   the keyboard as AG Grid does.
  * - **The new row's id is new for each new record's form**, so an editor
  *   open in the last one ends with it and the row is drawn anew; a record
  *   created there keeps the new row's id, so AG Grid draws it in place, an
@@ -58,20 +69,43 @@ export function rowNode(grid: GridApi<GridRow>, id: string): IRowNode<GridRow> |
   return grid.getRowNode(id) ?? pinnedNode(grid, id)
 }
 
-/** The index of the page's last row drawn, or -1 where it draws none. */
-export function lastOnPage(grid: GridApi<GridRow>): number {
+/** The indexes of the page's rows drawn. */
+function onPage(grid: GridApi<GridRow>): number[] {
   const first = grid.paginationGetCurrentPage() * grid.paginationGetPageSize()
   const last = first + grid.paginationGetPageSize() - 1
   return grid
     .getRenderedNodes()
-    .filter((node) => node.rowPinned == null && node.data !== undefined && node.rowIndex !== null && node.rowIndex >= first && node.rowIndex <= last)
-    .reduce((most, node) => Math.max(most, node.rowIndex ?? -1), -1)
+    .flatMap((node) =>
+      node.rowPinned == null && node.data !== undefined && node.rowIndex !== null && node.rowIndex >= first && node.rowIndex <= last ? [node.rowIndex] : [],
+    )
+}
+
+/** The index of the page's first row drawn, or -1 where it draws none. */
+export function firstOnPage(grid: GridApi<GridRow>): number {
+  const drawn = onPage(grid)
+  return drawn.length === 0 ? -1 : Math.min(...drawn)
+}
+
+/** The index of the page's last row drawn, or -1 where it draws none. */
+export function lastOnPage(grid: GridApi<GridRow>): number {
+  return onPage(grid).reduce((most, index) => Math.max(most, index), -1)
 }
 
 /** The keyboard on the cell of `colId` at `place`: a row of the page scrolled into view first, a pinned row in view already. */
 export function focusAt(grid: GridApi<GridRow>, place: RowPlace, colId: string): void {
   if (place.rowPinned === null) grid.ensureIndexVisible(place.rowIndex)
   grid.setFocusedCell(place.rowIndex, colId, place.rowPinned ?? undefined)
+}
+
+/** Page Up or Page Down, with no Ctrl, Cmd or Alt, as AG Grid takes them. */
+export function pageKey(event: KeyboardEvent): boolean {
+  return (event.key === 'PageUp' || event.key === 'PageDown') && !event.ctrlKey && !event.metaKey && !event.altKey
+}
+
+/** Where Page Up or Page Down moves the keyboard from a row pinned under the page (0180): the page's first row or its last -- or nowhere, where the page draws none. The column stays. */
+export function fromPinned(grid: GridApi<GridRow>, key: string): RowPlace | null {
+  const to = key === 'PageUp' ? firstOnPage(grid) : lastOnPage(grid)
+  return to < 0 ? null : { rowIndex: to, rowPinned: null }
 }
 
 /** The rows the Records grid pins under its page (0180), drawn on AG Grid where they change. */

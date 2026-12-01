@@ -311,6 +311,11 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         line.restart()
         setTimeout(() => heldNow.current?.restart(), 0)
       },
+      // The page AG Grid shows: a block of another is of its own lookups by a pinned row's index (grid-datasource.ts, 0180).
+      shows: (start) => {
+        const grid = api.current
+        return grid === null || grid.isDestroyed() || grid.paginationGetCurrentPage() * grid.paginationGetPageSize() === start
+      },
     }),
     [applySelection, fit, sizeOnce, sizeWaiting, line, headers],
   )

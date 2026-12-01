@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { STARTED_AGAIN } from './grid-datasource.js'
 import { CHECK_IT, HELD_ROW, NEW_MARK, NEW_ROW_SAID } from './grid-edit.js'
 import { HELD } from './session.js'
 import { focusedName } from './test-accessible.js'
@@ -430,6 +432,120 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     await waitFor(() => expect(line()).toBe(NEW_ROW_SAID), ARRIVES)
     await user.keyboard('{ArrowUp}')
     await waitFor(() => expect(document.activeElement).toBe(pageCell(listed, 'note')), ARRIVES)
+  })
+
+  // On a page after the first, the keyboard reaching the new row -- by
+  // ArrowDown from the page's last row, along it by the arrows and Ctrl and
+  // an arrow, and by a press -- asks the server for nothing, and Page Up and
+  // Page Down from it go to the page's first and last rows. AG Grid looks a
+  // pinned row up by its index alone as a row of the page, on every focus
+  // of one and in its moves: past page 1 that is a row of page 1, whose
+  // block the page turn left out of the cache, and the server was asked for
+  // page 1, which the grid took for its page read again -- the line and the
+  // pager on rows 1-50 over page 2's rows. Page Down went to a row of page
+  // 1 that is not drawn. And Previous rows then draws page 1 from its
+  // answer: AG Grid holds the block it made of page 1 meanwhile, and would
+  // draw that, empty, without asking for it.
+  test('on a later page, the keyboard on the new row asks for no list, and Previous rows draws page 1', async () => {
+    const notes = stamp('later')
+    await plane.db.insertOrders(engine.connection, LIST_PAGE_SIZE + 3, notes)
+    const user = await onForm(engine.formId, 'React')
+    const search = screen.getByRole('search', { name: 'Search records' })
+    await user.type(within(search).getByRole('textbox', { name: 'Search' }), notes)
+    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    const first = `Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`
+    await waitFor(() => expect(line()).toBe(first), ARRIVES)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
+    await waitFor(() => expect(line()).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)}.`), ARRIVES)
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    const from = plane.sent.length
+    /** The lists the page asked for since the new row was drawn, by the row each continues after. */
+    const lists = (): unknown[] =>
+      plane.sent
+        .slice(from)
+        .filter((request) => request.path === `/v1/forms/${engine.formId}/records/list`)
+        .map((request) => (JSON.parse(request.body ?? '{}') as { after?: unknown }).after)
+    /** `act` done, AG Grid's frames run and a moment for a request: none asked, and the keyboard on `cell`, or, given a test, on the new row's cell it passes. */
+    const settles = async (what: string, act: () => Promise<void>, cell: HTMLElement | ((at: HTMLElement) => boolean)): Promise<void> => {
+      await act()
+      await framesRun()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      const at = document.activeElement as HTMLElement
+      const on = typeof cell === 'function' ? at.closest('[role="row"]') === pinnedRows(records())[0] && cell(at) : at === cell
+      expect({ what, lists: lists(), on }).toEqual({ what, lists: [], on: true })
+    }
+    const press = (keys: string, cell: HTMLElement | ((at: HTMLElement) => boolean)): Promise<void> => settles(keys, () => user.keyboard(keys), cell)
+    const page = dataRows(records())
+    expect(page).toHaveLength(3)
+    colOf(page[2], 'status').focus()
+    await press('{ArrowDown}', pinnedCell('status'))
+    expect(line()).toBe(NEW_ROW_SAID)
+    await press('{ArrowRight}', (at) => at.getAttribute('col-id') !== 'status')
+    await press('{ArrowLeft}', pinnedCell('status'))
+    await press('{Control>}{ArrowRight}{/Control}', (at) => at.getAttribute('col-id') !== 'status')
+    await press('{Control>}{ArrowLeft}{/Control}', pinnedCell('id'))
+    await press('{Control>}{ArrowDown}{/Control}', pinnedCell('id'))
+    pinnedCell('status').focus()
+    await press('{PageUp}', colOf(page[0], 'status'))
+    pinnedCell('status').focus()
+    await press('{PageDown}', colOf(page[2], 'status'))
+    await press('{ArrowDown}', pinnedCell('status'))
+    await press('{ArrowUp}', colOf(page[2], 'status'))
+    await settles('a press', () => user.click(pinnedCell('notes')), pinnedCell('notes'))
+    const pager = (name: string): string | null => within(gridSection('Records')).getByRole('button', { name }).getAttribute('aria-disabled')
+    expect({ previous: pager('Previous rows'), next: pager('Next rows') }).toEqual({ previous: 'false', next: 'true' })
+
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Previous rows' }))
+    await waitFor(() => expect(line()).toBe(first), ARRIVES)
+    await waitFor(
+      () =>
+        expect(
+          dataRows(records())
+            .map((row) => colOf(row, 'notes').textContent)
+            .slice(0, 2),
+        ).toEqual([`${notes} 1`, `${notes} 2`]),
+      ARRIVES,
+    )
+    expect({ lists: lists(), rows: dataRows(records()).length }).toEqual({ lists: [null], rows: LIST_PAGE_SIZE })
+  })
+
+  // A list that starts again (0108) on a page after the first, with the
+  // keyboard on the new row there, draws page 1 from its answer: AG Grid
+  // holds the block it made of page 1 as the keyboard reached the row, and
+  // moved to page 1 would draw that block, empty, without asking for it,
+  // the line left saying the list starts again.
+  test('on a later page, a list that starts again after the keyboard was on the new row draws page 1', async () => {
+    const notes = stamp('again')
+    await plane.db.insertOrders(engine.connection, 2 * LIST_PAGE_SIZE + 3, notes)
+    const user = await onForm(engine.formId, 'React')
+    const search = screen.getByRole('search', { name: 'Search records' })
+    await user.type(within(search).getByRole('textbox', { name: 'Search' }), notes)
+    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(line()).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
+    await waitFor(() => expect(line()).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(2 * LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
+    await startNew(user)
+    await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
+    await user.click(pinnedCell('notes'))
+    await framesRun()
+    // The row page 3 comes after, deleted beside the page.
+    const first = await plane.clerk.list(engine.formId, { search: notes })
+    if (!first.ok) throw new Error(first.message)
+    const second = await plane.clerk.list(engine.formId, { search: notes, after: first.value.next })
+    if (!second.ok) throw new Error(second.message)
+    await plane.db.deleteOrder(engine.connection, second.value.rows.at(-1)?.record as string)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
+    await waitFor(() => expect(line()).toBe(`${STARTED_AGAIN} Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
+    await waitFor(
+      () =>
+        expect(
+          dataRows(records())
+            .map((row) => colOf(row, 'notes').textContent)
+            .slice(0, 2),
+        ).toEqual([`${notes} 1`, `${notes} 2`]),
+      ARRIVES,
+    )
   })
 
   // In Drill down every open goes down a level, a click and Space too
