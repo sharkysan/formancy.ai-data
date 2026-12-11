@@ -112,8 +112,8 @@ and [host page's](./docs/guide/host.md) pages picture them.
   views an administrator names and views a person keeps, the open
   record edited in its row, saved as its form saves it, and new records
   typed in row after row under the page.
-- **Lookups** offering only the rows a person may choose, checked again on
-  save.
+- **Lookups** offering only the rows a person may choose, searched in the
+  record's form or in its row's cell, and checked again on save.
 - **Child records** in tabs beside their parent, as a tree, or a level at
   a time.
 - **Saves that overwrite nobody**: exact values digit for digit, a record

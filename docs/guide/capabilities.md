@@ -582,9 +582,9 @@ get*](../../README.md#what-you-get) is the short version, and
   [0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)).
 - **The open record is edited in its row of the grid**, since
   [0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md): F2 or a double click on a cell of the Records grid edits it there
-  -- text, a number, a date, a checkbox, a select -- or, for a textarea, a
-  time, a timestamp or a lookup, takes the keyboard to that field of the
-  record's form. The row is the form's draft, so either shows what the
+  -- text, a number, a date, a checkbox, a select, a lookup the form
+  searches -- or, for a textarea, a time, a timestamp or a lookup chosen
+  from a list, takes the keyboard to that field of the record's form. The row is the form's draft, so either shows what the
   other typed, and which cells are edited is the copy the form draws the
   record with. A row is saved when it is left -- another row, Tab past its
   last cell, Enter -- by the form's own Save, and stored in place with no
@@ -601,6 +601,14 @@ get*](../../README.md#what-you-get) is the short version, and
   answer was lost holds the row until it is checked. No new row where you
   may not create, or where a together child requires rows of a new
   record.
+- **A lookup is edited in its cell**, since
+  [0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md): F2 on a lookup's cell of the open record's row, or of the new
+  record's, opens a combobox on the customer it holds, searching as the
+  record's form's typeahead does -- the same source, under the same
+  filter, in the same words -- and Enter puts the option into the form,
+  its name into the row. Text that names no option is never written, and a
+  lookup that cannot answer changes nothing; the grid's line says why. A
+  lookup the form cannot search is still chosen in the form.
 - **One definition, both renderers**, through one client; the host page
   draws a record in React, Angular or both, as the person chooses
   ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md),

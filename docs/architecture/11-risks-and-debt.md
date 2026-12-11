@@ -639,6 +639,18 @@ a correction keyed to AG Grid's own class for it, which
 `apps/host/src/grid-at-rest.test.tsx` fails without, and which keeps
 them from seeing a hidden grid loop
 ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
+A lookup's cell follows the form's typeahead by a copy of its behaviour
+-- its 250 ms wait for the typing to stop, its stored answer listed
+first -- since the renderer's hook is not exported, and nothing fails
+when the renderers change theirs; its words and the rules for a search's
+answer are the renderers' own. AG Grid keeps its popup on the cell by
+reading the cell's box every 200 ms, so the list follows the grid's
+scroll a moment late, and a cell scrolled out of view ends the edit; the
+host's suites rest on their setup saying a cell under a popup editor has
+a one-pixel box, without which AG Grid ends every edit in jsdom at once,
+so where the list sits is the browser gate's alone; and a lookup whose
+source cannot be searched is still the form's
+([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)).
 An action over the open record is offered in its detail alone, never a
 child row's or a Drill down level's; every run asks a
 confirmation, after its dialog where it has one, even where its
