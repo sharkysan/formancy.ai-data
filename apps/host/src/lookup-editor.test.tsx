@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
 import { userEvent } from '@testing-library/user-event'
 import { createFormText } from '@formancy/core/words'
+import { LISTED_LOOKUP } from './grid-edit.js'
 import { failedSaid, refusedSaid } from './lookup-cell.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { lookupCell, mountLookupGrid } from './test-lookup-grid.js'
@@ -14,12 +15,14 @@ import { lookupCell, mountLookupGrid } from './test-lookup-grid.js'
  * (test-lookup-grid.tsx) -- what jsdom can show of the combobox: F2
  * opening it named for its field and record, on the stored label, passing
  * the floor with its list open and closed; the arrows, Enter, Escape and
- * Tab; a search sent once the typing stops, under a signal the next search
- * and the closing editor abort; a page that goes on said in the form's
+ * Tab; a search sent once the typing stops, the one out aborted by more
+ * typing and by the editor closing; a page that goes on said in the form's
  * words; text that names no option and a search that fails each said on
- * the grid's line, the answer kept. What the real server answers on both
- * engines, the form's own field showing the pick, and the row saved, is
- * grid-lookup-cell.test.tsx's; where the popup sits, the browser gate's.
+ * the grid's line, the answer kept; and F2 on a lookup the form draws as a
+ * list going to the record's form, the line saying why. What the real
+ * server answers on both engines, the form's own field showing the pick,
+ * and the row saved, is grid-lookup-cell.test.tsx's; where the popup sits,
+ * the browser gate's.
  *
  * Found by role and accessible name. The reads the accessibility tree
  * cannot answer, said where they are made: a cell by the `col-id` AG Grid
@@ -106,14 +109,20 @@ describe('a lookup’s cell in edit, without a server (0181)', () => {
     expect(cell.textContent).toBe('Customer 3')
   })
 
-  // Typing searches once it stops, as the form's typeahead does: each
-  // earlier search is aborted, so only what was typed last is asked of the
-  // database, and the list is that search's.
-  test('typing sends one search once it stops, aborting each before it', async () => {
+  // Typing searches once it stops, as the form's typeahead does, and aborts
+  // the search still out: only what was typed last is asked of the
+  // database, and the list is that search's. A search left running when
+  // the typing changed would hold a connection for an answer nobody reads,
+  // and could draw an older list over the newer one.
+  test('typing aborts the search out, and sends one search once it stops', async () => {
     const { lookups } = mountLookupGrid()
+    lookups.hold = true
     const user = await opened()
     await waitFor(() => expect(lookups.searches.length).toBe(1))
+    expect(lookups.searches[0]?.signal?.aborted).toBe(false)
+    lookups.hold = false
     await user.keyboard('{Control>}a{/Control}Customer 5')
+    expect(lookups.searches[0]?.signal?.aborted).toBe(true)
     await waitFor(() =>
       expect(offered()).toEqual([
         'Customer 1',
@@ -131,6 +140,23 @@ describe('a lookup’s cell in edit, without a server (0181)', () => {
       ]),
     )
     expect(lookups.searches.map((each) => each.query)).toEqual(['', 'Customer 5'])
+    expect(lookups.searches[1]?.signal?.aborted).toBe(false)
+    lookups.release()
+  })
+
+  // A lookup the form draws as a list of its first page has no search a
+  // cell could offer: F2 on its cell opens no editor, sends the keyboard to
+  // the record's form, and says why on the grid's line. Said nothing, the
+  // person would see the keyboard leave the grid on F2 for no reason given.
+  test('F2 on a lookup the form lists goes to the record’s form, and the line says why', async () => {
+    const { told, lookups } = mountLookupGrid()
+    const user = userEvent.setup()
+    ;(await lookupCell('1', 'branch')).focus()
+    await user.keyboard('{F2}')
+    await waitFor(() => expect(told.toRecord).toBe(1))
+    expect(told.line.at(-1)).toBe(LISTED_LOOKUP('Branch'))
+    expect(screen.queryByRole('combobox', { name: /^Branch, / })).toBeNull()
+    expect(lookups.searches).toEqual([])
   })
 
   // Escape with the list open closes it and drops what was typed; Escape

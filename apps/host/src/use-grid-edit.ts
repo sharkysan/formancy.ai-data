@@ -578,7 +578,8 @@ function createGridEdit(
     },
     shown: (field) => drawnRow(openNode(opened())?.data)?.labels[field] ?? null,
     pick(field, value, label) {
-      picked.set(`${field}\n${value}`, label)
+      // A label the cell does not know is none: the row asks for it on its save, as for a lookup changed in the form.
+      if (label !== undefined) picked.set(`${field}\n${value}`, label)
       put(field, value)
     },
     say: (said) => tell([said]),

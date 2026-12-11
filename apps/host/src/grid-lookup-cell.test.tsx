@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
 import { createFormText } from '@formancy/core/words'
 import { DEFAULT_MAX_PAGE_SIZE } from '@formancy/data-core'
+import { NEW_MARK } from './grid-edit.js'
 import { failedSaid, refusedSaid } from './lookup-cell.js'
 import { focusedName } from './test-accessible.js'
 import {
@@ -37,8 +38,9 @@ import { SECOND_CUSTOMER } from './test-values.js'
  * customer moved to and going on; Escape twice giving the cell up; text
  * that names no customer kept out, and a search the network lost said,
  * each on the grid's line; a search out aborted when the cell is left; the
- * new record's row asking under the create's filter; and under Both, the
- * React pane's form alone taking the pick (0029).
+ * new record's row asking under the create's filter, and a customer
+ * picked there before its name has come drawn by its name once created;
+ * and under Both, the React pane's form alone taking the pick (0029).
  *
  * Found by role and accessible name. The reads the accessibility tree
  * cannot answer, said where they are made: a cell by the `col-id` AG Grid
@@ -94,6 +96,20 @@ function cellOf(token: string, colId: string): HTMLElement {
           .find((each) => each.getAttribute('col-id') === colId)
   if (cell === undefined) throw new Error(`no ${colId} cell in the row of ${token}`)
   return cell
+}
+
+/** The Customer cell of the row pinned under the page whose first cell says `first` -- the new row's mark, or a Created row's: by the `col-id`s, said above. */
+function pinnedCustomer(first: string): HTMLElement | undefined {
+  const row = pinnedRows(records()).find((each) =>
+    within(each)
+      .queryAllByRole('gridcell')
+      .some((cell) => cell.getAttribute('col-id') === 'id' && cell.textContent === first),
+  )
+  return row === undefined
+    ? undefined
+    : within(row)
+        .queryAllByRole('gridcell')
+        .find((each) => each.getAttribute('col-id') === 'customer')
 }
 
 /** The combobox in a cell, by its name: field, then record. */
@@ -350,6 +366,44 @@ describe.each(ENGINES)('a lookup edited in its cell on $engine', (engine: Engine
     await shows('React', 'Customer', SECOND_CUSTOMER.name)
     expect(searches(formId, from).every((each) => each.operation === 'create')).toBe(true)
     expect(searches(formId, from).length).toBeGreaterThan(0)
+  })
+
+  // The customer a cell lists before its name has come -- Duplicate
+  // record's copy, whose row under the page draws it by its key -- picked
+  // there is drawn by its name once the record is created, the create
+  // asking for it. A cell that took the key it listed for the customer's
+  // name would leave the Created row drawing the key, and asking nothing.
+  test('a customer picked before its name has come is drawn by its name once its record is created', async () => {
+    const notes = stamp('unnamed')
+    const record = await freshOrder(formId, notes)
+    const holding = { on: false }
+    const held = holdingRequests(plane.fetch, ({ path }) => holding.on && path.startsWith(`/v1/forms/${formId}/lookups/`))
+    const user = await opened('React', formId, notes, record, held.fetch)
+    await user.click(screen.getByRole('button', { name: 'Duplicate record' }))
+    await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES)
+    await shows('React', 'Customer', 'Muster AG')
+    const cell = await waitFor(() => {
+      const found = pinnedCustomer(NEW_MARK)
+      if (found === undefined) throw new Error('no Customer cell in the new row')
+      return found
+    }, ARRIVES)
+    // The form's typeahead asks nothing more once past its debounce; the cell's requests -- the customer's name, a page -- are held.
+    await new Promise((resolve) => setTimeout(resolve, PAST_THE_DEBOUNCE_MS))
+    holding.on = true
+    cell.focus()
+    await user.keyboard('{F2}')
+    const name = 'Customer, new record'
+    await waitFor(() => expect(focusedName()).toBe(name), ARRIVES)
+    await waitFor(() => expect(held.held.length).toBeGreaterThan(0), ARRIVES)
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(active(name)).not.toBeNull(), ARRIVES)
+    await user.keyboard('{Enter}')
+    holding.on = false
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(line()).toMatch(/^Created Order k\d+:\S+\.$/), ARRIVES)
+    const made = /^Created Order (k\d+:\S+)\.$/.exec(line())?.[1] ?? ''
+    await waitFor(() => expect(pinnedCustomer(`${keyOf(made)}Created ${made}`)?.textContent).toBe('Muster AG'), ARRIVES)
+    while (held.held.length > 0) await held.fail()
   })
 
   // Under Both the grid edits the React pane's form (0179): the pick is

@@ -90,8 +90,9 @@ window.getComputedStyle = (element: Element, pseudo?: string | null): CSSStyleDe
  * (ag-stack's `keepPopupPositionedRelativeTo`), and ends the edit when the
  * box is empty, as a browser gives the box of a cell no longer drawn.
  * Here every cell's is: without what follows, every case of
- * lookup-editor.test.tsx failed on 2026-12-11, the combobox gone before the
- * case could type in it. A cell AG Grid has a popup editor open over --
+ * lookup-editor.test.tsx failed on 2026-12-11 but two -- a lookup the form
+ * lists, which opens no combobox, and text naming no option -- the combobox
+ * gone before the case was done with it. A cell AG Grid has a popup editor open over --
  * the one element with `ag-cell-popup-editing` -- is said to be drawn, one
  * pixel square at the window's corner, as it is drawn in a browser; every
  * other box is jsdom's. Where the popup sits, and what it covers, is the browser gate's

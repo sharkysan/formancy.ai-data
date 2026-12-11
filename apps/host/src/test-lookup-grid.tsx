@@ -23,8 +23,10 @@ import { useGridEdit } from './use-grid-edit.js'
  * row model's last row unknown, as a form holding more than a page lists
  * it -- and a client whose lookups a fake `fetch` answers from a list of
  * sixty customers, more than one lookup page, and whose every write the
- * network loses. Each lookup request is recorded with its signal, and the
- * test may hold the requests or fail them.
+ * network loses. Each search is recorded with its signal, and the test may
+ * hold the searches or fail them. Its Branch is a lookup the form draws as
+ * a list of its first page, which the cell does not edit and nothing asks
+ * here.
  */
 
 /** A client of no server: its lookups answered here, its every write lost by the network (0031). */
@@ -44,10 +46,12 @@ export interface Lookups {
 /** Sixty customers: a lookup page of fifty and ten past it. */
 export const CUSTOMERS = Array.from({ length: 60 }, (_, index) => ({ token: `c${String(index + 1)}`, label: `Customer ${String(index + 1)}` }))
 
+/** The order's fields: a lookup the form searches, Customer, and one it draws as a list of its first page, Branch (0066). */
 const FIELDS = [
   { key: 'id', type: 'number', label: 'Id' },
   { key: 'customer', type: 'select', label: 'Customer', optionsSource: 'customers', widget: 'typeahead' },
   { key: 'group', type: 'text', label: 'Group' },
+  { key: 'branch', type: 'select', label: 'Branch', optionsSource: 'branches' },
 ] as const
 
 export const DEFINITION = {
@@ -66,7 +70,7 @@ export const DEFINITION = {
   deleting: null,
   copied: null,
   versions: null,
-  writable: { create: null, update: ['customer', 'group'] },
+  writable: { create: null, update: ['customer', 'group', 'branch'] },
   moves: null,
   opens: [],
   together: null,
@@ -82,18 +86,18 @@ const COLUMNS: ArrangedColumn[] = FIELDS.map((field) => ({
   shown: true,
 }))
 
-/** A page of orders, each of the customer of its number: the first, the open record, of Customer 1. */
+/** A page of orders, each of the customer of its number and of the first branch: the first, the open record, of Customer 1. */
 export const RECORDS: FormRecord[] = Array.from({ length: LIST_PAGE_SIZE }, (_, index) => ({
   record: `k1:${String(index + 1)}`,
   version: '1',
-  answers: { id: index + 1, customer: `c${String(index + 1)}`, group: 'Online' },
+  answers: { id: index + 1, customer: `c${String(index + 1)}`, group: 'Online', branch: 'b1' },
 }))
 const ROWS: GridRow[] = RECORDS.map((each, index) => ({
   id: each.record ?? '',
   record: each.record,
   version: each.version,
   answers: each.answers,
-  labels: { customer: `Customer ${String(index + 1)}` },
+  labels: { customer: `Customer ${String(index + 1)}`, branch: 'Branch 1' },
 }))
 
 const words = (said: Said): string => said.map((part) => (typeof part === 'string' ? part : part.code)).join('')
@@ -131,9 +135,10 @@ function lookupsOf(): { lookups: Lookups; fetch: typeof fetch } {
   return { lookups, fetch }
 }
 
-/** What the page around the grid was told: each sentence on the grid's line. */
+/** What the page around the grid was told: each sentence on the grid's line, and how often it was asked to show the record's form, where F2 sends the keyboard to a field the form edits. */
 export interface Told {
   line: string[]
+  toRecord: number
 }
 
 function Grid({ told, session, client }: { told: Told; session: ReturnType<typeof createSession>; client: DataClient }): ReactElement {
@@ -156,7 +161,9 @@ function Grid({ told, session, client }: { told: Told; session: ReturnType<typeo
     grid: handle,
     after,
     open: () => {},
-    toRecord: () => {},
+    toRecord: () => {
+      told.toRecord += 1
+    },
     offersNew: false,
     newRow: () => {},
   })
@@ -206,7 +213,7 @@ function Grid({ told, session, client }: { told: Told; session: ReturnType<typeo
 export function mountLookupGrid(): { told: Told; session: ReturnType<typeof createSession>; lookups: Lookups } {
   document.title = 'Records'
   document.documentElement.lang = 'en'
-  const told: Told = { line: [] }
+  const told: Told = { line: [], toRecord: 0 }
   const { lookups, fetch } = lookupsOf()
   const client = createDataClient({ token: () => 'unused', fetch })
   const session = createSession({ client, formId: 'orders', definition: DEFINITION, renderer: 'react' })

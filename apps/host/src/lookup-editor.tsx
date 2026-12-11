@@ -23,10 +23,11 @@ import type { Leaving, Typing } from './lookup-cell.js'
  * - **Asked as the form's typeahead asks**: 250 ms after the typing stops,
  *   a page of `maxRows`, the stored answer's label asked for once where the
  *   row does not draw it. Every request carries its own signal, aborted by
- *   the next search and by the editor closing however its edit ends, so a
- *   search out when the cell is left stops in the database (0061).
+ *   the editor closing however its edit ends, and a search's by more typing
+ *   too, so a search out when the cell is left stops in the database (0061).
  * - **A pick is the engine's at once** -- the form's typeahead shows it,
- *   one draft -- and its label the row's (use-grid-edit.ts). A search that
+ *   one draft -- and its label, where the cell knows it, the row's
+ *   (use-grid-edit.ts). A search that
  *   cannot be answered changes nothing and the grid's line says so; so
  *   does text that names no option, once the cell is left.
  * - **Its keyboard is its own**, as every editor's is (cell-editors.tsx):
@@ -43,7 +44,7 @@ import type { Leaving, Typing } from './lookup-cell.js'
 /** How long a search waits for the typing to stop: the renderers' (`DEBOUNCE_MS` in @formancy/react and @formancy/angular 0.14.0). */
 const DEBOUNCE_MS = 250
 
-/** The tallest a list hangs: 16rem at the page's 16px. */
+/** The tallest a list hangs, in CSS pixels, whatever the browser's font size. */
 const LIST_MOST = 256
 
 const COMPLETE: RemoteCompleteness = { kind: 'complete' }
@@ -246,13 +247,17 @@ export function LookupEditor({
   const drop = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const status = useRef<HTMLParagraphElement>(null)
-  const latest = useRef({ typing, options, stored })
-  latest.current = { typing, options, stored }
+  const latest = useRef({ typing, options, stored, rows, named })
+  latest.current = { typing, options, stored, rows, named }
 
-  /** `value` picked: the engine's answer, the row's label, and the box showing it. */
+  /**
+   * `value` picked: the engine's answer, and its label the row's and the box's where it is known -- a page's or one asked for. The
+   * stored answer listed before its label has come is listed by its token, which is no label: the row then asks for it on its save.
+   */
   const pick = (value: string): void => {
-    const picked = latest.current.options.find((option) => option.value === value)?.label ?? value
-    setNamed((was) => new Map(was).set(value, picked))
+    const now = latest.current
+    const picked = now.rows.find((option) => option.value === value)?.label ?? now.named.get(value)
+    if (picked !== undefined) setNamed((was) => new Map(was).set(value, picked))
     edit.pick(field, value, picked)
   }
   const pickRef = useRef(pick)

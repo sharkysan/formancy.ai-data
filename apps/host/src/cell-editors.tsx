@@ -65,8 +65,8 @@ export interface CellEditing {
   sourceOf(field: string): LookupSource | undefined
   /** The label the open row draws for `field`'s answer now, or null where it draws none. */
   shown(field: string): string | null
-  /** A lookup's option picked in its cell (0181): its value into the engine, as `put`, and its label drawn in the row. */
-  pick(field: string, value: string, label: string): void
+  /** A lookup's option picked in its cell (0181): its value into the engine, as `put`, and its label, where the cell knows it, drawn in the row. */
+  pick(field: string, value: string, label: string | undefined): void
   /** A sentence on the grid's line: why a lookup's cell kept its answer, or that its options could not be loaded (0181). */
   say(said: string): void
 }
