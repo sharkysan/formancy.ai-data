@@ -515,7 +515,7 @@ change then ran in one sequence, one at a time, each passing.
 A lookup edited in its cell
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)) was written on 2026-12-11 on a machine with Docker,
 one host file at a time, over databases holding more than a page of
-tenant 1's orders, after AG Grid's popup editor was measured on 2026-12-02
+tenant 1's orders, after AG Grid's popup editor was measured on 2026-12-11
 in jsdom and in Chromium with harnesses since deleted. Without a database,
 each watched failing first: what each key does in the combobox, what
 leaving the cell writes and what is said (`apps/host/src/lookup-cell.test.ts`);

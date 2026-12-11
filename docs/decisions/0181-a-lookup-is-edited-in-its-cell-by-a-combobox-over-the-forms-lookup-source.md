@@ -3,7 +3,7 @@
 - **Status:** accepted; narrows [0179](0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md): its "a lookup is edited in the record's form" holds only for a lookup whose source cannot be searched, and F2 on its cell says so on the grid's line; a lookup the form searches is edited in its cell, through the very source the record's form asks; extends [0180](0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md): the new record's row edits its lookups the same way, asked under the create's filter as the new record's form asks
 - **Date:** 2026-12-11
 - **Deciders:** Daniel Bacher
-- **Verified by:** what it rests on was measured on 2026-12-02 in jsdom
+- **Verified by:** what it rests on was measured on 2026-12-11 in jsdom
   and in Chromium with Playwright 1.63.0, against AG Grid Community 36.2.0
   as the page configures it, with throwaway harnesses since deleted. The
   change was written on 2026-12-11 on a machine with Docker, one host file
@@ -211,13 +211,13 @@ says so.
   and no abort.
 - **The editor inside the cell, or the popup in AG Grid's default
   parent**, its root wrapper. Both are inside the wrapper, which hides
-  what overflows it -- measured on 2026-12-02 in Chromium as `overflow:
+  what overflows it -- measured on 2026-12-11 in Chromium as `overflow:
   hidden` -- so a list hanging from the cell is cut at the grid's edge.
 - **The popup in `document.body`.** The host's rules for inputs, written
   for every input outside a paper or a grid, reach it there. In the well
   (`popupParent`) no rule of the host's reaches it (0047).
 - **A popup holding its list**, the box and the list one element. AG Grid
-  keeps a popup inside its parent by moving it: measured on 2026-12-02 in
+  keeps a popup inside its parent by moving it: measured on 2026-12-11 in
   Chromium at 1280 pixels, a list of eight options opened on a well's
   last row drew the box 332 pixels above its cell with the well as its
   parent, and 291 with AG Grid's root wrapper. The popup is the cell's size, inside the
