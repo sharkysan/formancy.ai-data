@@ -5617,12 +5617,12 @@
       ]
     },
     "0181": {
-      "reviewed": "sha256:5674af98f30386ffecc5f5262c464e1ebd5d65d8676558fa73d0090c4d26774d",
+      "reviewed": "sha256:4e1413298a1def87cb492dbccb5f58a712f785f3b4a8dba9c5eee300839cddb0",
       "limitations": [
         {
           "area": "host",
           "says": "A lookup is edited in its cell only where the record's form searches it; one whose source cannot be searched is chosen from its list in the record's form, and F2 on its cell says so.",
-          "heldBy": "apps/host/src/grid-edit.test.ts"
+          "heldBy": "apps/host/src/lookup-editor.test.tsx"
         },
         {
           "area": "host",
@@ -5631,11 +5631,11 @@
         },
         {
           "area": "host",
-          "says": "A lookup's open list follows the grid's scroll up to a fifth of a second late, and a cell scrolled out of view ends its edit, the typing given up as Escape gives it up."
+          "says": "A lookup's combobox follows the grid's scroll up to a fifth of a second late, and a cell scrolled out of view keeps its edit: the combobox is held at the edge of the grid's well the cell left by -- over the grid's header where it went up -- the keyboard still in it, and its list is placed by the cell's box, which the page does not show, until the cell is scrolled back."
         },
         {
           "area": "host",
-          "says": "A lookup's list hangs below or above its cell, at most 16rem tall and never past what the page shows of the cell, and may hang past the grid's well over the panel around it."
+          "says": "A lookup's list hangs below or above its cell, at most 256 pixels tall and never past what the page shows of the cell, and may hang past the grid's well over the panel around it."
         },
         {
           "area": "host",
@@ -5644,7 +5644,7 @@
         },
         {
           "area": "host",
-          "says": "A lookup changed in the record's form still shows its token in the row until a save asks for its label; one picked in its cell shows its label at once.",
+          "says": "A lookup changed in the record's form still shows its token in the row until a save asks for its label; one picked in its cell shows its label at once, but for the stored answer picked before its label has come, whose label the save asks for too.",
           "heldBy": "apps/host/src/grid-editing.test.tsx"
         }
       ]

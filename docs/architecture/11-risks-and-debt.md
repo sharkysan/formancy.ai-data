@@ -606,7 +606,9 @@ from its cells keeps its place until the page is read again, so a list
 sorted by the field just changed is out of order until then; one draft at
 a time, a row whose save did not store left only by mending it, Discard,
 Load the saved record or the unsaved-changes question; a textarea, a
-time, a timestamp and a lookup edited in the record's form, a date typed
+time, a timestamp and a lookup whose source cannot be searched
+([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md))
+edited in the record's form, a date typed
 as text, and a lookup changed there shown by its token in the row until
 the row's save asks for its label; under Both the React form's draft
 alone, in Drill down every cell the form's, no child section's grid,
@@ -644,12 +646,14 @@ A lookup's cell follows the form's typeahead by a copy of its behaviour
 first -- since the renderer's hook is not exported, and nothing fails
 when the renderers change theirs; its words and the rules for a search's
 answer are the renderers' own. AG Grid keeps its popup on the cell by
-reading the cell's box every 200 ms, so the list follows the grid's
-scroll a moment late, and a cell scrolled out of view ends the edit; the
-host's suites rest on their setup saying a cell under a popup editor has
-a one-pixel box, without which AG Grid ends every edit in jsdom at once,
-so where the list sits is the browser gate's alone; and a lookup whose
-source cannot be searched is still the form's
+reading the cell's box every 200 ms, so the combobox follows the grid's
+scroll a moment late, and while its cell is scrolled out of view the
+edit stays open, the combobox held at the well's edge -- over the grid's
+header where the cell went up -- and its list placed by a cell the page
+does not show; the host's suites rest on their setup saying a cell under
+a popup editor has a one-pixel box, without which AG Grid ends every edit
+in jsdom at once, so where the list sits is the browser gate's alone; and
+a lookup whose source cannot be searched is still the form's
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)).
 An action over the open record is offered in its detail alone, never a
 child row's or a Drill down level's; every run asks a

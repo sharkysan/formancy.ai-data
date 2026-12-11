@@ -522,28 +522,41 @@ leaving the cell writes and what is said (`apps/host/src/lookup-cell.test.ts`);
 which lookups are edited in their cells (`grid-edit.test.ts`); the
 combobox over AG Grid and a real engine, with a client whose lookups a
 fake `fetch` answers -- its name, axe with its list closed and open, its
-keys, its debounced and aborted searches, and what the line says
-(`lookup-editor.test.tsx`, its abort case watched failing with the abort
-taken out); and the grid at rest after it opened and closed, AG Grid's
-interval gone (`grid-at-rest.test.tsx`). Every case of
-`lookup-editor.test.tsx` fails without the suites' setup saying a cell
-under a popup editor has a one-pixel box, AG Grid's tracker ending the
-edit when jsdom gives the cell none. On both engines,
+keys, its debounced searches, each aborted by the typing after it and by
+the editor closing, what the line says, and F2 on a lookup the form lists
+going to the form with the line's reason (`lookup-editor.test.tsx`, its
+abort cases watched failing with the abort taken out, and the reason with
+its sentence taken out); and the grid at rest after it opened and closed,
+AG Grid's interval gone (`grid-at-rest.test.tsx`). Without the suites'
+setup saying a cell under a popup editor has a one-pixel box, every case
+of `lookup-editor.test.tsx` failed on 2026-12-11 but the lookup the form
+lists, which opens no combobox, and text naming no option, AG Grid's
+tracker ending the edit when jsdom gives the cell none. On both engines,
 `grid-lookup-cell.test.tsx` -- a pick in the cell being the form's and
 saved, a page that goes on said, Tab and Escape, text naming no customer
 and a lost search each kept out, a search aborted when the cell is left,
-the new record's row under the create's filter, and Both -- was watched
-failing in six of its sixteen cases with the cell's editor withdrawn; and
-`page.test.tsx`'s floor with the combobox open in a cell, watched failing
-with its name taken out. `grid-new-row.test.tsx`'s required field the grid
+the new record's row under the create's filter, a customer picked there
+before its name has come drawn by its name once created, and Both --
+failed in every case with the cell's editor withdrawn, and the customer
+picked before its name in its own with the key the cell listed taken for
+the name; and `page.test.tsx`'s floor with the combobox open in a cell,
+watched failing with its name taken out. `grid-new-row.test.tsx`'s required field the grid
 does not show now finds Customer the cell to fix, its combobox taking the
 keyboard, and Order date alone the form's. The browser gate's states of
 the combobox, in the open row and the new record's, ran in Chromium alone
 on 2026-12-11 at every width, the whole gate passing on its second run
 once the list's contrast was decided over the popup rather than over the
-page, whose filter boxes under the open list were left undecided; none of
-its new checks was watched failing with a rule taken out, and Firefox and
-WebKit run them first in CI.
+page, whose filter boxes under the open list were left undecided. Its
+Enter and Escape checks took the customer the cell held, and so passed
+whatever either key did; they move to another customer since, and were
+watched failing in Chromium in a run cut to the gate's sign-in and
+editing states, Enter's with its pick taken out and Escape's with its
+putting back taken out, and the whole gate then passed again in
+Chromium. What a cell scrolled out of view does -- its edit kept, the
+combobox held at the well's edge -- was measured once, in Chromium by a
+state added to a run of the gate and since deleted, and nothing checks
+it. None of its other new checks was watched failing with a rule taken
+out, and Firefox and WebKit run them first in CI.
 
 The host page's change of the records chosen and the studio's grant of it
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)) were written on 2026-11-22 without a database. What needs

@@ -287,7 +287,8 @@ input, a checkbox or a select named for the field and the record --
 "Group, Order `k1:9`" -- and as the keyboard reaches a cell the grid says
 "F2 edits it", or "F2 edits it in the record's form" on a textarea, a
 time, a timestamp or a lookup chosen from a list, where F2 takes the
-keyboard to that field of the form and the grid's line says why. On another row F2 opens that record first, as Space does,
+keyboard to that field of the form -- and, on the lookup, the grid's line
+says why. On another row F2 opens that record first, as Space does,
 and edits the cell once it is read. Typing a character starts nothing,
 so `=` still keeps a cell's value as its column's condition. What a cell
 is edited in, and whether it is, is what the form draws: a field written

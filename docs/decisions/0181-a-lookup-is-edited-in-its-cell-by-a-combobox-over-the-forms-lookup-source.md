@@ -26,13 +26,18 @@
   control with its list closed and open, the arrows, Enter, Escape twice
   and Tab, a search sent once the typing stops, a page that goes on said
   in the form's words, text naming no option and a search that fails each
-  said on the line with the answer kept, and a search out aborted when the
-  editor closes (watched failing with the abort taken out; and every case
-  failing without the suites' setup's stand-in for a cell's box under a
-  popup editor, `apps/host/src/test-setup.ts`, AG Grid ending the edit
-  within its tracker's first 200 ms); `apps/host/src/grid-at-rest.test.tsx`
-  -- the combobox opened asking for no frame and AG Grid's one interval
-  running, and closed leaving nothing changing, no frame and no interval.
+  said on the line with the answer kept, a search out aborted by the
+  typing after it and by the editor closing (both watched failing with
+  the abort taken out), and F2 on a lookup the form draws as a list
+  sending the keyboard to the record's form with the line's reason
+  (watched failing with the reason's sentence taken out); and without the
+  suites' setup's stand-in for a cell's box under a popup editor,
+  `apps/host/src/test-setup.ts`, AG Grid ending the edit within its
+  tracker's first 200 ms, every case failed but the lookup the form
+  lists, which opens no combobox, and text naming no option;
+  `apps/host/src/grid-at-rest.test.tsx` -- the combobox opened asking for
+  no frame and AG Grid's one interval running, and closed leaving nothing
+  changing, no frame and no interval.
   `cell-editors.test.tsx` ran again and passes.
   Ran on both engines: `apps/host/src/grid-lookup-cell.test.tsx` -- in
   React and in Angular, a customer picked in the open row's cell being the
@@ -42,12 +47,17 @@
   no customer and a search the network lost each keeping the customer and
   saying why on the line; a search out aborted when the cell is left; the
   new record's row searching under the create's filter into the new
-  record's form; and under Both the React pane's form alone taking the
-  pick. Watched failing with the cell's editor withdrawn: six of its
-  sixteen cases, on both engines, the rest passing as they do with the
-  form's typeahead. `apps/host/src/page.test.tsx` -- axe and a name on
-  every control with the combobox open in a cell, its list closed and
-  open, watched failing with the combobox's name taken out.
+  record's form, and a customer picked there before its name has come
+  drawn by its name once the record is created (watched failing on both
+  engines with the cell taking the key it listed for the name, the
+  Created row then drawing the key); and under Both the React pane's form
+  alone taking the pick. With the cell's editor withdrawn -- `editorOf`
+  giving a lookup none, so that F2 takes the keyboard to the record's
+  form -- all eighteen of its cases failed, on both engines, each waiting
+  for a combobox named for its cell, which the form's own is not.
+  `apps/host/src/page.test.tsx` -- axe and a name on every control with
+  the combobox open in a cell, its list closed and open, watched failing
+  with the combobox's name taken out.
   `grid-editing.test.tsx`, `grid-new-row.test.tsx`, `open-lookup.test.tsx`,
   `lookup-box.test.tsx`, `grid-at-rest.test.tsx`,
   `lookup-editor.test.tsx` and `cell-editors.test.tsx` then ran in one
@@ -63,15 +73,26 @@
   nothing over it, no ancestor clipping it, the page scrolling nothing
   sideways -- at every width down to 320 pixels, axe over the page while
   it is open and the contrast of the list's own text decided over the
-  popup, Enter taking the option into the box and Escape giving the cell
-  up. It ran on 2026-12-11 in Chromium alone, on that machine, at every
-  width of the gate. Its first run failed one check at every width: the
-  contrast decided over the whole page left the grid's filter boxes under
-  the open list undecided, and what the list covers is the measure's
-  after the state, with the list closed, so the list's own text is
-  decided over the popup alone. The second run passed the whole gate.
-  None of the new checks was watched failing with a rule of the page taken
-  out. Firefox and WebKit run it first in CI, and a check one of them
+  popup, Enter taking another customer than the cell's -- one of the
+  pass's own, searched for by its name -- into the box, and Escape giving
+  the cell up, the cell showing the customer it held. It ran on 2026-12-11
+  in Chromium alone, on that machine, at every width of the gate. Its
+  first run failed one check at every width: the contrast decided over
+  the whole page left the grid's filter boxes under the open list
+  undecided, and what the list covers is the measure's after the state,
+  with the list closed, so the list's own text is decided over the popup
+  alone. The second run passed the whole gate.
+  Its Enter and Escape checks then took the customer the cell held, which
+  Enter wrote and Escape put back unchanged, so they passed whatever
+  either did; they move to another customer since, and were watched
+  failing on 2026-12-11 in Chromium, in a run of the gate cut to its
+  sign-in and editing states at 360 and 1440 pixels: "Enter takes another
+  customer" with Enter's pick taken out, and "the cell shows the customer
+  it held" with Escape's putting back taken out. The whole gate then ran
+  again in Chromium on that machine, every width of it, and passed. What a
+  cell scrolled out of view does was measured once, as the costs below
+  say, and nothing checks it. None of the other new checks was watched
+  failing with a rule of the page taken out. Firefox and WebKit run it first in CI, and a check one of them
   fails becomes a fact of 0058's table.
 
 ## Context
@@ -98,8 +119,9 @@ AG Grid Community has no searchable select editor -- its rich select is
 Enterprise -- and its plain select lists fixed values. A cell editor is
 drawn inside the cell, whose row and container clip it, so a list hanging
 under it is cut at the row's edge unless AG Grid draws the editor as a
-popup; its popup is drawn in `document.body` unless the grid is given a
-`popupParent`, where the host's own rules for inputs reach it.
+popup; and AG Grid 36.2.0 draws a popup, unless the grid is given a
+`popupParent`, in its own root wrapper, which hides what overflows it, so
+a list hanging below a cell near the grid's edge is cut there too.
 
 ## Decision
 
@@ -127,14 +149,17 @@ says so.
   person may only read nowhere. Under Both the grid edits the React pane's
   engine alone, as 0179's cells do. Its options are asked only while its
   editor is open, for the open record's row and no other, each request
-  under a signal the next search and the editor's closing abort.
+  under a signal that the editor's closing aborts, and a search's under
+  one that more typing aborts too.
 - **The form's words.** What the list says -- searching, more than a page,
   rows withheld, nothing matching -- is `@formancy/core`'s `optionsStatus`
   over the same `acceptRemoteAnswer` and `capRemoteAnswer` the renderers
   use, in a status of the combobox's own; a refusal and a failure are said
   on the grid's line, where 0179's row says what its save came to. A pick
-  draws its label in the row at once; a lookup changed in the record's form
-  still shows its token there until a save asks for its label.
+  draws its label in the row at once where the cell knows it -- an option
+  of a page, or the stored answer's once its label has come; the stored
+  answer picked before then, and a lookup changed in the record's form,
+  still show the token there until a save asks for its label.
 - **The keyboard path is as before**, with the combobox's own: the input
   keeps the keyboard, the active option its `aria-activedescendant`, and a
   press on the list keeps it in the box; every key stops at the box, so AG
@@ -146,18 +171,30 @@ says so.
   The words and the answer's rules are the shared functions; the debounce
   and the order of the list are a copy nothing fails on when the renderer
   changes them. AG Grid keeps its popup on the cell by reading the cell's
-  box every 200 ms while it is open, so the list follows the grid's scroll
-  a moment late, and a cell scrolled out of view ends the edit as a press
-  outside does, the typing given up as Escape gives it up. The list hangs
-  below the cell where there is room in what the page shows of it --
-  the window and every scrolling panel around the well -- else above, at
-  most 16rem tall, scrolling inside; it may hang past the well's edge over
-  the panel, never past what the page shows. A lookup whose source cannot
-  be searched -- the generator's plain list of a first page (0066) -- is
-  still the form's. jsdom lays nothing out, so AG Grid's tracker would end
-  every edit at once there: the host's suites say a cell under a popup
-  editor has a one-pixel box (`apps/host/src/test-setup.ts`), and where
-  the list sits is the browser gate's alone.
+  box every 200 ms while it is open, so the combobox follows the grid's
+  scroll a moment late. A cell scrolled out of view does not end the
+  edit: AG Grid keeps an editing row drawn, and its tracker holds the
+  popup inside the well, at the edge the cell left by, the keyboard still
+  in the box, until the cell is scrolled back; and the list keeps the side
+  it hangs on until it draws anything new, a key or a page come, which
+  places it again by the cell's box, one the page then does not show.
+  Measured on 2026-12-11 in Chromium at 1440 pixels, by a throwaway state
+  in a run of the browser gate, since deleted: with an order's Customer
+  open in its cell and its list open, the wheel scrolled the grid 900
+  pixels; within 750 ms the combobox sat on the well's top edge, over the
+  grid's header, its list still hanging above it over the panel, the edit
+  open and the keyboard in the box; a letter typed hung the list below it,
+  and scrolled back the combobox was on its cell again. The list hangs
+  below the cell where there is room in what the page shows of it -- the
+  window and every scrolling panel around the well -- else above, at most
+  256 pixels tall, scrolling inside; it may hang past the well's edge over
+  the panel, never past what the page shows as it was placed. A lookup
+  whose source cannot be searched -- the generator's plain list of a
+  first page (0066) -- is still the form's. jsdom lays nothing out, so AG
+  Grid's tracker would end every edit at once there: the host's suites
+  say a cell under a popup editor has a one-pixel box
+  (`apps/host/src/test-setup.ts`), and where the list sits is the browser
+  gate's alone.
 - **What it forecloses.** A lookup searched for every row, or its labels
   asked for a page of rows: the cell asks only for the open record.
 

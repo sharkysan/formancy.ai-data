@@ -23,10 +23,11 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0180](docs/decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)): Tab past its last cell creates it, keeps it there as
   Created, and opens the next, so records are entered row after row without
   leaving the grid; a lost create holds the row until it is checked.
-- **A lookup is edited in its cell of the Records grid**
+- **A lookup the record's form searches is edited in its cell of the
+  Records grid**
   ([0181](docs/decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)): F2 opens a combobox over the very lookup source the
   record's form searches, so the grid and the form cannot disagree, and
-  entry row after row no longer stops at a lookup; text that names no
+  entry row after row no longer stops at such a lookup; text that names no
   option is never written.
 
 ### Changed
