@@ -26,9 +26,11 @@
 // clipping it, the page scrolling nothing sideways -- at every width; axe
 // over the page while it is open, and the contrast of the list's own text
 // decided over the popup alone, what it covers being the measure's after
-// the state, with the list closed; Enter taking the
-// option into the box, and Escape giving the cell up, the keyboard back on
-// the cell and the cell showing the customer it held. Then the new record
+// the state, with the list closed; Enter taking another customer than
+// the one the cell holds -- one of the pass's own, searched for by its
+// name -- into the box, and Escape giving the cell up, the keyboard back
+// on the cell and the cell showing the customer it held, not the one Enter
+// took. Then the new record
 // as a row pinned under the page (0180):
 // New record drawing it, its first cell saying so; ArrowDown from the
 // page's last row reaching it in the same column, the line saying what it
@@ -171,6 +173,25 @@ export function editingJourney(plane, gate, run) {
       return false
     }, 'the list never opened on an option').catch(() => null)
   }
+  /** The text of the option the combobox named `name` makes active, and whether it is the list's last; null where none is. A DOM read, as `optionShown`'s. */
+  const activeOf = (page, name) =>
+    page.evaluate((wanted) => {
+      const box = [...document.querySelectorAll('[role="combobox"]')].find((each) => each.getAttribute('aria-label') === wanted)
+      const id = box?.getAttribute('aria-activedescendant')
+      const option = id === null || id === undefined ? null : document.getElementById(id)
+      return option === null ? null : { text: option.textContent, last: option.nextElementSibling === null }
+    }, name)
+  /** ArrowDown, or ArrowUp from the list's last, in the open list of the combobox named `name` until an option other than `held` is active, once its page has come: that option's text, or null where none came. */
+  const otherOption = async (page, name, held) => {
+    await until(async () => {
+      const now = await activeOf(page, name)
+      if (now !== null && now.text !== held) return true
+      await page.keyboard.press(now?.last === true ? 'ArrowUp' : 'ArrowDown')
+      return false
+    }, 'no other option came').catch(() => null)
+    const now = await activeOf(page, name)
+    return now === null || now.text === held ? null : now.text
+  }
   /** F2 on the open row's Group cell, the keyboard there first: the gate's measure took it off the page. */
   const editGroup = async (page) => {
     await cellOf(page, at.record, 'group').focus()
@@ -283,21 +304,32 @@ export function editingJourney(plane, gate, run) {
           'and the contrast of its list’s text measured and decided, on the pixels at 4.5:1 or more',
           !own.measured.includes('color-contrast') ? 'its contrast was measured over nothing' : faint.length === 0 ? null : faint.join('; '),
         )
-        const chosen = await page.evaluate((wanted) => {
-          const box = [...document.querySelectorAll('[role="combobox"]')].find((each) => each.getAttribute('aria-label') === wanted)
-          const id = box?.getAttribute('aria-activedescendant')
-          return id === null || id === undefined ? null : document.getElementById(id)?.textContent
-        }, editor('Customer'))
+        // The list opened on the customer the cell holds, the plane's tenant's one: another, of the pass's own -- numbered after
+        // the record's and Drill down's, and gone again at the state's end, so that every pass audits the list above alike -- is
+        // searched for by its name and moved to, so that what Enter takes changes the box.
+        const no = run.customer + 1000
+        const other = `Andere Kundin ${String(no)}`
+        await plane.insertCustomer(no, other)
+        await page.keyboard.press('ControlOrMeta+A')
+        await page.keyboard.type(other)
+        const chosen = await otherOption(page, editor('Customer'), held)
         await page.keyboard.press('Enter')
         const value = await page.evaluate(() => (document.activeElement instanceof HTMLInputElement ? document.activeElement.value : null))
         check(
-          'Enter takes the option into the box, the keyboard still there',
-          value === chosen && value !== null ? null : `it holds ${JSON.stringify(value)}, not ${JSON.stringify(chosen)}`,
+          'Enter takes another customer into the box, the keyboard still there',
+          chosen === null
+            ? `no customer but "${String(held)}" was offered`
+            : value === chosen
+              ? null
+              : `it holds ${JSON.stringify(value)}, not ${JSON.stringify(chosen)}`,
         )
         await page.keyboard.press('Escape')
         check('Escape gives the cell up, the keyboard back on the cell', await focusedOn(page, cell))
+        await until(async () => (await cell.textContent()) === held, 'the cell never showed the customer it held').catch(() => null)
         const shown = await cell.textContent()
-        check('and the cell shows the customer it held', shown === held ? null : `it shows "${String(shown)}", not "${String(held)}"`)
+        check('and the cell shows the customer it held, not the one Enter took', shown === held ? null : `it shows "${String(shown)}", not "${String(held)}"`)
+        // Where the check above failed, the order may hold it, and it stays.
+        await plane.deleteCustomer(no).catch(() => null)
       },
     ],
     [
