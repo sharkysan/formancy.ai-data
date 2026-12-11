@@ -261,10 +261,10 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
   })
 
   // A required field the grid does not show -- Order date hidden in
-  // Columns, Customer a lookup the record's form edits -- is named on the
-  // line as the form's to fix, and nothing is sent: a create the engine
-  // refuses would otherwise leave the person looking for a cell that is
-  // not there.
+  // Columns -- is named on the line as the form's to fix, and nothing is
+  // sent: a create the engine refuses would otherwise leave the person
+  // looking for a cell that is not there. Customer, a lookup edited in its
+  // cell (0181), is the cell to fix, its combobox taking the keyboard.
   test('a required field the grid does not show is named on the line as the record’s form’s, and nothing is sent', async () => {
     const user = await onForm(engine.formId, 'React')
     await openColumns(user, 'Records')
@@ -275,7 +275,8 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     await user.keyboard('3')
     const before = plane.sent.length
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toBe("Not saved: Customer and Order date are to fix in the record's form."), ARRIVES)
+    await waitFor(() => expect(line()).toBe("Not saved: Customer is to fix, and Order date in the record's form."), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Customer, new record'), ARRIVES)
     expect(pinnedCell('id').textContent).toBe('Not saved')
     expect(creates(engine.formId, before)).toBe(0)
   })

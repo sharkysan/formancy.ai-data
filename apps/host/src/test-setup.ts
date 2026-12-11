@@ -1,8 +1,9 @@
 /**
  * The test environment the page needs: Angular's, as the examples page sets
  * it up, two corrections for what runs beside the page: the server, and
- * the live demo's Worker, and one for what jsdom does not lay out: the
- * height of AG Grid's viewport.
+ * the live demo's Worker, and two for what jsdom does not lay out: the
+ * height of AG Grid's viewport, and the box of a cell a popup editor is
+ * open over.
  *
  * `@angular/compiler` first: the form component is compiled by the plugin,
  * but Angular's own injectables are still compiled just in time, and without
@@ -80,6 +81,29 @@ window.getComputedStyle = (element: Element, pseudo?: string | null): CSSStyleDe
   const style = computedStyle(element, pseudo)
   if (style.height === 'auto' && element.classList.contains('ag-grid-viewport')) Object.defineProperty(style, 'height', { value: '0px' })
   return style
+}
+
+/*
+ * jsdom lays nothing out, so every element's box is empty, and AG Grid
+ * 36.2.0 keeps a popup it draws over a cell -- a lookup's combobox (0181)
+ * -- on that cell by reading the cell's box every 200 ms while it is open
+ * (ag-stack's `keepPopupPositionedRelativeTo`), and ends the edit when the
+ * box is empty, as a browser gives the box of a cell no longer drawn.
+ * Here every cell's is: without what follows, every case of
+ * lookup-editor.test.tsx failed on 2026-12-11, the combobox gone before the
+ * case could type in it. A cell AG Grid has a popup editor open over --
+ * the one element with `ag-cell-popup-editing` -- is said to be drawn, one
+ * pixel square at the window's corner, as it is drawn in a browser; every
+ * other box is jsdom's. Where the popup sits, and what it covers, is the browser gate's
+ * (scripts/browser/editing.mjs), and lookup-editor.tsx places nothing where
+ * the cell has no height, which jsdom's never has.
+ */
+// eslint-disable-next-line @typescript-eslint/unbound-method -- called below with each element as its `this`, as the browser calls it
+const boxOf = Element.prototype.getBoundingClientRect
+Element.prototype.getBoundingClientRect = function drawn(this: Element): DOMRect {
+  const box = boxOf.call(this)
+  if (box.width > 0 || box.height > 0 || !this.classList.contains('ag-cell-popup-editing')) return box
+  return { x: 0, y: 0, top: 0, left: 0, right: 1, bottom: 1, width: 1, height: 1, toJSON: () => ({}) }
 }
 
 /*

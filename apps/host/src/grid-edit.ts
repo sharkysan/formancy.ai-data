@@ -22,8 +22,11 @@ import type { SaveResult } from './session.js'
  * - **In the cell** what a cell holds whole: text, a number as its text, a
  *   date as its canonical text, a checkbox, and a select of the options the
  *   copy draws -- an enum's labels, a check's list (0152, 0170), the state
- *   field as its moves (0127). **In the record's form** a textarea, a time,
- *   a timestamp and a lookup, whose typeahead is the form's.
+ *   field as its moves (0127) -- and a lookup the form draws as a typeahead,
+ *   by a combobox over the form's own source (0181, lookup-cell.ts). **In
+ *   the record's form** a textarea, a time, a timestamp and a lookup drawn
+ *   as a list of its first page, which has no search a cell could offer --
+ *   F2 there says so.
  * - **Never** a row that cannot be opened, a column of the page's own, or a
  *   field the copy draws disabled, read-only or hidden -- each said in the
  *   words of why it is drawn so.
@@ -49,11 +52,11 @@ export interface RowPlace {
 /** Whether two places are one row's. */
 export const samePlace = (a: RowPlace, b: RowPlace): boolean => a.rowIndex === b.rowIndex && a.rowPinned === b.rowPinned
 
-/** A cell's editor: a native control the page draws in the cell (cell-editors.tsx). */
-export type CellEditor = 'text' | 'number' | 'date' | 'checkbox' | 'select'
+/** A cell's editor: a native control the page draws in the cell (cell-editors.tsx), or a lookup's combobox over it (lookup-editor.tsx, 0181). */
+export type CellEditor = 'text' | 'number' | 'date' | 'checkbox' | 'select' | 'lookup'
 
-/** How a row's cell is edited: in the cell, in the record's form, or never -- and why, where there are words for it. */
-export type CellEdit = { kind: 'cell'; editor: CellEditor } | { kind: 'form' } | { kind: 'never'; why: string | null }
+/** How a row's cell is edited: in the cell, in the record's form -- and why, where F2 says it -- or never, and why, where there are words for it. */
+export type CellEdit = { kind: 'cell'; editor: CellEditor } | { kind: 'form'; why?: string } | { kind: 'never'; why: string | null }
 
 /** A field as a record's copy draws it: its definition there -- the state field as its moves -- and whether it is drawn disabled, read-only or hidden. */
 export interface DrawnField {
@@ -104,9 +107,13 @@ export function drawnOf(copy: FormSchema, key: string): DrawnField | undefined {
   }
 }
 
-/** The editor a cell holds `def` in, or null where the record's form edits it. */
+/** What F2 says on a lookup the form draws as a list of its first page (0066): its keyboard goes to the form's list, which a cell cannot search. */
+export const LISTED_LOOKUP = (label: string): string =>
+  `${label} is chosen from its list in the record's form: a cell searches, and this list cannot be searched.`
+
+/** The editor a cell holds `def` in, or null where the record's form edits it: a lookup only where the form searches it (0181). */
 export function editorOf(def: FieldDef): CellEditor | null {
-  if (def.optionsSource !== undefined) return null
+  if (def.optionsSource !== undefined) return def.type === 'select' && def.widget === 'typeahead' ? 'lookup' : null
   switch (def.type) {
     case 'text':
       return 'text'
@@ -131,7 +138,8 @@ export function cellEdit({ definition, row, field, drawn, fresh = false }: CellA
   if (drawn === undefined) return { kind: 'never', why: null }
   if (drawn.disabled || drawn.readOnly || !drawn.visible) return { kind: 'never', why: whyNot(definition, row.answers, field, drawn, fresh) }
   const editor = editorOf(drawn.def)
-  return editor === null ? { kind: 'form' } : { kind: 'cell', editor }
+  if (editor !== null) return { kind: 'cell', editor }
+  return drawn.def.optionsSource === undefined ? { kind: 'form' } : { kind: 'form', why: LISTED_LOOKUP(fieldHeading(drawn.def)) }
 }
 
 /** Why a record's copy -- the update's, or a new record's the create's (`fresh`) -- draws `field` as nothing to write, in the words of the rule that drew it so. */

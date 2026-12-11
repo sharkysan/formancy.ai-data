@@ -75,6 +75,10 @@ import type { SaveResult, Session } from './session.js'
  * - **What is heard on a pinned row** is the line's: AG Grid's live region
  *   says nothing of one, so the line says what the row is and what the keys
  *   do there when the person's keyboard comes to it.
+ * - **A lookup's cell** (0181) searches the source of the session the
+ *   detail draws -- the open record's, never another row's -- and draws the
+ *   label of an option picked there, which the page did not list, for as
+ *   long as the grid is the form's.
  */
 
 /** Whether two answers are the same value: answers are JSON, so their JSON is. */
@@ -133,6 +137,9 @@ function createGridEdit(
   let pending: (FormHere & { go: () => void }) | null = null
   /** The row last drawn from its engine, by its id: drawn as listed again once another is open. */
   let drawnId: string | null = null
+  /** Each label a lookup's cell picked, by its field and token (0181): drawn where the row holds a token the page did not list. */
+  const picked = new Map<string, string>()
+  const pickedLabel = (field: string, token: unknown): string | undefined => (typeof token === 'string' ? picked.get(`${field}\n${token}`) : undefined)
   /** Whether the person moved the keyboard last -- a key of AG Grid's own, or a press -- and the pinned row whose words the line last said: said once each time the person comes to it. */
   let moving = false
   let reached: string | null = null
@@ -234,8 +241,12 @@ function createGridEdit(
     const open = opened()
     if (gridRow === undefined || open === null || !isOpenRow(gridRow, open)) return gridRow
     const answers = (open.engine.value() ?? {}) as Record<string, unknown>
-    // A lookup's label is the page's where its answer is the one listed; changed, the cell shows its token until it is asked for.
-    const labels = Object.fromEntries(Object.entries(gridRow.labels).filter(([key]) => same(answers[key], gridRow.answers[key])))
+    // A lookup's label is the page's where its answer is the one listed, or one its cell picked (0181); else the cell shows its token until it is asked for.
+    const labels: Record<string, string> = {}
+    for (const key of new Set([...Object.keys(gridRow.labels), ...Object.keys(answers)])) {
+      const label = same(answers[key], gridRow.answers[key]) ? gridRow.labels[key] : pickedLabel(key, answers[key])
+      if (label !== undefined) labels[key] = label
+    }
     return { ...gridRow, answers: { ...gridRow.answers, ...answers }, labels }
   }
 
@@ -348,12 +359,22 @@ function createGridEdit(
     begin,
     cellsOf,
     labelOf,
+    labelFor: pickedLabel,
     options: now,
   }
 
   /** A save of the open record a pane answered, from its Save or from the grid (grid-answer.ts). */
   function heard(result: SaveResult | null, from: SaveFrom): void {
     answered(answering, result, from)
+  }
+
+  /** An answer of an editor's, into the engine: the row edited where it changed one. */
+  function put(field: string, value: unknown): void {
+    const open = opened()
+    if (open === null) return
+    const before = (open.engine.value() as Record<string, unknown> | undefined)?.[field]
+    open.engine.setValue(parsePath(field), value)
+    if (!same(before, value) && stateNow().kind !== 'saving') setState({ kind: 'edited' })
   }
 
   /** Where Tab past the last cell of the row at `at` goes on to (grid-edit.ts's `onwardFrom`), on this grid. */
@@ -434,8 +455,10 @@ function createGridEdit(
       tell([held])
       return
     }
-    if (decided.kind === 'form') toField(colId)
-    else begin(colId)
+    if (decided.kind === 'form') {
+      if (decided.why !== undefined) tell([decided.why], 'pending')
+      toField(colId)
+    } else begin(colId)
   }
 
   function key(field: string, pressed: EditKey): void {
@@ -537,13 +560,7 @@ function createGridEdit(
       const token = opened()?.token ?? null
       return `${labelOf(field)}, ${token === null ? 'new record' : `${now().title} ${token}`}`
     },
-    put(field, value) {
-      const open = opened()
-      if (open === null) return
-      const before = (open.engine.value() as Record<string, unknown> | undefined)?.[field]
-      open.engine.setValue(parsePath(field), value)
-      if (!same(before, value) && stateNow().kind !== 'saving') setState({ kind: 'edited' })
-    },
+    put,
     closed(field) {
       // An editor gone after the next was opened in the same cell -- Tab back, an invalid save's -- leaves that one be.
       if (
@@ -555,5 +572,15 @@ function createGridEdit(
       if (editing === field) editing = null
       refresh()
     },
+    sourceOf(field) {
+      const name = now().definition.form.model.fields.find((each) => each.key === field)?.optionsSource
+      return name === undefined ? undefined : opened()?.session.sources[name]
+    },
+    shown: (field) => drawnRow(openNode(opened())?.data)?.labels[field] ?? null,
+    pick(field, value, label) {
+      picked.set(`${field}\n${value}`, label)
+      put(field, value)
+    },
+    say: (said) => tell([said]),
   }
 }
