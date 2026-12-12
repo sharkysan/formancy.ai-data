@@ -85,7 +85,14 @@ One path runs through the packages, and most changes touch one step of it.
    over the open record (`routes/runtime-actions.ts`), planned by
    `actions/plan.ts` and run by each adapter's `actions/` as one
    transaction, once per write id, never queued on the actions' pool
-   (0159, 0160, 0161).
+   (0159, 0160, 0161). A file's lines are checked, then created a page
+   at a time (`routes/runtime-lines.ts`), the request read by
+   `records/lines-body.ts` and its columns by `records/lines.ts`, each
+   line created alone by `createOne` through the loop the chosen
+   records' routes share (`routes/each-alone.ts`), and a lost answer
+   read back, never sent again, from write-once's `kept`; data-client's
+   `lines.ts` reads the file and cuts it into pages in the browser
+   (0182, 0183).
 6. **Review drift.** `diffSnapshots` (`drift/`) classifies a fresh snapshot
    against what a published form's bindings and lookups rest on (0010).
 
