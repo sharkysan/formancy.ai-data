@@ -5650,7 +5650,7 @@
       ]
     },
     "0182": {
-      "reviewed": "sha256:c2d68a8457b343c6b64ce3446c41f656ce5ccfb5a93b38d0e5f2fd77fe2a9e7d",
+      "reviewed": "sha256:9a9cbd3147c96a7cce769cbc8562bc987f2bde79dc25175bcc883bbcf0dfa472",
       "limitations": [
         {
           "area": "writes",
@@ -5658,7 +5658,21 @@
         },
         {
           "area": "writes",
-          "says": "A file read back by data-core creates records and never finds an existing one: a key the database numbers and a zoneless timestamp are each said as not written, so the records created hold a new key and NULL there, and a file read twice creates its records twice where no unique constraint refuses them.",
+          "says": "A file read back by data-core creates records and never finds an existing one: a key the database numbers is said as not written, so each record created holds a new key.",
+          "heldBy": "packages/data-core/src/records/lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "Nothing in a file read back is matched to a record already stored, so a file read twice creates its records twice where no unique constraint of the table refuses them."
+        },
+        {
+          "area": "writes",
+          "says": "A zoneless timestamp is never written from a file: its column is said as not written, and the record created holds NULL there.",
+          "heldBy": "packages/data-postgres/src/lines.integration.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A file holds a time to the minute and an instant to the second, as a read cuts them, so a record created from it holds no seconds of a time and no fraction of an instant its source held, and a cell holding them is refused on its line.",
           "heldBy": "packages/data-core/src/records/lines.test.ts"
         },
         {
@@ -5673,7 +5687,7 @@
         },
         {
           "area": "writes",
-          "says": "`readCsv` reads text its caller decoded as UTF-8, separated by a comma or, where the header holds no comma and a semicolon, a semicolon; a quote that never closes or stands mid-cell refuses the whole file, not its line.",
+          "says": "`readCsv` reads text its caller decoded as UTF-8, separated by a comma or, where the header holds no comma outside quotes and a semicolon, a semicolon; a quote that never closes or stands mid-cell refuses the whole file, not its line.",
           "heldBy": "packages/data-core/src/records/csv-read.test.ts"
         },
         {

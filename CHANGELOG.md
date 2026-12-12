@@ -23,6 +23,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **A downloaded file of records quotes a cell holding a semicolon**
+  ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)), so a file of one column whose header holds
+  one reads back as one column, not two; every CSV reader reads the cell
+  as before.
+
 ### Fixed
 
 ## 0.6.0 — 2026-12-12

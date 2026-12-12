@@ -15,9 +15,14 @@
   "Line 4 has 1 cell where the header has 3."); NULL and `""` told apart
   (watched failing with an unquoted empty cell read as `''` and with `""`
   read as NULL); the separator decided by the header (watched failing with
-  it taken from the first line below, both ways); a line a cell short or
-  long refused alone (watched failing with the count unchecked: both lines
-  read); a CR outside quotes refusing its line and a header holding one
+  it taken from the first line below, both ways), a quote inside an
+  unquoted header cell a character there as in the cells (watched failing
+  with every quote opening a quoted stretch: a two-column semicolon file
+  read as one column of commas), and a file of one column whose header
+  holds a semicolon read back as one column, in `csv.test.ts` too (watched
+  failing with the semicolon left unquoted: separator `;`, headers
+  `Price` and ` net`); a line a cell short or long refused alone (watched
+  failing with the count unchecked: both lines read); a CR outside quotes refusing its line and a header holding one
   refusing the file (watched failing with a lone CR read as a character);
   a quote that never closes, a quote mid-cell, a NUL and an unpaired
   surrogate each refused as the record's Decision says.
@@ -36,11 +41,19 @@
   (watched failing with the headers matched when a map is given); a map
   naming a field twice refused (watched failing with that check taken
   out: no problem said), and one naming what the form does not have, a
-  value for a lookup or a key for a column, refused; a boolean's `TRUE`
+  value for a lookup or a key for a column, refused; an entry neither
+  null nor a field held as a value, a key or a label refused (watched
+  failing with `labels` written as the lookup's token and `undefined` a
+  TypeError); a form that offers no create and a person who may not
+  create refused before the map is read (watched failing with each check
+  left out: the short map's `file-columns`); a boolean's `TRUE`
   and `False` read in any case (watched failing with them taken only as
-  written); a float's cell a number only by csv.ts's `NUMBER` (watched
-  failing through `parseFloat`, `12.5kg` taken as 12.5, and through
-  `Number` alone, `0x10` taken as 16); and every kind the export writes
+  written), and `1`, `yes` and `WAHR` refused by the codec (watched
+  failing with `1` and `yes` taken as true); a float's cell a number only
+  by csv.ts's `NUMBER` (watched failing through `parseFloat`, `12.5kg`
+  taken as 12.5, and through `Number` alone, `0x10` taken as 16); a
+  time's seconds and an instant's fraction refused by the codec (watched
+  failing with them cut in silence); and every kind the export writes
   -- 2^53 + 1, the largest `numeric(18,4)`, a double's 17 digits, a
   real, an instant, a time, a uuid, an enum, `''` beside NULL, a formula,
   a line break and a surrogate pair -- written by `exportText` and
@@ -108,8 +121,12 @@ route, no grant, no page.
   line break there the value's, an unquoted empty cell NULL and `""` the
   empty text, and one leading apostrophe taken off every cell that has one,
   headers included. The separator is a comma unless the header holds no
-  comma outside quotes and holds a semicolon. A line is refused alone,
-  named by the number a spreadsheet gives its row, the header's 1, where
+  comma outside quotes and holds a semicolon, a quote opening a quoted
+  cell there, as in every line, only at a cell's start. csv.ts quotes a
+  cell holding a semicolon as well as 0079's characters, so a file of one
+  column the export heads `Price; net` is not read as two. A line is
+  refused alone, named by the number a spreadsheet gives its row, the
+  header's 1, where
   its own end is certain: a cell more or fewer than the header, a CR
   outside quotes, a NUL or an unpaired surrogate, which the writer refuses
   to write. The whole file is refused at a quote that never closes or one
@@ -127,7 +144,10 @@ route, no grant, no page.
   others. A caller's map replaces the default whole, and is refused once
   where it has another number of entries than the file has columns, names
   a field the form does not have, holds a value for a lookup or a key for
-  a column, or names one field and holding twice.
+  a column, has an entry that is neither null nor a field held as a value,
+  a key or a label, or names one field and holding twice. A form that
+  offers no create, or a person who may not create, is refused as a
+  create is before any of this.
 - **Every column not written is said, with why** (`linesColumns`): no
   field heads it, the map leaves it out, the form never writes it on
   create -- the codec's reason, the account's insert privilege or a key
@@ -165,7 +185,12 @@ route, no grant, no page.
   spelling, `''` apart from NULL, a formula behind its apostrophe, a line
   break, a surrogate pair; on both engines, through one reader and one set
   of codecs in data-core.
-- **What it costs.** A zoneless timestamp is never written from a file:
+- **What it costs.** What the export read is what a read returns, so a
+  time is read back to the minute and an instant to the second, as a read
+  cuts them (0040): a record created from the file holds no seconds of a
+  time and no fraction of an instant its source held, and a cell that
+  holds them, typed by hand, is refused on its line by the codec, as a
+  form's answer is. A zoneless timestamp is never written from a file:
   no codec writes one, since converting it to formancy's instant would
   guess a zone (0040), so a file's `Dispatched at` column is said as not
   written and the record created holds NULL there, and the shared case's
@@ -186,15 +211,19 @@ route, no grant, no page.
   in another code page, as a spreadsheet's plain "CSV" can be, is read
   only once its bytes are UTF-8, and data-core cannot tell. A separator
   other than a comma or a semicolon is not recognised, and a comma file
-  whose one header holds a semicolon and no comma is read as semicolons.
-  A quote out of place refuses the whole file, not its line, since no
-  line after it has a certain end. The default map matches headings as
+  typed by hand whose one header holds a semicolon outside quotes and no
+  comma is read as semicolons; the export quotes one. A quote out of
+  place refuses the whole file, not its line, since no line after it has
+  a certain end. The default map matches headings as
   the export writes them: a label changed since the file was made, or a
   header retyped, is matched by name or not at all, and a repeated label
   is then a header two fields answer.
-- **Nothing a person can do yet.** No route, grant or page reaches these
-  functions in this change; the costs above are met when one does, and
-  the capabilities page says nothing until then.
+- **The export quotes one character more.** A cell holding a semicolon
+  is quoted, which it was not before; every CSV reader reads the cell as
+  it did, and the bytes of a file holding one differ.
+- **Nothing a person can do yet.** No route, grant or page reaches the
+  reading in this change; the costs above are met when one does, and the
+  capabilities page says nothing until then.
 - **What it forecloses.** Matching a file's lines to existing records by
   their key, so a file updates rather than creates, would be another
   decision; and a lookup filled by its label is one this map's `label`
@@ -211,6 +240,9 @@ route, no grant, no page.
   character winning, as spreadsheets do. A guess where the header can
   decide; a comma file whose first line holds a semicolon in a value is
   read as one column.
+- **The export's semicolon left unquoted.** A file of one column whose
+  header holds one would read as two columns, and no rule over the header
+  alone tells it from a semicolon file typed by hand.
 - **A quote out of place refused on its line alone.** The line's end
   would be a guess, and every line's after it.
 - **Headers matched by name alone.** A form whose labels repeat could

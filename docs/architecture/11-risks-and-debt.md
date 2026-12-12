@@ -436,10 +436,13 @@ spreadsheet shows of the file -- its byte-order mark, a `;` locale, 17
 digits -- was not tried ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
 Such a file read back by data-core, which nothing yet reaches from a
 route or a page, creates records and never finds one: the key the
-database numbers and a zoneless timestamp are never written from it, a
-lookup's label column writes nothing, a boolean reads `true` or `false`
-alone and a float only as the export spells a number, so a decimal comma
-is refused; its text is the caller's to decode as UTF-8, its separator a
+database numbers and a zoneless timestamp are never written from it; a
+time is created to the minute and an instant to the second, as a read
+cuts them and the file holds them, so a source's seconds and fraction
+are not carried over; a lookup's label column writes nothing; a boolean
+reads `true` or `false` alone and a float only as the export spells a
+number, so a decimal comma is refused; its text is the caller's to
+decode as UTF-8, its separator a
 comma or a semicolon, one apostrophe comes off every cell, and a quote out
 of place refuses the whole file ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)).
 A filter's conditions are joined by AND, one per field, with no OR, no
