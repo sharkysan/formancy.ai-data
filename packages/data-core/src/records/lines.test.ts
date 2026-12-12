@@ -459,6 +459,44 @@ describe('a line’s cells as answers', () => {
     expect(answersOf({ flag: 'false' })).toMatchObject({ flag: false, maybe: null, note: null, dbl: null })
   })
 
+  // A boolean's cell is `true` or `false` alone: `1`, `yes` and a German
+  // spreadsheet's `WAHR` go to the checkbox's and the three-state select's
+  // codecs as the text they are, and each refuses it on its line, as it
+  // refuses a form's -- never a guess at what a spreadsheet meant. Watched
+  // failing with `1` and `yes` taken as true: the line planned.
+  test('is a boolean’s text where the cell is not true or false, which the codec refuses', () => {
+    for (const cell of ['1', 'yes', 'WAHR']) {
+      expect(answersOf({ flag: cell, maybe: cell }), cell).toMatchObject({ flag: cell, maybe: cell })
+      const plan = planCreate(KINDS, KIND_FORM.bindings, KIND_POLICY, CLERK, answersOf({ flag: cell, maybe: cell }), described(KINDS, KIND_FORM.bindings))
+      expect(plan, cell).toMatchObject({ ok: false, code: 'invalid-values', fieldErrors: [{ field: 'flag' }, { field: 'maybe' }] })
+    }
+  })
+
+  // A read cuts a time to the minute and an instant to the second (0040),
+  // and the file holds each as read, so a record created from it holds no
+  // seconds and no fraction its source had; a cell holding them, typed by
+  // hand, is refused on its line by the codec, as a form's answer is, not
+  // cut in silence. Watched failing with the time cut to five characters
+  // and the fraction dropped: the line planned.
+  test('is a time to the minute and an instant to the second, a finer cell refused', () => {
+    const plan = planCreate(
+      KINDS,
+      KIND_FORM.bindings,
+      KIND_POLICY,
+      CLERK,
+      answersOf({ flag: 'true', at: '09:30:45', instant: '2026-10-08T08:34:56.123Z' }),
+      described(KINDS, KIND_FORM.bindings),
+    )
+    expect(plan).toMatchObject({
+      ok: false,
+      code: 'invalid-values',
+      fieldErrors: [
+        { field: 'at', code: 'not-a-time' },
+        { field: 'instant', code: 'not-an-instant' },
+      ],
+    })
+  })
+
   // A float's cell is a number only where it is one by the export's own
   // pattern: `parseFloat` reads `12.5kg` as 12.5 and `0x10` as 0, and
   // `Number` reads `0x10` as 16 and ` 1` as 1 -- each a number nobody
