@@ -608,13 +608,44 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   for a lookup whose key fits no token and, through `csv.ts`, for text
   UTF-8 cannot carry or a NUL, naming the column and never the value.
   `exportText(type, value)` is a cell's text: `displayText`'s, except a
-  time and a timestamp, written as read. `csv.ts` quotes by RFC 4180 and
-  puts one apostrophe before a cell that starts as a formula, or with an
-  apostrophe, unless it is a number. `EXPORT_MAX_BYTES`, 16 MiB, is the
+  time and a timestamp, written as read. `csv.ts` quotes by RFC 4180, a
+  cell holding a semicolon too (0182), and puts one apostrophe before a
+  cell that starts as a formula, or with an apostrophe, unless it is a
+  number. `EXPORT_MAX_BYTES`, 16 MiB, is the
   budget server and client share, and `exportFileName(formId)` the name a
   file is saved under, `<form id>.csv`. `fieldHeading(field)` is what a
   page or a file calls a field: its label where that is a string, otherwise
   its key, so a `{ $t }` reference is never "[object Object]".
+- **A file of records read back** (0182). `readCsv(text)` reads text its
+  caller decoded as UTF-8 into a `CsvFile` -- its `separator`, `headers`
+  and `lines`, each a `CsvLine` of cells or of why it cannot be read,
+  numbered as a spreadsheet numbers its row, the header's 1 -- or a
+  `CsvReadRefusal`, `empty` or `malformed` on a line. It is `csv.ts`
+  undone: the byte-order mark dropped, an unquoted empty cell NULL and
+  `""` the empty text, one leading apostrophe off every cell. The
+  separator is a comma unless the header holds no comma outside quotes
+  and holds a semicolon. A quote that never closes or stands mid-cell,
+  and a header it cannot read, refuse the file; a cell more or fewer than
+  the header, a CR outside quotes, a NUL or an unpaired surrogate refuse
+  their line alone. A `LinesMap` gives each column a field: one entry per
+  column, `null` or `{ field, holds }`, `holds` `value` for a column field
+  and `key` or `label` for a lookup. `linesMap(form, bindings, policy,
+  context, headers)` is the default: the export's own header row matched
+  column by column, otherwise each header by the heading of a field the
+  person may read or write on create, `<heading> (key)` for a lookup's
+  key, or else by the field's key; a header two fields answer refuses the
+  file, `file-columns`. `linesColumns(snapshot, form, bindings, policy,
+  context, headers, map?)` is each column written, or not written with
+  its `UnwrittenReason` and a sentence; it is refused as a create is where
+  the form offers none or the person may not create, and once for the
+  file, `file-columns` with every problem, where the map cannot be read or
+  a field every create needs has no column that writes it. A lookup is
+  written from its key column alone, and a label column writes nothing
+  yet. `lineAnswers(bindings, columns, cells)` is one read line's answers
+  -- NULL as null, a boolean's `true` or `false` in any case, a float's
+  number where `csv.ts`'s `NUMBER` matches, any other cell as its text,
+  a lookup's key cell as its token -- which `planCreate` plans as a
+  single create, each line alone.
 - **A copy of a record** (0107). `copiedFields(snapshot, bindings, policy,
   context)` is the fields a copy of one of the form's records carries into
   a new one, which `GET /v1/forms/:id` sends as `copied` where it offers
