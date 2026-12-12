@@ -17,7 +17,7 @@ import type { Sent } from './test-fetch.js'
 export const STEPS = { timeout: 15_000 }
 
 /** Import CSV in the Records panel's head. */
-export const importButton = (): HTMLElement => within(gridSection('Records')).getByRole('button', { name: 'Import CSV' })
+export const linesButton = (): HTMLElement => within(gridSection('Records')).getByRole('button', { name: 'Import CSV' })
 
 /** The run's polite live region, beside Import CSV: the status it names. */
 export const spokenLine = (): HTMLElement => within(gridSection('Records')).getByRole('status', { name: 'Import CSV' })

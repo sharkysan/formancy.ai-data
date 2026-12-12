@@ -52,7 +52,7 @@ import { CHANGED_SINCE_UNKNOWN } from './session.js'
 import { DECLINING } from './test-values.js'
 import { DECLINED_BY } from './words.js'
 import { fieldHeading } from '@formancy/data-client'
-import { chooseFile, importButton, linesRegion, musterKey, spokenLine, STEPS } from './test-lines-page.js'
+import { chooseFile, linesButton, linesRegion, musterKey, spokenLine, STEPS } from './test-lines-page.js'
 
 /*
  * The page around the forms: that it opens what the server publishes, says
@@ -1194,7 +1194,7 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     /** The next page held, once it is out. */
     const out = (): Promise<void> => waitFor(() => expect(held.held).toHaveLength(1), STEPS)
 
-    await user.click(importButton())
+    await user.click(linesButton())
     await linesRegion('Create Order records from a CSV file')
     const states = [await floor('the file asked for')]
     await chooseFile(user, 'Kunde;Betrag\n')
@@ -1261,7 +1261,7 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     hold = false
 
     await user.click(within(creating).getByRole('button', { name: 'Close' }))
-    await user.click(importButton())
+    await user.click(linesButton())
     await chooseFile(
       user,
       unknownFile(2, notes, 3)

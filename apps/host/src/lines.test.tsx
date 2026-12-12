@@ -22,7 +22,7 @@ import type { User } from './test-host.js'
 import {
   chooseBlob,
   chooseFile,
-  importButton,
+  linesButton,
   linesOf,
   linesRegion,
   linesSent,
@@ -58,7 +58,7 @@ import type { Engine, Plane } from './test-plane.js'
 let plane: Plane
 
 beforeAll(async () => {
-  plane = await startPlane({ children: true, lines: ['order'] })
+  plane = await startPlane({ children: true, lines: ['order', 'employees'] })
 })
 
 afterAll(async () => {
@@ -69,6 +69,9 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
 })
+
+/** A new employee's id, unique in this run: employees have no generated key, and tree.test.tsx counts from 900,000. */
+let employees = 700_000 + (Date.now() % 90_000)
 
 /** An order of tenant 1's noted `notes`, made beside the page: what Download CSV then writes. */
 async function freshOrder({ formId }: Engine, notes: string): Promise<string> {
@@ -101,7 +104,7 @@ async function opened(fetch: typeof globalThis.fetch, formId: string, page: Para
   const user = mount(fetch, page)
   await signIn(user, TOKENS.clerk)
   await chooseForm(user, formId)
-  await user.click(importButton())
+  await user.click(linesButton())
   await linesRegion('Create Order records from a CSV file')
   return user
 }
@@ -163,7 +166,7 @@ describe.each(ENGINES)('records from a CSV file on $engine', (engine) => {
     const [exported] = saved
     if (exported === undefined) throw new Error('no file was saved')
 
-    await user.click(importButton())
+    await user.click(linesButton())
     await linesRegion('Create Order records from a CSV file')
     expect(focusedName()).toBe('Create Order records from a CSV file')
     const from = plane.sent.length
@@ -461,6 +464,46 @@ describe.each(ENGINES)('records from a CSV file on $engine', (engine) => {
     expect(await notedOrders(formId, notes)).toBe(2)
   })
 
+  // A form that is its own child shows its records as a grid or as a tree
+  // (0110), and Import CSV is the grid's alone: no tree draws it. A run
+  // begun in the grid goes on when the tree is shown, its button and live
+  // region with it; the tree reads its roots again once the run has
+  // created a record, as the grid is read again, and the region closed
+  // there gives the keyboard to the Records heading, Import CSV no longer
+  // drawn (watched failing on both engines with Import CSV drawn in the
+  // tree; with the tree not read again: the new employee never among its
+  // roots; and with the keyboard sent after the button: "expected <body>
+  // … to be <h3 id="records-heading" …>").
+  test('the tree draws no Import CSV, and a run begun in the grid reads the tree again once it creates', async () => {
+    const user = mount(plane.fetch)
+    await signIn(user, TOKENS.clerk)
+    await chooseForm(user, engine.employees)
+    linesButton()
+    await user.click(screen.getByRole('radio', { name: 'Tree' }))
+    await screen.findByRole('tree', { name: 'Records' }, STEPS)
+    expect(within(gridSection('Records')).queryByRole('button', { name: 'Import CSV' })).toBeNull()
+
+    await user.click(screen.getByRole('radio', { name: 'Grid' }))
+    await user.click(linesButton())
+    await linesRegion('Create Employee records from a CSV file')
+    const name = stamp('lines-tree')
+    employees += 1
+    await chooseFile(user, `Id,Name\r\n${String(employees)},${name}\r\n`, 'employees.csv')
+    const preview = await linesRegion('Create 1 Employee record?')
+    await user.click(screen.getByRole('radio', { name: 'Tree' }))
+    await screen.findByRole('tree', { name: 'Records' }, STEPS)
+    // The run's own button stays while it is open, with its live region.
+    linesButton()
+    await user.click(within(preview).getByRole('button', { name: 'Create them' }))
+    const done = await linesRegion('Create 1 Employee record')
+    await within(done).findByText('Created 1 of 1 line.', {}, STEPS)
+    await waitFor(() => expect(within(screen.getByRole('tree', { name: 'Records' })).queryByRole('treeitem', { name })).not.toBeNull(), STEPS)
+
+    await user.click(within(done).getByRole('button', { name: 'Close' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Records' }))
+    expect(within(gridSection('Records')).queryByRole('button', { name: 'Import CSV' })).toBeNull()
+  })
+
   // A file the reader refuses is said at once, at the input, nothing sent
   // and the keyboard left there to choose again; Escape closes the region,
   // the keyboard back on Import CSV. A file being mapped is forgotten when
@@ -485,7 +528,7 @@ describe.each(ENGINES)('records from a CSV file on $engine', (engine) => {
     expect(screen.queryByRole('region', { name: 'Create Order records from a CSV file' })).toBeNull()
     expect(focusedName()).toBe('Import CSV')
 
-    await user.click(importButton())
+    await user.click(linesButton())
     await chooseFile(user, 'Kunde;Betrag\nMuster AG;1\n')
     await linesRegion('Give each column of orders.csv its field')
     await chooseForm(user, engine.lines)

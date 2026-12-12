@@ -279,10 +279,11 @@ export async function startPlane(
     /**
      * The forms whose records the clerk may create from a CSV file's lines
      * (`bulk.create`, 0183, 0185): the order form, with or without
-     * `deletes`, and `removable`, with it. Each draws Import CSV in its
-     * Records panel's head, after Download CSV.
+     * `deletes`, `removable`, with it, and `employees`, with `children`,
+     * the form that is its own child. Each draws Import CSV in its Records
+     * panel's head, after Download CSV.
      */
-    lines?: ReadonlyArray<'removable' | 'order'>
+    lines?: ReadonlyArray<'removable' | 'order' | 'employees'>
   } = {},
 ): Promise<Plane> {
   const { pg, ms } = inject('databases')
@@ -502,7 +503,7 @@ export async function startPlane(
   if (options.saves === true) await publishSaved(admin)
   if (options.actions === true) await publishActions(admin, ENGINES)
   for (const engine of options.children === true ? ENGINES : []) {
-    for (const child of childForms(engine, { deletes, deliveries: options.deliveries === true, views })) {
+    for (const child of childForms(engine, { deletes, deliveries: options.deliveries === true, views, lines: options.lines?.includes('employees') === true })) {
       const { form, bindings, snapshot, generation } = await admin('/v1/form-proposals', {
         connection: engine.connection,
         root: { schema: 'sales', name: child.table },

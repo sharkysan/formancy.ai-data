@@ -15,7 +15,7 @@ import type { Lines } from './use-lines.js'
  * long file. Named by the button, as Download CSV's line is by its own, so
  * no suite takes it for the grid's line.
  */
-export function ImportCsv({ lines, idBase }: { lines: Lines; idBase: string }): ReactElement | null {
+export function LinesButton({ lines, idBase }: { lines: Lines; idBase: string }): ReactElement | null {
   if (!lines.offered) return null
   // Pressed while the region is open, it takes the keyboard to the step's heading again, never closes it: no disclosure's state to say.
   return (

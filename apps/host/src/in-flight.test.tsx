@@ -35,7 +35,7 @@ import {
 import { done, openRows, rowAnswer, rowCell, rowControl, rowsLine, rowsTab, rowTexts } from './test-rows.js'
 import type { User } from './test-host.js'
 import { holdingRequests, holdingWrites } from './test-network.js'
-import { chooseFile, importButton, linesOf, linesRegion, linesSent, musterKey, ordersFile, STEPS } from './test-lines-page.js'
+import { chooseFile, linesButton, linesOf, linesRegion, linesSent, musterKey, ordersFile, STEPS } from './test-lines-page.js'
 import type { Holding } from './test-network.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -454,7 +454,7 @@ describe.each(ENGINES)('records from a CSV file in flight on $engine (0185)', ({
     const user = mount(holding.fetch)
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, formId)
-    await user.click(importButton())
+    await user.click(linesButton())
     await linesRegion('Create Order records from a CSV file')
     await chooseFile(user, ordersFile(await musterKey(plane, formId), 2, notes))
     const preview = await linesRegion('Create 2 Order records?')
@@ -463,7 +463,7 @@ describe.each(ENGINES)('records from a CSV file in flight on $engine (0185)', ({
     await waitFor(() => expect(holding.held).toHaveLength(1), STEPS)
     const creating = await linesRegion('Create 2 Order records')
     expect(within(creating).queryByRole('button', { name: 'Create them' })).toBeNull()
-    await user.click(importButton())
+    await user.click(linesButton())
     expect(focusedName()).toBe('Create 2 Order records')
     await user.keyboard('{Escape}')
     expect(screen.getByRole('region', { name: 'Create 2 Order records' })).toBe(creating)

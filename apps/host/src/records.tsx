@@ -5,7 +5,7 @@ import { ColumnsPanel } from './columns-panel.js'
 import { DownloadCsv } from './download.js'
 import { lineFields, panelFields, panelShown, viewName, withRecords } from './filter-terms.js'
 import { HeaderFilterContext } from './header-filter.js'
-import { ImportCsv } from './lines-button.js'
+import { LinesButton } from './lines-button.js'
 import { LinesRegion } from './lines-region.js'
 import { useKnownRecords } from './known-records.js'
 import type { HeaderFilters } from './header-filter.js'
@@ -49,7 +49,7 @@ import { ViewPicker } from './view-picker.js'
  * record's in a row pinned under the page (0180). Import CSV after Download
  * CSV, where the form serves this person a create from a file's lines,
  * opens the region that creates records from a CSV file, in place under
- * the head (0185).
+ * the head (0185); the grid's alone, never the tree's.
  */
 /** The Records panel's grid, kept apart from every child section's (0106). */
 const RECORDS: GridSection = { kind: 'records' }
@@ -118,9 +118,28 @@ export function Records({
   onNewRow?: (how: OpenHow) => void
 }): ReactElement {
   const [typed, setTyped] = useState(search)
-  /** A run of a CSV file's lines (0185): the grid read again once records were created. */
-  const lines = useLines({ client, formId, definition, noun, onCreated: () => grid.current?.reload() })
   const [shape, setShape] = useState<'grid' | 'tree'>('grid')
+  /** The records shown as a tree (0110), where Import CSV starts no run (0185). */
+  const treeShown = tree !== null && shape === 'tree'
+  /** Bumped each time a run of a file's lines creates: the tree, drawn anew, reads its roots again. */
+  const [treeRead, setTreeRead] = useState(0)
+  /**
+   * A run of a CSV file's lines (0185): the grid, or the tree a run begun
+   * in the grid went on under, read again once records were created.
+   * Closed while the tree is shown, the keyboard goes to the panel's
+   * heading, since no Import CSV is drawn there to go back to.
+   */
+  const lines = useLines({
+    client,
+    formId,
+    definition,
+    noun,
+    onCreated: () => {
+      grid.current?.reload()
+      setTreeRead((read) => read + 1)
+    },
+    away: () => (treeShown ? headingRef.current : null),
+  })
   const views = definition.list?.views ?? []
   const mine = useOwnViews(client, formId, definition)
   /** The filter as applied, the sort and the columns: the grid's, and the file's but for the columns, for this form, which mounts the panel again (form-view.tsx). */
@@ -197,7 +216,8 @@ export function Records({
         {definition.list === null ? null : (
           <DownloadCsv client={client} formId={formId} idBase="records-export" query={() => ({ search, sort, parent: null, filter })} />
         )}
-        <ImportCsv lines={lines} idBase="records-lines" />
+        {/* Never the tree's, but a run begun in the grid keeps its button and its live region while it is open. */}
+        {treeShown && lines.run.state === 'closed' ? null : <LinesButton lines={lines} idBase="records-lines" />}
       </div>
       <LinesRegion lines={lines} idBase="records-lines" />
       {tree === null ? null : (
@@ -215,6 +235,7 @@ export function Records({
       )}
       {tree !== null && shape === 'tree' ? (
         <RecordTree
+          key={treeRead}
           client={client}
           formId={formId}
           definition={definition}

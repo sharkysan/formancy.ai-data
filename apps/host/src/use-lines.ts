@@ -19,7 +19,9 @@ import { headingOf, headingsOf } from './lines-said.js'
  *   moves the run's `n` -- the region opened, the columns asked, the check
  *   begun, stopped or ended, the creates begun, stopped or ended -- unless
  *   a question of the guard's is waiting for the person; and back to
- *   Import CSV once the region closes from inside it.
+ *   Import CSV once the region closes from inside it -- or, where the
+ *   panel draws no Import CSV once the run is closed (its tree), to where
+ *   `away` says.
  * - **The guard** counts a page of creates out, and lines that may have
  *   been created, as the Records grid's work (0166): another form, Back or
  *   Forward, or Sign out asks first, and leaving anyway leaves a page out to
@@ -55,6 +57,7 @@ export function useLines({
   definition,
   noun,
   onCreated,
+  away,
 }: {
   client: DataClient
   formId: string
@@ -62,10 +65,14 @@ export function useLines({
   noun: string
   /** The records grid read again. */
   onCreated: () => void
+  /** Where the keyboard goes when the region closes from inside it and Import CSV is not drawn after it; null, to Import CSV. */
+  away: () => HTMLElement | null
 }): Lines {
   const guard = useGuardContext()
   const latest = useRef(onCreated)
   latest.current = onCreated
+  const awayNow = useRef(away)
+  awayNow.current = away
   const runner = useMemo(() => createLinesRunner({ client, formId, definition, onCreated: () => latest.current() }), [client, formId, definition])
   const run = useSyncExternalStore(runner.subscribe, runner.now)
   const headings = useMemo(() => headingsOf(definition), [definition])
@@ -86,11 +93,11 @@ export function useLines({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs once for each new step, from the render that drew it
   }, [n])
 
-  /** Closed from inside the region: the keyboard back on Import CSV; from a request of the person's elsewhere, left where it went. */
+  /** Closed from inside the region: the keyboard back on Import CSV, or `away`; from a request of the person's elsewhere, left where it went. */
   const closeHeld = (): boolean => {
     const held = regionRef.current?.contains(document.activeElement) === true
     const closed = runner.close()
-    if (closed && held) buttonRef.current?.focus()
+    if (closed && held) (awayNow.current() ?? buttonRef.current)?.focus()
     return closed
   }
 

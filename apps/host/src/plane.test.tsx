@@ -33,7 +33,7 @@ import {
   statuses,
 } from './test-host.js'
 import type { Saved, User } from './test-host.js'
-import { chooseBlob, importButton, linesRegion, STEPS } from './test-lines-page.js'
+import { chooseBlob, linesButton, linesRegion, STEPS } from './test-lines-page.js'
 import { losingWrites } from './test-network.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import { askClose, closed, openOrderIn, runIt } from './test-acting.js'
@@ -225,7 +225,7 @@ async function changeJourney(user: User, removable: string): Promise<void> {
  */
 async function linesJourney(user: User, formId: string, made: Saved): Promise<void> {
   await chooseForm(user, formId)
-  await user.click(importButton())
+  await user.click(linesButton())
   await linesRegion('Create Order records from a CSV file')
   await chooseBlob(user, made.file, made.name)
   const preview = await linesRegion('Create 1 Order record?')
