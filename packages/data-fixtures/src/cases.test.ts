@@ -25,6 +25,7 @@ import {
   edgeCase,
   exportCase,
   filterCase,
+  linesCase,
   listCase,
   listedCase,
   MODEL_CASES,
@@ -50,6 +51,8 @@ import { sharedDrifting } from './drifting.js'
 import { EXPORT_PARITY } from './exports.js'
 import type { ExportCase } from './exports.js'
 import * as fixtures from './index.js'
+import { LINES_PARITY } from './lines.js'
+import type { LinesCase } from './lines.js'
 import { LIST_PARITY } from './lists.js'
 import type { ListCase } from './lists.js'
 import { FIXTURE_MODEL } from './model.js'
@@ -94,6 +97,7 @@ const FAMILIES: Readonly<Record<string, readonly string[]>> = {
   CASCADE_PARITY: (Object.keys(CASCADE_PARITY) as CascadeCase[]).map(cascadeCase),
   UUID_PARITY: (Object.keys(UUID_PARITY) as UuidCase[]).map(uuidCase),
   EXPORT_PARITY: (Object.keys(EXPORT_PARITY) as ExportCase[]).map(exportCase),
+  LINES_PARITY: (Object.keys(LINES_PARITY) as LinesCase[]).map(linesCase),
   BROWSE_PARITY: (Object.keys(BROWSE_PARITY) as BrowseCase[]).map(browseCase),
   COLUMN_FILTER_PARITY: (Object.keys(COLUMN_FILTER_PARITY) as ColumnFilterCase[]).map(columnFilterCase),
   VERSION_PARITY: (Object.keys(VERSION_PARITY) as VersionCase[]).map(versionCase),
@@ -137,6 +141,8 @@ const NOT_CASES: Readonly<Record<string, string>> = {
   COLUMN_FILTER_TENANT: "the tenant of COLUMN_FILTER_ROWS' shipments, whose clerk lists them",
   EXPORT_ROWS:
     "the customers the server's export suite inserts, each with the cell a file writes for its name; a file's text is data-core's, the same on both engines once EXPORT_PARITY's values are",
+  LINES_TABLE: "where the lines suites create the twin of sales.shipment a file is read back into; what it holds then is LINES_PARITY's",
+  LINES_POLICY: "who may do what with the lines suites' shipment forms; what a file read back writes is LINES_PARITY's",
   DELIVERIES: "the fixture's delivery keys, which UUID_PARITY's cases name",
   PARITY_CASCADES: "the keys CASCADE_PARITY's policy names; what a delete does through them is CASCADE_PARITY's",
   REACH_PRIVILEGE_LOSSES: "the grants reach-privilege takes away, each on both engines; what a delete answers then is CASCADE_PARITY's",
