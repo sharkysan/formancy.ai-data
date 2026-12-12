@@ -33,7 +33,7 @@ withRoutines.routines // each with its parameters by type oid and which have a d
 
 // Lookups on a client of their own, which no record statement uses (0061, below).
 const lookupSql = connectPostgres({ host, port, database, user, password, tls: { enabled: true, rejectUnauthorized: true }, applicationName: 'formancy-data lookups' })
-const lookups = createPostgresLookups(lookupSql) // LookupAdapter: search, resolve, rejects, each with the caller's signal
+const lookups = createPostgresLookups(lookupSql) // LookupAdapter: search, resolve, rejects, byLabel, each with the caller's signal
 const records = createPostgresRecords(sql) // RecordAdapter: describe, read, list, insert, update, delete, save
 
 // Actions on a client of their own, so a run holding its locks stalls no read or write (0160, below).
@@ -353,6 +353,25 @@ owner may is `permission-denied` on 15 to 17 and done on 18
 (`VERSION_FACTS.afterTriggerAsQueuer`); this module governs neither.
 `cascade.integration.test.ts` holds every case `CASCADE_PARITY` names but
 `lost-answer`, which `records-lost-answer.integration.test.ts` holds.
+
+### A label names its option exactly
+
+`byLabel` finds which options a file's labels name, in one statement for
+all of them ([0184](../../docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)), and a label names an option only where the
+label a page shows of it is the label code point for code point,
+whatever the column's collation holds equal: under a nondeterministic
+ICU collation blind to case and accents, `Müller AG` and `MULLER AG` are
+one to `=` and two here. The statement reads the rows under the filters
+whose display values, or whose key's, run together as canonical text
+without the characters a label cleans, are a label's so made, every value
+under `collate "C"`, and data-core decides which row bears it.
+`translate()` drops the space and the dot, and drops the rarer of those
+characters only where a regular expression of them matches, since a
+`translate()` of them all took about eight times as long on 100,000 rows;
+U+0000 is left out of the set, since no PostgreSQL text holds it. Each
+skeleton is a parameter, far inside the 65,535 a Bind message counts. On
+100,000 rows the statement took about 165 ms for 1, 10 or 50 labels (0184
+says how that was measured).
 
 ### What a lookup reads
 

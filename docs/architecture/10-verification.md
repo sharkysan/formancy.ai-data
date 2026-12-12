@@ -171,7 +171,15 @@ server answered, which reports the difference and does not prevent it.
   `planCreate`, inserted through the adapter and exported again to the
   same bytes but the key's column and the zoneless timestamp's, which the
   reading says it does not write
-  ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)).
+  ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)),
+  and the options a file's label names in
+  `packages/data-fixtures/src/labels.ts`: `labels: …`, over firms each adapter's
+  `lookups-labels.integration.test.ts` creates under a collation blind
+  to case and accents -- case and accents, whitespace a label cleans, a
+  tab and a wide space inside a value, the separator inside a value, a
+  missing value and a key's label, another tenant's firm, and the bound
+  a page of options for each label sets -- each answered by `byLabel`
+  ([0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)).
 
 A save of a record with its rows
 ([0155](../decisions/0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md))
@@ -396,6 +404,25 @@ server and before it each settled, and a page as full as the reader cuts
 it answered. Written on 2026-12-12 on the same machine, run one file at a
 time, and each case watched failing with its rule taken out, as 0183's
 Verified by lists.
+
+A lookup filled from a file's labels ([0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)) is held without a
+database by `packages/data-core/src/lookup/labels.test.ts` -- the label
+compared code point for code point, the skeletons a page asks for, the
+characters a skeleton leaves out against every code point JavaScript's
+`\s` and `\p{Cc}` match, and `too-many` past the bound -- and
+`records/lines-labels.test.ts`, a line's label its token or its field
+error; over fake ports by `runtime-lines.test.ts`, one statement per
+field and page under the create's filter, the tokens it finds vouched
+for, none, another tenant's and several refused, and 503 where it cannot
+answer; by the shared `LABEL_PARITY` cases on both engines; and through
+the real server by `e2e-lines.integration.test.ts`'s file of orders
+naming each customer by its label alone. Written on 2026-12-12 on the
+same machine, one file at a time, each case watched failing with its
+rule taken out, as 0184's Verified by lists; what the statement costs on
+100,000 rows was measured there by a file not kept, and 0184 gives the
+figures. Nothing here holds that a label statement under way stops in the
+database when its deadline passes: it runs through the path 0061's suite
+holds for a search.
 
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were

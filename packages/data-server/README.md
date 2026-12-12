@@ -554,9 +554,19 @@ existed would be documented and inert.
   before any statement 403 for a person the grant does not name and 403 or
   503 where a together child requires rows of the form; the columns,
   `linesColumns`, 422 `file-columns` with every problem; the root
-  described once, 409 where drift stops a create; each line's answers
-  through the create's codecs and its plan; and one membership check per
-  lookup field for the whole page, 503 where one cannot answer -- a token
+  described once, 409 where drift stops a create; each lookup a label
+  column fills -- no column of the file holds its key -- asked for the
+  page's labels in one statement, `byLabel`, under the create's lookup
+  filter and the lookup deadline, 503 "A label could not be looked up.
+  Nothing was saved." where it cannot answer, the log naming the field
+  and never a label
+  ([0184](../../docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)); each line's answers
+  through the create's codecs, a label the token of the one option
+  bearing it exactly, and its plan, a label naming none
+  `not-an-option`, several `several-options` and more than a page of
+  options each `too-many-options`, each a field error of its line; and
+  one membership check per lookup field for the whole page but the tokens
+  a label found, which are vouched for, 503 where one cannot answer -- a token
   it rejects on a lookup onto the form's own table, on a line after one
   that is sent, left to that line's create, which asks just before its
   insert, since an earlier line may create the row.

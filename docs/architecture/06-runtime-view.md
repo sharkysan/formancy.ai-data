@@ -1601,15 +1601,29 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    statement, and a form a together child requires rows of, 403 in a
    create's words (`createdWithRows`).
 3. The columns: `linesColumns`, over the request's map or the headers'
-   default, each column written to its field or said with why not; a map
-   it cannot read, a header two fields answer or a field every create
-   needs with no column is 422 `file-columns` naming every problem, once.
-4. The root described once, a form drift stops refused 409; then every
-   line's answers (`lineAnswers`) planned as a create
-   (`plannedCreate`), a line's refusal that line's; then one membership
-   check per lookup field for every token of the page, under the create's
-   lookup filter: a token rejected refuses the lines naming it, and every
-   token accepted is vouched for -- but one rejected on a lookup onto the
+   default, each column written to its field or said with why not -- a
+   lookup's label column written where no column holds its key, and not
+   written beside one; a map it cannot read, a header two fields answer
+   or a field every create needs with no column is 422 `file-columns`
+   naming every problem, once.
+4. The root described once, a form drift stops refused 409; then each
+   lookup a label column fills asked for the page's labels, each once, in
+   one statement, `LookupAdapter.byLabel`, under the create's lookup
+   filter and the lookup deadline (`pageLabelled`,
+   [0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)): the
+   database reads the rows whose display or key values, run together
+   without the characters a label cleans, are a label's so made, in code
+   points, and data-core's `labelMatches` keeps the options whose label
+   is the cell exactly. A lookup that fails or passes its deadline is
+   503, nothing written. Then every line's answers (`lineAnswers`, a
+   label the one option's token) planned as a create (`plannedCreate`),
+   a label naming none, several or more than the statement read a field
+   error of that line beside its plan's (`lineLabelErrors`,
+   `withLabelErrors`), a line's refusal that line's; then one membership
+   check per lookup field for every token of the page but those a label
+   found, under the create's lookup filter: a token rejected refuses the
+   lines naming it, and every token accepted, or found by its label, is
+   vouched for -- but one rejected on a lookup onto the
    form's own table, on a line after one that is sent, is left to that
    line's create, which asks just before its insert, since an earlier
    line may create the row. A check that fails or passes the lookup
@@ -1653,7 +1667,10 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    else `unverifiable`.
 
 Held by `packages/data-core/src/records/lines-body.test.ts`,
-`records/bulk.test.ts` and `policy/validate.test.ts`; by
+`records/bulk.test.ts`, `policy/validate.test.ts`, and for labels
+`lookup/labels.test.ts` and `records/lines-labels.test.ts`, with the
+shared `LABEL_PARITY` cases on both engines in each adapter's
+`lookups-labels.integration.test.ts`; by
 `packages/data-server/src/routes/runtime-lines.test.ts` over fake ports
 and `bulk-deadline.test.ts`; on both engines by
 `e2e-lines.integration.test.ts`, the lost answer in
@@ -1666,7 +1683,10 @@ on both engines through the real server by
 file left half created, named line by line; a check that sees no trigger,
 unique key or check constraint, and refuses no selection of the form's
 own table an earlier line may create; a page's selections checked once,
-before its first line; a lost answer read back only from the process that
+before its first line; a label that names an option only exactly, one
+two options bear refused, a page whose labels' rows pass a page of
+options each answered `too-many-options`, and a row of the form's own
+table an earlier line of the page creates found by no label; a lost answer read back only from the process that
 answered it, for ten minutes; and a form with more lookup fields than
 `LINES_LOOKUP_FIELDS` allows for whose page's answer a proxy could cut
 (§11).

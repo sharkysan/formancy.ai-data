@@ -233,6 +233,24 @@ alone, so a file saved in a code page or as UTF-16 is saved again before
 it is read. No page of the host's sends a file yet, and the studio offers
 no box for `bulk.create`, only keeping one written by hand
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+A lookup filled from a file's labels names an option only exactly, code
+point for code point: `Muller AG` names nothing where the option is
+`Müller AG`, a cell with an end space or two spaces in a row nothing,
+though the column's collation and a search would find them; a label two
+options bear refuses every line naming it, and only the key's column
+tells them apart. Its one statement per field and page reads at most a
+page of options for each label, so a label many rows share, or any label
+of a lookup showing a boolean, a float, a time or a timestamp over a
+larger table, answers `too-many-options` for its field's every label on
+the page. It is bounded by the lookup deadline: on 100,000 rows it took up
+to about 600 ms on SQL Server against the default 892 ms (0184 says how
+that was measured), so a larger table on a server no faster answers every
+page 503 until the deadline is raised or the file holds the key. A row
+of the form's own table an earlier line of the page creates is found by
+no label, since a page's labels are looked up before its first line.
+Nothing holds that a label statement under way stops in the database at
+its deadline, but the search's path it runs through
+([0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)).
 
 ### Two engines that mean different things
 
@@ -470,7 +488,8 @@ creates records and never finds one: the key the
 database numbers and a zoneless timestamp are never written from it; a
 time is created to the minute and an instant to the second, as a read
 cuts them and the file holds them, so a source's seconds and fraction
-are not carried over; a lookup's label column writes nothing; a boolean
+are not carried over; a lookup's label column beside its key's writes
+nothing, and one alone names an option only exactly (below); a boolean
 reads `true` or `false` alone and a float only as the export spells a
 number, so a decimal comma is refused; its text is the caller's to
 decode as UTF-8, its separator a

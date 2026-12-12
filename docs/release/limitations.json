@@ -167,7 +167,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:50e9d153e516e3f8940ec7fe90c2767069e7ab5cd8b9f305411327808ca1ff96",
+      "reviewed": "sha256:f62618310cc5814dc1c99f9847aaa901854821f9f9ddd820960e78a9c7b7bcd2",
       "limitations": [
         {
           "area": "forms",
@@ -551,7 +551,7 @@
       ]
     },
     "0028": {
-      "reviewed": "sha256:3171211100e74db81b8e23dcd6b7297698b43decf29cf0530abc164cd633add2",
+      "reviewed": "sha256:180984ebc4efed70f3d6b5977ff4f067e8d2bb9b237be3bef137375bd038b940",
       "limitations": [
         {
           "area": "databases",
@@ -1873,7 +1873,7 @@
       ]
     },
     "0061": {
-      "reviewed": "sha256:bcff9350d94c22051432c48c99c499fc2e9c168658c2cf197884c44c9c6abdca",
+      "reviewed": "sha256:b1c8969e77a3f745ae0f4a6301b003e2dfc140de6eee3755a35438d75e2e9275",
       "limitations": [
         {
           "area": "server",
@@ -5650,7 +5650,7 @@
       ]
     },
     "0182": {
-      "reviewed": "sha256:16aa54aa0082b605b6135dd6f3e633cb8aea11f5ee57d0e2487175013b5b0bcd",
+      "reviewed": "sha256:fa49501a670dbb721a7096e660bd053d7542e32275ed172d13e01541dfb1d36e",
       "limitations": [
         {
           "area": "writes",
@@ -5678,7 +5678,7 @@
         },
         {
           "area": "writes",
-          "says": "A lookup's label column writes nothing: a lookup is read from its key column, and a file holding only its label leaves the lookup unwritten, refused where the lookup is required.",
+          "says": "A lookup's label column beside a column of its key writes nothing: the lookup is read from the key, and a label that disagrees with it is not noticed.",
           "heldBy": "packages/data-core/src/records/lines.test.ts"
         },
         {
@@ -5704,7 +5704,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:4f43e00c11acf978b0d6ab339ff7e2d976daef4ccbef9a4d57fa8492cd1ceb0e",
+      "reviewed": "sha256:26eb08ce6db61ad52e7279e334bcd42a2cdcf8191fca2900281df73d12c1edd7",
       "limitations": [
         {
           "area": "writes",
@@ -5768,6 +5768,35 @@
           "area": "server",
           "says": "@formancy/data-client reads a form without bulk.create as unexpected, so a host upgrades its server before its client.",
           "heldBy": "packages/data-client/src/transport.test.ts"
+        }
+      ]
+    },
+    "0184": {
+      "reviewed": "sha256:0152bde8b091510a46b8ac2a0a9705a2ec620ef2f55dd0e6f61bfbd8142df963",
+      "limitations": [
+        {
+          "area": "writes",
+          "says": "A file's label names an option only exactly, code point for code point, as a page of options shows it: a label differing in case, accents or spacing names none, though the database's collation and a search would find it.",
+          "heldBy": "packages/data-postgres/src/lookups-labels.integration.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A label two options under the person's filter bear refuses every line naming it, `several-options`, and only a column of the lookup's key tells them apart; a label only another tenant's option bears is refused as one no option bears.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A label lookup reads at most a page of options for each label of a page: a label more rows share than that, or any label of a lookup showing a boolean, a float, a time or a timestamp over a larger table, answers `too-many-options` for every label of its field on that page, and only the key's column fills it.",
+          "heldBy": "packages/data-core/src/lookup/labels.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A lookup onto the form's own table is found by its label only among the rows that existed before the page: a row an earlier line of the same page creates is named by its key."
+        },
+        {
+          "area": "operations",
+          "says": "Each lookup a file's label column fills asks one statement per page, bounded by the lookup deadline; a statement that fails or passes it answers the page 503, nothing written, and on a large table SQL Server's statement passes it first, as 0184's measurements say.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
         }
       ]
     }

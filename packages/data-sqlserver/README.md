@@ -242,6 +242,8 @@ const tenant = scoped.filters // each term carries its column's type
 await lookups.search(config, { search: 'muster', offset: 0, limit: 50 }, tenant)
 // { rows: [{ token: 'k1:1,1001', label: 'Muster AG' }], hasMore: false, omitted: 0 }
 await lookups.rejects(config, ['k1:1,1001', 'k1:2,1001'], tenant) // ['k1:2,1001']: another tenant's
+await lookups.byLabel(config, ['Muster AG', 'muster ag'], tenant, signal)
+// [{ label: 'Muster AG', found: 'one', token: 'k1:1,1001' }, { label: 'muster ag', found: 'none' }]
 ```
 
 A search is a literal: `%`, `_` and `[` match themselves. How it matches case
@@ -285,6 +287,29 @@ reads without its padding, in a label, a key and a record alike, so a
 fixed-length key has the token PostgreSQL gives it. An integer search column
 is matched as its canonical text; text as itself, so its collation folds case
 and accents.
+
+**A label names its option exactly**
+([0184](../../docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)): `byLabel` finds which options a file's labels name, in
+one statement for all of them, and a label names an option only where
+the label a page shows of it is the label code point for code point,
+whatever the column's collation holds equal -- under
+`Latin1_General_100_CI_AI`, `Müller AG` and `MULLER AG` are one to
+`=` and two here. The statement reads the rows under the filters whose
+display values, or whose key's, run together without the characters a
+label cleans, are a label's so made; data-core decides which row bears it.
+Each value is cast to `nvarchar(4000)`, or `nvarchar(max)` where the
+columns together may be longer, under `Latin1_General_100_BIN2`;
+`TRANSLATE`, which replaces a character and never drops one, turns the
+rarer of those characters into spaces where LIKE over a bracket of code
+point ranges finds one, and `REPLACE` removes the spaces and the dot;
+each row's two skeletons are made once by `CROSS APPLY` and joined to the
+asked ones, since an IN list made them again for every item. A value
+holding U+0000, which SQL Server text may and PostgreSQL's never does, is
+found by the label a space makes of it. Each skeleton is a parameter, and
+a page whose skeletons would pass 2,098 beside the filters reads the rows
+under the filters alone, up to a page of options for each label. On
+100,000 rows the statement took 126 to 599 ms (0184 says how that was
+measured), against the default lookup deadline of 892 ms.
 
 ### What a lookup reads
 

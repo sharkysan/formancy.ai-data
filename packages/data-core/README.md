@@ -331,8 +331,9 @@ an adapter is asked, and the decisions both adapters would otherwise make twice.
   over a column the label does not show.
 - **`validateLookupQuery`** is the boundary for a search request: exactly a
   search, an offset and a limit, trimmed and bounded.
-- **`LookupAdapter`** is the port: `search`, `resolve` and `rejects`, each with
-  the actor's trusted row filters, read with `rowFilterTerms`. "Every row" is
+- **`LookupAdapter`** is the port: `search`, `resolve`, `rejects` and
+  `byLabel`, each with the actor's trusted row filters, read with
+  `rowFilterTerms`. "Every row" is
   `{ kind: 'unrestricted' }`, written on purpose; an empty list is refused.
 - **Row filters** come from `scopeRowFilters(object, filter, where)`, for a
   lookup's target and a record request's root alike. Each term carries its
@@ -356,6 +357,21 @@ an adapter is asked, and the decisions both adapters would otherwise make twice.
   answers: a token is asked about only when each value is spelled as its key
   column holds it, and is a member only when a row found under those filters
   re-encodes to it exactly.
+- **A label's options** (`byLabel`, [0184](../../docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)): which options a file's
+  label names, each distinct label once, `one` with its token, `none`,
+  `several` or `too-many`. A label names an option only where
+  `formatLabel`'s label of it is the label code point for code point.
+  `labelQuery(config, labels, budget)` is what one statement asks: the
+  labels a cell could be, the skeleton of each -- the label without
+  `LABEL_IGNORED`, every character cleaning changes and the separator's
+  dot, `labelSkeleton` -- which a row's display values or key values
+  run together must be, and a page of options for each label as its
+  bound; `skeletons` is `null`, nothing narrowing, where a display
+  column is a boolean, a float, a time or a timestamp, or past `budget`.
+  `labelMatches(config, labels, query, rows)` decides by the label a page
+  shows, and every label is `too-many` where the statement read past its
+  bound. Each adapter builds its statement from the query and answers
+  with `labelMatches`; it decides nothing of its own.
 
 A token is a reference, not a permission: it says which row was meant, and the
 server decides again, every time, whether this actor may name it. See
@@ -670,12 +686,22 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   the form offers none or the person may not create, and once for the
   file, `file-columns` with every problem, where the map cannot be read or
   a field every create needs has no column that writes it. A lookup is
-  written from its key column alone, and a label column writes nothing
-  yet. `lineAnswers(bindings, columns, cells)` is one read line's answers
-  -- NULL as null, a boolean's `true` or `false` in any case, a float's
-  number where `csv.ts`'s `NUMBER` matches, any other cell as its text,
-  a lookup's key cell as its token -- which `planCreate` plans as a
-  single create, each line alone.
+  written from its key column where the file has one, a label column
+  beside it not written, reason `label`, and otherwise from its label
+  column (0184). `lineAnswers(bindings, columns, cells, labelled?)` is
+  one read line's answers -- NULL as null, a boolean's `true` or
+  `false` in any case, a float's number where `csv.ts`'s `NUMBER`
+  matches, any other cell as its text, a lookup's key cell as its token,
+  and its label cell as the token `labelled` found for it, the field
+  left out where it found none or several -- which `planCreate` plans as
+  a single create, each line alone. `linesLabels(columns, lines)` is
+  each labelled field's labels on a page, each once, for `byLabel`
+  under `selectionScope(…, 'create', field)`, the filters a create's
+  check of that field is asked under; `lineLabelErrors` is a line's
+  label that named none (`not-an-option`), several
+  (`several-options`) or more than the statement read
+  (`too-many-options`), and `withLabelErrors` puts them in the line's
+  plan in place of the `required` their absence made.
 - **A copy of a record** (0107). `copiedFields(snapshot, bindings, policy,
   context)` is the fields a copy of one of the form's records carries into
   a new one, which `GET /v1/forms/:id` sends as `copied` where it offers

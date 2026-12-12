@@ -566,12 +566,17 @@ get*](../../README.md#what-you-get) is the short version, and
   passed. A file can be left half created, each line named, and a file
   sent twice creates its records twice where no unique key refuses them.
   A lost answer is read back from the server that answered it for ten
-  minutes, never sent again. It is the runtime plane's
+  minutes, never sent again. A file may name a lookup's option by the
+  label a page shows it under rather than by its key: a line is created
+  with the one option of the person's tenant bearing that label exactly,
+  code point for code point, and refused where none or several do, a
+  column of the key telling them apart. It is the runtime plane's
   `POST /v1/forms/:id/records/check-lines`, `…/create-lines` and
   `…/create-lines-answer`; no page of the host's sends a file yet, and the
   studio grants it to nobody
   ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md),
-  [0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+  [0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md),
+  [0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)).
 - **A person is shown the forms they may read**, and nothing about any
   other, each with the forms whose rows a page may list below one of its
   records, derived from the published forms' foreign keys and types without
