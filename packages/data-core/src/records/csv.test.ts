@@ -72,12 +72,15 @@ const undone = (cell: string | null): string | null => (cell !== null && cell.st
 describe('a record', () => {
   // A comma, a quote or a line break outside quotes splits a cell or a
   // record. Watched failing with quoting on a comma alone: the value holding
-  // a line feed read back as a record more.
-  test('quotes a value holding a comma, a quote, CR, LF or CRLF, doubling the quote, so each reads back as one cell', () => {
-    const cells = ['a,b', 'say "hi"', 'one\rtwo', 'one\ntwo', 'one\r\ntwo', 'plain']
+  // a line feed read back as a record more. A semicolon is quoted too, so
+  // the file's reader, which takes a header holding a semicolon and no
+  // comma for a semicolon file's, reads a one-column file as one column
+  // (0182).
+  test('quotes a value holding a comma, a semicolon, a quote, CR, LF or CRLF, doubling the quote, so each reads back as one cell', () => {
+    const cells = ['a,b', 'a;b', 'say "hi"', 'one\rtwo', 'one\ntwo', 'one\r\ntwo', 'plain']
     const text = recordOf(cells)
     expect(readBack(text)).toEqual([cells])
-    expect(text).toBe('"a,b","say ""hi""","one\rtwo","one\ntwo","one\r\ntwo",plain\r\n')
+    expect(text).toBe('"a,b","a;b","say ""hi""","one\rtwo","one\ntwo","one\r\ntwo",plain\r\n')
   })
 
   // Both engines tell '' from NULL, and so does PostgreSQL's COPY CSV: NULL

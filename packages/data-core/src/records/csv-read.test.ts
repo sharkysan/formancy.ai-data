@@ -110,6 +110,20 @@ describe('a file the export wrote', () => {
     expect(cellsOf(file.lines)).toEqual([[null], ['x'], [null]])
   })
 
+  // A form with one readable field labelled "Price; net" heads a file of
+  // one column whose header holds a semicolon and no comma, which a header
+  // typed with semicolons also is: unquoted, the reader decided a
+  // semicolon, read one column as two and refused every line. The export
+  // quotes a semicolon, so its own file decides a comma. Watched failing
+  // with the semicolon left unquoted: separator ';', headers
+  // `['Price', ' net']`.
+  test('reads back a file of one column whose header holds a semicolon', () => {
+    const file = read(written(['Price; net'], [['12.50'], [null], ['a;b']]))
+    expect(file.separator).toBe(',')
+    expect(file.headers).toEqual(['Price; net'])
+    expect(cellsOf(file.lines)).toEqual([['12.50'], [null], ['a;b']])
+  })
+
   // A quote inside a cell that is not quoted is a character, the only
   // reading it has, as RFC 4180's own readers take it.
   test('reads a quote inside an unquoted cell as a character', () => {
