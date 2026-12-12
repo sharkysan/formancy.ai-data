@@ -207,14 +207,22 @@ grants none ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-o
 A file's lines can leave a file half created the same way, each line named,
 and a file sent twice creates its records twice where no unique constraint
 refuses them. A check of a page sees no trigger, unique key or check
-constraint; a page's selections are checked once, before its first line,
+constraint, and refuses no selection of the form's own table on a line
+after one it would send, since an earlier line may create that row; a
+check made before an earlier page is created refuses a selection of a
+row that page creates. A page's selections are checked once, before its
+first line,
 and its table described once, so a lookup row deleted before a later
 line's insert is the foreign key's refusal and a table changed meanwhile
 refuses the lines after it `schema-changed`. The description and the checks
 are counted in the deadline and not cut by it: a form with more lookup
-fields than about 33 could have a page's answer cut by nginx's 60 s on SQL
-Server, which `bulk-deadline.test.ts` holds only for up to
-`LINES_LOOKUP_FIELDS`. A page whose answer was lost is read back, never
+fields than the defaults leave room for could have a page's answer cut by
+nginx's 60 s on SQL Server, which `bulk-deadline.test.ts` holds only for
+up to `LINES_LOOKUP_FIELDS`, a bound chosen, not measured. A first line
+refused `permission-denied` is that line's, where a chosen record's
+refuses the request (0173): on a create it is as often row security
+refusing the line's own row, so a grant revoked after the page's one
+description is refused line by line. A page whose answer was lost is read back, never
 sent, only from the process that answered it and only for ten minutes
 while write-once's cache keeps it: after a restart, from another replica,
 or once a long run filled the cap, a line whose key the database numbers
@@ -455,8 +463,10 @@ whose key is too long for a token, a row the grid shows; a header can
 repeat a label; and what a
 spreadsheet shows of the file -- its byte-order mark, a `;` locale, 17
 digits -- was not tried ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
-Such a file read back by data-core, which nothing yet reaches from a
-route or a page, creates records and never finds one: the key the
+Such a file read back by data-core, which no host page reaches yet and
+the runtime plane's routes read a page at a time
+([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)),
+creates records and never finds one: the key the
 database numbers and a zoneless timestamp are never written from it; a
 time is created to the minute and an instant to the second, as a read
 cuts them and the file holds them, so a source's seconds and fraction

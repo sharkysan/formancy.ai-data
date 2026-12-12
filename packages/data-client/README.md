@@ -54,7 +54,7 @@ only for an abort the caller asked for, with the AbortError it raised.
 | `updateChosen(formId, { records, answers })` | `POST /v1/forms/:id/records/update-chosen` → each record's outcome in the order sent, as `update` would resolve to it, or `not-sent` (0175) |
 | `checkLines(formId, page)` | `POST /v1/forms/:id/records/check-lines` → `{ columns, lines }`: each column's field or why not, and each line's check, nothing written (0183) |
 | `createLines(formId, page)` | `POST /v1/forms/:id/records/create-lines` → each line's outcome in the order sent, named by its line, as `create` would resolve to it, or `not-sent` (0183) |
-| `linesAnswer(formId, unknown)` | `POST /v1/forms/:id/records/create-lines-answer` → what the server kept of a page whose answer was lost, or `not-kept` (0183) |
+| `linesAnswer(formId, unknown)` | `POST /v1/forms/:id/records/create-lines-answer` → what `createLines` would have resolved to from the answer the server kept for a page whose answer was lost, or `not-kept` (0183) |
 | `save(formId, { record, rows })` | `POST /v1/forms/:id/records/save` → `{ record, rows }`, the record and each change as stored (0155) |
 | `runAction(formId, name, { records, answers })` | `POST /v1/forms/:id/actions/:action/run` → `{ records }`, each record's token (0161) |
 | `reconcile(formId, unknown)` | `POST /v1/forms/:id/records/read`, or nothing when there is no token |
@@ -277,8 +277,10 @@ is an `UnknownLines` -- `ok: false`, `operation: 'create-lines'`, the
 page as sent and its `writeId` -- which `isUnknownLines` tells apart, and
 `reconcileLines(formId, unknown, checks?)` settles without sending it
 again: from the answer the server kept for that sending, asked by
-`linesAnswer` with the same body and write id, each line it knows
-`kept` with its outcome; else -- ten minutes on, after a restart, or on
+`linesAnswer` with the same body and write id and read as `createLines`
+would have read it, each line it knows `kept` with its outcome -- every
+line, where it refused the page whole, nothing created; else -- ten
+minutes on, after a restart, or on
 another replica, where `not-kept` answers -- each line read by the token
 the server or its check named, `present` or `absent`; else
 `unverifiable`, with no request, since a key the database numbers is

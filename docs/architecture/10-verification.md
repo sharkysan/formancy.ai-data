@@ -384,11 +384,14 @@ back to its cells, bytes that are not UTF-8 and a file past
 `EXPORT_MAX_BYTES` refused, pages bounded by `LIST_PAGE_SIZE` and by the
 UTF-8 bytes they are sent as with the map in each, each request exactly a
 page's keys, each line's answer read by its line, a lost page an
-`UnknownLines`, and `reconcileLines` asking the kept answer first and
-reading by the check's tokens after -- and `transport.test.ts` for
+`UnknownLines`, and `reconcileLines` asking the kept answer first --
+every line `kept` where it refused the page whole -- and reading by the
+check's tokens after -- and `transport.test.ts` for
 `bulk.create`; and on both engines through the real server by
 `lines.integration.test.ts`: the export's file checked, a page checked and
-created with a line refused by its line, a page's answer lost after the
+created with a line refused by its line, a manager chosen through the
+lookup onto the employees' own table that an earlier line of the page
+created, a page's answer lost after the
 server and before it each settled, and a page as full as the reader cuts
 it answered. Written on 2026-12-12 on the same machine, run one file at a
 time, and each case watched failing with its rule taken out, as 0183's

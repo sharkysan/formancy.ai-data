@@ -603,15 +603,19 @@ create's own codecs (0182), each by the single create's own code
 the columns, the root's description, each lookup field's membership for
 every token of the page -- is decided once, before the first line, and
 each line is then one insert in its own transaction, whose definition the
-database refuses `schema-changed` if the table changed since. A check of
+database refuses `schema-changed` if the table changed since; only a
+selection of the form's own table the page's check rejected, on a line
+after one that is sent, is asked again by that line's create, since an
+earlier line may have created the row. A check of
 the page, `check-lines`, runs the same steps and writes nothing. The
 request is sent once per write id, its answer every line's create answer,
 the record as stored among them: a page of 50 orders about 14.3 KB on
 PostgreSQL and 16.3 KB on SQL Server, measured locally on 2026-12-12 by
 `lines-sized`. A sending whose answer was lost is read back, never sent,
 by `create-lines-answer` through write-once's `kept`, in the process that
-answered it alone. One deadline with the chosen records', a page's checks
-counted in it and not cut by it. **Held by** `packages/data-server/src/routes/runtime-lines.test.ts`
+answered it alone, its status and body wrapped in a 200 so a page
+refused whole is not the route's own refusal. One deadline with the
+chosen records', a page's checks counted in it and not cut by it. **Held by** `packages/data-server/src/routes/runtime-lines.test.ts`
 over fake ports and, on both engines, `e2e-lines.integration.test.ts` and
 `e2e-lost-answer.integration.test.ts`. **What it costs.** A file can be
 left half created, each line named; a check sees no trigger, unique key or

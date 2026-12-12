@@ -60,13 +60,15 @@ export type BulkDeadlineSetting = { ok: true; ms: number } | { ok: false; proble
 export const DEFAULT_BULK_DEADLINE_MS = 14_000
 
 /**
- * The most lookup fields of a form whose page of a file's lines (0183) is
- * held to answer before nginx's 60 s on the defaults: its description, up
- * to mssql's 15 s, and one check per lookup field, each up to the lookup
+ * The lookup fields of a form whose page of a file's lines (0183) is held
+ * to answer before nginx's 60 s on the defaults: its description, up to
+ * mssql's 15 s, and one check per lookup field, each up to the lookup
  * deadline, run before its first line; with this many, those and one
  * insert's 15 s end before the proxy's 60 s, and so do the bulk deadline
- * and one insert. A form with more lookup fields than about 33 could have
- * a page's answer cut by the proxy when every check runs to its deadline.
+ * and one insert. A bound chosen below what the defaults leave room for,
+ * not measured: a form with more lookup fields than they leave room for
+ * could have a page's answer cut by the proxy when every check runs to its
+ * deadline, and how many that is moves with every default the sum reads.
  * Held by `bulk-deadline.test.ts`; not a limit any route enforces.
  */
 export const LINES_LOOKUP_FIELDS = 20

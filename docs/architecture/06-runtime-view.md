@@ -1609,8 +1609,11 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    (`plannedCreate`), a line's refusal that line's; then one membership
    check per lookup field for every token of the page, under the create's
    lookup filter: a token rejected refuses the lines naming it, and every
-   other line's check is vouched for. A check that fails or passes the
-   lookup deadline is 503 for the request, nothing written.
+   token accepted is vouched for -- but one rejected on a lookup onto the
+   form's own table, on a line after one that is sent, is left to that
+   line's create, which asks just before its insert, since an earlier
+   line may create the row. A check that fails or passes the lookup
+   deadline is 503 for the request, nothing written.
 5. `check-lines` answers 200 `{ columns, lines }`: each line the token
    its create would make, `null` where the database numbers the key, or
    its refusal.
@@ -1621,18 +1624,20 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    one statement, the insert. Its status and body are the line's outcome.
    A refusal and the request goes on; `unknown-outcome`, `unavailable` or
    a throw and it stops, every line after it `{ sent: false }`; a first
-   line refused for what the form or its connection is is the request's
-   answer, once. A line refused in 4 is answered with its refusal
-   wherever the loop stopped.
+   line refused for what the form is is the request's answer, once --
+   `permission-denied` not among them, a create's being as often row
+   security on the line's own row. A line refused in 4 is answered with
+   its refusal wherever the loop stopped.
 7. The answer is 200 `{ lines }` in the order sent. The trail's one event,
    `create-lines`, counts the lines in `rows`, names each record created
    by its keyed hash in `records` and each line's code in `outcomes`;
    never a cell, a header or a line's number.
 8. A sending whose answer was lost is asked after with the same body and
    write id, `POST …/create-lines-answer`: the answer this process kept
-   for it, `repeated`, read by `write-once.ts`'s `kept`, or 404
-   `not-kept`. It reads no form, asks no database and never sends the
-   page.
+   for it, `repeated`, read by `write-once.ts`'s `kept`, as 200
+   `{ status, body }` -- so a page refused whole is not this route's own
+   refusal -- or 404 `not-kept`. It reads no form, asks no database and
+   never sends the page.
 9. `@formancy/data-client` is such a client (`lines.ts`). `readLinesFile`
    reads the person's file in the page -- refused past `EXPORT_MAX_BYTES`
    by the size it says it is, before a byte is read, and refused when it
@@ -1642,8 +1647,10 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    `createLines` sends each page with a write id of its own and reads each
    line as a create of it alone. A page whose answer was lost is an
    `UnknownLines`, which `reconcileLines` settles without sending it: by
-   8; else each line's record read by the token the server or its check
-   named (6.6's reconcile), `present` or `absent`; else `unverifiable`.
+   8, read as `createLines` would have read it, every line where the page
+   was refused whole; else each line's record read by the token the
+   server or its check named (6.6's reconcile), `present` or `absent`;
+   else `unverifiable`.
 
 Held by `packages/data-core/src/records/lines-body.test.ts`,
 `records/bulk.test.ts` and `policy/validate.test.ts`; by
@@ -1657,8 +1664,9 @@ by `packages/data-client/src/lines.test.ts`, run without a database, and
 on both engines through the real server by
 `lines.integration.test.ts`. What it costs: a
 file left half created, named line by line; a check that sees no trigger,
-unique key or check constraint; a page's selections checked once, before
-its first line; a lost answer read back only from the process that
+unique key or check constraint, and refuses no selection of the form's
+own table an earlier line may create; a page's selections checked once,
+before its first line; a lost answer read back only from the process that
 answered it, for ten minutes; and a form with more lookup fields than
 `LINES_LOOKUP_FIELDS` allows for whose page's answer a proxy could cut
 (§11).

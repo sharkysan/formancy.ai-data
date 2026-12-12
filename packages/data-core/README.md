@@ -457,9 +457,9 @@ of its own, by the roles `bulk.delete` names
 
 ```ts
 const ticketPolicy = { …, operations: { …, delete: ['clerk', 'supervisor'] }, bulk: { delete: { roles: ['supervisor'] } } }
-authorizeBulk(ticketPolicy, clerkContext, bindings)
+authorizeBulk(ticketPolicy, clerkContext, bindings, 'delete')
 // { ok: false, code: 'operation-denied', message: 'no role of this actor may delete chosen records together with this form' }
-bulkOffered(ticketPolicy, supervisorContext, bindings) // { delete: true }
+bulkOffered(ticketPolicy, supervisorContext, bindings) // { delete: true, update: null, create: false }
 ```
 
 `validatePolicy` refuses a role `operations.delete` does not grant, and a
@@ -479,7 +479,7 @@ fields `bulk.update` lists, each record an update of its own
 
 ```ts
 const orderPolicy = { …, bulk: { update: { roles: ['supervisor'], fields: ['status', 'notes'] } } }
-bulkOffered(orderPolicy, supervisorContext, bindings) // { delete: false, update: ['status', 'notes'] }
+bulkOffered(orderPolicy, supervisorContext, bindings) // { delete: false, update: ['status', 'notes'], create: false }
 bulkAnswers(snapshot, bindings, orderPolicy, supervisorContext, { amount: '1' })
 // { ok: false, code: 'over-posting', message: 'amount is not changed in chosen records together with this form' }
 ```
@@ -499,6 +499,33 @@ an expression that parser refuses. `readChangeBody` reads a request, the
 and returns each selection's membership check, which the caller runs once;
 each record is then `planUpdate`'s over its own read, answered as a
 `ChosenOutcome<FormRecord>` of the `ChangedAnswer`.
+
+A form's records can be created from a file's lines, a page at a time,
+each line a create of its own, by the roles `bulk.create` names
+([0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)):
+
+```ts
+const orderPolicy = { …, operations: { …, create: ['clerk', 'supervisor'] }, bulk: { create: { roles: ['clerk'] } } }
+authorizeBulk(orderPolicy, supervisorContext, bindings, 'create')
+// { ok: false, code: 'operation-denied', message: 'no role of this actor may create records from a file with this form' }
+bulkOffered(orderPolicy, clerkContext, bindings) // { delete: false, update: null, create: true }
+```
+
+`validatePolicy` (`policy/bulk-fit.ts`) refuses a role `operations.create`
+does not grant, and a grant on a form that offers no create alone: one
+that offers none, and a together child, whose rows are created only in a
+save of their record. It names no fields: each line is a create under
+the create's own field policy. `readLinesBody(body)` reads a request --
+`{ headers, map?, lines: [{ line, cells }] }`, the `LinesBody`: headers
+each text, `map` absent or a list, which `linesColumns` reads against the
+form, and one to `LIST_PAGE_SIZE` lines, each a whole number from 1 sent
+once and one cell per header, text or `null` -- or `invalid-request`
+with a sentence naming the line where one is at fault. Each line is then
+`lineAnswers`' answers planned by `planCreate` as a create sent alone.
+`LinesChecked`, `LineCheck`, `LinesCreated`, `LineOutcome` and
+`LinesKept` are the answers of `check-lines`, `create-lines` and
+`create-lines-answer`, declared here so the server and the client
+compile against one shape.
 
 ## Record requests
 
@@ -612,7 +639,10 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   cell holding a semicolon too (0182), and puts one apostrophe before a
   cell that starts as a formula, or with an apostrophe, unless it is a
   number. `EXPORT_MAX_BYTES`, 16 MiB, is the
-  budget server and client share, and `exportFileName(formId)` the name a
+  budget server and client share, as is `REQUEST_BODY_MAX_BYTES`, 1 MiB,
+  the largest body the server takes, under which the client cuts a file's
+  lines into pages (0183) -- each a budget, not a measurement -- and
+  `exportFileName(formId)` the name a
   file is saved under, `<form id>.csv`. `fieldHeading(field)` is what a
   page or a file calls a field: its label where that is a string, otherwise
   its key, so a `{ $t }` reference is never "[object Object]".

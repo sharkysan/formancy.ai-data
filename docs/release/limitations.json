@@ -5704,7 +5704,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:a15c46d9ed61581bb9c750aa4466e5f1370886533a7e61e94656f88cb5b8cd08",
+      "reviewed": "sha256:4f43e00c11acf978b0d6ab339ff7e2d976daef4ccbef9a4d57fa8492cd1ceb0e",
       "limitations": [
         {
           "area": "writes",
@@ -5723,6 +5723,11 @@
         },
         {
           "area": "writes",
+          "says": "A check of a page refuses no selection of the form's own table on a line after one it would send, since an earlier line may create that row, so a line it passes can still be refused when it is created; and a check made before an earlier page is created refuses a selection of a row that page creates.",
+          "heldBy": "packages/data-client/src/lines.integration.test.ts"
+        },
+        {
+          "area": "writes",
           "says": "A page's selections are checked once, before its first line, and its table described once: a lookup row deleted before a later line's insert is refused by the foreign key, where the table has one, and a table changed while a page is sent refuses the lines after it `schema-changed`.",
           "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
         },
@@ -5733,7 +5738,7 @@
         },
         {
           "area": "operations",
-          "says": "FORMANCY_DATA_BULK_DEADLINE_MS bounds a page of a file's lines too, and counts its description and its lookups' checks without cutting them: on SQL Server a form with more lookup fields than about 33 could have a page's answer cut by a proxy's 60 seconds, and on PostgreSQL nothing bounds a line's wait for a lock.",
+          "says": "FORMANCY_DATA_BULK_DEADLINE_MS bounds a page of a file's lines too, and counts its description and its lookups' checks without cutting them: on SQL Server a form with more lookup fields than the defaults leave room for could have a page's answer cut by a proxy's 60 seconds, and on PostgreSQL nothing bounds a line's wait for a lock.",
           "heldBy": "packages/data-server/src/bulk-deadline.test.ts"
         },
         {

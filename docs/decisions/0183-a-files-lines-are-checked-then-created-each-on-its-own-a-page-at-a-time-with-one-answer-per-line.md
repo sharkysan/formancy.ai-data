@@ -38,6 +38,13 @@
   line described before its create: four describes); each lookup field of
   the page checked in one statement and no line's create asking again
   (watched failing without the vouching: a check before every insert);
+  a selection of the form's own table that an earlier line of the page
+  creates left to its line's create, asked just before its insert, every
+  line of such a page answered as a create of it alone after the lines
+  before it, and the check refusing none of them but the first line's
+  (watched failing with every rejected token refused by the page's check:
+  the line naming the task the line before it created refused
+  `invalid-values`);
   each line answered exactly as `POST …/records/create` answers it, both
   routes asked and compared over ten lines -- created, a value no codec
   takes, a stored key, a check, a foreign key, a trigger's `declined`, a
@@ -58,14 +65,19 @@
   through the map the request carries (watched failing likewise: refused
   for want of a status column); a form drift stops answered once and a
   first line refused `schema-changed` answered once (watched failing with
-  the first line's rule left out: 200, the rest sent); 503 where a lookup
+  the first line's rule left out: 200, the rest sent), and a first line
+  refused `permission-denied` answered as that line's, the rest sent
+  (watched failing with a deletion's first-record rule kept for lines:
+  403 once, nothing after it sent); 503 where a lookup
   cannot vouch for the page (watched failing with a failed check passed
   over: 200); a line whose create throws answered in the server's words;
   a write id answered once and refused with another body (watched failing
   with the route outside `sendOnce`: the lines inserted again); a lost
   answer read back from this process and `not-kept` from another, nothing
   ever inserted (watched failing with `once` in place of `kept`: the
-  second process created the lines); a check answering each column and
+  second process created the lines), and a page refused whole read back
+  as 200 with the status and body kept (watched failing with the kept
+  answer sent as it was: 409); a check answering each column and
   each line and inserting nothing (watched failing with the page's lookup
   check left out); the trail's events, never a cell, a header or a line's
   number, and none of a repeat's records (watched failing with the trail
@@ -73,7 +85,8 @@
   `bulk.create` (watched failing with it left out of the answer).
   `packages/data-server/src/bulk-deadline.test.ts` -- a page of lines on
   a form of `LINES_LOOKUP_FIELDS` lookup fields answering before nginx's
-  60 s on the defaults (watched failing with 34 lookup fields: 60,328 ms).
+  60 s on the defaults (watched failing with 34 lookup fields on
+  2026-12-12's defaults: 60,328 ms).
   `runtime-bulk.test.ts`, `runtime-bulk-update.test.ts`, `runtime.test.ts`,
   `runtime-transitions.test.ts`, `runtime-save.test.ts`,
   `runtime-menu.test.ts` and `admin-audit.test.ts` pass unchanged over the
@@ -107,7 +120,10 @@
   id and body (watched failing with a new id), first (watched failing
   unasked: each line read by its key), and a line it does not settle read
   by the token its check named (watched failing with the check's tokens
-  unread: every line `unverifiable`).
+  unread: every line `unverifiable`); and a page the kept answer refused
+  whole, 409 or 503, every line `kept` with that refusal and nothing read
+  (watched failing with the kept refusal read as no answer kept: the line
+  no check named `unverifiable`, the others read by their keys).
   `packages/data-client/src/transport.test.ts` -- a form's `bulk.create`
   a yes or no, and a yes only where it offers create (watched failing
   before `isBulk` read it: every malformed reply taken), and the four new
@@ -137,7 +153,8 @@
   through its TCP hop -- the second line's answer swallowed after the
   database stored it: the first 201, the second 502 `unknown-outcome`
   with no record, the third `{ sent: false }`; read back through
-  `create-lines-answer` with nothing crossing the hop, the lost line's
+  `create-lines-answer`, 200 with that status and body, with nothing
+  crossing the hop, the lost line's
   marker sent once and the third's never; and a second process on the
   same database and store answering `not-kept` (watched failing with
   `once` in place of `kept`: the second process created the three lines
@@ -151,7 +168,12 @@
   employees' file the export made checked with every column written; a
   page checked, then created, a line no codec takes and a stored key each
   refused by its line, and a later line naming as its manager the
-  employee an earlier line created; a page's answer lost after the server
+  employee an earlier line created; the same through the lookup onto the
+  employees' own table, created, and a manager no line creates refused
+  by its line, the check refusing neither (watched failing with every
+  token the page's check rejects refused there: the line naming the
+  employee the line before it created refused by the check and by the
+  create); a page's answer lost after the server
   created it, settled from the answer the server kept with nothing sent
   again (watched failing with the kept answer asked by a new write id: no
   line settled as kept), and read `present` by each line's key where no
@@ -229,9 +251,13 @@ The word "import" names a published version moved between deployments
      `{ line, sent: false }`.
    - `POST /v1/forms/:id/records/create-lines-answer` takes the body and
      write id of a `create-lines` sending whose answer was lost, and
-     answers what this process kept of it, `repeated`, or 404 `not-kept`.
-     It reads no form, asks no database and never sends the page: it asks
-     `write-once.ts`'s `kept` and never `once` (3 below).
+     answers what this process kept of it, `repeated`: 200
+     `{ status, body }` (`LinesKept`), the status and body that sending
+     was given -- each line's outcome, or the page's refusal, nothing
+     created -- wrapped, so a page refused whole is never read as this
+     route's own refusal; or 404 `not-kept`. It reads no form, asks no
+     database and never sends the page: it asks `write-once.ts`'s `kept`
+     and never `once` (6, and the alternatives below).
 4. **In this order, each step answering alone** (`routes/runtime-lines.ts`):
    the body's shape, 400, before the write id (`readLinesBody`, data-core);
    the write id; the form and its connection; then, once per sending for
@@ -246,10 +272,17 @@ The word "import" names a published version moved between deployments
    then **one membership check per lookup field for the page**, every
    token of it once, under the create's lookup filter, which is the same
    for every line: a token rejected refuses the lines that named it, in a
-   create's words, and every other line's check is vouched for
-   (`vouchedAs`), so no line's create asks it again; a check that fails or
-   passes the lookup deadline answers the request 503, nothing written.
-   `check-lines` answers there.
+   create's words, and every token accepted is vouched for (`vouchedAs`),
+   so no line's create asks it again; a check that fails or passes the
+   lookup deadline answers the request 503, nothing written. But a token
+   rejected on a lookup onto the form's own table -- an employee's
+   manager -- on a line after one that is sent may name the row an
+   earlier line of the page creates, which the check, run before any
+   line, cannot see: that line is left to its own create, its rejected
+   tokens unvouched, so `createOne` asks them just before its insert,
+   every field at once, as a create of it alone after the lines before it
+   would be. `check-lines` answers there, such a line as one it cannot
+   refuse.
 5. **Each line a create of its own.** `create-lines` goes on with each
    line not refused, in the order sent, through **the one loop every
    request over many records runs** (`eachAlone`, `routes/each-alone.ts`,
@@ -262,11 +295,17 @@ The word "import" names a published version moved between deployments
    no longer has it (0041). A line's outcome is that create's status and
    body. A refusal and the request goes on; a lost answer, a database out
    of reach or a create that throws, and it stops, every line after it
-   `{ sent: false }`; a first line refused for what the form or its
-   connection is -- drift, a configuration the server cannot apply, the
-   table changed, a connection that may not insert -- is the request's
-   answer, once. A line refused before anything was sent is answered with
-   its refusal wherever the loop stops.
+   `{ sent: false }`; a first line refused for what the form is -- drift,
+   a configuration the server cannot apply, the table changed -- is the
+   request's answer, once. Not `permission-denied`, which 0173 counts
+   among them for a chosen record: on a create it is as often row
+   security refusing the row the line's own values would store -- a
+   PostgreSQL policy's WITH CHECK, a SQL Server block predicate -- as a
+   connection that may not insert, whose revoked grant the request's one
+   description finds as drift before any line; so it is that line's, and
+   the lines after it are sent, as each alone would be (`aboutTheForm`).
+   A line refused before anything was sent is answered with its refusal
+   wherever the loop stops.
 6. **A write id and a lost answer.** `create-lines` is sent once per write
    id, operation `create-lines` in `write-once.ts`, its answer each line's
    create answer -- the record as stored among them -- kept ten minutes
@@ -281,7 +320,8 @@ The word "import" names a published version moved between deployments
    -- mssql's 15 s, the lookup deadline -- so a page answers within the
    later of the deadline and those, and one insert more.
    `bulk-deadline.test.ts` holds that below nginx's default 60 s for a
-   form of up to `LINES_LOOKUP_FIELDS`, 20, lookup fields, and fails when
+   form of up to `LINES_LOOKUP_FIELDS` lookup fields, a bound chosen below
+   what the defaults leave room for rather than measured, and fails when
    a default moves past it. `check-lines` has no deadline of its own: its
    statements are the description and the checks, each bounded already.
 8. **The body limit** moves to data-core as `REQUEST_BODY_MAX_BYTES`,
@@ -322,9 +362,12 @@ The word "import" names a published version moved between deployments
     read as a create of it alone (`writeOutcome`, 0031), named by its
     line, and the page as every write is: refused, nothing written, a
     column's `problems` kept; or lost, an `UnknownLines` naming the page
-    as sent and its write id. `reconcileLines` settles that in this
+    as sent and its write id. `linesAnswer` reads the status and body the
+    server kept by `createLines`' own rules, as the lost answer would have
+    been read. `reconcileLines` settles a lost page in this
     order, sending nothing again: the answer the server kept, asked by
-    the same body and write id; then each line it does not settle read
+    the same body and write id -- a page it refused whole settling every
+    line as `kept` with that refusal; then each line it does not settle read
     as a lost create of it alone (`reconcile`), by the token the server
     or its check named; then `unverifiable`, unasked. `isBulk` reads
     `bulk.create` strictly, as 0173 read `delete`.
@@ -335,7 +378,7 @@ The word "import" names a published version moved between deployments
   value a line writes is the value its cell holds through the create's
   own codecs, on both engines, under the create's own policy, membership
   checks, moves, stamps and triggers; each line is answered exactly as a
-  create of it alone would be.
+  create of it alone, sent after the lines before it, would be.
 - **What it costs.** A file can end half created, by design: each line
   is its own transaction, so a refused or unsent line leaves the others
   created, each named in the answer, and nothing is undone. A file sent
@@ -343,17 +386,24 @@ The word "import" names a published version moved between deployments
   refuses them, as 0182 says of a file read twice. A check is advice: it
   sees the policy, the codecs, the moves and the lookups, never a trigger,
   a unique key or a check constraint, which refuse a line only when it is
-  created. A selection is checked once for the page, before the first
-  line: a lookup row deleted between the check and a later line's insert
+  created; it refuses no selection of the form's own table on a line
+  after one it would send, since an earlier line may create that row, so
+  a line it passes can still be refused when it is created; and a check
+  of a page made before the pages ahead of it are created refuses a
+  selection of a row one of them creates. A selection is checked once
+  for the page, before the first line, but one left to its line's own
+  create: a lookup row deleted between the check and a later line's insert
   is refused by the foreign key, where the table has one, rather than by
   the check. The description is read once for the page: a table changed
   while a page is sent refuses the lines after the change
-  `schema-changed`, and the first line's refusal is the request's. The
+  `schema-changed`, and the first line's refusal is the request's. A
+  connection whose grant to insert is revoked after that description is
+  refused line by line, `permission-denied` being a line's (5). The
   description and the checks run before the first line and do not read
-  the deadline, so a form with more lookup fields than about 33 could
-  have a page's answer cut by nginx's 60 s when every check runs to its
-  deadline on SQL Server; on PostgreSQL nothing bounds a line's wait for
-  a lock, as for a create alone. A lost answer is read back only from the
+  the deadline, so a form with more lookup fields than the defaults leave
+  room for could have a page's answer cut by nginx's 60 s when every
+  check runs to its deadline on SQL Server; on PostgreSQL nothing bounds
+  a line's wait for a lock, as for a create alone. A lost answer is read back only from the
   process that answered, for ten minutes, while its cache keeps it: a
   restart, another replica behind a balancer, or a long run of pages
   that filled the 32 MiB cap answers `not-kept`, and a line whose key the
@@ -422,6 +472,19 @@ The word "import" names a published version moved between deployments
   read of what was answered -- and holds only in the process that
   answered. Its reading is `kept`, never `once`: a sending this process
   never kept must not be performed by the route that asks after it.
+- **The kept answer sent as it was**, a page refused whole a 409 or a
+  503 to `create-lines-answer` too. One shape fewer, and a client could
+  not tell that page, nothing created, from the route's own refusal of
+  the question: it would read each line again, and every line whose key
+  the database numbers would be `unverifiable`, where the kept answer
+  says none was created. Telling them apart by the refusal's code would
+  hold only while no code means both.
+- **Each selection of the form's own table checked before every line's
+  insert**, or the whole page's checked again after each line that
+  creates. One statement per line and lookup field onto the form's own
+  table, where only a token the page's check rejected can have changed:
+  a row a line creates is only ever added, so a token accepted stays
+  accepted but for a delete meanwhile, which the foreign key refuses.
 - **The server reads the file**, a `text/csv` body. It would buffer a
   file past the 1 MiB body limit, and the page reads the file anyway to
   show it and to cut it; the reading that must be trusted, a line's cells

@@ -556,17 +556,23 @@ existed would be documented and inert.
   `linesColumns`, 422 `file-columns` with every problem; the root
   described once, 409 where drift stops a create; each line's answers
   through the create's codecs and its plan; and one membership check per
-  lookup field for the whole page, 503 where one cannot answer.
+  lookup field for the whole page, 503 where one cannot answer -- a token
+  it rejects on a lookup onto the form's own table, on a line after one
+  that is sent, left to that line's create, which asks just before its
+  insert, since an earlier line may create the row.
   `check-lines` writes nothing: 200 `{ columns, lines }`, each line
   `{ line, status: 200, record }` -- `record` the token its create would
   make, `null` where the database numbers the key -- or the status and body
   its create alone would be refused with. `create-lines`, with a write id,
   then sends each line not refused, in the order sent, as the create above,
   `createOne`, through the delete-chosen loop: 200 `{ lines }`, each
-  `{ line, sent: true, status, body }` or `{ line, sent: false }`.
-  `POST /v1/forms/:id/records/create-lines-answer`, with the body and the
-  write id of a `create-lines` sending whose answer was lost, answers what
-  this process kept of it, or 404 `not-kept`, and never sends it. Audited
+  `{ line, sent: true, status, body }` or `{ line, sent: false }`; a first
+  line refused `permission-denied` is that line's, where a chosen record's
+  is the request's. `POST /v1/forms/:id/records/create-lines-answer`,
+  with the body and the write id of a `create-lines` sending whose answer
+  was lost, answers what this process kept of it, 200 `{ status, body }`
+  -- each line's outcome, or the page's refusal -- or 404 `not-kept`, and
+  never sends it. Audited
   as `check-lines`, `create-lines` -- each record created by its keyed hash
   in `records` and each line's code in `outcomes` -- and
   `create-lines-answer`, each counting its lines in `rows`, never a cell, a
