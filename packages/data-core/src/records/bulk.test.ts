@@ -115,7 +115,7 @@ describe('authorizeBulk and bulkOffered', () => {
   // of them. Watched failing with an absent grant read as every deleter's.
   test('is nobody, by default', () => {
     expect(authorizeBulk(DELETING, CLERK, DELETABLE, 'delete')).toMatchObject({ ok: false, code: 'operation-denied' })
-    expect(bulkOffered(DELETING, CLERK, DELETABLE)).toEqual({ delete: false, update: null })
+    expect(bulkOffered(DELETING, CLERK, DELETABLE)).toEqual({ delete: false, update: null, create: false })
   })
 
   // A role the grant names, that may delete, whose context scopes the
@@ -124,14 +124,14 @@ describe('authorizeBulk and bulkOffered', () => {
   // auditor was let through to a request every record of which is refused.
   test('lets through a role the grant names, and no other', () => {
     expect(authorizeBulk(BULK, CLERK, DELETABLE, 'delete')).toEqual({ ok: true })
-    expect(bulkOffered(BULK, CLERK, DELETABLE)).toEqual({ delete: true, update: null })
+    expect(bulkOffered(BULK, CLERK, DELETABLE)).toEqual({ delete: true, update: null, create: false })
     for (const actor of [AUDITOR, INTAKE]) {
       expect(authorizeBulk(BULK, actor, DELETABLE, 'delete')).toEqual({
         ok: false,
         code: 'operation-denied',
         message: 'no role of this actor may delete chosen records together with this form',
       })
-      expect(bulkOffered(BULK, actor, DELETABLE)).toEqual({ delete: false, update: null })
+      expect(bulkOffered(BULK, actor, DELETABLE)).toEqual({ delete: false, update: null, create: false })
     }
   })
 
@@ -142,7 +142,27 @@ describe('authorizeBulk and bulkOffered', () => {
   // tenant was let through.
   test("refuses a context that cannot scope the delete, with the delete's reason", () => {
     expect(authorizeBulk(BULK, { ...CLERK, attributes: {} }, DELETABLE, 'delete')).toMatchObject({ ok: false, code: 'missing-attribute' })
-    expect(bulkOffered(BULK, { ...CLERK, attributes: {} }, DELETABLE)).toEqual({ delete: false, update: null })
+    expect(bulkOffered(BULK, { ...CLERK, attributes: {} }, DELETABLE)).toEqual({ delete: false, update: null, create: false })
+  })
+
+  // Creating records from a file's lines (0183) is the grant's third
+  // operation: the clerk it names, who may create, is let through, and
+  // intake -- who may create one record at a time -- is not; nor is a
+  // clerk whose context cannot scope a create, refused with the create's
+  // reason. Watched failing with `create` read from `bulk.delete`'s roles:
+  // the clerk of a policy granting only deletes was let through.
+  test('lets a role through a create of a file’s lines exactly where `bulk.create` names it', () => {
+    const FILED: FormPolicy = { ...ORDER_POLICY, bulk: { create: { roles: ['clerk'] } } }
+    expect(authorizeBulk(FILED, CLERK, MS_ORDER, 'create')).toEqual({ ok: true })
+    expect(bulkOffered(FILED, CLERK, MS_ORDER)).toEqual({ delete: false, update: null, create: true })
+    expect(authorizeBulk(FILED, INTAKE, MS_ORDER, 'create')).toEqual({
+      ok: false,
+      code: 'operation-denied',
+      message: 'no role of this actor may create records from a file with this form',
+    })
+    expect(bulkOffered(FILED, INTAKE, MS_ORDER)).toEqual({ delete: false, update: null, create: false })
+    expect(authorizeBulk(FILED, { ...CLERK, attributes: {} }, MS_ORDER, 'create')).toMatchObject({ ok: false, code: 'missing-attribute' })
+    expect(authorizeBulk(BULK, CLERK, DELETABLE, 'create')).toMatchObject({ ok: false, code: 'operation-denied' })
   })
 
   // The policy is fitted to the form first: a grant on a form that offers

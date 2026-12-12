@@ -3,7 +3,16 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { EMPTY_PRESENTATION, recordToken } from '@formancy/data-core'
-import type { ChangedAnswer, ChosenAnswer, DatabaseKind, FormBindings, FormPolicy, GenerationRequest, MetadataSnapshot } from '@formancy/data-core'
+import type {
+  ChangedAnswer,
+  ChosenAnswer,
+  DatabaseKind,
+  FormBindings,
+  FormPolicy,
+  GenerationRequest,
+  LinesCreated,
+  MetadataSnapshot,
+} from '@formancy/data-core'
 import {
   actionToken,
   answerBytes,
@@ -302,6 +311,16 @@ async function publishChanging(connection: string, formId: string, generation: R
     lookups: {},
     bulk: { update: { roles: ['clerk'], fields: ['note'] } },
   }
+  const published = await call(`/v1/forms/${formId}/versions`, admin, { expectedBase: null, bundle: asProposed(connection, proposed, policy) })
+  expect(published.statusCode, published.body).toBe(201)
+}
+
+/** A form whose clerks create orders of their tenant one at a time, and from a file's lines (0183). */
+async function publishCreatingLines(connection: string, formId: string, generation: Record<string, unknown>): Promise<void> {
+  const proposal = await call('/v1/form-proposals', admin, { connection, formId, ...generation })
+  expect(proposal.statusCode, proposal.body).toBe(200)
+  const proposed = proposal.json<Proposal>()
+  const policy: FormPolicy = { ...clerkPolicy(proposed.bindings), bulk: { create: { roles: ['clerk'] } } }
   const published = await call(`/v1/forms/${formId}/versions`, admin, { expectedBase: null, bundle: asProposed(connection, proposed, policy) })
   expect(published.statusCode, published.body).toBe(201)
 }
@@ -730,6 +749,92 @@ describe.each([
         records: [second, third].map(({ record }) => recordReference(AUDIT_KEY, record)),
         outcomes: ['stale', 'done'],
       },
+    ])
+  })
+
+  // A page of a file's lines (0183), the answer to the second line's
+  // insert lost after the database stored it. Each line's notes are its
+  // marker. The second line is answered as a create alone whose answer was
+  // lost is -- 502, no record, since the database numbers the key --
+  // inside the request's 200, and the third is not sent, since the
+  // connection is in doubt. Then the person's page asks what that sending
+  // was answered, with its write id and body: this process kept it and
+  // answers it again, its status and body, and nothing crosses the hop --
+  // the lost line's marker still once, the third's never, each counted
+  // again after the answer. A second process, a new server on the same
+  // database and store, kept
+  // nothing and says so, 404 `not-kept`, sending nothing either. Watched
+  // failing with `once` in place of `kept`: the second process created the
+  // three lines again, each 201.
+  test('a page of a file’s lines is the lost line’s 502, the lines after it not sent, and its answer read back without sending', async () => {
+    const formId = `${connection}-order-lines-lost`
+    await publishCreatingLines(connection, formId, {
+      root: { schema: 'sales', name: 'order' },
+      title: 'Order',
+      lookups: [{ foreignKey: 'fk_order_customer', display: ['name'] }],
+      ...(versionColumn === undefined ? {} : { versionColumn }),
+    })
+    const markers = [randomUUID(), randomUUID(), randomUUID()]
+    const body = {
+      headers: ['customer (key)', 'order_date', 'status', 'amount', 'notes'],
+      lines: markers.map((notes, index) => ({ line: index + 2, cells: [customerToken, EDGE_VALUES.orderDate, 'placed', '3', notes] })),
+    }
+    const id = { 'formancy-write-id': randomUUID().replaceAll('-', '') }
+    const send = (route: string, on: FastifyInstance = app) =>
+      on.inject({ method: 'POST', url: `/v1/forms/${formId}/records/${route}`, headers: { authorization: `Bearer ${clerk}`, ...id }, payload: body })
+    const thirdSent = hops[connection].countSent(answerBytes(kind, markers[2] as string))
+    const { response, sent } = await sentAndLost(
+      markers[1] as string,
+      async () => expect(await count(connection, ORDERS_WITH_NOTES, markers[1] as string)).toBe(1),
+      () => send('create-lines'),
+    )
+    expect(response.statusCode, response.body).toBe(200)
+    const answer = response.json<LinesCreated>()
+    expect(answer.lines).toEqual([
+      { line: 2, sent: true, status: 201, body: expect.objectContaining({ answers: expect.objectContaining({ notes: markers[0] }) }) },
+      { line: 3, sent: true, status: 502, body: expect.objectContaining({ code: 'unknown-outcome', operation: 'create', record: null, version: null }) },
+      { line: 4, sent: false },
+    ])
+    expect({ sent: sent(), thirdSent: thirdSent() }).toEqual({ sent: 1, thirdSent: 0 })
+
+    const kept = await send('create-lines-answer')
+    expect(kept.statusCode, kept.body).toBe(200)
+    expect(kept.json()).toEqual({ status: 200, body: answer })
+
+    const elsewhere = await createDataServer({
+      verifyIdentity: await createIdentityVerifier({
+        key: { kind: 'secret', secret: SECRET },
+        issuer: ISSUER,
+        audience: AUDIENCE,
+        attributes: { tenant: 'tid' },
+      }),
+      runtime: { registry, store: createFileConfigurationStore(root), audit: { sink: (event) => void events.push(event), key: AUDIT_KEY } },
+    })
+    const notKept = await send('create-lines-answer', elsewhere)
+    await elsewhere.close()
+    expect(notKept.statusCode, notKept.body).toBe(404)
+    expect(notKept.json()).toMatchObject({ code: 'not-kept' })
+
+    // Counted again after one more round trip through the same pool, so a
+    // send scheduled for after the answer has had its turn on the wire too.
+    const after = await call(`/v1/forms/${formId}/lookups/${source}/query`, clerk, { operation: 'create', search: 'Muster' })
+    expect(after.statusCode, after.body).toBe(200)
+    expect({ sent: sent(), thirdSent: thirdSent() }).toEqual({ sent: 1, thirdSent: 0 })
+    expect(await Promise.all(markers.map((marker) => count(connection, ORDERS_WITH_NOTES, marker)))).toEqual([1, 1, 0])
+
+    const record = (answer.lines[0] as { body: { record: string } }).body.record
+    const trail = events.filter((event): event is RuntimeAuditEvent => event.plane === 'runtime' && event.form === formId && event.operation !== 'lookup-query')
+    expect(trail.map(({ operation, status, outcome, rows, records, outcomes }) => ({ operation, status, outcome, rows, records, outcomes }))).toEqual([
+      {
+        operation: 'create-lines',
+        status: 200,
+        outcome: 'ok',
+        rows: 3,
+        records: [recordReference(AUDIT_KEY, record)],
+        outcomes: ['done', 'unknown-outcome', 'not-sent'],
+      },
+      { operation: 'create-lines-answer', status: 200, outcome: 'repeated', rows: 3, records: undefined, outcomes: undefined },
+      { operation: 'create-lines-answer', status: 404, outcome: 'not-kept', rows: 3, records: undefined, outcomes: undefined },
     ])
   })
 

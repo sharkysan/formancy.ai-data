@@ -106,7 +106,7 @@ function definition(over: Partial<PublishedForm> = {}): PublishedForm {
     opens: [],
     together: null,
     actions: [],
-    bulk: { delete: false, update: null },
+    bulk: { delete: false, update: null, create: false },
     ...over,
   }
 }

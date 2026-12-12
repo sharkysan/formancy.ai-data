@@ -227,6 +227,11 @@ record -- lists neither it nor a `bulk` that names no operation as a grant
 to remove; and a reviewer sees its roles and fields under the draft's
 policy
 ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)).
+Who may create records from a file, `bulk.create`, has no box yet: a grant
+written by hand is kept through every edit of the other two, is no stray
+grant on a form that offers a create, and a reviewer sees its roles under
+the draft's policy
+([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 
 "Who may change chosen records together, and in which fields" grants it:
 a box for each role given update, under Roles that may change them, and

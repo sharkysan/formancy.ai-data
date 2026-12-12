@@ -594,6 +594,39 @@ out at a time; the studio's Policy step grants it to roles given update, in
 fields the server's own checks let it set, each one it does not offer
 saying why in their words ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).
 
+**A file's lines are created each on its own, a page at a time, one answer per line**
+([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)). A request creates one to `LIST_PAGE_SIZE` lines of a file,
+sent as the file's cells and read into answers by the server through the
+create's own codecs (0182), each by the single create's own code
+(`createOne`) through the one loop every request over many records runs
+(`eachAlone`, `routes/each-alone.ts`): what is the same for every line --
+the columns, the root's description, each lookup field's membership for
+every token of the page -- is decided once, before the first line, and
+each line is then one insert in its own transaction, whose definition the
+database refuses `schema-changed` if the table changed since; only a
+selection of the form's own table the page's check rejected, on a line
+after one that is sent, is asked again by that line's create, since an
+earlier line may have created the row. A check of
+the page, `check-lines`, runs the same steps and writes nothing. The
+request is sent once per write id, its answer every line's create answer,
+the record as stored among them: a page of 50 orders about 14.3 KB on
+PostgreSQL and 16.3 KB on SQL Server, measured locally on 2026-12-12 by
+`lines-sized`. A sending whose answer was lost is read back, never sent,
+by `create-lines-answer` through write-once's `kept`, in the process that
+answered it alone, its status and body wrapped in a 200 so a page
+refused whole is not the route's own refusal. One deadline with the
+chosen records', a page's checks counted in it and not cut by it. **Held by** `packages/data-server/src/routes/runtime-lines.test.ts`
+over fake ports and, on both engines, `e2e-lines.integration.test.ts` and
+`e2e-lost-answer.integration.test.ts`. **What it costs.** A file can be
+left half created, each line named; a check sees no trigger, unique key or
+check constraint; a lost answer is read back only for ten minutes and
+only where it was answered, otherwise a line whose key the database
+numbers is `unverifiable`; and no page of the host's sends a file yet.
+The browser's half is data-client's `lines.ts`: a file read in the page,
+UTF-8 alone and up to `EXPORT_MAX_BYTES`, cut into pages counted as the
+bytes they are sent as, each line's answer read as its create's, and a
+lost page settled from the kept answer before any read.
+
 
 ## 8.7 Audit
 
@@ -627,6 +660,15 @@ message, and `null` where the request was answered as a whole or answered
 again ([0173](../decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md)); an `update-chosen` event the same, a
 refused move `transition-denied` among its codes and `moved` `null`, since a
 move is one record's ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)).
+A `create-lines` event counts a page's lines in `rows`, names each record
+it created by its keyed hash in `records`, in the order of its lines, and
+each line's code in `outcomes` -- `done` a line created, whose record is
+the next `records` names -- `null` where the request was answered as a
+whole or answered again; a `check-lines` event counts its lines and names
+no record; a `create-lines-answer` event counts its lines, `repeated` where
+an answer was kept and `not-kept` where none was. None holds a cell, a
+header or a line's number: a cell is a value, and a line's number says
+where in the file one sat ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 And `moved`: whether a create or an update moved its policy's state field,
 never from where or to where
 ([0112](../decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md)).

@@ -89,11 +89,13 @@ export interface FieldPolicy {
  * database grants EXECUTE without UPDATE.
  *
  * `bulk` names who may delete the chosen records of a page in one request
- * (0173), each record a delete of its own, and who may change them to the
+ * (0173), each record a delete of its own, who may change them to the
  * same values in the fields it lists (0175), each record an update of its
- * own. Optional, and absent -- or an operation it does not name -- is
- * nobody's, for the reason above: a server older than it refuses a policy
- * that names it, and one older than 0175 a policy naming `bulk.update`.
+ * own, and who may create records from a file's lines (0183), each line a
+ * create of its own. Optional, and absent -- or an operation it does not
+ * name -- is nobody's, for the reason above: a server older than it
+ * refuses a policy that names it, one older than 0175 a policy naming
+ * `bulk.update`, and one older than 0183 a policy naming `bulk.create`.
  */
 export interface FormPolicy {
   version: 1
@@ -130,12 +132,20 @@ export interface ActionGrant {
  * refusals -- nor one a rule of the form reads together with another
  * field, which the bundle's check refuses, since it reads the form.
  *
+ * `create` (0183): roles, each granted `operations.create` too, on a form
+ * that offers a create of a record alone -- not a together child, whose
+ * rows are created only in a save of their record (0155). Each line of a
+ * file is then planned, scoped and sent as a create of it alone is, under
+ * the create's own field policy, so no field list: a field the role may
+ * not write on create is a column of the file that is not written.
+ *
  * Each narrows its operation's grant to the roles that may send a page of
  * them at once, and widens nothing.
  */
 export interface BulkGrant {
   delete?: { roles: string[] }
   update?: { roles: string[]; fields: string[] }
+  create?: { roles: string[] }
 }
 
 /**

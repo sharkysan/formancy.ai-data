@@ -26,6 +26,9 @@ import type { Refusal } from './client.js'
 
 export const UNEXPECTED = 'The data server did not answer in a way this client understands.'
 
+/** Nothing answered: the client's sentence for a request no server answered at all. */
+export const UNREACHABLE = 'The data server could not be reached.'
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -266,17 +269,20 @@ function isActions(value: unknown): value is PublishedForm['actions'] {
 }
 
 /**
- * What a person may do to a page's chosen records together: `delete` a
- * yes or no, and a yes only where the form offers them delete (0173); and
- * `update` the fields they may change them in, or `null` (0175) -- a list
- * only where the form offers them update, never empty, each field one
- * `writable.update` holds, once -- so a page never offers a request each
- * record of which is refused. A reply without `bulk` is from a server
- * older than 0173, and one without `bulk.update` from one older than
- * 0175, whose page would offer neither.
+ * What a person may do to many records together: `delete` a page's chosen
+ * records, a yes or no, and a yes only where the form offers them delete
+ * (0173); `update` the fields they may change them in, or `null` (0175) --
+ * a list only where the form offers them update, never empty, each field
+ * one `writable.update` holds, once; and `create` records from a file, a
+ * yes or no, and a yes only where the form offers them create (0183) -- so
+ * a page never offers a request each record or line of which is refused.
+ * A reply without `bulk` is from a server older than 0173, one without
+ * `bulk.update` from one older than 0175, and one without `bulk.create`
+ * from one older than 0183, whose page would offer none of them.
  */
 function isBulk(value: unknown, operations: readonly unknown[], writable: unknown): boolean {
   if (!isRecord(value) || typeof value['delete'] !== 'boolean' || (value['delete'] && !operations.includes('delete'))) return false
+  if (typeof value['create'] !== 'boolean' || (value['create'] && !operations.includes('create'))) return false
   const fields = value['update']
   if (fields === null) return true
   const writes = isRecord(writable) && Array.isArray(writable['update']) ? (writable['update'] as unknown[]) : []

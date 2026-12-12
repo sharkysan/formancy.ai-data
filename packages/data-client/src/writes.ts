@@ -11,6 +11,14 @@ import { isFormRecord, isNullableString, isRecord, isRecordDeleted, refusalOf } 
  * which a host would show as "not saved". Nothing here sends anything again.
  */
 
+/**
+ * A new write id: 128 random bits as hex, from `crypto.getRandomValues`,
+ * which a page served over plain HTTP has too, unlike `randomUUID`.
+ */
+export function newWriteId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 /** A write that was sent and whose outcome nobody here can know: the host reconciles it, nothing retries it. */
 export interface UnknownWrite {
   /** False, so a host that only checks `ok` treats it as not done, and fails closed. */

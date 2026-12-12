@@ -518,7 +518,7 @@ existed would be documented and inert.
   apply -- is the request's answer, once. 200 `{ records }` in the order sent, once per
   write id. Audited as `delete-chosen`, every record by its keyed hash in
   `records`, their count in `rows`, and each record's code in
-  `outcomes`. `GET /v1/forms/:id` adds `bulk: { delete, update }`,
+  `outcomes`. `GET /v1/forms/:id` adds `bulk: { delete, update, create }`,
   `delete` `true` where it lists `delete` and the grant names a role of
   the person's. `src/routes/runtime-bulk.test.ts` holds the route over
   fake ports and `src/e2e-bulk.integration.test.ts` on both engines.
@@ -542,6 +542,45 @@ existed would be documented and inert.
   holds, in the form's order, or `null`.
   `src/routes/runtime-bulk-update.test.ts` holds the route over fake ports
   and `src/e2e-bulk.integration.test.ts` on both engines.
+
+  `POST /v1/forms/:id/records/check-lines` and `…/create-lines` take a
+  page of a file's lines, `{ headers, map?, lines: [{ line, cells }] }`,
+  one to `LIST_PAGE_SIZE` lines, each `cells` one per header, text or
+  `null`, as the reader made them, and `map` one entry per header where
+  the person gave the columns their fields -- otherwise the headers'
+  default, `linesMap` -- under the policy's `bulk.create`, each role one
+  `operations.create` grants, on a form that offers a create alone
+  ([0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)). Each reads the body first, 400; then
+  before any statement 403 for a person the grant does not name and 403 or
+  503 where a together child requires rows of the form; the columns,
+  `linesColumns`, 422 `file-columns` with every problem; the root
+  described once, 409 where drift stops a create; each line's answers
+  through the create's codecs and its plan; and one membership check per
+  lookup field for the whole page, 503 where one cannot answer -- a token
+  it rejects on a lookup onto the form's own table, on a line after one
+  that is sent, left to that line's create, which asks just before its
+  insert, since an earlier line may create the row.
+  `check-lines` writes nothing: 200 `{ columns, lines }`, each line
+  `{ line, status: 200, record }` -- `record` the token its create would
+  make, `null` where the database numbers the key -- or the status and body
+  its create alone would be refused with. `create-lines`, with a write id,
+  then sends each line not refused, in the order sent, as the create above,
+  `createOne`, through the delete-chosen loop: 200 `{ lines }`, each
+  `{ line, sent: true, status, body }` or `{ line, sent: false }`; a first
+  line refused `permission-denied` is that line's, where a chosen record's
+  is the request's. `POST /v1/forms/:id/records/create-lines-answer`,
+  with the body and the write id of a `create-lines` sending whose answer
+  was lost, answers what this process kept of it, 200 `{ status, body }`
+  -- each line's outcome, or the page's refusal -- or 404 `not-kept`, and
+  never sends it. Audited
+  as `check-lines`, `create-lines` -- each record created by its keyed hash
+  in `records` and each line's code in `outcomes` -- and
+  `create-lines-answer`, each counting its lines in `rows`, never a cell, a
+  header or a line's number. `GET /v1/forms/:id`'s `bulk.create` is `true`
+  where it lists `create` and the grant names a role of the person's.
+  `src/routes/runtime-lines.test.ts` holds the routes over fake ports, and
+  `src/e2e-lines.integration.test.ts` and
+  `src/e2e-lost-answer.integration.test.ts` on both engines.
   It names `writable: { create, update }`, the fields each write it lists
   accepts from this person, from `writableFields`, and `null` for one it
   does not list
@@ -641,7 +680,9 @@ existed would be documented and inert.
   or held when it was refused, 0 before any statement; for a `save`, its
   row changes (0155); for an `action` over a selection, how many records
   it addressed (0165); for a `delete-chosen` or an `update-chosen`, how
-  many records it named (0173, 0175); `null` for every other operation --
+  many records it named (0173, 0175); for a `check-lines`, a
+  `create-lines` or a `create-lines-answer`, how many lines of a file it
+  carried (0183); `null` for every other operation --
   a number, never which records (0079). An `action` over a selection, a
   `delete-chosen` and an `update-chosen` alone name them too, in
   `records`: each record's keyed hash in the order sent, `null` without an
@@ -649,7 +690,10 @@ existed would be documented and inert.
   `delete-chosen` and an `update-chosen` add `outcomes`, what became of
   each record by its code in the same order -- `done`, the code its write was refused with,
   `unknown-outcome`, `not-sent` -- never a message, and `null` where the
-  request was answered as a whole or answered again. And `moved`: on
+  request was answered as a whole or answered again. A `create-lines`
+  names each record it created in `records`, in the order of its lines,
+  and each line's code in `outcomes`, `done` for each line created; never
+  a cell, a header or a line's number (0183). And `moved`: on
   a create or an update of a form whose policy names a state field's moves,
   whether the write as planned moves it, `null` otherwise, and for a write
   refused before it was planned or answered again -- whether, never from
@@ -838,7 +882,7 @@ one-key settings rotate by restart; a key set rotates as below.
 | `FORMANCY_DATA_LOOKUP_DEADLINE_MS` | How long a lookup statement may run, in milliseconds counted from when the adapter is asked for it, before the server stops it ([0061](../../docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)): a whole number from 1 to 2147483647, the longest a Node timer holds. Unset, `DEFAULT_LOOKUP_DEADLINE_MS` from `@formancy/data-core`, the slowest lookup answer `docs/performance.md` measured, which describes that machine and data: a slower or larger deployment raises it. Anything else stops the process with a sentence naming the setting, and `createDataServer` refuses the same as `runtime.lookupDeadlineMs`. On SQL Server mssql's default request timeout of 15 s still cuts any deadline set above it, answered `unavailable`. |
 | `FORMANCY_DATA_SAVE_DEADLINE_MS` | How long a save of a record with its rows (`POST /v1/forms/:id/records/save`) may wait for a lock, in milliseconds, and after which none of its steps starts: past it the save is rolled back and answered `503 unavailable` ([0155](../../docs/decisions/0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md)). A whole number from 1 to 2147483647; unset, `DEFAULT_SAVE_DEADLINE_MS` from `@formancy/data-core`, measured as `save-limits.ts` says. On PostgreSQL it bounds each statement of the save too; on SQL Server it does not, and a statement slow for another reason than a lock runs to mssql's request timeout of 15 s, which nothing here sets. So where the allowlist has a SQL Server connection, twice it must be below that timeout -- 7,499 at most -- or the process stops with a sentence naming the setting, since a save may run nearly twice the deadline before it is rolled back, and past the timeout it would be `unknown-outcome` instead. Anything else stops the process too. `createDataServer` refuses `runtime.saveDeadlineMs` only where it is not a whole number from 1 to 2147483647: the fit to mssql's timeout is checked by the runnable server (`main.ts`) alone, so an embedder whose registry has a SQL Server connection holds its own deadline to it. It is not a deadline on the whole transaction. |
 | `FORMANCY_DATA_ACTION_DEADLINE_MS` | How long a run of an action (`POST /v1/forms/:id/actions/:action/run`) may take, in milliseconds, before the database stops it ([0161](../../docs/decisions/0161-the-runtime-plane-runs-an-action-once-per-write-id-under-a-deadline-and-never-queues-it.md)): on PostgreSQL the statement timeout set before each of its statements to what remains of it, past which the run is rolled back and answered `503 action-timeout`; on SQL Server mssql's request timeout for its one batch, with half of it the lock's own bound, past which the run may have committed and is answered `502 unknown-outcome` ([0160](../../docs/decisions/0160-an-action-runs-in-one-transaction-that-locks-the-record-moves-its-version-and-calls-the-routine-guarded-and-never-retried.md)). The statement that describes the root and the routine before the run is not under it: on PostgreSQL nothing bounds that one, and on SQL Server mssql's default request timeout does. A whole number from 1 to 2147483647; unset, 15000, mssql's default request timeout, chosen and not measured. A run holds its record's lock for up to it, so a save of the record waits as long; on SQL Server, above 15000, a save waiting on a run may end as `unknown-outcome`, its own batch timing out first. Anything else stops the process, and `createDataServer` refuses `runtime.actionDeadlineMs` by the same rule. |
-| `FORMANCY_DATA_BULK_DEADLINE_MS` | How long a delete (`POST /v1/forms/:id/records/delete-chosen`) or a change (`POST /v1/forms/:id/records/update-chosen`) of chosen records may go on sending them, in milliseconds, counted from the start of its sending -- a change's membership checks counted in it, though run one after another without reading it, each bounded by the lookup deadline alone -- and checked before each record and never during one: every record after it is answered `{ sent: false }`, so a request takes at most the deadline and one record more, or every check it makes, whichever ends later ([0173](../../docs/decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md), [0175](../../docs/decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)). A whole number from 1 to 2147483647; unset, 14000, chosen and not measured: a last record on SQL Server, up to three statements -- the root's description, the delete and, where it deleted nothing, the read that says why -- each bounded by mssql's 15 s request timeout, then answers before nginx's default `proxy_read_timeout` of 60 s; a change's is three too -- its read, the update and the read that says why nothing changed -- and four where its read failed, which no deadline keeps inside 60 s. From 15000 up, such an answer can be cut by that proxy, which a client reads as every record's delete unknown. On PostgreSQL nothing bounds a record's wait for a lock. Anything else stops the process, and `createDataServer` refuses `runtime.bulkDeadlineMs` by the same rule. |
+| `FORMANCY_DATA_BULK_DEADLINE_MS` | How long a delete (`POST /v1/forms/:id/records/delete-chosen`) or a change (`POST /v1/forms/:id/records/update-chosen`) of chosen records, or a create of a page of a file's lines (`POST /v1/forms/:id/records/create-lines`, [0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md), whose description and lookup checks run before its first line as a change's checks do), may go on sending them, in milliseconds, counted from the start of its sending -- a change's membership checks counted in it, though run one after another without reading it, each bounded by the lookup deadline alone -- and checked before each record and never during one: every record after it is answered `{ sent: false }`, so a request takes at most the deadline and one record more, or every check it makes, whichever ends later ([0173](../../docs/decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md), [0175](../../docs/decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)). A whole number from 1 to 2147483647; unset, 14000, chosen and not measured: a last record on SQL Server, up to three statements -- the root's description, the delete and, where it deleted nothing, the read that says why -- each bounded by mssql's 15 s request timeout, then answers before nginx's default `proxy_read_timeout` of 60 s; a change's is three too -- its read, the update and the read that says why nothing changed -- and four where its read failed, which no deadline keeps inside 60 s. From 15000 up, such an answer can be cut by that proxy, which a client reads as every record's delete unknown. On PostgreSQL nothing bounds a record's wait for a lock. Anything else stops the process, and `createDataServer` refuses `runtime.bulkDeadlineMs` by the same rule. |
 | `PORT` | The port it listens on, 4390 when unset. |
 
 `src/rate-limit.test.ts` holds what the rate-limit setting accepts and

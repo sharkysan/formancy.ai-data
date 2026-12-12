@@ -73,11 +73,11 @@ describe('authorizeBulk and bulkOffered for a change', () => {
   // the grant's list as written -- and `null` where they may change none.
   // Watched failing with the grant's own order: amount came before status.
   test("offers the grant's fields in the form's order, and null to a person who may change none", () => {
-    expect(bulkOffered(CHANGING, CLERK, PG_ORDER)).toEqual({ delete: false, update: ['customer', 'status', 'amount', 'notes', 'employee'] })
-    expect(bulkOffered(CHANGING, AUDITOR, PG_ORDER)).toEqual({ delete: false, update: null })
-    expect(bulkOffered(ORDER_POLICY, CLERK, PG_ORDER)).toEqual({ delete: false, update: null })
+    expect(bulkOffered(CHANGING, CLERK, PG_ORDER)).toEqual({ delete: false, update: ['customer', 'status', 'amount', 'notes', 'employee'], create: false })
+    expect(bulkOffered(CHANGING, AUDITOR, PG_ORDER)).toEqual({ delete: false, update: null, create: false })
+    expect(bulkOffered(ORDER_POLICY, CLERK, PG_ORDER)).toEqual({ delete: false, update: null, create: false })
     const nothing = { ...CHANGING, bulk: { update: { roles: ['clerk'], fields: [] } } }
-    expect(bulkOffered(nothing, CLERK, PG_ORDER)).toEqual({ delete: false, update: null })
+    expect(bulkOffered(nothing, CLERK, PG_ORDER)).toEqual({ delete: false, update: null, create: false })
   })
 })
 

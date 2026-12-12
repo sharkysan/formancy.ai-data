@@ -1,5 +1,5 @@
 import rateLimit, { normalizeIP } from '@fastify/rate-limit'
-import { DEFAULT_LOOKUP_DEADLINE_MS, DEFAULT_SAVE_DEADLINE_MS } from '@formancy/data-core'
+import { DEFAULT_LOOKUP_DEADLINE_MS, DEFAULT_SAVE_DEADLINE_MS, REQUEST_BODY_MAX_BYTES } from '@formancy/data-core'
 import type { HostIdentity, IdentityVerifier } from '@formancy/data-identity'
 import Fastify, { LogController } from 'fastify'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
@@ -121,9 +121,9 @@ export interface DataServerOptions {
    * runnable server reads `FORMANCY_DATA_ACTION_DEADLINE_MS` for it.
    *
    * `bulkDeadlineMs`: how long a request that deletes (0173) or changes
-   * (0175) the chosen records of a page may go on sending them, checked
-   * before each record and never during one: every record after it is
-   * answered not sent. A whole
+   * (0175) the chosen records of a page, or creates a page of a file's
+   * lines (0183), may go on sending them, checked before each record or
+   * line and never during one: every one after it is answered not sent. A whole
    * number from 1 to 2147483647, or the server is not built. Default
    * `DEFAULT_BULK_DEADLINE_MS`, 14 s, chosen and not measured; the runnable
    * server reads `FORMANCY_DATA_BULK_DEADLINE_MS` for it.
@@ -140,12 +140,8 @@ export interface DataServerOptions {
   }
 }
 
-/**
- * The largest request body accepted. A record is a form's worth of fields; a
- * megabyte is generous for that and small enough that a request cannot be used
- * to make the server buffer something large.
- */
-const BODY_LIMIT = 1024 * 1024
+/** The largest request body accepted: data-core's, so a client that cuts a file's lines into pages counts against it too (0183). */
+const BODY_LIMIT = REQUEST_BODY_MAX_BYTES
 
 declare module 'fastify' {
   interface FastifyRequest {

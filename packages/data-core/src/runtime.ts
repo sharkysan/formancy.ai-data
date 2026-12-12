@@ -228,7 +228,11 @@ export interface Deleting {
  * fields they may set for every chosen record, each record then an update
  * of its own (0175) -- where `operations` holds `update` and `bulk.update`
  * grants a role of theirs, the grant's fields `writable.update` holds, in
- * its order -- and `null` where they may change none.
+ * its order -- and `null` where they may change none; and `create` whether
+ * they may create records from a file's lines, each line a create of its
+ * own (0183): exactly when `operations` holds `create` -- a together child
+ * requiring rows of this form's records leaves it out, as above -- and
+ * `bulk.create` grants a role of theirs, `false` otherwise.
  */
 export interface PublishedForm {
   form: FormSchema
@@ -243,7 +247,7 @@ export interface PublishedForm {
   opens: LookupOpen[]
   together: { field: string; min: number; max: number } | null
   actions: FormAction[]
-  bulk: { delete: boolean; update: string[] | null }
+  bulk: { delete: boolean; update: string[] | null; create: boolean }
 }
 
 /**
@@ -399,6 +403,17 @@ export type RecordExportQuery = Pick<RecordListQuery, 'search' | 'sort' | 'paren
  * nor time, since what a page reads depends on the order and the indexes.
  */
 export const EXPORT_MAX_BYTES = 16 * 1024 * 1024
+
+/**
+ * The largest request body the server accepts, in bytes: 1 MiB, Fastify's
+ * `bodyLimit`, past which a request is refused 413 before any route runs.
+ * A record is a form's worth of fields, and a megabyte is generous for
+ * that and small enough that a request cannot be used to make the server
+ * buffer something large -- a budget, not a measurement. Declared here so
+ * a client that cuts a file's lines into pages (0183) counts against the
+ * number the server refuses past, as `EXPORT_MAX_BYTES` is shared.
+ */
+export const REQUEST_BODY_MAX_BYTES = 1024 * 1024
 
 /**
  * The name an exported file is saved under: the form's id and `.csv`. The

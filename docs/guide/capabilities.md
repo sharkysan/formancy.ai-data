@@ -554,6 +554,24 @@ get*](../../README.md#what-you-get) is the short version, and
   every role ticked may write and the server's checks let a change set,
   each one it does not offer saying why, nobody and nothing by default
   ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).
+- **Records can be created from a CSV file, a page of its lines at a
+  time**, where the policy's `bulk.create` grants a role that may create,
+  on a form no together child requires rows of: the file's own columns
+  given the form's fields by a map, by default the header row a download
+  of the form writes, each line checked first without writing anything --
+  its values, its selections, its state -- and then each created on its
+  own, as a create of it alone would be, in the order sent, and answered
+  with what became of each: created, refused in its create's own words,
+  or not sent once a line's answer was lost or the bulk deadline has
+  passed. A file can be left half created, each line named, and a file
+  sent twice creates its records twice where no unique key refuses them.
+  A lost answer is read back from the server that answered it for ten
+  minutes, never sent again. It is the runtime plane's
+  `POST /v1/forms/:id/records/check-lines`, `…/create-lines` and
+  `…/create-lines-answer`; no page of the host's sends a file yet, and the
+  studio grants it to nobody
+  ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md),
+  [0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 - **A person is shown the forms they may read**, and nothing about any
   other, each with the forms whose rows a page may list below one of its
   records, derived from the published forms' foreign keys and types without

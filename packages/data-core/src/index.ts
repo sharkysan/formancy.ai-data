@@ -306,6 +306,8 @@ export { readCsv } from './records/csv-read.js'
 export type { CsvFile, CsvLine, CsvReadRefusal, CsvSeparator } from './records/csv-read.js'
 export { lineAnswers, linesColumns, linesMap } from './records/lines.js'
 export type { LinesColumn, LinesColumns, LinesHolding, LinesMap, LinesRefusal, LinesTarget, UnwrittenReason } from './records/lines.js'
+export { readLinesBody } from './records/lines-body.js'
+export type { LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated, LinesKept } from './records/lines-body.js'
 export { browsePage, planBrowse, validateBrowseQuery } from './records/browse.js'
 export type {
   BrowseEqualTerm,
@@ -385,4 +387,4 @@ export type {
   RuntimeRefusal,
   UnknownOutcome,
 } from './runtime.js'
-export { CROSS_ORIGIN_REQUEST_HEADERS, EXPORT_MAX_BYTES, exportFileName, LIST_PAGE_SIZE, WRITE_ID_HEADER } from './runtime.js'
+export { CROSS_ORIGIN_REQUEST_HEADERS, EXPORT_MAX_BYTES, exportFileName, LIST_PAGE_SIZE, REQUEST_BODY_MAX_BYTES, WRITE_ID_HEADER } from './runtime.js'

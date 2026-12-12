@@ -1,13 +1,15 @@
+import { DEFAULT_LOOKUP_DEADLINE_MS } from '@formancy/data-core'
 import { describe, expect, test } from 'vitest'
 import { createDataServer } from './app.js'
-import { bulkDeadlineSetting, DEFAULT_BULK_DEADLINE_MS } from './bulk-deadline.js'
+import { bulkDeadlineSetting, DEFAULT_BULK_DEADLINE_MS, LINES_LOOKUP_FIELDS } from './bulk-deadline.js'
 import type { ConnectionRegistry } from './connections.js'
 import { SQLSERVER_REQUEST_TIMEOUT_MS } from './save-deadline.js'
 
 /*
- * `FORMANCY_DATA_BULK_DEADLINE_MS` (0173, 0175): what the composition root
- * accepts for how long a request that deletes or changes chosen records may
- * go on sending them, by the rule every deadline of this server is read by.
+ * `FORMANCY_DATA_BULK_DEADLINE_MS` (0173, 0175, 0183): what the
+ * composition root accepts for how long a request that deletes or changes
+ * chosen records, or creates a file's lines, may go on sending them, by
+ * the rule every deadline of this server is read by.
  */
 
 describe('FORMANCY_DATA_BULK_DEADLINE_MS', () => {
@@ -52,6 +54,22 @@ describe('FORMANCY_DATA_BULK_DEADLINE_MS', () => {
   // at 14 s: four were 56 s.
   test('names the path no default could hold: a change whose read failed is four statements on SQL Server', () => {
     expect(4 * SQLSERVER_REQUEST_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000)
+  })
+
+  // A page of a file's lines (0183) describes the root once and checks each
+  // lookup field once, before its first line and without reading the
+  // deadline -- the description bounded by mssql's request timeout, each
+  // check by the lookup deadline -- and then sends each line's insert, one
+  // statement, until the deadline. So it answers within the later of the
+  // deadline and those statements, and one insert more: for a form of
+  // `LINES_LOOKUP_FIELDS` lookup fields, before nginx's 60 s, on the
+  // defaults. A default moved, or the number raised, past that makes this
+  // fail, and bulk-deadline.ts's sentence untrue. Watched failing with 34
+  // lookup fields: 15 s, 34 checks of 892 ms and an insert's 15 s are
+  // 60.3 s.
+  test("leaves a page of a file's lines room to answer before the proxy gives up, its checks included", () => {
+    const beforeTheLines = SQLSERVER_REQUEST_TIMEOUT_MS + LINES_LOOKUP_FIELDS * DEFAULT_LOOKUP_DEADLINE_MS
+    expect(Math.max(DEFAULT_BULK_DEADLINE_MS, beforeTheLines) + SQLSERVER_REQUEST_TIMEOUT_MS).toBeLessThan(60_000)
   })
 
   // An embedder's option is held to the variable's rule, so a server is

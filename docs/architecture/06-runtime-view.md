@@ -1576,3 +1576,97 @@ it costs: a copy of the form's typeahead's behaviour beside the
 renderers', a combobox that follows the grid's scroll up to a fifth of a
 second late, and one held at the well's edge, its edit open, while its
 cell is scrolled out of view (§11).
+
+## 6.22 Creating records from a CSV file
+
+A page of a file's lines, one to `LIST_PAGE_SIZE`, each created on its
+own, one after another in the order sent, each exactly as 6.6's create
+makes one, after a check of the page that writes nothing ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+The reading of the file is data-core's (`records/csv-read.ts`,
+`records/lines.ts`, [0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)).
+
+1. `GET /v1/forms/:id` says `bulk: { create: true }` where `operations`
+   holds `create` and the policy's `bulk.create` names a role of the
+   person's (`bulkOffered`). A client sends a page as
+   `{ headers, map?, lines: [{ line, cells }] }` -- the file's headers,
+   the person's map of columns to fields where they gave one, and each
+   line's cells as the reader made them -- to
+   `POST /v1/forms/:id/records/check-lines` first, and then, with a write
+   id, to `…/create-lines`.
+2. `routes/runtime-lines.ts` reads the shape (`readLinesBody`), 400 for
+   none or more than a page, a cell count other than the header's or a
+   line number twice, before the write id is read; then the write id, the
+   form and its connection; then, once per sending of a create's write
+   id, `authorizeBulk`, which asks the create's grant too, 403 before any
+   statement, and a form a together child requires rows of, 403 in a
+   create's words (`createdWithRows`).
+3. The columns: `linesColumns`, over the request's map or the headers'
+   default, each column written to its field or said with why not; a map
+   it cannot read, a header two fields answer or a field every create
+   needs with no column is 422 `file-columns` naming every problem, once.
+4. The root described once, a form drift stops refused 409; then every
+   line's answers (`lineAnswers`) planned as a create
+   (`plannedCreate`), a line's refusal that line's; then one membership
+   check per lookup field for every token of the page, under the create's
+   lookup filter: a token rejected refuses the lines naming it, and every
+   token accepted is vouched for -- but one rejected on a lookup onto the
+   form's own table, on a line after one that is sent, is left to that
+   line's create, which asks just before its insert, since an earlier
+   line may create the row. A check that fails or passes the lookup
+   deadline is 503 for the request, nothing written.
+5. `check-lines` answers 200 `{ columns, lines }`: each line the token
+   its create would make, `null` where the database numbers the key, or
+   its refusal.
+6. `create-lines` goes on with each line not refused through `eachAlone`
+   (`routes/each-alone.ts`, 6.17's loop): the deadline,
+   `FORMANCY_DATA_BULK_DEADLINE_MS`, checked first; then `createOne`, the
+   body of 6.6's create over the request's description and vouched checks,
+   one statement, the insert. Its status and body are the line's outcome.
+   A refusal and the request goes on; `unknown-outcome`, `unavailable` or
+   a throw and it stops, every line after it `{ sent: false }`; a first
+   line refused for what the form is is the request's answer, once --
+   `permission-denied` not among them, a create's being as often row
+   security on the line's own row. A line refused in 4 is answered with
+   its refusal wherever the loop stopped.
+7. The answer is 200 `{ lines }` in the order sent. The trail's one event,
+   `create-lines`, counts the lines in `rows`, names each record created
+   by its keyed hash in `records` and each line's code in `outcomes`;
+   never a cell, a header or a line's number.
+8. A sending whose answer was lost is asked after with the same body and
+   write id, `POST …/create-lines-answer`: the answer this process kept
+   for it, `repeated`, read by `write-once.ts`'s `kept`, as 200
+   `{ status, body }` -- so a page refused whole is not this route's own
+   refusal -- or 404 `not-kept`. It reads no form, asks no database and
+   never sends the page.
+9. `@formancy/data-client` is such a client (`lines.ts`). `readLinesFile`
+   reads the person's file in the page -- refused past `EXPORT_MAX_BYTES`
+   by the size it says it is, before a byte is read, and refused when it
+   is not UTF-8 -- through `readCsv`, and `linesPages` cuts its lines into
+   pages of at most `LIST_PAGE_SIZE` lines and `REQUEST_BODY_MAX_BYTES`
+   bytes as they are sent, a line no request carries named and kept back.
+   `createLines` sends each page with a write id of its own and reads each
+   line as a create of it alone. A page whose answer was lost is an
+   `UnknownLines`, which `reconcileLines` settles without sending it: by
+   8, read as `createLines` would have read it, every line where the page
+   was refused whole; else each line's record read by the token the
+   server or its check named (6.6's reconcile), `present` or `absent`;
+   else `unverifiable`.
+
+Held by `packages/data-core/src/records/lines-body.test.ts`,
+`records/bulk.test.ts` and `policy/validate.test.ts`; by
+`packages/data-server/src/routes/runtime-lines.test.ts` over fake ports
+and `bulk-deadline.test.ts`; on both engines by
+`e2e-lines.integration.test.ts`, the lost answer in
+`e2e-lost-answer.integration.test.ts`, and the time a page takes in
+`lines-sized.integration.test.ts`; and `apps/host/src/plane.test.tsx`
+holds that the host page sends none of the three yet; the client's half
+by `packages/data-client/src/lines.test.ts`, run without a database, and
+on both engines through the real server by
+`lines.integration.test.ts`. What it costs: a
+file left half created, named line by line; a check that sees no trigger,
+unique key or check constraint, and refuses no selection of the form's
+own table an earlier line may create; a page's selections checked once,
+before its first line; a lost answer read back only from the process that
+answered it, for ten minutes; and a form with more lookup fields than
+`LINES_LOOKUP_FIELDS` allows for whose page's answer a proxy could cut
+(§11).

@@ -235,7 +235,7 @@
       ]
     },
     "0015": {
-      "reviewed": "sha256:4c791b1f753096cfeedb10da9b2e2fcff34b5bb46501a4a7efd948275702b02e",
+      "reviewed": "sha256:5b77cb31dcd36f736108782d475d0d9c5fdb25e1908f15172586fca180a879c7",
       "limitations": [
         {
           "area": "databases",
@@ -404,7 +404,7 @@
       ]
     },
     "0022": {
-      "reviewed": "sha256:614d065af6e81d6be1817ec3c45cf8f77775eec1fd034e61fa89c8ee6d887c96",
+      "reviewed": "sha256:da6a82d21d565249ee34b43415cd2f2f86733009cf6c69ac1c134a038b43ec59",
       "limitations": [
         {
           "area": "writes",
@@ -417,7 +417,7 @@
       ]
     },
     "0023": {
-      "reviewed": "sha256:87d27c97a5b7e3d36b0da7b084a972b7b13a3bc5ddf5c40df0b5fdd9155e3902",
+      "reviewed": "sha256:c2985a4c0d6d45614bbe720600dc0d418c15345d7fbf8ad717c5bd8c2a6684c6",
       "limitations": [
         {
           "area": "operations",
@@ -677,7 +677,7 @@
       ]
     },
     "0031": {
-      "reviewed": "sha256:49f1ba4c1741b3c218b7db700a5f36ad5d75e88f54a5e9a22bcfdef753493b4d",
+      "reviewed": "sha256:f80695b86f7af40479ef7c779a22441cab0a590276ac34d6d6929c843dce6aa9",
       "limitations": [
         {
           "area": "writes",
@@ -2575,7 +2575,7 @@
       ]
     },
     "0079": {
-      "reviewed": "sha256:629ecd664600c0a3ff3cb3e0b219f7222840b625358f06542772f59f8bdd47bd",
+      "reviewed": "sha256:c138c3233a4655b9f106c6241d7916f461ad4e31d867347a764692f65926e008",
       "limitations": [
         {
           "area": "server",
@@ -4460,7 +4460,7 @@
       "none": "Its costs -- two places to keep in step, a README that shows less at once, and a link from outside to a README anchor that moved, which now opens the README at its top -- fall on the documentation's readers and its maintainer; nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0155": {
-      "reviewed": "sha256:fbb37897d811afc32ce6883edb7c8472f170290241c9dc1ca042da945cda24fb",
+      "reviewed": "sha256:55beb1d040143399de57993e0d1a4ba6bbee30860b6b471928b51356fc15620f",
       "limitations": [
         {
           "area": "writes",
@@ -5265,7 +5265,7 @@
       "none": "Its costs fall on the documentation's readers and its maintainer: a reader of the README follows a link for a condition or a number it no longer states, and the README's sketch of the architecture is redrawn by hand when a block changes, its arrows held by review alone. Nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0173": {
-      "reviewed": "sha256:04a542dbbb160a6f0021c3aef9cd82484407981fbdf7d9cab436b34b2c2d0ed4",
+      "reviewed": "sha256:6eba834e4c57ec351d1ae0d0a17fb81ad784067e6629842799d06439d4d2b308",
       "limitations": [
         {
           "area": "writes",
@@ -5357,7 +5357,7 @@
       ]
     },
     "0175": {
-      "reviewed": "sha256:85db0fdb1b7ca2bce9467bc9304d4e9821847503cb7186253724ba15e5f7396b",
+      "reviewed": "sha256:47f471179a3e3d8caa52e7df87c942b4c42c08c11b8461c9c56c152d242cc3a7",
       "limitations": [
         {
           "area": "writes",
@@ -5650,11 +5650,12 @@
       ]
     },
     "0182": {
-      "reviewed": "sha256:9a9cbd3147c96a7cce769cbc8562bc987f2bde79dc25175bcc883bbcf0dfa472",
+      "reviewed": "sha256:16aa54aa0082b605b6135dd6f3e633cb8aea11f5ee57d0e2487175013b5b0bcd",
       "limitations": [
         {
           "area": "writes",
-          "says": "Nothing in this release reads a file of records for a person: `readCsv`, `linesMap`, `linesColumns` and `lineAnswers` are data-core's, for an integrator, with no route, grant or page."
+          "says": "Nothing on the host page reads a file of records for a person yet: `readCsv`, `linesMap`, `linesColumns` and `lineAnswers` are data-core's, and the runtime plane's routes of 0183 read a page of a file's lines for a client of the deployment's own.",
+          "heldBy": "apps/host/src/plane.test.tsx"
         },
         {
           "area": "writes",
@@ -5699,6 +5700,74 @@
           "area": "writes",
           "says": "A file's default map matches its headers as the export writes them: a header retyped or a label changed since the file was made is matched by a field's heading or key or not at all, and a label two fields share then refuses the file.",
           "heldBy": "packages/data-core/src/records/lines.test.ts"
+        }
+      ]
+    },
+    "0183": {
+      "reviewed": "sha256:4f43e00c11acf978b0d6ab339ff7e2d976daef4ccbef9a4d57fa8492cd1ceb0e",
+      "limitations": [
+        {
+          "area": "writes",
+          "says": "A file's lines are created each on its own, so a refused or unsent line leaves the others created, each named in the answer, and nothing is undone; a file sent twice creates its records twice where no unique constraint of the table refuses them.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A page of a file's lines stops at the first line whose answer was lost, whose database could not be reached or whose create failed in the server, and answers every line after it not sent; a line refused before any statement is answered with its refusal all the same.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A check of a file's lines sees the policy, the codecs, the moves and the lookups, never a trigger, a unique key or a check constraint, which refuse a line only when it is created.",
+          "heldBy": "packages/data-server/src/e2e-lines.integration.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A check of a page refuses no selection of the form's own table on a line after one it would send, since an earlier line may create that row, so a line it passes can still be refused when it is created; and a check made before an earlier page is created refuses a selection of a row that page creates.",
+          "heldBy": "packages/data-client/src/lines.integration.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A page's selections are checked once, before its first line, and its table described once: a lookup row deleted before a later line's insert is refused by the foreign key, where the table has one, and a table changed while a page is sent refuses the lines after it `schema-changed`.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A lost answer to a page of a file's lines is read back only from the process that answered it, for ten minutes while its cache keeps it; a restart, another replica or a cache filled since answers `not-kept`, and a line whose key the database numbers is then settled only by a search.",
+          "heldBy": "packages/data-server/src/e2e-lost-answer.integration.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "FORMANCY_DATA_BULK_DEADLINE_MS bounds a page of a file's lines too, and counts its description and its lookups' checks without cutting them: on SQL Server a form with more lookup fields than the defaults leave room for could have a page's answer cut by a proxy's 60 seconds, and on PostgreSQL nothing bounds a line's wait for a lock.",
+          "heldBy": "packages/data-server/src/bulk-deadline.test.ts"
+        },
+        {
+          "area": "access",
+          "says": "The grant `bulk.create` is not a security boundary: whoever may create can send a create per line with the token the host gave them; a server older than this release refuses a policy naming it."
+        },
+        {
+          "area": "operations",
+          "says": "A create of a file's lines is one audit event naming each record created and what became of each line by its code, never a cell, a header or a line's number.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "Behind Cloudflare the runtime door forwards the three routes of a file's lines only once tunnel-config has run again, and refuses them until then."
+        },
+        {
+          "area": "host",
+          "says": "Nothing on the host page sends a file's lines yet, so only a host's own code creates records from a file, through @formancy/data-client's functions or a client of its own.",
+          "heldBy": "apps/host/src/plane.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "@formancy/data-client reads a file of lines as UTF-8 alone, so a file a spreadsheet saved in a code page or as UTF-16 is refused until it is saved again as CSV UTF-8; it reads the file whole in the page, up to EXPORT_MAX_BYTES, a budget no browser has been measured at; and a line whose cells pass the request body limit alone is named and never sent.",
+          "heldBy": "packages/data-client/src/lines.test.ts"
+        },
+        {
+          "area": "server",
+          "says": "@formancy/data-client reads a form without bulk.create as unexpected, so a host upgrades its server before its client.",
+          "heldBy": "packages/data-client/src/transport.test.ts"
         }
       ]
     }

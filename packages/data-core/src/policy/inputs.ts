@@ -94,11 +94,12 @@ export interface ParsedPolicy {
   /** Who may run each action the policy names (0159), by the action's name; empty when it names none. */
   actions: ReadonlyMap<string, ReadonlySet<string>>
   /**
-   * Who may delete chosen records together (0173), and who may change them
-   * in which fields (0175); null when the policy names no `bulk`, and each
-   * operation null where `bulk` does not name it.
+   * Who may delete chosen records together (0173), who may change them in
+   * which fields (0175), and who may create records from a file's lines
+   * (0183); null when the policy names no `bulk`, and each operation null
+   * where `bulk` does not name it.
    */
-  bulk: { delete: ReadonlySet<string> | null; update: ParsedBulkUpdate | null } | null
+  bulk: { delete: ReadonlySet<string> | null; update: ParsedBulkUpdate | null; create: ReadonlySet<string> | null } | null
 }
 
 /** Who may change chosen records together, and the fields they may set, each once, in the policy's order (0175). */
@@ -328,33 +329,41 @@ function readFieldList(value: unknown, where: string, problems: string[]): strin
   return fields
 }
 
+/** A `bulk` operation granted to roles alone, `{ roles }`: its roles, or null where `bulk` does not name it. */
+function readBulkRoles(value: unknown, operation: 'delete' | 'create', problems: string[]): ReadonlySet<string> | null {
+  if (value === undefined) return null
+  if (!isRecord(value)) {
+    problems.push(`bulk.${operation} is not { roles }`)
+    return null
+  }
+  unread(value, ['roles'], `bulk.${operation}.`, problems)
+  return readRoles(value['roles'], `bulk.${operation}.roles`, problems)
+}
+
 /**
- * Who may delete chosen records together (0173), and who may change them
- * in which fields (0175); an absent property is none, and an operation
- * `bulk` does not name grants nobody. `delete` and `update` are the
- * operations read: any other is refused as every property this release
- * does not read is.
+ * Who may delete chosen records together (0173), who may change them in
+ * which fields (0175), and who may create records from a file's lines
+ * (0183); an absent property is none, and an operation `bulk` does not
+ * name grants nobody. `delete`, `update` and `create` are the operations
+ * read: any other is refused as every property this release does not
+ * read is.
  */
 function readBulk(value: unknown, problems: string[]): ParsedPolicy['bulk'] {
   if (value === undefined) return null
   if (!isRecord(value)) {
-    problems.push('bulk is not { update: { roles, fields }, delete: { roles } }')
+    problems.push('bulk is not { create: { roles }, update: { roles, fields }, delete: { roles } }')
     return null
   }
-  unread(value, ['delete', 'update'], 'bulk.', problems)
-  const removing = value['delete']
-  let deleting: ReadonlySet<string> | null = null
-  if (isRecord(removing)) {
-    unread(removing, ['roles'], 'bulk.delete.', problems)
-    deleting = readRoles(removing['roles'], 'bulk.delete.roles', problems)
-  } else if (removing !== undefined) problems.push('bulk.delete is not { roles }')
+  unread(value, ['create', 'delete', 'update'], 'bulk.', problems)
+  const deleting = readBulkRoles(value['delete'], 'delete', problems)
   const changing = value['update']
   let updating: ParsedBulkUpdate | null = null
   if (isRecord(changing)) {
     unread(changing, ['roles', 'fields'], 'bulk.update.', problems)
     updating = { roles: readRoles(changing['roles'], 'bulk.update.roles', problems), fields: readFieldList(changing['fields'], 'bulk.update.fields', problems) }
   } else if (changing !== undefined) problems.push('bulk.update is not { roles, fields }')
-  return { delete: deleting, update: updating }
+  const creating = readBulkRoles(value['create'], 'create', problems)
+  return { delete: deleting, update: updating, create: creating }
 }
 
 /**
