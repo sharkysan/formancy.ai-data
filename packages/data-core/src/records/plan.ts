@@ -245,6 +245,51 @@ function savedWith(bindings: FormBindings, scope: WriteScope): { field: string; 
 }
 
 /**
+ * What a create's answers are held to besides themselves: the columns the
+ * context pins, with their values; the fields a through scopes it by, less
+ * the one a save supplies; and the columns the write fills from elsewhere
+ * -- a stamp, or in a save the record's key. One assembly for
+ * `planCreate` and `requiredOnCreate`, so a file's columns are held to the
+ * rule each of its lines' creates is (0182).
+ */
+function createGivens(
+  bindings: FormBindings,
+  pinned: readonly RecordValue[],
+  through: ReadonlySet<string>,
+  saved: { field: string; columns: ReadonlySet<string> } | null,
+): { fixed: ReadonlyMap<string, ApiValue>; scoping: ReadonlySet<string>; supplied: ReadonlySet<string> } {
+  return {
+    fixed: new Map(pinned.map((entry) => [entry.name, entry.value])),
+    scoping: new Set([...through].filter((field) => field !== saved?.field)),
+    supplied: new Set([...stampedColumns(bindings, 'create'), ...(saved?.columns ?? [])]),
+  }
+}
+
+/**
+ * The fields every create of this form alone needs an answer for, whatever
+ * else it answers: `decodeAnswers`' own rule over what `planCreate` gives
+ * it -- NOT NULL, no default, not generated, not pinned, not stamped, or a
+ * through (0043). A file whose columns fill none of one is refused once,
+ * rather than every line alike (0182).
+ */
+export function requiredOnCreate(
+  snapshot: MetadataSnapshot,
+  bindings: FormBindings,
+  policy: FormPolicy,
+  context: PolicyContext,
+): { ok: true; fields: string[] } | PlanRefusal {
+  const ready = prepare(snapshot, bindings)
+  if (!ready.ok) return ready
+  const pinned = pinnedValues(ready.prepared, policy, context)
+  if (!pinned.ok) return pinned
+  const through = throughFields(bindings, policy, context, 'create')
+  if (!through.ok) return through
+  const givens = createGivens(bindings, pinned.values, through.fields, null)
+  const decoded = decodeAnswers(ready.prepared, bindings, new Map(), givens.fixed, 'create', givens.scoping, givens.supplied)
+  return { ok: true, fields: decoded.errors.map((error) => error.field) }
+}
+
+/**
  * The insert for a person's answers — or why not, or which fields are wrong.
  *
  * Over-posting is refused before any value is read. The tenant is written
@@ -287,15 +332,13 @@ export function planCreate(
   }
   const through = throughFields(bindings, policy, context, 'create')
   if (!through.ok) return through
-  const scoping = new Set([...through.fields].filter((field) => field !== saved?.field))
+  const givens = createGivens(bindings, pinned.values, through.fields, saved)
   const drifted = driftRefusal(snapshot, bindings, policy, described, 'create')
   if (drifted !== undefined) return drifted
   const stamps = stampsOf(prepared, bindings, context, 'create')
   if (!stamps.ok) return stamps
 
-  const fixed = new Map(pinned.values.map((entry) => [entry.name, entry.value]))
-  const supplied = new Set([...stampedColumns(bindings, 'create'), ...(saved?.columns ?? [])])
-  const decoded = decodeAnswers(prepared, bindings, submitted.answers, fixed, 'create', scoping, supplied)
+  const decoded = decodeAnswers(prepared, bindings, submitted.answers, givens.fixed, 'create', givens.scoping, givens.supplied)
   if (decoded.errors.length > 0) return invalid(decoded.errors)
   const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections)
   if (!memberships.ok) return memberships

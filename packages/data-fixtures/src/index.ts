@@ -33,6 +33,7 @@ export {
   edgeCase,
   exportCase,
   filterCase,
+  linesCase,
   listCase,
   MODEL_CASES,
   refusalCase,
@@ -86,6 +87,8 @@ export { DRIFTING, driftingOn, runtimeOf, sharedDrifting } from './drifting.js'
 export type { DriftingCase, DriftSend, DriftVerdict } from './drifting.js'
 export { EXPORT_PARITY, EXPORT_ROWS } from './exports.js'
 export type { ExportCase } from './exports.js'
+export { LINES_PARITY, LINES_POLICY, LINES_TABLE } from './lines.js'
+export type { LinesCase } from './lines.js'
 export { LIST_PARITY, LIST_ROWS } from './lists.js'
 export type { ListCase } from './lists.js'
 export { readFixture, splitBatches } from './load.js'

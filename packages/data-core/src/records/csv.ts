@@ -4,8 +4,10 @@
  * mark. Pure and isomorphic: the server counts the bytes, since `data-core`
  * has no `TextEncoder` typing (formancy.ai 0008).
  *
- * - A cell is quoted when it holds `"`, `,`, CR or LF, or is the empty
- *   string; a quote inside is doubled. A line break inside a value is
+ * - A cell is quoted when it holds `"`, `,`, `;`, CR or LF, or is the
+ *   empty string; a quote inside is doubled. The semicolon is the file
+ *   reader's (0182): a one-column file headed `Price; net` reads back as
+ *   one column only quoted. A line break inside a value is
  *   written as stored, inside the quotes. NULL is an empty cell, unquoted:
  *   PostgreSQL's COPY CSV convention, by which a reader that knows it tells
  *   '' from NULL. Excel cannot.
@@ -48,12 +50,17 @@ export type CsvText = { ok: true; text: string } | CsvRefusal
 
 /** Where a spreadsheet starts reading a formula. */
 const FORMULA_START = /^[=+\-@\t\r]/
-/** A number a spreadsheet reads as one: every canonical integer and decimal, and every `String(n)` of a finite float. */
-const NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/
-/** In `u` mode a surrogate pair is one code point and only an unpaired surrogate is `Cs`. */
+/**
+ * A number a spreadsheet reads as one: every canonical integer and decimal,
+ * and every `String(n)` of a finite float. The file's reader takes a float's
+ * cell as a number by this same pattern (0182).
+ */
+export const NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/
+/** In `u` mode a surrogate pair is one code point and only an unpaired surrogate is `Cs`. The file's reader refuses what this finds as the writer does (0182). */
 // eslint-disable-next-line no-control-regex -- NUL is a character a file cannot hold, which the pattern exists to find
-const UNENCODABLE = /[\p{Cs}\u0000]/u
-const NEEDS_QUOTES = /[",\r\n]/
+export const UNENCODABLE = /[\p{Cs}\u0000]/u
+/** A semicolon among them: the file's reader takes a header holding one and no comma for a semicolon file's (0182). */
+const NEEDS_QUOTES = /[",;\r\n]/
 
 /** One apostrophe in front of a formula's start or an apostrophe, so one taken off every cell that has one gives back the cell. */
 function neutralised(cell: string): string {
