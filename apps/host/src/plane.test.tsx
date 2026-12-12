@@ -334,8 +334,13 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     // versions, and none of its forms grants a deletion or a change of
     // chosen records -- apps/live-demo/src/image/forms.ts writes no `bulk`
     // -- so the page there never offers Delete the chosen… or Change the
-    // chosen….
-    const UNSENT: ReadonlySet<string> = new Set(door === undefined ? [] : ['supersede', 'delete-chosen', 'update-chosen'])
+    // chosen…. The three routes of a file's lines (0183) are sent by no
+    // page yet, on any door: the page that reads a file takes them out of
+    // this set as it sends them. Watched failing with them left out of it
+    // ("expected [ 'check-lines', 'create-lines', …(1) ] to deeply equal
+    // []").
+    const LINES = ['check-lines', 'create-lines', 'create-lines-answer']
+    const UNSENT: ReadonlySet<string> = new Set(door === undefined ? LINES : ['supersede', 'delete-chosen', 'update-chosen', ...LINES])
     expect(
       ROUTES.filter(({ matches, operation }) => !UNSENT.has(operation) && !sent.some((request) => matches.test(line(request)))).map(
         ({ operation }) => operation,

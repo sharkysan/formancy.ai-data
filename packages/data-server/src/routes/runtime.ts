@@ -44,8 +44,9 @@ import type { AuditSink, RuntimeAuditEvent, RuntimeOperation } from '../audit.js
 import { auditedForm, auditRequests, recordReference, selectionReferences } from '../audit.js'
 import { loadPublished } from '../published.js'
 import { formActions, registerActionRoute } from './runtime-actions.js'
-import { chosenOffered, registerBulkRoute } from './runtime-bulk.js'
+import { bulkServed, registerBulkRoute } from './runtime-bulk.js'
 import { registerDeleteRoute } from './runtime-deletes.js'
+import { registerLinesRoutes } from './runtime-lines.js'
 import { NOT_FOUND, planRefusal, recordFailure, unknownOutcome } from './runtime-errors.js'
 import { registerExportRoute } from './runtime-exports.js'
 import { registerListRoute } from './runtime-lists.js'
@@ -76,7 +77,7 @@ export interface RuntimeOptions {
   saveDeadlineMs: number
   /** How long a run of an action may take before the database stops it (0161). */
   actionDeadlineMs: number
-  /** How long a request that deletes (0173) or changes (0175) chosen records may go on sending them. */
+  /** How long a request that deletes (0173) or changes (0175) chosen records, or creates a file's lines (0183), may go on sending them. */
   bulkDeadlineMs: number
 }
 
@@ -92,7 +93,8 @@ declare module 'fastify' {
      * record a run over a selection addressed, once the form binds it
      * (0165), whose count is then `rows` -- or every record a delete
      * (0173) or a change (0175) of chosen records named, and `outcomes`
-     * what became of each.
+     * what became of each; or a page of a file's lines (0183), counted in
+     * `rows`, the records created among them in `records`.
      */
     auditTrail?: {
       formVersion: number | null
@@ -106,6 +108,9 @@ declare module 'fastify' {
     }
   }
 }
+
+/** The operations whose trail counts rows whatever it names: an export's, a save's, and a file's lines' (0183). */
+const COUNTED: ReadonlySet<string> = new Set(['export', 'save', 'check-lines', 'create-lines', 'create-lines-answer'])
 
 /**
  * The audit name of each runtime route, keyed `METHOD url`; a route without
@@ -125,6 +130,9 @@ export const ROUTE_OPERATIONS: Readonly<Record<string, RuntimeOperation>> = {
   'POST /v1/forms/:id/records/delete': 'delete',
   'POST /v1/forms/:id/records/delete-chosen': 'delete-chosen',
   'POST /v1/forms/:id/records/update-chosen': 'update-chosen',
+  'POST /v1/forms/:id/records/check-lines': 'check-lines',
+  'POST /v1/forms/:id/records/create-lines': 'create-lines',
+  'POST /v1/forms/:id/records/create-lines-answer': 'create-lines-answer',
   'POST /v1/forms/:id/records/supersede': 'supersede',
   'POST /v1/forms/:id/records/save': 'save',
   'POST /v1/forms/:id/actions/:action/run': 'action',
@@ -178,7 +186,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
         status: base.status,
         outcome: trail.repeated === true ? 'repeated' : base.outcome,
         record: recordReference(key, trail.record),
-        rows: base.operation === 'export' || base.operation === 'save' || trail.records !== undefined ? (trail.rows ?? 0) : null,
+        rows: COUNTED.has(base.operation) || trail.records !== undefined ? (trail.rows ?? 0) : null,
         moved: trail.repeated === true ? null : (trail.moved ?? null),
         ...(trail.action === undefined ? {} : { action: trail.action }),
         ...(trail.records === undefined ? {} : { records: selectionReferences(key, trail.records) }),
@@ -247,7 +255,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
    */
   async function sendOnce(
     request: FastifyRequest<{ Params: { id: string } }>,
-    operation: UnknownOutcome['operation'] | 'delete-chosen' | 'update-chosen' | `action:${string}`,
+    operation: UnknownOutcome['operation'] | 'delete-chosen' | 'update-chosen' | 'create-lines' | `action:${string}`,
     id: string | undefined,
     perform: () => Promise<WriteAnswer>,
   ): Promise<WriteAnswer & { repeated?: boolean }> {
@@ -260,11 +268,11 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
    * The answer an earlier sending of this write id and body was given, or
    * undefined: asked by a route that refuses before `sendOnce` by what the
    * form says now (0161), so a sending already acted on is answered as it
-   * was.
+   * was, and by the route that reads a lost answer of a file's lines (0183).
    */
   async function sentBefore(
     request: FastifyRequest<{ Params: { id: string } }>,
-    operation: `action:${string}`,
+    operation: 'create-lines' | `action:${string}`,
     id: string | undefined,
   ): Promise<(WriteAnswer & { repeated: true }) | undefined> {
     const actor = request.identity?.actor.id
@@ -496,7 +504,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
       // The actions this person may run, as the root as described now leaves them runnable (0161).
       actions: formActions(bundle, actor, verdict),
       // What this person may do to a page's chosen records together, where the database still allows the write (0173, 0175).
-      bulk: chosenOffered(bundle, actor, operations),
+      bulk: bulkServed(bundle, actor, operations),
     } satisfies PublishedForm
   })
 
@@ -561,6 +569,10 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
 
   // The chosen records of a page, each a delete (0173) or an update (0175) of its own in the order sent, once per sending.
   registerBulkRoute(app, { published, connection, context, sendOnce, lost, refusal, describedRoot, answered, noted, lookupDeadlineMs, bulkDeadlineMs })
+
+  // A page of a file's lines checked, or each created on its own in the order sent, once per sending (0183); and a lost answer read again.
+  const lines = { published, connection, context, served, sendOnce, kept: sentBefore, lost, refusal, describedRoot, answered, noted }
+  registerLinesRoutes(app, { ...lines, lookupDeadlineMs, bulkDeadlineMs })
 
   // A change from a date (0113): the update's read and steps, a create's answer.
   registerSupersedeRoute(app, {

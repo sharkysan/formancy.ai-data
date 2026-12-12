@@ -3,7 +3,6 @@ import type {
   ChosenAnswer,
   ChosenBody,
   ChosenChangeBody,
-  ChosenOutcome,
   PlanRefusal,
   PolicyContext,
   PolicyOperation,
@@ -14,6 +13,8 @@ import type {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
+import { codeOf, eachAlone } from './each-alone.js'
+import type { EachSteps } from './each-alone.js'
 import { deleteOne } from './runtime-deletes.js'
 import type { DeleteRouteSteps } from './runtime-deletes.js'
 import { planRefusal } from './runtime-errors.js'
@@ -48,21 +49,13 @@ import type { WriteAnswer } from './write-once.js'
  *    (`bulkAnswers`) -- a field outside the grant 403, a value no codec
  *    takes 422 -- and then each selection's membership check, 422 for one
  *    not among the options, before any record is read;
- * 7. for each record in the order sent, the deadline first -- past it,
- *    that record and every one after it is `{ sent: false }` -- then the
- *    single write's code, whose status and body are that record's outcome.
- *    A refusal about the record -- stale, not found, referenced, declined,
- *    a move its state does not allow -- and the request goes on; a lost
- *    answer or a database out of reach, and it stops, every record after
- *    it `{ sent: false }`, since the connection is then in doubt. A write
- *    that throws stops it too, that record answered 500 in the server's
- *    own words, which a client reads as its write unknown, and the error
- *    said in the log. A first record refused for what the form or its
- *    connection is rather than what the record is -- drift or the table
- *    changed (409), a configuration the server cannot apply (500), a
- *    connection the database will not let write (403) -- is the request's
- *    answer, once: every other would be refused the same way, and nothing
- *    was written.
+ * 7. for each record in the order sent, the deadline first, then the
+ *    single write's code, whose status and body are that record's outcome,
+ *    by the one loop every request over many records runs (`eachAlone`,
+ *    `each-alone.ts`): a refusal about the record and the request goes
+ *    on; a lost answer, a database out of reach or a write that throws,
+ *    and it stops; a first record refused for what the form or its
+ *    connection is, and that is the request's answer, once.
  *
  * 4 to 7 run once per sending of the write id (0031), so a sending that
  * arrives again is answered with the first one's answer -- each record's
@@ -79,8 +72,9 @@ import type { WriteAnswer } from './write-once.js'
 /** A request over chosen records, by the write id's and the trail's name for it. */
 type ChosenOperation = 'delete-chosen' | 'update-chosen'
 
-/** What the routes borrow from the runtime plane: a delete's steps and an update's, and their own deadline. */
-export interface BulkRouteSteps extends Omit<DeleteRouteSteps, 'sendOnce' | 'lost' | 'refusal'>, Pick<WriteRouteSteps, 'describedRoot' | 'lookupDeadlineMs'> {
+/** What the routes borrow from the runtime plane: a delete's steps and an update's, and the loop's. */
+export interface BulkRouteSteps
+  extends Omit<DeleteRouteSteps, 'sendOnce' | 'lost' | 'refusal'>, Pick<WriteRouteSteps, 'describedRoot' | 'lookupDeadlineMs'>, EachSteps {
   /** Runs `perform` once per sending of a write id, and answers a later sending with its answer (0031). */
   sendOnce(
     request: FastifyRequest<{ Params: { id: string } }>,
@@ -98,49 +92,9 @@ export interface BulkRouteSteps extends Omit<DeleteRouteSteps, 'sendOnce' | 'los
   ): WriteAnswer
   /** A planner's refusal as the answer, its drift said in the log first. */
   refusal(request: FastifyRequest<{ Params: { id: string } }>, operation: PolicyOperation, plan: PlanRefusal): WriteAnswer
-  /** One record's answer said in the log as a single write's is: a declined one by its code and the form, never its words (0156). */
-  noted(request: FastifyRequest, answer: WriteAnswer): void
-  /** How long a request may go on sending its records (`bulk-deadline.ts`). */
-  bulkDeadlineMs: number
 }
 
 type Request = FastifyRequest<{ Params: { id: string } }>
-
-/** A record's outcome after which nothing more is sent: its answer lost, or the database out of reach -- the connection is then in doubt. */
-const STOPS: ReadonlySet<string> = new Set(['unknown-outcome', 'unavailable'])
-
-/**
- * A refusal of the first record that is about the form or its connection,
- * not the record, so every other would be refused the same way: drift, a
- * configuration the server cannot apply, the table gone or changed under
- * the form, and a connection the database will not let write. Nothing was
- * written by any of them.
- */
-const ABOUT_THE_FORM: ReadonlySet<string> = new Set(['drift', 'invalid-policy', 'invalid-bindings', 'schema-changed', 'permission-denied'])
-
-/** How each request's write is said where it threw: the record's answer, in the server's own words and never the error's, and the log's sentence. */
-const THROWN: Readonly<Record<ChosenOperation, { answer: { status: number; body: RuntimeRefusal }; said: string }>> = {
-  'delete-chosen': {
-    answer: {
-      status: 500,
-      body: { code: 'internal', message: "This record's delete failed in the server, and it may have been deleted; the operator's log says why." },
-    },
-    said: 'a delete of a chosen record failed in the server; the records after it were not sent',
-  },
-  'update-chosen': {
-    answer: {
-      status: 500,
-      body: { code: 'internal', message: "This record's change failed in the server, and it may have been changed; the operator's log says why." },
-    },
-    said: 'a change of a chosen record failed in the server; the records after it were not sent',
-  },
-}
-
-function codeOf(body: unknown): string | undefined {
-  if (typeof body !== 'object' || body === null) return undefined
-  const code = (body as { code?: unknown }).code
-  return typeof code === 'string' ? code : undefined
-}
 
 /** Each record's outcome as the trail names it: `done`, the code it was refused with, or `not-sent`; null where the answer is not one per record. */
 function outcomesOf(answer: WriteAnswer): string[] | null {
@@ -151,11 +105,9 @@ function outcomesOf(answer: WriteAnswer): string[] | null {
 }
 
 /**
- * Step 7, for either operation: each record's write alone (`one`), in the
- * order sent, under the deadline (`until`), the stop rule and the first
- * record's rule above, a throw its record's 500. One loop for both, so a
- * delete and a change of chosen records cannot stop, or answer a first
- * record, apart.
+ * Step 7, for either operation: each record's write alone (`one`) through
+ * the loop every request over many records runs, answered 200 with each
+ * record's outcome -- or the first record's refusal, the request's answer.
  */
 async function eachChosen(
   steps: BulkRouteSteps,
@@ -165,39 +117,8 @@ async function eachChosen(
   until: number,
   one: (record: string, version: string) => Promise<WriteAnswer>,
 ): Promise<WriteAnswer> {
-  const outcomes: Array<ChosenOutcome<unknown>> = []
-  let stopped: 'deadline' | 'doubt' | null = null
-  for (const [index, { record, version }] of records.entries()) {
-    if (stopped === null && Date.now() >= until) stopped = 'deadline'
-    if (stopped !== null) {
-      outcomes.push({ sent: false })
-      continue
-    }
-    let answer: WriteAnswer
-    try {
-      answer = await one(record, version)
-    } catch (error) {
-      // Whatever it had sent, nobody here can say, so nothing more is; the
-      // records before it keep their outcomes, in the answer and the trail.
-      request.log.error({ form: request.params.id, err: error }, THROWN[operation].said)
-      outcomes.push({ sent: true, ...THROWN[operation].answer })
-      stopped = 'doubt'
-      continue
-    }
-    const code = codeOf(answer.body)
-    if (index === 0 && code !== undefined && ABOUT_THE_FORM.has(code)) return answer
-    steps.noted(request, answer)
-    outcomes.push({ sent: true, status: answer.status, body: answer.body })
-    if (code !== undefined && STOPS.has(code)) stopped = 'doubt'
-  }
-  if (stopped === 'deadline') {
-    const unsent = outcomes.filter((outcome) => !outcome.sent).length
-    request.log.warn(
-      { form: request.params.id, sent: outcomes.length - unsent, unsent, deadlineMs: steps.bulkDeadlineMs },
-      'a request over chosen records passed its deadline; the records after it were not sent',
-    )
-  }
-  return { status: 200, body: { records: outcomes } satisfies ChosenAnswer<unknown> }
+  const done = await eachAlone(steps, request, operation, records, until, ({ record, version }) => one(record, version))
+  return done.ok ? { status: 200, body: { records: done.outcomes } satisfies ChosenAnswer<unknown> } : done.answer
 }
 
 /** Steps 4 and 5, for either operation: who may send one, and no record named twice; undefined where both hold. */
@@ -256,13 +177,18 @@ async function changedEach(
 }
 
 /**
- * What this person may do to a page's chosen records together, as
- * `GET /v1/forms/:id` says it (0173, 0175): `bulkOffered`'s answer, where
- * the operations the database still allows hold the write.
+ * What this person may do to many records in one request, as
+ * `GET /v1/forms/:id` says it (0173, 0175, 0183): `bulkOffered`'s answer,
+ * where the operations offered them now -- by the policy, the menu and
+ * the database as it is -- hold the write.
  */
-export function chosenOffered(bundle: PublishedBundle, actor: PolicyContext, operations: readonly PolicyOperation[]): PublishedForm['bulk'] {
+export function bulkServed(bundle: PublishedBundle, actor: PolicyContext, operations: readonly PolicyOperation[]): PublishedForm['bulk'] {
   const offered = bulkOffered(bundle.policy, actor, bundle.bindings)
-  return { delete: operations.includes('delete') && offered.delete, update: operations.includes('update') ? offered.update : null }
+  return {
+    delete: operations.includes('delete') && offered.delete,
+    update: operations.includes('update') ? offered.update : null,
+    create: operations.includes('create') && offered.create,
+  }
 }
 
 /** Registers both routes (0173, 0175). */

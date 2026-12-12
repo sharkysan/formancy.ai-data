@@ -25,7 +25,9 @@ import type { FastifyRequest } from 'fastify'
  * kept under the same byte cap as any other -- a delete of a page's
  * chosen records (0173), `delete-chosen`, whose answer is each record's
  * outcome as a delete of it alone answers it, a change of them (0175),
- * `update-chosen`, each record's as an update of it alone answers it --
+ * `update-chosen`, each record's as an update of it alone answers it, a
+ * page of a file's lines created (0183), `create-lines`, each line's as a
+ * create of it alone answers it, the record as stored among them --
  * and a run of an action
  * (0161), each action an operation of its own, `action:<name>`, whose
  * answer is the tokens it addressed; and the same id with another body is
@@ -79,9 +81,13 @@ export interface WriteAnswer {
  * ones 7,413, so the cap holds about 2,350 and 4,500 such pages, and a
  * page of changed orders fills it before the count does; a record's
  * answer grows with what it holds, and notes of 10 KB each would make a
- * page about half a megabyte and some 60 of them the cap.
- * bulk-sized.integration.test.ts reports a page of deletes' and of
- * changes' bytes through the real server. Oldest dropped first,
+ * page about half a megabyte and some 60 of them the cap. A page of a
+ * file's lines created (0183) keeps each line's create answer, the record
+ * as stored among them, as a page of changes does; not counted here, and
+ * lines-sized.integration.test.ts reports a page's bytes through the real
+ * server, as bulk-sized.integration.test.ts reports a page of deletes' and
+ * of changes'. A long run of a file's pages under fresh ids fills the cap
+ * with its own oldest pages first. Oldest dropped first,
  * so a person sending large records under fresh ids cannot make this
  * server hold more: a resend that arrives after its answer was dropped is
  * applied again.
@@ -122,7 +128,7 @@ interface Kept {
 interface Scope {
   actor: string
   form: string
-  operation: 'create' | 'update' | 'delete' | 'delete-chosen' | 'update-chosen' | 'supersede' | 'save' | `action:${string}`
+  operation: 'create' | 'update' | 'delete' | 'delete-chosen' | 'update-chosen' | 'create-lines' | 'supersede' | 'save' | `action:${string}`
   id: string
   body: unknown
 }
@@ -182,10 +188,13 @@ export function createWriteOnce(now: () => number = Date.now) {
      * The answer an earlier sending of this id with this body was given,
      * with `repeated` -- awaited, if it is still with the database -- or
      * undefined when none is kept, or when the one kept is another body's,
-     * which `once` refuses. Nothing is claimed: for a route that refuses
-     * before `once` by what the form says now (0161), so a sending already
-     * acted on is answered as it was whatever was published since, and a
-     * fresh one is refused as the form says.
+     * which `once` refuses. Nothing is claimed and nothing performed: for a
+     * route that refuses before `once` by what the form says now (0161), so
+     * a sending already acted on is answered as it was whatever was
+     * published since, and a fresh one is refused as the form says; and
+     * for `create-lines-answer` (0183), which reads what a page of a file's
+     * lines was answered when that answer was lost on its way, and can
+     * never send the page itself.
      */
     async kept(scope: Scope): Promise<(WriteAnswer & { repeated: true }) | undefined> {
       prune()

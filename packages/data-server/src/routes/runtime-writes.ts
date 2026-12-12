@@ -8,7 +8,7 @@ import {
   rejectedSelection,
   toFormAnswers,
 } from '@formancy/data-core'
-import type { DescribedTable, FieldError, FormRecord, MembershipCheck, PlanRefusal, PolicyContext, RecordFailure } from '@formancy/data-core'
+import type { DescribedTable, FormRecord, MembershipCheck, PlanRefusal, PolicyContext, RecordFailure } from '@formancy/data-core'
 import { canonicalize } from '@formancy/spec'
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
@@ -110,14 +110,51 @@ export function withoutEchoes(
   return kept
 }
 
+/** A selection no lookup could vouch for, as every failed check is answered: nothing saved (formancy.ai 0077). */
+export const UNCHECKED: WriteAnswer = { status: 503, body: { code: 'unavailable', message: 'A selection could not be checked. Nothing was saved.' } }
+
+/** Selections that are not among their options, each its field's error, in the order checked. */
+export function notAnOption(fields: readonly string[]): WriteAnswer {
+  return { status: 422, body: { code: 'invalid-values', message: 'A selection is not one of the options.', fieldErrors: fields.map(rejectedSelection) } }
+}
+
 /**
- * Runs every membership check: undefined when every selection is a member,
- * otherwise the refusal to answer. Answered rather than sent, so an
- * update's checks run inside the sending they belong to (0031).
+ * The tokens of one check the lookup rejects -- or undefined, said in the
+ * log, where it could not vouch for them: it failed, or passed its
+ * deadline. Fails closed, as formancy's own membership port does
+ * (formancy.ai 0077). A check of a page of a file's lines (0183) asks the
+ * tokens of every line at once, which a check of one write never does.
  *
  * Each check has a lookup deadline of its own, counted from when the
  * adapter is asked for it, and nothing else (0061): a write goes on after
- * its client leaves (0031), so no abandonment stops it. A check
+ * its client leaves (0031), so no abandonment stops it.
+ */
+export async function rejectedOf(
+  open: OpenConnection,
+  check: Pick<MembershipCheck, 'field' | 'config' | 'filters'> & { tokens: readonly string[] },
+  log: FastifyBaseLogger,
+  lookupDeadlineMs: number,
+): Promise<string[] | undefined> {
+  const deadline = lookupDeadline(lookupDeadlineMs)
+  try {
+    return await open.lookups.rejects(check.config, check.tokens, check.filters, deadline.signal)
+  } catch (error) {
+    if (deadline.signal.aborted && error === deadline.signal.reason)
+      log.warn(
+        { field: check.field, deadlineMs: lookupDeadlineMs },
+        'a lookup could not vouch for a selection: it passed its deadline, and the database was told to stop it',
+      )
+    else log.warn({ field: check.field, error: (error as Error).message }, 'a lookup could not vouch for a selection')
+    return undefined
+  } finally {
+    deadline.clear()
+  }
+}
+
+/**
+ * Runs every membership check: undefined when every selection is a member,
+ * otherwise the refusal to answer. Answered rather than sent, so an
+ * update's checks run inside the sending they belong to (0031). A check
  * past its deadline keeps the answer every failed check has, nothing
  * saved, and the log says the deadline passed.
  */
@@ -127,45 +164,101 @@ export async function memberships(
   log: FastifyBaseLogger,
   lookupDeadlineMs: number,
 ): Promise<WriteAnswer | undefined> {
-  const errors: FieldError[] = []
+  const rejected: string[] = []
   for (const check of checks) {
-    const deadline = lookupDeadline(lookupDeadlineMs)
-    try {
-      const rejected = await open.lookups.rejects(check.config, check.tokens, check.filters, deadline.signal)
-      if (rejected.length > 0) errors.push(rejectedSelection(check.field))
-    } catch (error) {
-      // Fails closed, as formancy's own membership port does (formancy.ai 0077).
-      if (deadline.signal.aborted && error === deadline.signal.reason)
-        log.warn(
-          { field: check.field, deadlineMs: lookupDeadlineMs },
-          'a lookup could not vouch for a selection: it passed its deadline, and the database was told to stop it',
-        )
-      else log.warn({ field: check.field, error: (error as Error).message }, 'a lookup could not vouch for a selection')
-      return { status: 503, body: { code: 'unavailable', message: 'A selection could not be checked. Nothing was saved.' } }
-    } finally {
-      deadline.clear()
-    }
+    const tokens = await rejectedOf(open, check, log, lookupDeadlineMs)
+    if (tokens === undefined) return UNCHECKED
+    if (tokens.length > 0) rejected.push(check.field)
   }
-  return errors.length === 0
-    ? undefined
-    : { status: 422, body: { code: 'invalid-values', message: 'A selection is not one of the options.', fieldErrors: errors } }
+  return rejected.length === 0 ? undefined : notAnOption(rejected)
 }
 
 /**
- * One create, from the description it is decided over to the insert,
- * answered rather than sent: the create route runs it once per sending, so
- * a write id that arrives again is answered with this answer and asks the
- * database nothing (0031). The mirror of `updated`.
+ * A create of a record a together child requires rows of (0155) -- found
+ * among every served form, whoever asks, since a bound applies to
+ * everyone -- refused: it is created with its rows, in one save; and a
+ * store that cannot list the forms refuses too, since nothing can tell.
+ * Undefined where neither holds. Asked before any statement, once for a
+ * create and once for a page of a file's lines (0183).
+ */
+export async function createdWithRows(
+  steps: Pick<WriteRouteSteps, 'served'>,
+  request: FastifyRequest,
+  bundle: PublishedBundle,
+): Promise<WriteAnswer | undefined> {
+  const required = requiredOf(bundle, await steps.served(request))
+  if (required === null) return FORMS_UNREAD
+  return required.length > 0 ? planRefusal('operation-unavailable', CREATED_WITH_ROWS) : undefined
+}
+
+/** A create's answers planned over the description it is decided over, its echoes removed first (0022): a create's, and each line's of a file (0183). */
+export function plannedCreate(bundle: PublishedBundle, actor: PolicyContext, answers: unknown, described: DescribedTable): ReturnType<typeof planCreate> {
+  return planCreate(bundle.snapshot, bundle.bindings, bundle.policy, actor, withoutEchoes(bundle, actor, 'create', answers), described)
+}
+
+/** A create's plan refused, as the create route answers it: every field's error at once, 422, or the planner's refusal, its drift said in the log first. */
+export function createRefused(
+  steps: Pick<WriteRouteSteps, 'refusal'>,
+  request: FastifyRequest<{ Params: { id: string } }>,
+  plan: Exclude<ReturnType<typeof planCreate>, { ok: true }>,
+): WriteAnswer {
+  if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }
+  return steps.refusal(request, 'create', plan)
+}
+
+/** What one create asks of the runtime plane: who is asking, how a lost answer and a planner's refusal are said, and the lookups' deadline. */
+export type CreateSteps = Pick<WriteRouteSteps, 'context' | 'lost' | 'refusal' | 'lookupDeadlineMs'>
+
+/**
+ * One create, from its plan over `described` to the insert, answered
+ * rather than sent: the create route runs it once per sending, so a write
+ * id that arrives again is answered with this answer and asks the
+ * database nothing (0031). Each line of a page of a file (0183,
+ * `runtime-lines.ts`) is this, called once for it, so one line of such a
+ * request is a single create and the two cannot answer it apart. The
+ * mirror of `updateOne`.
  *
- * The policy is asked before any statement, so an actor it refuses reaches
- * none (0041). A record a together child requires rows of -- found among
- * every served form, whoever asks, since a bound applies to everyone -- is
- * refused next, before any statement: it is created with its rows, in one
- * save (0155), and a store that cannot list the forms refuses too, since
- * nothing can tell. Then the root is described, the one statement before
- * the planner: a create the description stops is refused there, with no
- * membership check and no insert sent, and the insert carries the
- * definition it was decided over.
+ * The policy is asked first, before any statement (0041). The insert
+ * carries the definition of the description it was decided over, which
+ * the caller read -- for a page of lines once, for all of them -- and the
+ * database refuses it `schema-changed` if the table changed since. `planned`
+ * hears whether the create, as planned, moves the policy's state field
+ * (0112), before any check or statement, which the create route's trail
+ * names. Every selection is checked before the insert is sent -- but one
+ * in `vouched` (`vouchedAs`), which the request it belongs to has checked
+ * already, under the same filter.
+ */
+export async function createOne(
+  steps: CreateSteps,
+  request: FastifyRequest<{ Params: { id: string } }>,
+  bundle: PublishedBundle,
+  open: OpenConnection,
+  answers: unknown,
+  { described, vouched = new Set(), planned }: { described: DescribedTable; vouched?: ReadonlySet<string>; planned?: (moved: boolean | null) => void },
+): Promise<WriteAnswer> {
+  const actor = steps.context(request)
+  const authorized = authorizeOperation(bundle.policy, actor, 'create')
+  if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
+  const plan = plannedCreate(bundle, actor, answers, described)
+  if (!plan.ok) return createRefused(steps, request, plan)
+  planned?.(plan.moved)
+  const unchecked = plan.memberships.filter((check) => !vouched.has(vouchedAs(check)))
+  const refused = await memberships(open, unchecked, request.log, steps.lookupDeadlineMs)
+  if (refused !== undefined) return refused
+  const outcome = await open.records.insert(plan.request)
+  if (!outcome.ok && outcome.code === 'unknown-outcome') return steps.lost(request, 'create', intendedRecord(plan.request), null, outcome.message)
+  if (!outcome.ok) return recordFailure(bundle.bindings, outcome)
+  const done = toFormAnswers(bundle.bindings, plan.fields, outcome)
+  return { status: 201, body: done, record: done.record ?? undefined }
+}
+
+/**
+ * The create route's write, answered rather than sent: the policy before
+ * any statement, so an actor it refuses reaches none (0041); then a record
+ * a together child requires rows of (`createdWithRows`); then the root is
+ * described, the one statement before the planner -- a create the
+ * description stops is refused there, with no membership check and no
+ * insert sent -- and `createOne` plans and sends it over that description.
  */
 async function created(
   steps: WriteRouteSteps,
@@ -174,27 +267,16 @@ async function created(
   open: OpenConnection,
   answers: Record<string, unknown>,
 ): Promise<WriteAnswer> {
-  const actor = steps.context(request)
-  const authorized = authorizeOperation(bundle.policy, actor, 'create')
+  const authorized = authorizeOperation(bundle.policy, steps.context(request), 'create')
   if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
-  const required = requiredOf(bundle, await steps.served(request))
-  if (required === null) return FORMS_UNREAD
-  if (required.length > 0) return planRefusal('operation-unavailable', CREATED_WITH_ROWS)
+  const rows = await createdWithRows(steps, request, bundle)
+  if (rows !== undefined) return rows
   const root = await steps.describedRoot(bundle, open)
   if (!root.ok) return root.answer
-  const plan = planCreate(bundle.snapshot, bundle.bindings, bundle.policy, actor, withoutEchoes(bundle, actor, 'create', answers), root.described)
-  if (!plan.ok) {
-    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }
-    return steps.refusal(request, 'create', plan)
+  const planned = (moved: boolean | null): void => {
+    if (request.auditTrail !== undefined) request.auditTrail.moved = moved
   }
-  if (request.auditTrail !== undefined) request.auditTrail.moved = plan.moved
-  const refused = await memberships(open, plan.memberships, request.log, steps.lookupDeadlineMs)
-  if (refused !== undefined) return refused
-  const outcome = await open.records.insert(plan.request)
-  if (!outcome.ok && outcome.code === 'unknown-outcome') return steps.lost(request, 'create', intendedRecord(plan.request), null, outcome.message)
-  if (!outcome.ok) return recordFailure(bundle.bindings, outcome)
-  const done = toFormAnswers(bundle.bindings, plan.fields, outcome)
-  return { status: 201, body: done, record: done.record ?? undefined }
+  return createOne(steps, request, bundle, open, answers, { described: root.described, planned })
 }
 
 /** What one update asks of the runtime plane: who is asking, how a lost answer and a planner's refusal are said, the root's description, and the lookups' deadline. */

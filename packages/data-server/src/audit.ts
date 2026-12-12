@@ -28,6 +28,9 @@ export type RuntimeOperation =
   | 'delete'
   | 'delete-chosen'
   | 'update-chosen'
+  | 'check-lines'
+  | 'create-lines'
+  | 'create-lines-answer'
   | 'supersede'
   | 'save'
   | 'action'
@@ -88,7 +91,10 @@ export interface RuntimeAuditEvent extends AuditEventBase {
    * children's rows, whatever became of them -- 0 for a body that is not
    * one. `action` over a selection (0165): how many records it addressed.
    * `delete-chosen` (0173) and `update-chosen` (0175): how many records it
-   * named, whatever became of them. `null` for every other operation. A number, never which records:
+   * named, whatever became of them. `check-lines`, `create-lines` and
+   * `create-lines-answer` (0183): how many lines of a file the request
+   * carried, once its body is a page of them, 0 before. `null` for every
+   * other operation. A number, never which records:
    * an operator can see that somebody took ten thousand rows, or changed
    * twenty lines of an order, and the trail is still no copy of them. A
    * save's event names no child form, row, token or ref.
@@ -123,7 +129,11 @@ export interface RuntimeAuditEvent extends AuditEventBase {
    * every other event, and from a run whose form binds no action of its
    * name. `delete-chosen` (0173) and `update-chosen` (0175) too: every
    * record the request named, in the order sent, once its body is `{ records }` -- absent from one that
-   * is not -- with its `record` `null`.
+   * is not -- with its `record` `null`. `create-lines` (0183): every record
+   * the request created, in the order of its lines -- none where it was
+   * refused as a whole or answered again (0031) -- once its body is a page
+   * of lines. Never a cell, a header or a line's number: a line is the
+   * file's, and its number says where in the file a value sat.
    */
   records?: string[] | null
   /**
@@ -139,7 +149,11 @@ export interface RuntimeAuditEvent extends AuditEventBase {
    * (0031), whose first event says them. Absent from every other event,
    * and from one whose `records` is absent. The one event of the trail
    * that says what became of many records, under a key of its own, since
-   * one outcome cannot say it.
+   * one outcome cannot say it. `create-lines` (0183): what became of each
+   * line, in the order sent, the same codes -- `done` a line created, whose
+   * record is, in that order, the next `records` names -- and `null` where
+   * the request was answered as a whole, a file whose columns cannot be
+   * read among them; present once its body is a page of lines.
    */
   outcomes?: string[] | null
 }

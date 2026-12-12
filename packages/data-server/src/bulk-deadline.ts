@@ -2,9 +2,9 @@ import { lookupDeadlineProblem } from './lookup-deadline.js'
 
 /*
  * How long a request that deletes (0173) or changes (0175) the chosen
- * records of a page may go on sending them -- one setting for both, since
- * each is a page of single writes sent one after another under the same
- * proxy: `FORMANCY_DATA_BULK_DEADLINE_MS`, read by the
+ * records of a page, or creates a page of a file's lines (0183), may go on
+ * sending them -- one setting for all three, since each is a page of
+ * single writes sent one after another under the same proxy: `FORMANCY_DATA_BULK_DEADLINE_MS`, read by the
  * composition root (main.ts) and parsed here by the lookup deadline's rule
  * (`lookupDeadlineProblem`), so the rule is one and tested without starting
  * a process; `createDataServer` holds its `runtime.bulkDeadlineMs` to the
@@ -20,7 +20,10 @@ import { lookupDeadlineProblem } from './lookup-deadline.js'
  * one after another without reading it, each bounded by the lookup
  * deadline alone; checks that outlast it leave every record not sent. So a
  * request takes at most the deadline and one record more, or every check it
- * makes, whichever ends later.
+ * makes, whichever ends later. A page of a file's lines likewise: the
+ * root described once and each lookup field checked once, before its first
+ * line, counted in the deadline and not reading it; then one statement a
+ * line, the insert.
  */
 
 export type BulkDeadlineSetting = { ok: true; ms: number } | { ok: false; problem: string }
@@ -55,6 +58,18 @@ export type BulkDeadlineSetting = { ok: true; ms: number } | { ok: false; proble
  * the slowest page measured, rather than set from those figures.
  */
 export const DEFAULT_BULK_DEADLINE_MS = 14_000
+
+/**
+ * The most lookup fields of a form whose page of a file's lines (0183) is
+ * held to answer before nginx's 60 s on the defaults: its description, up
+ * to mssql's 15 s, and one check per lookup field, each up to the lookup
+ * deadline, run before its first line; with this many, those and one
+ * insert's 15 s end before the proxy's 60 s, and so do the bulk deadline
+ * and one insert. A form with more lookup fields than about 33 could have
+ * a page's answer cut by the proxy when every check runs to its deadline.
+ * Held by `bulk-deadline.test.ts`; not a limit any route enforces.
+ */
+export const LINES_LOOKUP_FIELDS = 20
 
 /**
  * `FORMANCY_DATA_BULK_DEADLINE_MS` as written: unset is the default
