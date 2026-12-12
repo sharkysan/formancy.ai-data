@@ -14,6 +14,134 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.6.0 — 2026-12-12
+
+**The sixth release of Formancy Data.**
+- The host page's Records grid edits the open record in its row and saves
+  it when the row is left.
+- A new record is a row under the page, so records are entered row after
+  row without leaving the grid, a lookup searched in its cell included.
+- Every `@formancy/*` dependency is at formancy's 0.14.0.
+
+Built on formancy's `@formancy/*` packages at 0.14.0, where 0.5.0 was on
+0.13.0. A number in parentheses is the
+[decision record](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/README.md)
+behind a line; each names the test that fails when it stops being true.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.6.0`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.6.0.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.5.0
+
+- **Nothing an operator sets or stores changes.** There is no new
+  setting, no route of either plane asks or answers otherwise, and a
+  stored form, policy or view is read as 0.5.0 stored it. What 0.6.0
+  adds is the host page's, which reaches the server only through the
+  creates, saves and lookups it already sent
+  ([0179](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
+- **A published form stays as it was generated.** Generated forms are
+  still spec 5, so nothing needs to be generated again
+  ([0118](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)).
+- **For embedders and integrators:** every published package installs
+  `@formancy/*` at 0.14.0, exactly. A TypeScript host whose renderer is
+  older than 0.14.0 casts the published form, whose type admits `"6"`
+  ([0118](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)).
+  A host with a page of its own needs a renderer of 0.14.0 or later to
+  draw a lookup's first Open beside its box
+  ([0157](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0157-a-lookups-first-open-sits-beside-its-field.md)).
+
+### What's new
+
+**On the host page**, the example workspace over the runtime plane:
+- **The open record is edited in its row of the Records grid.** F2 or a
+  double click edits a cell as the record's form draws it, and the row is
+  saved by the form's own Save when it is left. The row and the form are
+  one draft, so nothing merges
+  ([0179](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
+- **A new record is a row pinned under the page.** Tab past its last cell
+  creates it, keeps it there as Created, and opens the next; a lost
+  create holds the row until it is checked
+  ([0180](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
+- **A lookup the record's form searches is edited in its cell**, by a
+  combobox over the very source the form asks; text that names no option
+  is never written
+  ([0181](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)).
+- **A lookup's first Open sits beside its box**, joined to it, and is
+  unavailable while the field is empty
+  ([0157](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0157-a-lookups-first-open-sits-beside-its-field.md)).
+
+**On the internet**: the examples page and the live demo ask search
+engines to index them, each at its own address; the studio and an
+operator's host page still ask to be left out
+([0177](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0177-the-examples-page-and-the-live-demo-ask-to-be-indexed-each-at-its-own-address-and-only-the-deploy-that-puts-it-there-says-so.md)).
+
+### Known gaps
+
+- **The performance figures are still 0.1.0's.**
+  [The performance page](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/performance.md)
+  was measured on 2026-10-15, at commit `2e0c4071e113`, and
+  `node scripts/performance-stale.mjs` names this release's code and
+  dependencies as different. The default lookup deadline, 892 ms, is still
+  derived from those figures, and none measure a page of records, a file
+  of them, the menu of forms, a delete, a save, an action or a change of
+  chosen records ([0084](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
+- **The grid edits the open record's row alone**, and only on the Records
+  grid: no child section's grid or Drill down level is edited in its
+  cells. A textarea, a time, a timestamp and a lookup the form lists
+  rather than searches are edited in the record's form, and under Both
+  the grid edits the React form's draft alone
+  ([0179](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md), [0181](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)).
+- **A row saved from its cells keeps its place**, and a record created
+  under the page stays there, until the page is read again; there is no
+  new row where a together child requires rows of a new record
+  ([0179](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md), [0180](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
+- **A lookup's cell copies the form's typeahead** -- its wait for the
+  typing to stop, its stored answer listed first -- and nothing fails
+  when the renderers change theirs
+  ([0181](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)).
+- **A delete or a change of chosen records covers one page of them**, each
+  record on its own: a refused one leaves the others done, and nothing is
+  undone; `FORMANCY_DATA_BULK_DEADLINE_MS` is chosen, not measured
+  ([0173](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md), [0175](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)).
+- **Opening a form, a create and a save read every published form**, and
+  nothing is cached: about 2 ms a published form, measured once
+  ([0140](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0140-a-form-names-the-forms-each-lookups-record-opens-in.md), [0155](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md)).
+- **What an action's routine does is the deployment's**: it may write what
+  no grant lets the person write, and a run whose answer was lost is
+  reported as possibly run ([0159](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0159-a-form-binds-a-database-routine-as-an-action-over-the-open-record.md), [0160](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0160-an-action-runs-in-one-transaction-that-locks-the-record-moves-its-version-and-calls-the-routine-guarded-and-never-retried.md)).
+- **As before:** no test logs in as an Entra principal or runs on Azure
+  SQL; no host page on another origin has run in a browser, nor anything
+  through a real Cloudflare Tunnel; and no lawyer has reviewed the
+  licence.
+
+The release report attached below says what this release was tested on,
+and its *Known limitations* lists every limitation the decision records
+name, one sentence each. Every change since 0.5.0, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/CHANGELOG.md#development-between-050-and-060)
+under *Development between 0.5.0 and 0.6.0*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.6.0/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.5.0 and 0.6.0
+
+Every entry written under *Unreleased* between 0.5.0 and 0.6.0, as it was
+written. All of it is in 0.6.0.
+
+### Added
+
 - **The open record is edited in its row of the Records grid**
   ([0179](docs/decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)): F2 or a double click edits a cell there, as the record's form
   draws it, and the row is saved by the form's own Save when it is left,

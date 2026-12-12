@@ -4,21 +4,23 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.5.0, the fifth release, out on 2026-11-22.** Over 0.4.0 it adds
-the chosen records of a page deleted or changed in one request, each
-record on its own and each one not done named
-([0173](../decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md),
-[0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md));
-the host page's Delete the chosen… and Change the chosen… above the
-Records grid
-([0174](../decisions/0174-the-host-page-deletes-the-chosen-records-of-a-page-and-the-studio-grants-who-may.md),
-[0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md));
-the studio's Policy step granting who may, and in which fields; and a
-PostgreSQL enum, or a domain whose check lists its values, as a select of
-them
-([0170](../decisions/0170-an-enum-is-a-select-of-its-labels-and-a-domain-whose-check-lists-its-values-a-select-of-them.md)).
-[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.5.0 section says what else changed,
-what to do when upgrading from 0.4.0, and what is knowingly missing; its
+**Status: 0.6.0, the sixth release, out on 2026-12-12.** Over 0.5.0 it adds
+the host page's Records grid editing the open record in its row, saved
+when the row is left
+([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md));
+a new record as a row under the page, so records are entered row after
+row without leaving the grid
+([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md));
+a lookup searched in its cell, over the very source the record's form
+asks
+([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md));
+a lookup's first Open beside its box
+([0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md));
+and every `@formancy/*` dependency at formancy's 0.14.0, generated forms
+staying on spec 5
+([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)).
+[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.6.0 section says what else changed,
+what to do when upgrading from 0.5.0, and what is knowingly missing; its
 *Unreleased* says what is on `main` since. The examples page at
 https://formancy.ai/data/examples/
 ([0069](../decisions/0069-the-examples-page-is-served-at-formancy-ai-data-examples.md))
