@@ -265,7 +265,7 @@ function registry(): ConnectionRegistry {
           const timer = setTimeout(resolve, labelLag)
           signal.addEventListener('abort', () => {
             clearTimeout(timer)
-            reject(signal.reason as Error)
+            reject(signal.reason)
           })
         })
       if (labelThrows) throw new Error('the fake lookup could not answer')
@@ -760,7 +760,9 @@ describe("a file's lookup column of labels", () => {
   })
 
   // The key's column wins: beside it the label is never read, and the
-  // lookup is checked as a key column's always is.
+  // lookup is checked as a key column's always is. Watched failing with
+  // that rule taken out of `linesColumns`: the labels were asked, and the
+  // key never checked.
   test('reads the key column where the file has one, and never the labels beside it', async () => {
     const response = await create({ headers: [...HEADERS, 'assignee'], lines: [{ line: 2, cells: [...ticket('t1', 'open', null, 'k1:6'), 'Ann'] }] })
     expect(statuses(response.json())).toEqual([201])
