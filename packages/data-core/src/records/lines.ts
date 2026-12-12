@@ -158,15 +158,34 @@ export function linesMap(
   return problems.size > 0 ? refusal([...problems]) : { ok: true, map }
 }
 
-/** What is wrong with `map` for a file headed `headers`: its length, a field the person does not know of, a holding its field cannot have, and a field given twice. */
+/**
+ * An entry of a caller's map as the target it names, or why a map cannot
+ * hold it: neither null nor a field, or a holding that is none of the
+ * three. The map's type holds at compile time alone, and a map is a
+ * caller's, one day a request's; a holding misspelt would otherwise be
+ * read as a lookup's key.
+ */
+function targetOf(entry: unknown, at: string): LinesTarget | string {
+  if (typeof entry !== 'object' || entry === null || !('field' in entry) || typeof entry.field !== 'string') return `${at} is given neither a field nor null.`
+  const holds = 'holds' in entry ? entry.holds : undefined
+  if (holds !== 'value' && holds !== 'key' && holds !== 'label') return `${at} is given ${entry.field} as neither a value, a key nor a label.`
+  return { field: entry.field, holds }
+}
+
+/** What is wrong with `map` for a file headed `headers`: its length, an entry no map holds, a field the person does not know of, a holding its field cannot have, and a field given twice. */
 function mapProblems(map: LinesMap, headers: readonly string[], known: readonly FieldBinding[]): string[] {
   if (map.length !== headers.length) return [`The map gives ${String(map.length)} columns where the file has ${String(headers.length)}.`]
   const byField = new Map(known.map((binding) => [binding.field, binding]))
   const problems: string[] = []
   const given = new Map<string, number>()
-  for (const [index, target] of map.entries()) {
-    if (target === null) continue
+  for (const [index, entry] of map.entries()) {
+    if (entry === null) continue
     const at = `Column ${String(index + 1)}, “${headers[index] as string}”,`
+    const target = targetOf(entry, at)
+    if (typeof target === 'string') {
+      problems.push(target)
+      continue
+    }
     const binding = byField.get(target.field)
     if (binding === undefined) {
       problems.push(`${at} is given ${target.field}, which is not a field of this form.`)
@@ -224,10 +243,12 @@ function unwritten(prepared: Prepared, bindings: FormBindings, policy: FormPolic
  * per column; left out, `linesMap`'s default.
  *
  * Refused as a create alone is where the form offers none or the person
- * may not create; refused once for the file where the map cannot be read
- * -- a header two fields answer, a field given twice, a field the person
- * does not know of -- and where a field every create needs has no column
- * that writes it, which would refuse every line alike.
+ * may not create, before any column is read; refused once for the file
+ * where the map cannot be read -- a header two fields answer, an entry
+ * that is neither null nor a field held as a value, a key or a label, a
+ * field given twice, a field the person does not know of -- and where a
+ * field every create needs has no column that writes it, which would
+ * refuse every line alike.
  */
 export function linesColumns(
   snapshot: MetadataSnapshot,

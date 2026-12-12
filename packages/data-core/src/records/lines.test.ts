@@ -245,10 +245,23 @@ describe('a file the form cannot read', () => {
     })
   })
 
-  // A person who may not create, and a form that offers no create, are
-  // refused as a create would refuse them, before any column is read.
-  test('is refused as a create is, for a person who may not create', () => {
-    expect(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, AUDITOR, ['Order date'])).toMatchObject({ ok: false, code: 'operation-denied' })
+  // A form that offers no create, and a person who may not create, are
+  // refused as a create would refuse them, before any column is read: the
+  // map here is a column short, which would otherwise be the refusal.
+  // Watched failing with each check left out: `file-columns`, "The map
+  // gives 1 columns where the file has 2."
+  test('is refused as a create is, where the form offers none or the person may not create, before any column is read', () => {
+    const short: LinesMap = [{ field: 'order_date', holds: 'value' }]
+    const createless: FormBindings = { ...ORDER.bindings, operations: { ...ORDER.bindings.operations, create: false } }
+    expect(linesColumns(PG, ORDER.form, createless, ORDER_POLICY, CLERK, ['Order date', 'Amount'], short)).toMatchObject({
+      ok: false,
+      code: 'operation-unavailable',
+      message: 'This form does not offer create.',
+    })
+    expect(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, AUDITOR, ['Order date', 'Amount'], short)).toMatchObject({
+      ok: false,
+      code: 'operation-denied',
+    })
   })
 })
 
@@ -298,6 +311,34 @@ describe('a caller’s map', () => {
       'Column 1, “Kunde”, is given customer as a value: customer is a lookup, whose column holds its key or its label.',
       'Column 3, “Betrag”, is given amount as a key: amount is not a lookup, and its column holds its value.',
     ])
+  })
+
+  // The map's type holds at compile time alone, and a map is a caller's,
+  // one day a request's. A holding misspelt `labels` would be read as the
+  // key the lookup is written from, and an entry that is neither null nor
+  // a field would be thrown on: each is refused, naming its column.
+  // Watched failing so: `labels` written as the customer's token, `ok:
+  // true`, and `undefined` a TypeError.
+  test('is refused where an entry is neither null nor a field held as a value, a key or a label', () => {
+    const refused = (map: unknown[]) =>
+      linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Kunde', 'Datum', 'Farbe', 'Betrag'], map as LinesMap)
+    const problems = (...said: string[]) => ({
+      ok: false,
+      code: 'file-columns',
+      message: 'The file’s columns cannot be given to this form’s fields.',
+      problems: said,
+    })
+    const valid = [{ field: 'order_date', holds: 'value' }, null, { field: 'amount', holds: 'value' }]
+    expect(refused([{ field: 'customer', holds: 'labels' }, ...valid])).toEqual(
+      problems('Column 1, “Kunde”, is given customer as neither a value, a key nor a label.'),
+    )
+    expect(refused([{ field: 'customer', holds: 'key' }, undefined, { field: 7, holds: 'value' }, { field: 'amount', holds: 'Value' }])).toEqual(
+      problems(
+        'Column 2, “Datum”, is given neither a field nor null.',
+        'Column 3, “Farbe”, is given neither a field nor null.',
+        'Column 4, “Betrag”, is given amount as neither a value, a key nor a label.',
+      ),
+    )
   })
 
   // A lookup's label column and its key column are two holdings of one
