@@ -1677,11 +1677,15 @@ The reading of the file is data-core's (`records/csv-read.ts`,
     page at a time, each `createLines` call a write id of its own.
     `apps/host/src/lines-run.ts` sends what `lines-flow.ts`'s
     `nextRequest` names, never two at once, and drops the answer of a run
-    the person closed, discarded or remapped. Stop stops after the page
-    out; a page refused whole stops the run as Stop does; a lost page is
-    settled by `reconcileLines` with the tokens its check named, and a
-    line answered unknown by `reconcile`, before anything else is sent.
-    The grid is read again when the creates end. The region is drawn in
+    the person closed, discarded, remapped or left for another file. Stop
+    stops after the page out; a page refused whole stops the run as Stop
+    does; a lost page is settled by `reconcileLines` with the tokens its
+    check named, a page the server kept refused whole going back among
+    the lines to send as that refusal heard at once does, and a line
+    answered unknown by `reconcile`, before anything else is sent. The
+    grid -- or the tree a run begun in the grid went on under, which
+    draws no Import CSV of its own -- is read again when the creates end.
+    The region is drawn in
     place (`apps/host/src/lines-region.tsx`), each step a component of its
     own, and the keyboard is taken to each step's heading; a page out and
     lines in doubt are the Records grid's work to the guard, and any other

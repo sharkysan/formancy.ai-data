@@ -16,10 +16,10 @@ which are kept unchanged under a heading of their own below it (0171).
 
 - **The host page creates a form's records from a CSV file**
   ([0185](docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)): Import CSV, where a policy grants `bulk.create`,
-  gives each column of any CSV file its field -- a file Download CSV made
-  needs no step -- checks every line, shows what each will do, and then
-  creates each on its own, saying what became of every line, so a file
-  can be left half created.
+  gives each column of any CSV file its field, checks every line, shows
+  what each will do and creates each on its own, saying what became of
+  every line. data-core and data-client export the export's own writer,
+  `csvHeader` and `csvRecord`.
 - **data-core reads a file of records back**
   ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)): `readCsv` undoes the export's CSV exactly,
   NULL apart from `""`, and `linesMap`, `linesColumns` and `lineAnswers`

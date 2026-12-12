@@ -436,7 +436,9 @@ headers mapped by keyboard with a field chosen twice refused at its
 select, a refused line in the server's words, Download the refused lines
 read back by the reader, Stop then Continue in the check and the
 creates, a lost page settled through the kept answer, a 403 stopping the
-run, and a file the reader refuses -- by `page.test.tsx`, axe and a name
+run, a file the reader refuses, and the records shown as a tree drawing
+no Import CSV but read again under a run begun in the grid -- by
+`page.test.tsx`, axe and a name
 on every control in every state of the region and its live region
 speaking only at start, stop and end, by `plane.test.tsx`, the three
 lines routes sent with the token in the header alone, and by
@@ -444,9 +446,12 @@ lines routes sent with the token in the header alone, and by
 2026-12-12 on a Windows machine with Docker, run one file at a time, and
 each case watched failing with one rule of the page taken out, as 0185's
 Verified by lists. The browser gate's journey
-(`apps/host/scripts/browser/lines.mjs`) did not run there: the gate's
-one local run stopped at its own probe of a select's text, before the
-plane started (11).
+(`apps/host/scripts/browser/lines.mjs`), and its check that Import CSV
+stays where it was when Download CSV's line speaks
+(`apps/host/scripts/browser/exporting.mjs`), did not run there: the
+gate's two local runs stopped at its own probe of a select's text,
+before the plane started (11). The two rules those checks hold were
+measured outside the gate instead, as 0185's Verified by says.
 
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were

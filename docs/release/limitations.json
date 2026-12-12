@@ -5654,11 +5654,6 @@
       "limitations": [
         {
           "area": "writes",
-          "says": "Nothing on the host page reads a file of records for a person yet: `readCsv`, `linesMap`, `linesColumns` and `lineAnswers` are data-core's, and the runtime plane's routes of 0183 read a page of a file's lines for a client of the deployment's own.",
-          "heldBy": "apps/host/src/plane.test.tsx"
-        },
-        {
-          "area": "writes",
           "says": "A file read back by data-core creates records and never finds an existing one: a key the database numbers is said as not written, so each record created holds a new key.",
           "heldBy": "packages/data-core/src/records/lines.test.ts"
         },
@@ -5704,7 +5699,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:9afbcf2919d9c023fcd4664f7972da51b3fe6296e6315e050130bababd1d01c5",
+      "reviewed": "sha256:9a6f346708655bd43ed51b4a166996a3a1e4c1d271dd27488eeb0f8e3ebc644a",
       "limitations": [
         {
           "area": "writes",
@@ -5753,11 +5748,6 @@
         {
           "area": "operations",
           "says": "Behind Cloudflare the runtime door forwards the three routes of a file's lines only once tunnel-config has run again, and refuses them until then."
-        },
-        {
-          "area": "host",
-          "says": "Nothing on the host page sends a file's lines yet, so only a host's own code creates records from a file, through @formancy/data-client's functions or a client of its own.",
-          "heldBy": "apps/host/src/plane.test.tsx"
         },
         {
           "area": "host",
@@ -5811,7 +5801,7 @@
       ]
     },
     "0185": {
-      "reviewed": "sha256:a46a683236c53a45206b0c3f90e1d24973796d4ad35c1b540e8cf8c20cdebb25",
+      "reviewed": "sha256:fa8bfe7b232fa0ede885f0631555fcfda687a36206ab00eb8c3d241377103bf2",
       "limitations": [
         {
           "area": "host",
@@ -5841,6 +5831,11 @@
           "area": "host",
           "says": "A run sends one request at a time, so a long file takes its pages one after another, and Stop takes effect when the page out is answered.",
           "heldBy": "apps/host/src/lines-run.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "Import CSV is not offered on records shown as a tree, and a run begun in the grid that creates records while the tree is shown draws the tree anew, forgetting which of its records were expanded.",
+          "heldBy": "apps/host/src/lines.test.tsx"
         },
         {
           "area": "host",

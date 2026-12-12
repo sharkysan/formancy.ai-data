@@ -283,8 +283,10 @@ kept it.
 
 Import CSV, after Download CSV in the Records panel's head, creates the
 form's records from a CSV file, where the form's policy grants you
-`bulk.create` ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)). It is not on a child section or a Drill
-down level. It opens a region under the head, with the keyboard on its
+`bulk.create` ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)). It is not on a child section, a Drill
+down level or the records shown as a tree; a run begun in the grid goes
+on when the tree is shown, and the tree reads its records again once it
+has created some. It opens a region under the head, with the keyboard on its
 heading, and asks for the file at a native file input, "CSV file": UTF-8,
 a comma or a semicolon between cells, up to the size a download may be.
 A file Download CSV made is matched to the form's fields by its headers

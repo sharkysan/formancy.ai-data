@@ -240,9 +240,11 @@ or previewed, and a reload forgets the lines not yet sent; after a lost
 answer a line whose key the database numbers is one only a search
 settles, and choosing the file of lines not created again may create it
 twice. Its browser gate's journey, `apps/host/scripts/browser/lines.mjs`,
-has run in no browser where it was written: its one local run, in
-Chromium on 2026-12-12, stopped at the gate's own probe of a select's
-text before the plane started, so CI's run in every browser is its first
+and the check in `exporting.mjs` that Import CSV stays where it was, have
+run in no browser where they were written: the gate's two local runs, in
+Chromium on 2026-12-12 and 2026-12-13, stopped at its own probe of a
+select's text before the plane started, so CI's run in every browser is
+their first
 ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
 A lookup filled from a file's labels names an option only exactly, code
 point for code point: `Muller AG` names nothing where the option is

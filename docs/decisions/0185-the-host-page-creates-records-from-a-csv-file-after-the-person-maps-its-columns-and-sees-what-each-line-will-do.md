@@ -42,8 +42,14 @@
   named (watched failing with the checks not handed on), the line by
   `reconcile`, a key the database numbers left to a search, and a read
   refused leaving its line in doubt; the guard counting a page of creates
-  out and lines in doubt and nothing else; and Change the columns back to
-  the step as the person left it.
+  out and lines in doubt and nothing else; Change the columns back to
+  the step as the person left it; and, added on 2026-12-13, a lost page
+  the server kept refused whole, read through data-client's own
+  `reconcileLines`, going back among the lines to send with the run
+  stopped in the server's words (watched failing with it read as each
+  line refused: the run "done"), and lines each refused by its own create
+  in the same words staying refused (watched failing with a page refused
+  whole told by its words: the run "stopped").
   `apps/host/src/lines-said.test.ts` -- each step's heading by the form's
   title, no plural guessed, counts grouped (watched failing with counts
   ungrouped); the input's hint giving the export's own budget; the
@@ -79,7 +85,10 @@
   nothing (watched failing with a found record not counted); and an
   answer to a run closed, discarded or remapped never read, the next
   request waiting for it (watched failing with every answer read: the
-  remapped check's lines kept).
+  remapped check's lines kept); and, added on 2026-12-13, a file chosen
+  while another is read starting again with it, the first one's answer
+  never read (watched failing with the second file dropped: the run
+  reading "first.csv").
   `apps/host/src/leave.test.ts` -- the guard's two sentences for a page of
   lines out and lines in doubt (watched failing without them).
   The page, against the real server on both engines behind a fake
@@ -104,7 +113,14 @@
   failing with Continue not drawn); and a file the reader refuses said at
   the input, Escape closing the region, a file being mapped forgotten
   when another form is chosen with nothing asked, and no Import CSV on a
-  child section (watched failing with the input not marked invalid).
+  child section (watched failing with the input not marked invalid);
+  and, added on 2026-12-13, no Import CSV on the employees shown as a
+  tree, a run begun in the grid going on under the tree, the tree read
+  again once it creates and the keyboard on the Records heading once it
+  closes there (watched failing on both engines with Import CSV drawn in
+  the tree, with the tree not read again, and with the keyboard sent
+  after the button: "expected <body> … to be <h3 id="records-heading"
+  …>").
   `apps/host/src/page.test.tsx` -- axe and a name on every control in
   every state of the region, from the file asked for to a page in doubt
   checked, and the live region beside Import CSV taking a new text only
@@ -121,16 +137,32 @@
   `apps/host/src/in-flight.test.tsx` -- Create them pressed twice sends
   the page once, and Import CSV and Escape while it is out send nothing
   (watched failing with the preview drawn on through the creates).
+  `scripts/install-fixture/consume.ts`, in `pnpm test:e2e:install` --
+  `csvHeader` and `csvRecord` imported from the packed data-client, and
+  what they write read back by `readLinesFile`, NULL apart from the empty
+  text; packing fails on this machine, so its check ran here only against
+  the built `dist/`, resolved from `apps/host`, on 2026-12-13, and CI's
+  run is its first through the tarballs.
   `apps/host/scripts/browser/lines.mjs`, in the host's browser gate --
   Import CSV from the keyboard, a file given to the input with
   `setInputFiles`, the keyboard on each step's heading, a field chosen
   twice, the preview's grid, the records created and Close, each state
   measured for sideways scroll down to 320 px and by axe's colour-contrast
-  and target-size rules. Its one local run, in Chromium on this machine
-  on 2026-12-12, stopped before the plane started, at the gate's own
-  probe of a select's text (`page.screenshot`: "Unable to capture
-  screenshot"), so it is held by CI's run in every browser and by no
-  local run.
+  and target-size rules, with a file's name and first header each one
+  long word no line may break, as a person's export often is -- and
+  `apps/host/scripts/browser/exporting.mjs`, Import CSV where it was when
+  Download CSV's line speaks. Its two local runs, in Chromium on this
+  machine on 2026-12-12 and 2026-12-13, each stopped before the plane
+  started, at the gate's own probe of a select's text (`page.screenshot`:
+  "Unable to capture screenshot"), so it is held by CI's run in every
+  browser and by no local run. The two rules those checks were added for
+  were measured outside the gate on 2026-12-13, on this Windows machine
+  in Playwright's Chromium 153, headless, by a throwaway probe of the
+  built stylesheet with and without each, over the head and the region
+  drawn by hand: without them, Download CSV's sentence put Import CSV
+  81 px lower, on a row of its own, at 320 px wide, and the region with
+  that file name and header scrolled the page 137 px sideways; with them
+  Import CSV did not move and nothing scrolled, at 320 and 1,280 px.
 
 ## Context
 
@@ -154,7 +186,11 @@ written.
 1. **Where.** The Records panel's head has **Import CSV** after Download
    CSV, drawn where the form says `bulk.create` is true, and never on a
    child section under a parent, a Drill down level, the together tab or
-   a form opened in the record tree. It opens a region in place under the
+   a form's records shown as its record tree (0110). A run begun in the
+   grid goes on when the tree is shown, its button and its live region
+   with it, and the tree is drawn anew, reading its roots again, once the
+   run has created a record; closed there, the region gives the keyboard
+   to the Records heading. It opens a region in place under the
    head, as 0174's confirmation is drawn, its heading "Create Order
    records from a CSV file", the form's title as 0174 uses it. Only this
    button and **Do not import** say "import": everything else says lines
@@ -163,7 +199,8 @@ written.
 2. **The file.** A native file input, "CSV file", one hint whose budget
    is the export's own (`EXPORT_MAX_BYTES`). data-client's `readLinesFile`
    reads it in the browser; a file it refuses is said at once, nothing
-   sent. The page then asks `check-lines` what its columns fill with the
+   sent, and a file chosen while another is read, or its columns asked,
+   takes its place, the first one's answers never read. The page then asks `check-lines` what its columns fill with the
    file's first line alone and no map, so the answer is the server's
    default map for those headers (0182) -- the choices are the server's
    and the published form's, never guessed in the page.
@@ -218,7 +255,10 @@ written.
    sent until **Check them**: a page through `reconcileLines`, with the
    tokens its check named, a line answered `unknown-outcome` alone through
    `reconcile`. A line found created is created; one whose page was kept
-   unsent goes back among the lines to send; a record found with its key
+   unsent goes back among the lines to send; a page the server kept
+   refused whole -- every line handed the one refusal, since none was
+   sent -- goes back among them too, and the run stops in the server's
+   words, as that refusal heard at once stops it; a record found with its key
    is said as there; one only a search can settle is said so, finally.
    Continue is offered only once no line is in doubt.
 9. **The file of lines not created**, for both downloads, is the file's
@@ -272,6 +312,9 @@ interrupted or refused run goes on without sending a line twice.
   file, another form or a reload forgets the run; a page out when the
   person leaves through the guard finishes unread, and what it created is
   found only in the grid.
+- **The tree drawn anew** once a run under it created records forgets
+  which of its records were expanded, as a reload does: its roots are
+  read again whole, since a created line may stand under any of them.
 - **One request at a time**, so a long file takes as long as its pages one
   after another; Stop takes effect when the page out is answered.
 - **A key the database numbers cannot be checked** after a lost answer:
