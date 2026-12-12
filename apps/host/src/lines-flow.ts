@@ -57,8 +57,9 @@ import type { LinesMapping } from './lines-mapping.js'
  *   the run with those lines in doubt, and nothing is sent until **Check
  *   them** settles them without sending anything again: a page through
  *   data-client's `reconcileLines` -- the answer the server kept, a read
- *   by the key the check named, else only a person's search -- and a line
- *   alone as a lost create (`reconcile`).
+ *   by the key the check named, else only a person's search; a page it
+ *   kept refused whole stopped as that refusal heard at once stops it --
+ *   and a line alone as a lost create (`reconcile`).
  *
  * `n` counts the states that take the keyboard, to their heading: each is
  * a new step to focus, even when it looks like the last one.
@@ -199,9 +200,14 @@ export function open(now: LinesRun): LinesRun {
   return now.state === 'closed' ? { state: 'choosing', refusal: null, n: 1 } : { ...now, n: numbered(now) }
 }
 
-/** A file chosen: read, nothing sent; the keyboard stays on the input until the file is read. */
+/**
+ * A file chosen: read, nothing sent; the keyboard stays on the input until
+ * the file is read. Chosen while another is read, or its columns asked, it
+ * starts again with this one: the input is still there, and what the
+ * person chose last is the file.
+ */
 export function chosen(now: LinesRun, name: string): LinesRun {
-  return now.state === 'choosing' ? { state: 'reading', name, file: null, probe: null, n: now.n } : now
+  return now.state === 'choosing' || now.state === 'reading' ? { state: 'reading', name, file: null, probe: null, n: now.n } : now
 }
 
 /** The file as data-client read it: refused at the input, or its first line ready to ask the columns with. */
@@ -404,19 +410,41 @@ function fateFound(found: LineReconciliation): LineFate | null {
   }
 }
 
+type Found = ReadonlyArray<{ line: number; reconciliation: LineReconciliation }>
+
+/**
+ * The refusal of a lost page the server refused whole when it was sent,
+ * else null: data-client's `reconcileLines` hands every line of such a
+ * page the one refusal the server kept, the same outcome, since none of
+ * them was sent. Lines each refused by its own create carry an outcome
+ * each, however alike their words.
+ */
+function refusedWhole(doubt: Doubt, found: Found): string | null {
+  const first = found[0]?.reconciliation
+  if (doubt.kind !== 'page' || first?.ok !== true || first.state !== 'kept' || first.outcome.ok) return null
+  const one = first.outcome
+  const all =
+    found.length === doubt.unknown.page.lines.length && found.every(({ reconciliation: each }) => each.ok && each.state === 'kept' && each.outcome === one)
+  return all ? one.message : null
+}
+
 /**
  * What Check them found, each line by its number: a line still in doubt
  * -- its read refused -- keeps the run in doubt, to be checked again; once
- * none is, the run is stopped where lines are left to send, else done.
+ * none is, the run is stopped where lines are left to send, else done. A
+ * page the server refused whole was never sent: its lines go back among
+ * those to send, and the run stops in the server's words, as the refusal
+ * heard at once stops it (`created`).
  */
-export function reconciled(now: LinesRun, found: ReadonlyArray<{ line: number; reconciliation: LineReconciliation }>): LinesRun {
+export function reconciled(now: LinesRun, found: Found): LinesRun {
   if (now.state !== 'in-doubt' || !now.reading) return now
+  const whole = refusedWhole(now.doubt, found)
   const fates = new Map(now.fates)
   const back: LineCells[] = []
   const lines = new Map(now.sendable.map((entry) => [entry.line, entry]))
   for (const { line, reconciliation } of found) {
     if (fates.get(line)?.kind !== 'doubt') continue
-    const fate = fateFound(reconciliation)
+    const fate = whole === null ? fateFound(reconciliation) : null
     if (fate !== null) fates.set(line, fate)
     else {
       fates.delete(line)
@@ -428,7 +456,7 @@ export function reconciled(now: LinesRun, found: ReadonlyArray<{ line: number; r
   const n = numbered(now)
   if ([...fates.values()].some((fate) => fate.kind === 'doubt')) return { ...now, fates, remaining, reading: false, n }
   const creates: Creates = { ...planOf(now), checks: now.checks, columns: now.columns, total: now.total, fates, remaining, from: now.from, n }
-  return remaining.length > 0 ? { ...creates, state: 'stopped', refusal: null } : { ...creates, state: 'done' }
+  return remaining.length > 0 ? { ...creates, state: 'stopped', refusal: whole } : { ...creates, state: 'done' }
 }
 
 /** What the run sends next, where nothing is out: the columns, a page to check or to create, or the lines in doubt read; nothing while stopping. */

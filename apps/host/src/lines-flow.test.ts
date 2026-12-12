@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { readLinesFile } from '@formancy/data-client'
-import type { CreateLinesOutcome, LinesColumn } from '@formancy/data-client'
+import { createDataClient, readLinesFile } from '@formancy/data-client'
+import type { CreateLinesOutcome, LineReconciliation, LinesColumn } from '@formancy/data-client'
 import {
   changeColumns,
   checkDoubt,
@@ -22,6 +22,7 @@ import {
   resume,
   stop,
 } from './lines-flow.js'
+import type { LinesRun } from './lines-flow.js'
 import { checkAnswer, checkedAll, createAnswer, DEFAULT_MAP, fileOf, HEADERS, lineNumbers, lost, ORDERS, pageOf, probedWith, WRITTEN } from './test-lines.js'
 
 /*
@@ -34,6 +35,19 @@ import { checkAnswer, checkedAll, createAnswer, DEFAULT_MAP, fileOf, HEADERS, li
  * lines-run.test.ts drives the same states through injected client
  * calls, and the page's suites through the real server on both engines.
  */
+
+/**
+ * What data-client's own `reconcileLines` makes of the answer the server
+ * kept for the page `run` is in doubt over, `kept` as the server's
+ * `create-lines-answer` says it: the run reads the client's shape, never
+ * one a fake guessed.
+ */
+async function keptAnswer(kept: { status: number; body: unknown }, run: LinesRun): Promise<Array<{ line: number; reconciliation: LineReconciliation }>> {
+  const request = nextRequest(run)
+  if (request?.kind !== 'reconcile-page') throw new Error(`Nothing to check in ${run.state}.`)
+  const fetch = async (): Promise<Response> => new Response(JSON.stringify(kept), { status: 200, headers: { 'content-type': 'application/json' } })
+  return createDataClient({ token: () => 'the-token', fetch }).reconcileLines('pg-order', request.unknown, request.checks)
+}
 
 describe('the file read, and its columns', () => {
   // Opening takes the keyboard to the region; choosing a file reads it and
@@ -314,6 +328,47 @@ describe('a lost answer', () => {
     expect(settled).toMatchObject({ state: 'stopped' })
     expect(settled.state === 'stopped' ? settled.fates.get(3) : null).toEqual({ kind: 'unverifiable' })
     expect(lineNumbers(pageOf(resume(settled)))).toEqual([4])
+  })
+
+  // A page the server refused whole when it was sent -- 409, its form
+  // drifted -- whose answer was then lost, is settled by the refusal the
+  // server kept, which data-client's own reconcileLines hands every line
+  // of the page. None of its lines was sent, so they go back among the
+  // lines to send and the run stops in the server's words, as the same
+  // refusal heard at once stops it, Continue sending them; read as each
+  // line refused, the run would end, the lines never sent and Continue
+  // never offered (watched failing that way: the run "done" where
+  // "stopped" was expected).
+  test('a page the server kept refused whole goes back among the lines to send, the run stopped in its words', async () => {
+    const creating = createThem(checkedAll(probedWith(await fileOf(3))))
+    const page = pageOf(creating)
+    const reading = checkDoubt(created(creating, page, lost(page)))
+    const refusal = { code: 'drift', message: 'The database changed since this form was published.' }
+    const found = await keptAnswer({ status: 409, body: refusal }, reading)
+    const settled = reconciled(reading, found)
+    expect(settled).toMatchObject({ state: 'stopped', refusal: refusal.message })
+    expect(settled.state === 'stopped' ? settled.fates.size : -1).toBe(0)
+    expect(linesWork(settled)).toBeNull()
+    expect(lineNumbers(pageOf(resume(settled)))).toEqual(lineNumbers(page))
+  })
+
+  // The other half: lines each refused by its own create, in the very same
+  // words, were sent, and stay refused -- a page answered line by line is
+  // no page refused whole, however alike its refusals read (watched failing
+  // with a page refused whole told by its words: the run "stopped" where
+  // "done" was expected).
+  test('lines each refused by its own create, in the same words, stay refused', async () => {
+    const creating = createThem(checkedAll(probedWith(await fileOf(2))))
+    const page = pageOf(creating)
+    const reading = checkDoubt(created(creating, page, lost(page)))
+    const same = { code: 'conflict', message: 'A record with this key is already stored.' }
+    const lines = page.lines.map(({ line }) => ({ line, sent: true, status: 409, body: same }))
+    const settled = reconciled(reading, await keptAnswer({ status: 200, body: { lines } }, reading))
+    expect(settled).toMatchObject({ state: 'done' })
+    expect(settled.state === 'done' ? [...settled.fates.values()] : []).toEqual([
+      { kind: 'refused', refusal: { code: 'conflict', message: same.message } },
+      { kind: 'refused', refusal: { code: 'conflict', message: same.message } },
+    ])
   })
 
   // A check whose read is refused leaves the line in doubt, the read's

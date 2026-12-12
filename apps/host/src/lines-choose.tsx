@@ -11,7 +11,8 @@ import type { Lines } from './use-lines.js'
  * until it is read. A file the reader refuses is said at once in a status
  * the input is described by, the lines it could not read listed, and the
  * keyboard stays on the input to choose again; the input is emptied each
- * time, so the same file chosen again once mended is read again.
+ * time, so the same file chosen again once mended is read again. A file
+ * chosen while another is read, or its columns asked, takes its place.
  *
  * And the columns refused whole by the server, for a reason no mapping
  * mends: said in the region's line, with Choose another file.

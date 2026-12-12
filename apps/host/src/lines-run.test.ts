@@ -250,6 +250,36 @@ describe('leaving a run', () => {
     expect(run.runner.now()).toMatchObject({ state: 'reading', name: 'more.csv' })
   })
 
+  // The input stays while a file is read and its columns asked, so a
+  // second file chosen then starts again with it: the first's columns'
+  // answer is never read, and the second's are asked only once it has come
+  // back, so two requests are never out together. Ignored, the second
+  // file would be dropped and the first one's run go on (watched failing
+  // that way: the run reading "first.csv" where "second.csv" was
+  // expected).
+  test('a file chosen while another is read starts again with it, the first one’s answer never read', async () => {
+    const client = fake()
+    const runner = createLinesRunner({ client: client.client, formId: 'pg-order', definition: ORDERS })
+    runner.open()
+    runner.choose(ordersCsv(3), 'first.csv')
+    await settle()
+    const old = last(client.calls, 'check')
+    runner.choose(ordersCsv(2), 'second.csv')
+    expect(runner.now()).toMatchObject({ state: 'reading', name: 'second.csv' })
+    await settle()
+    expect(last(client.calls, 'check')).toBe(old)
+    old.answer(checkAnswer(old.page))
+    await settle()
+    expect(client.most()).toBe(1)
+    const probe = last(client.calls, 'check')
+    expect(probe).not.toBe(old)
+    probe.answer(checkAnswer(probe.page))
+    await settle()
+    const run = runner.now()
+    expect(run).toMatchObject({ state: 'checking', file: { name: 'second.csv' } })
+    expect(run.state === 'checking' ? run.sendable.map(({ line }) => line) : []).toEqual([2, 3])
+  })
+
   // A page of creates out is the records grid's work: Do not import does
   // not close it; leaving anyway, through the guard, drops the run and
   // leaves the page out to finish unread.

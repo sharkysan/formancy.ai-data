@@ -36,8 +36,9 @@ import type { LinesRequest, LinesRun } from './lines-flow.js'
  *   sends only when nothing is out, and a request out when the run is left
  *   or its columns changed is waited for before the next is sent.
  * - **An answer to a run the person left is never read**: closing, a
- *   discard by the guard, a new file and Change the columns each begin a
- *   new run, and the answer of a request sent before is dropped.
+ *   discard by the guard, a new file -- one chosen while another is read
+ *   among them -- and Change the columns each begin a new run, and the
+ *   answer of a request sent before is dropped.
  * - **The grid is read again** (`onCreated`) once each time the creates
  *   end -- done, stopped or in doubt -- having created a record, and once
  *   after a check that found a line created or a record with its key,
@@ -178,7 +179,8 @@ export function createLinesRunner(options: LinesRunOptions): LinesRunner {
     },
     open: () => (run.state === 'closed' ? leave(open(run)) : set(open(run))),
     choose(file, name) {
-      if (run.state !== 'choosing') return
+      // Chosen while another file is read or its columns asked, a run of its own: the first one's answers are never read.
+      if (run.state !== 'choosing' && run.state !== 'reading') return
       leave(chosen(run, name))
       const mine = epoch
       void read(file).then((outcome) => {
