@@ -83,7 +83,7 @@
       ]
     },
     "0008": {
-      "reviewed": "sha256:6a8040fb14a3d9b3c1035aa11dbd62918e59a8babb4189cf92565e1567ad8d7d",
+      "reviewed": "sha256:b167141fda30b35497980d987a42945c68f2a4296efbcfd67e5d15c928919f15",
       "limitations": [
         {
           "area": "forms",
@@ -986,7 +986,7 @@
       ]
     },
     "0040": {
-      "reviewed": "sha256:7850b934bf929e4b629596c38b22d22141ea2159c5d6330671430dc248bb5908",
+      "reviewed": "sha256:e11450d2345a36ca007c73252fc91ff8430c4e6c784cf6c5b18c392877bc777d",
       "limitations": [
         {
           "area": "forms",
@@ -2575,7 +2575,7 @@
       ]
     },
     "0079": {
-      "reviewed": "sha256:d16554716f997df6803dcb3fabe1d70855a3821b93fe78dd8a79106b90f3714c",
+      "reviewed": "sha256:629ecd664600c0a3ff3cb3e0b219f7222840b625358f06542772f59f8bdd47bd",
       "limitations": [
         {
           "area": "server",
@@ -5646,6 +5646,45 @@
           "area": "host",
           "says": "A lookup changed in the record's form still shows its token in the row until a save asks for its label; one picked in its cell shows its label at once, but for the stored answer picked before its label has come, whose label the save asks for too.",
           "heldBy": "apps/host/src/grid-editing.test.tsx"
+        }
+      ]
+    },
+    "0182": {
+      "reviewed": "sha256:c2d68a8457b343c6b64ce3446c41f656ce5ccfb5a93b38d0e5f2fd77fe2a9e7d",
+      "limitations": [
+        {
+          "area": "writes",
+          "says": "Nothing in this release reads a file of records for a person: `readCsv`, `linesMap`, `linesColumns` and `lineAnswers` are data-core's, for an integrator, with no route, grant or page."
+        },
+        {
+          "area": "writes",
+          "says": "A file read back by data-core creates records and never finds an existing one: a key the database numbers and a zoneless timestamp are each said as not written, so the records created hold a new key and NULL there, and a file read twice creates its records twice where no unique constraint refuses them.",
+          "heldBy": "packages/data-core/src/records/lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A lookup's label column writes nothing: a lookup is read from its key column, and a file holding only its label leaves the lookup unwritten, refused where the lookup is required.",
+          "heldBy": "packages/data-core/src/records/lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A boolean's cell reads as `true` or `false` alone, in any case, and a float's only as the export spells a number, so `1`, `yes`, a decimal comma, a space, `.5`, `NaN` or `Infinity` is refused on its line by the field's codec.",
+          "heldBy": "packages/data-core/src/records/lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "`readCsv` reads text its caller decoded as UTF-8, separated by a comma or, where the header holds no comma and a semicolon, a semicolon; a quote that never closes or stands mid-cell refuses the whole file, not its line.",
+          "heldBy": "packages/data-core/src/records/csv-read.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "One leading apostrophe is taken off every cell of a file read back, as the export puts one on, so a cell typed by hand that starts with an apostrophe loses it.",
+          "heldBy": "packages/data-core/src/records/csv-read.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A file's default map matches its headers as the export writes them: a header retyped or a label changed since the file was made is matched by a field's heading or key or not at all, and a label two fields share then refuses the file.",
+          "heldBy": "packages/data-core/src/records/lines.test.ts"
         }
       ]
     }

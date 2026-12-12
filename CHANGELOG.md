@@ -14,6 +14,13 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **data-core reads a file of records back**
+  ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)): `readCsv` undoes the export's CSV exactly,
+  NULL apart from `""`, and `linesMap`, `linesColumns` and `lineAnswers`
+  give any file's columns the form's fields by a map, the export's headers
+  the default, and each line's cells as a create's answers. No route or
+  page reads a file yet.
+
 ### Changed
 
 ### Fixed

@@ -58,6 +58,18 @@ in front, and so does one that starts with an apostrophe, so the rule is
 undone exactly; the shared case `export: shipments` holds the bytes on
 both engines ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
 
+**A file of records read back is decoded by the create's codecs.** `readCsv`
+(`packages/data-core/src/records/csv-read.ts`) undoes csv.ts rule for
+rule -- an unquoted empty cell NULL, `""` the empty text, one apostrophe
+taken off -- and `lineAnswers` (`records/lines.ts`) hands each cell to
+the codec a form's answer meets: as its text, which the codec takes or
+refuses; a boolean's `true` or `false` in any case as its control holds
+it; and a float's as a number only where csv.ts's own `NUMBER` matches
+it, never through `parseFloat`. A zoneless timestamp, which no codec
+writes, is never written from a file, and its column is said as not
+written; the shared case `lines: shipments` holds the round trip on both
+engines ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)).
+
 **A starting value is read as a record holding it is read back.** A
 column's constant default (`startingAnswer`,
 [0149](../decisions/0149-a-new-record-starts-with-its-columns-constant-default.md))

@@ -164,7 +164,14 @@ server answered, which reports the difference and does not prevent it.
   the bytes both adapters' lists must make through data-core's export, a
   double, a real and a zoneless timestamp's fraction where the engines
   spell a value their own way
-  ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
+  ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)) -- and that file read back in
+  `packages/data-fixtures/src/lines.ts`: `lines: shipments`, the
+  shipments' file read by data-core into a twin of their table each
+  adapter's `lines.integration.test.ts` creates, planned line by line by
+  `planCreate`, inserted through the adapter and exported again to the
+  same bytes but the key's column and the zoneless timestamp's, which the
+  reading says it does not write
+  ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)).
 
 A save of a record with its rows
 ([0155](../decisions/0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md))
