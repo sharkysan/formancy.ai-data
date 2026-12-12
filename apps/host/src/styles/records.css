@@ -38,12 +38,16 @@
 }
 
 /* Download CSV's line (0080): a row of its own under the head, its words
-   under the button, so a sentence arriving moves no button. Empty, it is
-   out of the flow and still in the tree: a live region is there before it
-   speaks, and an empty one takes no room. A head that wraps keeps its
-   height (`flex: none` above) where a panel shrinks its grid instead. */
+   under the button, so a sentence arriving moves no button. Last in the
+   head's rows whatever follows it in the document -- Import CSV does, in
+   the Records panel (0185) -- since a status is never focused and the Tab
+   order stays the document's. Empty, it is out of the flow and still in
+   the tree: a live region is there before it speaks, and an empty one
+   takes no room. A head that wraps keeps its height (`flex: none` above)
+   where a panel shrinks its grid instead. */
 .export-line {
   flex: 1 0 100%;
+  order: 1;
   text-align: end;
 }
 
