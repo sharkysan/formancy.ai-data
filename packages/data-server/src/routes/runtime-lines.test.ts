@@ -135,7 +135,6 @@ const ALL = ['clerk', 'sweeper', 'auditor']
 const READS = { read: ALL, write: [] }
 const WRITES = { read: ALL, write: ['clerk', 'sweeper'] }
 const TENANT = [{ column: 'tenant_id', attribute: 'tenant' }]
-/** Clerks and a sweeper create tickets of their tenant one at a time, opened and never closed on create; an auditor reads them. No grant over a file. */
 /** The assignees the fake lookup finds by their labels: `Bob` twice, and `Eve` another tenant's. */
 const ASSIGNEES = [
   { token: 'k1:5', label: 'Ann', tenant: '1' },
@@ -143,6 +142,7 @@ const ASSIGNEES = [
   { token: 'k1:7', label: 'Bob', tenant: '1' },
   { token: 'k1:8', label: 'Eve', tenant: '2' },
 ]
+/** Clerks and a sweeper create tickets of their tenant one at a time, opened and never closed on create; an auditor reads them. No grant over a file. */
 const ONE_AT_A_TIME: FormPolicy = {
   version: 1,
   operations: { read: ALL, create: ['clerk', 'sweeper'], update: [] },
@@ -767,6 +767,22 @@ describe("a file's lookup column of labels", () => {
     const response = await create({ headers: [...HEADERS, 'assignee'], lines: [{ line: 2, cells: [...ticket('t1', 'open', null, 'k1:6'), 'Ann'] }] })
     expect(statuses(response.json())).toEqual([201])
     expect(calls).toEqual(['describe', 'rejects k1:6', 'insert t1'])
+  })
+
+  // A lookup the policy cannot scope for a create -- here its filter
+  // names an attribute the person's token lacks -- refuses the request
+  // once, in a create's words, as every line naming a label would be
+  // refused alike: the line that leaves it empty among them, and the
+  // database is asked nothing. Watched failing with the refusal read as no
+  // label found: 200, the label's line 422 and the empty one created.
+  test('refuses the request once where the policy cannot scope the lookup for a create', async () => {
+    await store.publish('unscoped', null, bundleOf({ ...POLICY, lookups: { assignee: [{ column: 'tenant_id', attribute: 'team' }] } }))
+    const page = labels(ticket('t1', 'open', null, 'Ann'), ticket('t2', 'open', null, null))
+    for (const response of [await check(page, 'clerk', 'unscoped'), await create(page, 'clerk', {}, 'unscoped')]) {
+      expect(response.statusCode, response.body).toBe(403)
+      expect(response.json()).toMatchObject({ code: 'missing-attribute' })
+    }
+    expect(calls).toEqual(['describe', 'describe'])
   })
 
   // A lookup that cannot answer for the labels refuses the request,
