@@ -4,24 +4,47 @@ import { byCodepoint, type ParsedBulkUpdate, type ParsedPolicy } from './inputs.
 
 /*
  * A policy's `bulk`, fitted to its form: who may delete the chosen records
- * of a page together (0173), and who may change them, in which fields
- * (0175). Each record of such a request is a write of it alone, planned,
- * scoped and sent as one, so every grant here narrows its operation's and
- * widens nothing, and a grant that some record could never honour says
- * something untrue. What a rule of the form reads is the form's, which the
- * policy does not hold: `read-together.ts` asks that of the bundle.
+ * of a page together (0173), who may change them, in which fields (0175),
+ * and who may create records from a file's lines (0183). Each record of
+ * such a request is a write of it alone, planned, scoped and sent as one,
+ * so every grant here narrows its operation's and widens nothing, and a
+ * grant that some record could never honour says something untrue. What a
+ * rule of the form reads is the form's, which the policy does not hold:
+ * `read-together.ts` asks that of the bundle.
  */
 
 /** Everything `bulk` says that this form cannot honour; empty for a policy that names none. */
 export function bulkFitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
   const bulk = policy.bulk
   if (bulk === null) return []
-  if (bulk.delete === null && bulk.update === null) {
+  if (bulk.delete === null && bulk.update === null && bulk.create === null) {
     // `{}` grants nobody: it fits a form that offers either write alone, and says something untrue of one that offers neither.
     if (offeredFor(bindings, 'delete', null) || offeredFor(bindings, 'update', null)) return []
     return ['bulk names who may change or delete chosen records together, and this form offers neither an update nor a delete of a record alone']
   }
-  return [...deleteFit(policy, bulk.delete, bindings), ...updateFit(policy, bulk.update, bindings)]
+  return [...deleteFit(policy, bulk.delete, bindings), ...updateFit(policy, bulk.update, bindings), ...createFit(policy, bulk.create, bindings)]
+}
+
+/**
+ * Who may create records from a file's lines (0183). A grant on a form
+ * that offers no create alone says something untrue: one that offers no
+ * create, and a together child, whose rows are created only in a save of
+ * their record (0155) -- its policy may grant the create that save uses,
+ * and `planCreate` refuses every create sent alone. Every role it grants
+ * must be one `operations.create` grants, or every line would be refused.
+ * Which fields a line writes is the create's own field policy, as for a
+ * create alone, so the grant names none.
+ */
+function createFit(policy: ParsedPolicy, roles: ReadonlySet<string> | null, bindings: FormBindings): string[] {
+  if (roles === null) return []
+  if (!offers(bindings, 'create')) return ['bulk.create names who may create records from a file, and this form does not offer create']
+  if (!offeredFor(bindings, 'create', null)) {
+    return ["bulk.create names who may create records from a file, and this form's rows are created only with the record they belong to, in one save"]
+  }
+  return [...roles]
+    .filter((role) => !policy.operations.create.has(role))
+    .sort(byCodepoint)
+    .map((role) => `bulk.create grants ${role}, who may not create with this form: each line of a file is a create of its own`)
 }
 
 /**

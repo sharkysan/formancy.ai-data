@@ -114,7 +114,7 @@ const served = (fields: string[] | null, moves: PublishedForm['moves'] = MOVES):
     readable: ['id', 'customer', 'status', 'notes', 'rush'],
     writable: { create: null, update: ['customer', 'status', 'notes', 'rush'] },
     moves,
-    bulk: { delete: false, update: fields },
+    bulk: { delete: false, update: fields, create: false },
   }) as unknown as PublishedForm
 
 const ORDERS = served(['notes', 'status', 'customer'])

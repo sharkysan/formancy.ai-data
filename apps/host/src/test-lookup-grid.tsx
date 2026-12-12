@@ -75,7 +75,7 @@ export const DEFINITION = {
   opens: [],
   together: null,
   actions: [],
-  bulk: { delete: false, update: null },
+  bulk: { delete: false, update: null, create: false },
 } as unknown as PublishedForm
 
 const COLUMNS: ArrangedColumn[] = FIELDS.map((field) => ({

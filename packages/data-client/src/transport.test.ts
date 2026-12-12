@@ -142,7 +142,7 @@ describe('when the data server is not what answers', () => {
       opens: [],
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     let body: unknown = FORM
     const { base } = await serve((_request, response) => {
@@ -784,7 +784,7 @@ describe('a delete (0050)', () => {
       opens: [],
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     const DELETING = { cascades: false, clears: false, restricted: true }
     let body: unknown = FORM
@@ -828,7 +828,7 @@ describe('a delete (0050)', () => {
       opens: [],
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     const writes = (operations: readonly string[]) => ({ create: operations.includes('create') ? ['note'] : null, update: null })
     let body: unknown = FORM
@@ -876,7 +876,7 @@ describe('a delete (0050)', () => {
       opens: [],
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     const writes = (operations: readonly string[]) => ({
       create: operations.includes('create') ? ['valid_from'] : null,
@@ -926,7 +926,7 @@ describe('a delete (0050)', () => {
       opens: [],
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     let body: unknown = FORM
     const { base } = await serve((_request, response) => {
@@ -974,7 +974,7 @@ describe('a delete (0050)', () => {
       opens: [],
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     let body: unknown = FORM
     const { base } = await serve((_request, response) => {
@@ -1029,7 +1029,7 @@ describe('a delete (0050)', () => {
       moves: null,
       together: null,
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     let body: unknown = FORM
     const { base } = await serve((_request, response) => {
@@ -1307,7 +1307,7 @@ describe('a save of a record with its rows (0155)', () => {
       moves: null,
       opens: [],
       actions: [],
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     let body: unknown = FORM
     const { base } = await serve((_request, response) => {
@@ -1522,7 +1522,7 @@ describe('a run of an action (0161)', () => {
       moves: null,
       opens: [],
       together: null,
-      bulk: { delete: false, update: null },
+      bulk: { delete: false, update: null, create: false },
     }
     const CLOSE = {
       name: 'close',
@@ -1602,8 +1602,8 @@ describe('a run of an action (0161)', () => {
     }
     for (const taken of [
       { ...FORM, bulk: { delete: true, update: null } },
-      { ...FORM, bulk: { delete: false, update: null } },
-      { ...reading, bulk: { delete: false, update: null } },
+      { ...FORM, bulk: { delete: false, update: null, create: false } },
+      { ...reading, bulk: { delete: false, update: null, create: false } },
     ]) {
       body = taken
       expect(await client.form('pg-ticket')).toEqual({ ok: true, value: body })

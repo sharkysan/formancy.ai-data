@@ -348,7 +348,7 @@ describe('validatePolicy', () => {
     expect(bulk({ update: { roles: ['manager'], fields: ['amount'], values: { amount: '1' } } })).toEqual([
       'bulk.update.values is not something this release reads, so nothing would enforce it',
     ])
-    expect(bulk([])).toEqual(['bulk is not { update: { roles, fields }, delete: { roles } }'])
+    expect(bulk([])).toEqual(['bulk is not { create: { roles }, update: { roles, fields }, delete: { roles } }'])
     expect(bulk({ delete: ['manager'] })).toEqual(['bulk.delete is not { roles }'])
     expect(bulk({ delete: { roles: 'manager' } })).toEqual(['bulk.delete.roles is not a list of roles'])
     expect(bulk({ delete: { roles: [''] } })).toEqual(['bulk.delete.roles[0] is not a role name'])
@@ -382,6 +382,50 @@ describe('validatePolicy', () => {
     const creating: FormBindings = { ...ORDER, operations: { create: true, update: false } }
     expect(problems({ ...changing([], []), operations: { ...ORDER_POLICY.operations, update: [] } }, creating)).toEqual([
       'bulk.update names who may change chosen records together, and this form does not offer update',
+    ])
+  })
+
+  // Creating records from a file is a create of each line (0183): a role
+  // the grant names that `operations.create` does not would be offered a
+  // file every line of which is refused; a grant on a form that offers no
+  // create says something nothing could honour; and a together child's
+  // rows are created only in a save of their record (0155), so every
+  // line of a file would be refused `operation-unavailable`. Named one by
+  // one in codepoint order. Watched failing with `createFit` left out of
+  // `bulkFitProblems`: every grant below was accepted.
+  test('refuses a bulk create granted to a role that may not create, on a form that offers no create, or on a together child', () => {
+    const creating = (roles: string[]) => ({ ...ORDER_POLICY, bulk: { create: { roles } } })
+    expect(problems(creating(['clerk']))).toEqual([])
+    const sentence = (role: string) => `bulk.create grants ${role}, who may not create with this form: each line of a file is a create of its own`
+    expect(problems(creating(['manager', 'clerk', 'Archivist']))).toEqual([sentence('Archivist'), sentence('manager')])
+    const updating: FormBindings = { ...ORDER, operations: { create: false, update: true } }
+    expect(problems({ ...creating(['clerk']), operations: { ...ORDER_POLICY.operations, create: [] } }, updating)).toEqual([
+      'bulk.create names who may create records from a file, and this form does not offer create',
+    ])
+    const lines: FormPolicy = {
+      version: 1,
+      operations: { read: BOTH, create: BOTH, update: [] },
+      fields: { order: { read: BOTH, write: BOTH }, line_no: { read: BOTH, write: BOTH }, quantity: { read: BOTH, write: BOTH } },
+      rowFilters: [],
+      lookups: { order: TENANT },
+      through: ['order'],
+      bulk: { create: { roles: ['manager'] } },
+    }
+    const together: FormBindings = {
+      ...LINE,
+      fields: LINE.fields.map((binding) => (binding.field === 'order' ? { ...binding, together: { min: 0, max: 10 } } : binding)),
+    }
+    expect(problems(lines, LINE)).toEqual([])
+    expect(problems(lines, together)).toEqual([
+      "bulk.create names who may create records from a file, and this form's rows are created only with the record they belong to, in one save",
+    ])
+    // The create a save uses is still the policy's to grant.
+    const { bulk: _bulk, ...granting } = lines
+    expect(problems(granting, together)).toEqual([])
+    // Its shape is held as the others' are, and a property of it beyond its roles is one nothing would enforce.
+    expect(problems({ ...ORDER_POLICY, bulk: { create: ['clerk'] } })).toEqual(['bulk.create is not { roles }'])
+    expect(problems({ ...ORDER_POLICY, bulk: { create: { roles: ['clerk'], all: true } } })).toEqual([
+      'bulk.create.all is not something this release reads, so nothing would enforce it',
     ])
   })
 
