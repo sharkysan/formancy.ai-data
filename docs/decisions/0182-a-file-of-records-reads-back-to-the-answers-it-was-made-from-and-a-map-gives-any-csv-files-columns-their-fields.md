@@ -1,6 +1,6 @@
 # 0182 — A file of records reads back to the answers it was made from, and a map gives any CSV file's columns their fields
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0183](0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md): the reading reaches a person's file through the runtime plane -- `check-lines` and `create-lines` read a page of its lines with the map the request carries or the headers' default -- so its cost that nothing reads a file for a person holds no longer but for the host page, which sends none yet
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
 - **Verified by:** written on 2026-12-12, each test before the code it

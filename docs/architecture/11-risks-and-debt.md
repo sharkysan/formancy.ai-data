@@ -204,6 +204,24 @@ them, and where that read is refused its forms are left at the version
 from before, with no Load of the saved record in the region; a studio box
 ticked alone is the step's own and not in the policy; and the live demo
 grants none ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).
+A file's lines can leave a file half created the same way, each line named,
+and a file sent twice creates its records twice where no unique constraint
+refuses them. A check of a page sees no trigger, unique key or check
+constraint; a page's selections are checked once, before its first line,
+and its table described once, so a lookup row deleted before a later
+line's insert is the foreign key's refusal and a table changed meanwhile
+refuses the lines after it `schema-changed`. The description and the checks
+are counted in the deadline and not cut by it: a form with more lookup
+fields than about 33 could have a page's answer cut by nginx's 60 s on SQL
+Server, which `bulk-deadline.test.ts` holds only for up to
+`LINES_LOOKUP_FIELDS`. A page whose answer was lost is read back, never
+sent, only from the process that answered it and only for ten minutes
+while write-once's cache keeps it: after a restart, from another replica,
+or once a long run filled the cap, a line whose key the database numbers
+is `unverifiable` and only a search settles it. No page of the host's
+sends a file yet, and the studio offers no box for `bulk.create`, only
+keeping one written by hand
+([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 
 ### Two engines that mean different things
 

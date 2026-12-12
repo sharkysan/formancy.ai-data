@@ -355,6 +355,30 @@ written by hand and its account to a draft's reviewer
 (`packages/data-client/src/chosen.test.ts`, `transport.test.ts`, run
 alone without the package's database setup).
 
+A file's lines created each on its own ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)) are held on both
+engines through the real server by `e2e-lines.integration.test.ts` --
+tenant 1's shipments exported, read back by `readCsv`, checked and
+created by tenant 2's clerk, each column said as `LINES_PARITY` says it,
+the first line created in tenant 2 and the second refused by
+`ck_shipment_carrier`, the same file again `unique-violation`; and a file
+of orders whose lines are created, refused `not-an-option` as decoded and
+by the page's one membership check, `transition-denied`, and `declined` in
+a trigger's words -- by the lost answer in
+`e2e-lost-answer.integration.test.ts`, read back through
+`create-lines-answer` with nothing crossing the hop and `not-kept` from a
+second process, and by a page timed in `lines-sized.integration.test.ts`.
+Not declared with `covers()`: the server's suites run on the default
+images alone, and each line's insert is held on every image by the
+adapters' create cases and `LINES_PARITY`. All of them, and the route over
+fake ports (`packages/data-server/src/routes/runtime-lines.test.ts`), the
+grant and the body (`packages/data-core/src/policy/validate.test.ts`,
+`records/bulk.test.ts`, `records/lines-body.test.ts`) and the deadline's
+rule (`bulk-deadline.test.ts`), were written on 2026-12-12 on a machine
+with Docker, run there one file at a time, and watched failing with a
+rule taken out. `lines-sized`'s first run was that machine's, under other
+work, and is no measurement of CI's runner: a page of 50 lines created in
+at most 1,060 ms on PostgreSQL and 3,359 ms on SQL Server.
+
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were
 written on 2026-11-18 without a database. What needs none ran and was

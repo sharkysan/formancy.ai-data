@@ -20,6 +20,11 @@ which are kept unchanged under a heading of their own below it (0171).
   give any file's columns the form's fields by a map, the export's headers
   the default, and each line's cells as a create's answers. No route or
   page reads a file yet.
+- **The runtime plane creates records from a page of a CSV file's lines**
+  ([0183](docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)), checked by `check-lines`, then each created on its
+  own by `create-lines` under a policy's `bulk.create`, so a file can be
+  left half created, each line answered; `create-lines-answer` reads a
+  lost answer back. No host page sends a file yet.
 
 ### Changed
 
