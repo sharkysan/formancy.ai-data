@@ -346,6 +346,14 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
         ({ operation }) => operation,
       ),
     ).toEqual([])
+    // And the page sends none of a file's lines routes yet: the change
+    // that reads a file in the page sends them, and takes them out of
+    // this and the set above together, so a page that sent one without
+    // that change, untested here, fails (watched failing on every door
+    // with `create` named among them: "expected [ …(2) ] to deeply equal
+    // []").
+    const fileRoutes = ROUTES.filter(({ operation }) => LINES.includes(operation))
+    expect(sent.map(line).filter((said) => fileRoutes.some(({ matches }) => matches.test(said)))).toEqual([])
 
     // Only the forms the menu named: a form is asked for by the id the
     // server listed, never one the page made up.

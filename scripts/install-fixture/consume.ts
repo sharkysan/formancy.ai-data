@@ -18,9 +18,24 @@ import {
   lookupSources,
   parseFilterLine,
   printFilterLine,
+  readLinesFile,
+  REQUEST_BODY_MAX_BYTES,
   sourceNames,
 } from '@formancy/data-client'
-import type { DeleteOutcome, FilterLineRead, FormMenu, LineField, Outcome, PublishedForm, RecordFile, RecordList, Refusal } from '@formancy/data-client'
+import type {
+  CreateLinesOutcome,
+  DeleteOutcome,
+  FilterLineRead,
+  FormMenu,
+  LineField,
+  LinesFile,
+  LinesFileRefusal,
+  Outcome,
+  PublishedForm,
+  RecordFile,
+  RecordList,
+  Refusal,
+} from '@formancy/data-client'
 import { DATABASE_KINDS, isDatabaseKind, reachesPast } from '@formancy/data-core'
 import type { CascadeRule, DatabaseAdapter, DatabaseKind, FormPolicy } from '@formancy/data-core'
 import { createIdentityVerifier, KeySet, readKeySet } from '@formancy/data-identity'
@@ -195,6 +210,26 @@ if (!file.ok || file.value.name !== 'order.csv' || !bytes.equals(Buffer.from(csv
   throw new Error('exportRecords() did not read the file')
 if (exportFileName('order') !== file.value.name) throw new Error('exportFileName() is not the name exportRecords() saves under')
 
+// A file's lines (0183): the client's reader of a file a person chose and
+// its createLines, with their outcomes' types and the body limit the pages
+// are cut under, through the published entry points -- the bytes decoded
+// and read, the page sent, and the answer read from a stub that answers as
+// the server does, by the published code's own checks.
+const linesFile: LinesFile | LinesFileRefusal = await readLinesFile(new Blob([csv]))
+const linesPage = linesFile.ok ? linesFile.pages[0] : undefined
+if (linesPage?.lines[0]?.cells[1] !== 'Muster AG' || !Number.isSafeInteger(REQUEST_BODY_MAX_BYTES)) throw new Error('readLinesFile() did not read the file')
+const linesClient = createDataClient({
+  token: () => 'unused',
+  base: 'http://127.0.0.1:9',
+  fetch: async () =>
+    new Response(JSON.stringify({ lines: [{ line: 2, sent: true, status: 201, body: { record: 'k1:7', version: '1', answers: { name: 'Muster AG' } } }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }),
+})
+const createdLines: CreateLinesOutcome = await linesClient.createLines('order', linesPage)
+if (!createdLines.ok || createdLines.value[0]?.line !== 2 || !createdLines.value[0].outcome.ok) throw new Error('createLines() did not read the lines created')
+
 if (fieldHeading({ key: 'order', label: { $t: 'order.label' } }) !== 'order')
   throw new Error('fieldHeading() named a message reference by anything but its key')
 
@@ -255,5 +290,5 @@ if (!refused || ServerKeySet !== KeySet || serverIdentityVerifier !== createIden
   throw new Error('the server carries a copy of data-identity instead of re-exporting it')
 
 console.log(
-  `ok: ${DATABASE_KINDS.join(', ')}; data-client, lists, exports, the menu, deletion and cascades included; audit events; a host token verified through data-identity and the server alike`,
+  `ok: ${DATABASE_KINDS.join(', ')}; data-client, lists, exports, a file's lines, the menu, deletion and cascades included; audit events; a host token verified through data-identity and the server alike`,
 )
