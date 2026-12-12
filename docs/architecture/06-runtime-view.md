@@ -1681,7 +1681,11 @@ The reading of the file is data-core's (`records/csv-read.ts`,
     out; a page refused whole stops the run as Stop does; a lost page is
     settled by `reconcileLines` with the tokens its check named, and a
     line answered unknown by `reconcile`, before anything else is sent.
-    The grid is read again when the creates end.
+    The grid is read again when the creates end. The region is drawn in
+    place (`apps/host/src/lines-region.tsx`), each step a component of its
+    own, and the keyboard is taken to each step's heading; a page out and
+    lines in doubt are the Records grid's work to the guard, and any other
+    request the guard hears closes the region, forgetting the run.
 
 Held by `packages/data-core/src/records/lines-body.test.ts`,
 `records/bulk.test.ts`, `policy/validate.test.ts`, and for labels
@@ -1692,8 +1696,13 @@ shared `LABEL_PARITY` cases on both engines in each adapter's
 and `bulk-deadline.test.ts`; on both engines by
 `e2e-lines.integration.test.ts`, the lost answer in
 `e2e-lost-answer.integration.test.ts`, and the time a page takes in
-`lines-sized.integration.test.ts`; and `apps/host/src/plane.test.tsx`
-holds that the host page sends none of the three yet; the host page's
+`lines-sized.integration.test.ts`; `apps/host/src/plane.test.tsx`
+holds that the host page sends all three from Import CSV, the token in
+the header alone, and `apps/host/src/lines.test.tsx` the page's run on
+both engines through the real server, with `page.test.tsx` its floor in
+every state and its live region, `in-flight.test.tsx` Create them
+pressed twice, and the browser gate's `apps/host/scripts/browser/lines.mjs`
+its layout, keyboard and colours; the host page's
 run, without a database, by `apps/host/src/lines-mapping.test.ts`,
 `lines-flow.test.ts`, `lines-run.test.ts` over a client the test answers,
 `lines-said.test.ts` and `lines-file.test.ts`; the client's half

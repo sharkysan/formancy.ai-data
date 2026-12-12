@@ -621,11 +621,30 @@ over fake ports and, on both engines, `e2e-lines.integration.test.ts` and
 left half created, each line named; a check sees no trigger, unique key or
 check constraint; a lost answer is read back only for ten minutes and
 only where it was answered, otherwise a line whose key the database
-numbers is `unverifiable`; and no page of the host's sends a file yet.
+numbers is `unverifiable`. The host page sends a file from Import CSV
+([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
 The browser's half is data-client's `lines.ts`: a file read in the page,
 UTF-8 alone and up to `EXPORT_MAX_BYTES`, cut into pages counted as the
 bytes they are sent as, each line's answer read as its create's, and a
 lost page settled from the kept answer before any read.
+
+**On the host page a file's run sends one request at a time and speaks
+at its start, stop and end** ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
+What a column fills is the server's answer to the file's first line,
+never the page's reading of a header; the map the person leaves is every
+request's. The run is framework-neutral (`apps/host/src/lines-flow.ts`,
+`lines-run.ts`), the page drawing it in place under the Records panel's
+head with native controls -- a file input, a select per column -- and
+AG Grid's read-only grid for the preview. A page out and lines in doubt
+are the Records grid's work to the guard (0166), like an edit not saved;
+the keyboard is taken to each step's heading; and the polite live region
+beside Import CSV takes a new text only when a check or the creates
+start, stop or end, never for a page. **Held by**
+`apps/host/src/lines.test.tsx` on both engines, `page.test.tsx`,
+`plane.test.tsx`, `in-flight.test.tsx` and the browser gate's
+`apps/host/scripts/browser/lines.mjs`. **What it costs.** A request the guard hears
+closes the region and forgets the run; one request at a time makes a
+long file as slow as its pages one after another.
 
 **A file's label names the option that bears it exactly, and data-core
 decides** ([0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)). A lookup's column of labels, where the file

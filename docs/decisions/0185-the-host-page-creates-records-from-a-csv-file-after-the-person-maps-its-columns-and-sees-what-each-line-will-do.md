@@ -82,6 +82,55 @@
   remapped check's lines kept).
   `apps/host/src/leave.test.ts` -- the guard's two sentences for a page of
   lines out and lines in doubt (watched failing without them).
+  The page, against the real server on both engines behind a fake
+  `fetch`, each case watched failing on both with one rule of the page
+  taken out and put back: `apps/host/src/lines.test.tsx` -- a file
+  Download CSV made read back with no mapping step, the check carrying
+  the server's map, the preview saying what each column does, the
+  creates one page, and the grid read again once (watched failing with
+  the grid not read again: "expected +0 to be 1"); a file of unknown
+  headers mapped by keyboard, each select reached by Tab, a field chosen
+  twice said at both selects and Check the lines sending nothing, every
+  request carrying the person's map, a refused line named by its number
+  and its field's heading in the server's words, and Download the
+  refused lines read back by data-client's reader cell for cell with why
+  (watched failing with the selects not described by the sentence);
+  Stop in the check and in the creates, Continue sending only the lines
+  not sent (watched failing with Stop not marked while it waits); a page
+  whose answer was lost settled through `create-lines-answer`, the guard
+  naming the lines, nothing sent again (watched failing with the grid not
+  read again); a request refused whole, 403 in the server's words, the
+  columns' and a page of creates', Continue sending its lines (watched
+  failing with Continue not drawn); and a file the reader refuses said at
+  the input, Escape closing the region, a file being mapped forgotten
+  when another form is chosen with nothing asked, and no Import CSV on a
+  child section (watched failing with the input not marked invalid).
+  `apps/host/src/page.test.tsx` -- axe and a name on every control in
+  every state of the region, from the file asked for to a page in doubt
+  checked, and the live region beside Import CSV taking a new text only
+  when a check or the creates start, stop or end (watched failing with
+  the progress bar unnamed, which axe passes for a native `<progress>`,
+  so the name check now asks a progress bar for a name too; and with the
+  check's sentence counting the lines answered: fifteen texts heard, not
+  fourteen). `apps/host/src/plane.test.tsx` -- the three lines routes
+  sent from Import CSV on the page's own origin, each with the token in
+  its header alone, the answer kept asked for after a lost page (watched
+  failing with the journey left out: "expected [ 'check-lines',
+  'create-lines', …(1) ] to deeply equal []"); through the demo's door
+  they stay unsent, the demo granting `bulk.create` to nobody.
+  `apps/host/src/in-flight.test.tsx` -- Create them pressed twice sends
+  the page once, and Import CSV and Escape while it is out send nothing
+  (watched failing with the preview drawn on through the creates).
+  `apps/host/scripts/browser/lines.mjs`, in the host's browser gate --
+  Import CSV from the keyboard, a file given to the input with
+  `setInputFiles`, the keyboard on each step's heading, a field chosen
+  twice, the preview's grid, the records created and Close, each state
+  measured for sideways scroll down to 320 px and by axe's colour-contrast
+  and target-size rules. Its one local run, in Chromium on this machine
+  on 2026-12-12, stopped before the plane started, at the gate's own
+  probe of a select's text (`page.screenshot`: "Unable to capture
+  screenshot"), so it is held by CI's run in every browser and by no
+  local run.
 
 ## Context
 
@@ -234,6 +283,15 @@ interrupted or refused run goes on without sending a line twice.
   in the file they chose.
 - **A file of lines not created is a comma file** whatever the file chosen
   was, as every file the export writes is.
+- **A request the guard hears closes the region**, as it closes a
+  question over the records chosen (0166): another form, Back or
+  Forward, Sign out or a step of Drill down forgets a file being mapped,
+  checked or previewed, nothing asked first, and the person chooses it
+  again. A page of creates out and lines in doubt are the exception: they
+  are the grid's work, which the guard asks about first.
+- **A native file input and native selects** are drawn as each browser
+  draws them; the room outlines the selects as it outlines the View
+  picker's, and the file input's button is the browser's own.
 
 **What it forecloses.** Nothing: an update from a file, all or nothing,
 and a file kept by the server stay later records'.
@@ -261,3 +319,24 @@ and a lost answer each mean several things.
 **A writer of the page's own for the file of lines not created.** Lost: it
 would lose what the export's keeps -- NULL apart from the empty text, a
 formula's apostrophe -- and the reader would not give the cells back.
+
+**The mapping step as a grid of the file's first lines, a column's field
+picked in its header.** Lost: a header's control inside AG Grid's well
+is a control the grid's keyboard model owns (0132), and the step would
+need the arrow keys to reach each; a list of native selects is one Tab
+each and read the same in every browser and screen reader. The values a
+column holds are in the preview's grid, once the check has read them.
+
+**A searchable combobox per column.** Lost: a form offers tens of fields,
+not hundreds, and a combobox of the page's own is a control to dress,
+name and hold to the keyboard in every browser; a native select needs
+none of that.
+
+**The run in a dialog over the page.** Lost: an overlay hides the grid
+the records are created into, and a modal's focus trap fights the guard,
+which asks about the grid's work over the whole page; drawn in place,
+the region is where 0174's and 0176's questions are.
+
+**A drop zone for the file.** Lost: every drag needs a keyboard path
+(formancy.ai 0046), which a native file input already is, and a drop
+zone would be a second way in to hold to the floor.

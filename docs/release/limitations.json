@@ -5811,7 +5811,7 @@
       ]
     },
     "0185": {
-      "reviewed": "sha256:e4189ea9db9a3b712ac947f9b5195335747d2d44a1fcb0836bc747188c6e941f",
+      "reviewed": "sha256:a46a683236c53a45206b0c3f90e1d24973796d4ad35c1b540e8cf8c20cdebb25",
       "limitations": [
         {
           "area": "host",
@@ -5851,6 +5851,11 @@
           "area": "host",
           "says": "The file of lines not created leaves out, and names, a line the reader could not read, and is a comma file whatever the file chosen was.",
           "heldBy": "apps/host/src/lines-file.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "Another form, Back or Forward, Sign out or a step of Drill down closes Import CSV's region and forgets a file being mapped, checked or previewed, nothing asked first; only a page of creates out, or lines that may have been created, are asked about.",
+          "heldBy": "apps/host/src/lines.test.tsx"
         }
       ]
     }

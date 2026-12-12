@@ -121,8 +121,10 @@ and [host page's](./docs/guide/host.md) pages picture them.
 - **Actions**: a routine your database keeps, run over the open record or
   the records a person chose, in one transaction.
 - **Deletes, copies and CSV files** -- the records a person chose changed
-  or deleted together, each named that was not -- and **rules a record keeps**: status
-  moves by role, versions from a date, and your triggers' own refusals.
+  or deleted together, each named that was not, and records created from
+  any CSV file, each line checked first and answered -- and **rules a
+  record keeps**: status moves by role, versions from a date, and your
+  triggers' own refusals.
 - **The studio**, for every step from connecting to drift, with review by a
   second person where you want it.
 - **Operations**: one signed image, the whole stack from one command, an

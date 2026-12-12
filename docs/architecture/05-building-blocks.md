@@ -706,7 +706,17 @@ the map every request carries, `src/lines-flow.ts` the run's states and
 what each answer does to them, `src/lines-run.ts` a store sending what
 the run names, one request at a time, through the client's calls,
 `src/lines-said.ts` every sentence it says, and `src/lines-file.ts` the
-file of the lines not created, through the export's own writer
+file of the lines not created, through the export's own writer; and the
+page that draws it, `src/use-lines.ts` the run as the Records panel holds
+it -- the keyboard on each step's heading, its work the grid's to the
+guard (0166), the grid read again when it ends -- `src/lines-button.tsx`
+Import CSV and the run's polite live region, `src/lines-region.tsx` the
+region drawn in place under the panel's head, `src/lines-choose.tsx` the
+native file input, `src/lines-columns.tsx` the mapping step's native
+selects, `src/lines-progress.tsx` the progress bar with Stop,
+`src/lines-preview.tsx` and `src/lines-grid.tsx` the preview and its
+read-only AG Grid of the lines, `src/lines-outcome.tsx` what became of
+each line, and `src/lines-download.tsx` both files of lines
 ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md));
 `src/unknown-notice.tsx` an unknown write (0031). The address names the
 form, layout and view, never the record (`src/layout.ts`), and an arrival

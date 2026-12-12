@@ -14,17 +14,22 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **The host page creates a form's records from a CSV file**
+  ([0185](docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)): Import CSV, where a policy grants `bulk.create`,
+  gives each column of any CSV file its field -- a file Download CSV made
+  needs no step -- checks every line, shows what each will do, and then
+  creates each on its own, saying what became of every line, so a file
+  can be left half created.
 - **data-core reads a file of records back**
   ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)): `readCsv` undoes the export's CSV exactly,
   NULL apart from `""`, and `linesMap`, `linesColumns` and `lineAnswers`
   give any file's columns the form's fields by a map, the export's headers
-  the default, and each line's cells as a create's answers. No page reads
-  a file yet.
+  the default, and each line's cells as a create's answers.
 - **The runtime plane creates records from a page of a CSV file's lines**
   ([0183](docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)), checked by `check-lines`, then each created on its
   own by `create-lines` under a policy's `bulk.create`, so a file can be
   left half created, each line answered; `create-lines-answer` reads a
-  lost answer back. No host page sends a file yet.
+  lost answer back.
 - **A file's lookup column of labels fills the lookup**
   ([0184](docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)) where exactly one option of the person's create
   filter bears the label, code point for code point, and refuses the line
