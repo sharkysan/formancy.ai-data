@@ -11,6 +11,8 @@ import { NUMBER } from './csv.js'
 import type { CsvCell } from './csv.js'
 import { exportColumns } from './export.js'
 import { fieldHeading } from './heading.js'
+import { labelMatch } from './lines-labels.js'
+import type { LinesLabelled } from './lines-labels.js'
 import { requiredOnCreate, unoffered } from './plan.js'
 import type { PlanRefusal } from './plan-types.js'
 import { columnsOf, prepare, type Prepared } from './prepare.js'
@@ -32,8 +34,10 @@ import { columnsOf, prepare, type Prepared } from './prepare.js'
  * caller's map stands in for the default whole.
  *
  * Every column not written is said, with why: no field, the database's,
- * the context's, the server's stamp, the policy's, or a lookup's label --
- * a lookup is read from its key column alone. A single create refuses a
+ * the context's, the server's stamp, the policy's, or a lookup's label
+ * beside the column holding its key, which wins. A label column alone
+ * fills its lookup with the one option bearing each cell's label (0184,
+ * `lines-labels.ts`). A single create refuses a
  * value in a field it does not write as tampering (0022); a file holds
  * every field its person may read, so here such a column is not written,
  * and named, never dropped in silence.
@@ -57,10 +61,11 @@ export type LinesMap = ReadonlyArray<LinesTarget | null>
  * the form never writes the field on create -- the database does, no codec
  * writes it faithfully, or the account may not; `pinned`, its value is the
  * context's; `stamped`, the server's; `not-writable`, the policy's;
- * `label`, a lookup's label beside the column holding its key;
- * `label-without-key`, a lookup's label where no column holds its key.
+ * `label`, a lookup's label beside the column holding its key, which is
+ * what is written. A label column with no key column beside it is written
+ * (0184).
  */
-export type UnwrittenReason = 'unmatched' | 'left-out' | 'never-written' | 'pinned' | 'stamped' | 'not-writable' | 'label' | 'label-without-key'
+export type UnwrittenReason = 'unmatched' | 'left-out' | 'never-written' | 'pinned' | 'stamped' | 'not-writable' | 'label'
 
 /** One column of a file: its header, and the field it fills -- or why its cells are not written, in a sentence for the person. */
 export type LinesColumn =
@@ -279,24 +284,16 @@ export function linesColumns(
         ? { header, target, written: false, reason: 'unmatched', message: 'No field of this form is headed so.' }
         : { header, target, written: false, reason: 'left-out', message: 'The map gives this column no field.' }
     }
-    if (target.holds === 'label') {
-      const keyed = keyHeader.get(target.field)
-      return keyed === undefined
-        ? {
-            header,
-            target,
-            written: false,
-            reason: 'label-without-key',
-            message: `A lookup is read from its key column, and this file has none for ${headings.get(target.field) ?? target.field}.`,
-          }
-        : {
-            header,
-            target,
-            written: false,
-            reason: 'label',
-            message: `The “${keyed}” column is the one this lookup is read from: a label is for recognising a row.`,
-          }
-    }
+    // The key's column wins: beside it, a label is for recognising a row (0184).
+    const keyed = target.holds === 'label' ? keyHeader.get(target.field) : undefined
+    if (keyed !== undefined)
+      return {
+        header,
+        target,
+        written: false,
+        reason: 'label',
+        message: `The “${keyed}” column is the one this lookup is read from: a label is for recognising a row.`,
+      }
     if (writable.has(target.field)) return { header, target, written: true }
     const binding = bindings.fields.find((candidate) => candidate.field === target.field) as FieldBinding
     return { header, target, written: false, ...unwritten(ready.prepared, bindings, policy, binding) }
@@ -336,10 +333,20 @@ function cellAnswer(binding: Extract<FieldBinding, { kind: 'column' }>, cell: Cs
 /**
  * One line's answers, for `planCreate`: every written column's cell as
  * its field's answer -- a lookup's key cell as its token, null for NULL --
- * and nothing for a column not written. Throws for cells of another number
- * than the columns: a line the reader refused is the caller's to leave out.
+ * and nothing for a column not written. A lookup's column of labels
+ * answers the token of the one option its cell's label names, as
+ * `labelled` -- what the port's `byLabel` answered for the page -- says
+ * (0184); NULL is null; a label naming none or several answers nothing,
+ * and `lineLabelErrors` refuses the line. Throws for cells of another
+ * number than the columns, since a line the reader refused is the
+ * caller's to leave out, and for a label nobody looked up.
  */
-export function lineAnswers(bindings: FormBindings, columns: readonly LinesColumn[], cells: readonly CsvCell[]): Record<string, ApiValue> {
+export function lineAnswers(
+  bindings: FormBindings,
+  columns: readonly LinesColumn[],
+  cells: readonly CsvCell[],
+  labelled: LinesLabelled = new Map(),
+): Record<string, ApiValue> {
   if (cells.length !== columns.length) throw new Error(`A line of ${String(cells.length)} cells under ${String(columns.length)} columns.`)
   const byField = new Map(bindings.fields.map((binding) => [binding.field, binding]))
   const answers: Array<[string, ApiValue]> = []
@@ -348,6 +355,11 @@ export function lineAnswers(bindings: FormBindings, columns: readonly LinesColum
     const binding = byField.get(column.target.field)
     if (binding === undefined) throw new Error(`${column.target.field} is not a field of these bindings.`)
     const cell = cells[index] as CsvCell
+    if (column.target.holds === 'label') {
+      const match = cell === null ? null : labelMatch(labelled, binding.field, cell)
+      if (match === null || match.found === 'one') answers.push([binding.field, match === null ? null : match.token])
+      continue
+    }
     answers.push([binding.field, binding.kind === 'lookup' ? cell : cellAnswer(binding, cell)])
   }
   // fromEntries defines own properties, so a field called __proto__ is an answer and not a prototype.

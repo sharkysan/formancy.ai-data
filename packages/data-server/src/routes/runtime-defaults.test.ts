@@ -118,7 +118,12 @@ function registry(kind: DatabaseKind, snapshot: ReturnType<typeof snapshotOf>): 
     delete: never,
     save: never,
   }
-  const lookups: LookupAdapter = { search: async () => ({ rows: [], hasMore: false, omitted: 0 }), resolve: async () => [], rejects: async () => [] }
+  const lookups: LookupAdapter = {
+    search: async () => ({ rows: [], hasMore: false, omitted: 0 }),
+    resolve: async () => [],
+    rejects: async () => [],
+    byLabel: async () => [],
+  }
   const adapter = {
     kind,
     ping: async () =>

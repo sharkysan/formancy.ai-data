@@ -1,10 +1,10 @@
-import { lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
-import type { FoundRow, LookupAdapter, LookupConfig } from '@formancy/data-core'
+import { labelMatches, labelQuery, lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
+import type { FoundRow, LookupAdapter, LookupConfig, LookupSignal } from '@formancy/data-core'
 import type { Sql } from 'postgres'
 import type { TextRow } from '../sql/statement.js'
 import { decodeCanonical } from '../sql/values.js'
 import { runLookup, stopIfAborted } from './cancel.js'
-import { keysStatement, searchStatement } from './sql.js'
+import { ENCODING_STATEMENT, keysStatement, labelStatement, PARAMETER_LIMIT, searchStatement } from './sql.js'
 
 /**
  * The rows a lookup query returned: the key as canonical text, and each
@@ -46,8 +46,17 @@ function foundRows(config: LookupConfig, rows: readonly TextRow[]): FoundRow[] {
  * next statement there: on the lookups' own client that is another lookup,
  * which runs once more, and never a record read or write, which 0015 never
  * runs twice. The server opens that client in its `drivers.ts`.
+ *
+ * `byLabel` narrows by characters in a UTF8 database alone (0184): in
+ * one of another encoding (0026) it reads the rows under the filters, up
+ * to its bound, and data-core decides among them. The encoding is read
+ * once, by the first label statement that would narrow, under its
+ * signal: it is fixed when the database is created, and `sql` is one
+ * database's client.
  */
 export function createPostgresLookups(sql: Sql): LookupAdapter {
+  let unicode: boolean | undefined
+  const isUnicode = async (signal: LookupSignal): Promise<boolean> => (unicode ??= (await runLookup(sql, ENCODING_STATEMENT, signal)).rows[0]?.[0] === 'UTF8')
   return {
     async search(config, query, filters, signal) {
       stopIfAborted(signal)
@@ -77,6 +86,17 @@ export function createPostgresLookups(sql: Sql): LookupAdapter {
         tokens,
         foundRows(config, result.rows).map((row) => row.key),
       )
+    },
+
+    async byLabel(config, labels, filters, signal) {
+      stopIfAborted(signal)
+      const terms = rowFilterTerms(filters)
+      // Each skeleton bound once, beside the filters, the limit and at most three sets of characters for each of the display and the key.
+      const asked = labelQuery(config, labels, PARAMETER_LIMIT - terms.length - 7)
+      if (asked.labels.length === 0) return labelMatches(config, labels, asked, [])
+      const query = asked.skeletons === null || (await isUnicode(signal)) ? asked : { ...asked, skeletons: null }
+      const result = await runLookup(sql, labelStatement(config, query, terms), signal)
+      return labelMatches(config, labels, query, foundRows(config, result.rows))
     },
   }
 }

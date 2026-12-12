@@ -7,7 +7,7 @@ import { togetherOf } from '../generate/together.js'
 import type { FormBindings } from '../generate/types.js'
 import { buildLookupConfig } from '../lookup/config.js'
 import { scopeRowFilters } from '../lookup/filters.js'
-import type { LookupConfig } from '../lookup/types.js'
+import type { LookupConfig, RowFilters } from '../lookup/types.js'
 import { isKeyValue, isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta, MetadataSnapshot, ObjectMeta } from '../metadata.js'
 import { checkSubmittedFields, forcedValues, lookupRowFilter, readableFields } from '../policy/evaluate.js'
@@ -137,10 +137,40 @@ export function decodeAnswers(
 }
 
 /**
- * What the caller asks `rejects` before writing: each selection, the config
+ * A lookup's options as this actor may select them in a write: the config
  * derived from the bindings and their snapshot, and the actor's filters on
- * the lookup's target. A lookup that cannot be configured offers no options,
- * so a selection of it cannot be rechecked and the request is refused.
+ * the lookup's target. What a selection is rechecked under, and what a
+ * file's label is looked up under (0184), so a label never reaches a row
+ * the actor could not select. A lookup that cannot be configured offers no
+ * options, so the write is refused.
+ */
+export function selectionScope(
+  snapshot: MetadataSnapshot,
+  bindings: FormBindings,
+  policy: FormPolicy,
+  context: PolicyContext,
+  operation: 'create' | 'update',
+  field: string,
+): { ok: true; config: LookupConfig; filters: RowFilters } | PlanRefusal {
+  const filter = lookupRowFilter(policy, context, bindings, operation, field)
+  if (!filter.ok) return filter
+  let config: LookupConfig
+  try {
+    config = buildLookupConfig(bindings, field, { snapshot })
+  } catch (error) {
+    // buildLookupConfig throws an Error naming what it refused, and nothing else.
+    return refuse('invalid-bindings', `${field} cannot be rechecked: ${(error as Error).message}`)
+  }
+  // buildLookupConfig found the target in this snapshot, or it would have thrown.
+  const scoped = scopeRowFilters(findObject(snapshot, config.target) as ObjectMeta, filter.filter, `lookups.${field}`)
+  if (!scoped.ok) return scoped
+  return { ok: true, config, filters: scoped.filters }
+}
+
+/**
+ * What the caller asks `rejects` before writing: each selection, under
+ * its lookup's `selectionScope`. A selection whose lookup cannot be scoped
+ * cannot be rechecked, and the request is refused.
  */
 export function membershipChecks(
   snapshot: MetadataSnapshot,
@@ -152,19 +182,9 @@ export function membershipChecks(
 ): { ok: true; checks: MembershipCheck[] } | PlanRefusal {
   const checks: MembershipCheck[] = []
   for (const [field, token] of selections) {
-    const filter = lookupRowFilter(policy, context, bindings, operation, field)
-    if (!filter.ok) return filter
-    let config: LookupConfig
-    try {
-      config = buildLookupConfig(bindings, field, { snapshot })
-    } catch (error) {
-      // buildLookupConfig throws an Error naming what it refused, and nothing else.
-      return refuse('invalid-bindings', `${field} cannot be rechecked: ${(error as Error).message}`)
-    }
-    // buildLookupConfig found the target in this snapshot, or it would have thrown.
-    const scoped = scopeRowFilters(findObject(snapshot, config.target) as ObjectMeta, filter.filter, `lookups.${field}`)
-    if (!scoped.ok) return scoped
-    checks.push({ field, config, tokens: [token], filters: scoped.filters })
+    const scope = selectionScope(snapshot, bindings, policy, context, operation, field)
+    if (!scope.ok) return scope
+    checks.push({ field, config: scope.config, tokens: [token], filters: scope.filters })
   }
   return { ok: true, checks }
 }

@@ -122,6 +122,8 @@ function run<T>(signal: LookupSignal, answer: T): Promise<T> {
 
 function registry(): ConnectionRegistry {
   const lookups: LookupAdapter = {
+    // No route here reads a file's labels (0184).
+    byLabel: async () => [],
     search: (_config, _query, _filters, signal) => run(signal, { rows: [{ token: 'k1:CH', label: 'Switzerland' }], hasMore: false, omitted: 0 }),
     resolve: (_config, tokens, _filters, signal) =>
       run(

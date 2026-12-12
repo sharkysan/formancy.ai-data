@@ -1,6 +1,6 @@
 # 0026 — Name every column fact the two engines disagree on, and check values in the column's own unit
 
-- **Status:** accepted; narrowed by [0040](0040-instants-and-times-are-read-to-the-shape-and-an-unedited-one-is-never-written.md): instants and times are read alike on both engines, an instant to the second and a time to the minute
+- **Status:** accepted; narrowed by [0040](0040-instants-and-times-are-read-to-the-shape-and-an-unedited-one-is-never-written.md): instants and times are read alike on both engines, an instant to the second and a time to the minute; extended by [0184](0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md): a file's labels are looked up by characters in a UTF8 PostgreSQL database alone, since another encoding refuses a parameter holding a character it has no byte for (22P05) and SQL_ASCII reads each byte as a character; in one of those the statement reads the rows under the filters, up to its bound
 - **Date:** 2026-10-09
 - **Deciders:** Daniel Bacher
 - **Verified by:**

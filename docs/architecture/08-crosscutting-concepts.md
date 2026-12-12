@@ -627,6 +627,39 @@ UTF-8 alone and up to `EXPORT_MAX_BYTES`, cut into pages counted as the
 bytes they are sent as, each line's answer read as its create's, and a
 lost page settled from the kept answer before any read.
 
+**A file's label names the option that bears it exactly, and data-core
+decides** ([0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)). A lookup's column of labels, where the file
+holds no column of its key, fills the lookup with the one option of the
+person's create filter whose label -- `formatLabel`'s, the one a page of
+options shows -- is the cell code point for code point: no case, accent
+or width folded, no end trimmed. A label is not a column, and neither
+engine cleans text as `formatLabel` does, so the database only narrows:
+one statement per lookup field and page reads the rows whose display
+values, or whose key's, run together as canonical text without
+`LABEL_IGNORED` -- every character cleaning changes, and the
+separator's dot -- are the skeleton of a label asked, compared in code
+points under PostgreSQL's `"C"` and SQL Server's
+`Latin1_General_100_BIN2` whatever a column's own collation holds
+equal, and `labelMatches` keeps the rows whose label is the cell. Past
+a page of options for each label read, every label of the page is
+`too-many`. Where the engines make the skeleton differently, each
+adapter says so: PostgreSQL's `translate()` drops a character and a
+regular expression finds the rarer ones, SQL Server's `TRANSLATE`
+replaces one and LIKE over code point ranges finds them, and only SQL
+Server's text holds U+0000; PostgreSQL cleans a date as text, since one
+outside years 1 to 9999 is spelled with its era after a space, names
+its `~` in pg_catalog, and narrows in a UTF8 database alone, reading
+the rows under the filters in a database of another encoding, which
+would refuse the characters bound or read them as bytes. **Held by** `packages/data-core/src/lookup/labels.test.ts`,
+the shared `LABEL_PARITY` cases on both engines and
+`packages/data-server/src/routes/runtime-lines.test.ts`. **What it
+costs.** A label differing from the option's in case, accents or
+spacing names none; one two options bear is refused, and only the key
+tells them apart; a label lookup bounded by the lookup deadline, which
+on a large table SQL Server's statement passes first; and on a
+PostgreSQL database that is not UTF8, any lookup over more rows than a
+page's bound answers `too-many`.
+
 
 ## 8.7 Audit
 

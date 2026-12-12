@@ -302,6 +302,8 @@ function registry(): ConnectionRegistry {
     },
   }
   const lookups: LookupAdapter = {
+    // No route here reads a file's labels (0184).
+    byLabel: async () => [],
     search: async () => {
       calls.lookups += 1
       return { rows: [{ token: 'k1:CH', label: 'Switzerland' }], hasMore: false, omitted: 0 }

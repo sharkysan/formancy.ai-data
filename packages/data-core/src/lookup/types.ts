@@ -129,6 +129,16 @@ export interface RowFilterTerm {
 }
 
 /**
+ * What a label names among a lookup's options, under the actor's filters
+ * (0184): the token of the one option whose label it is, exactly as
+ * `formatLabel` makes it; `none`; `several`, which only a key tells apart;
+ * or `too-many`, where more rows have its skeleton than one statement reads
+ * and it cannot be told. Made by `labelMatches`.
+ */
+export type LabelMatch =
+  { readonly label: string; readonly found: 'one'; readonly token: string } | { readonly label: string; readonly found: 'none' | 'several' | 'too-many' }
+
+/**
  * Which rows of the target table this actor may see, from trusted context —
  * the actor's tenant, a record policy — and never from a token or a request.
  * A token names a row; these decide whether this actor may name it.
@@ -212,8 +222,22 @@ export interface LookupAdapter {
    * database cannot answer, which formancy turns into a refused submission.
    */
   rejects(config: LookupConfig, tokens: readonly string[], filters: RowFilters, signal: LookupSignal): Promise<string[]>
+
+  /**
+   * What each label names among the rows this actor may see (0184): one
+   * statement, which reads the rows whose skeleton is a label's -- their
+   * display values or their key run together, LABEL_IGNORED taken out --
+   * up to a bound, and `labelMatches` decides each exactly, code point for
+   * code point, whatever the columns' collation. Built with `labelQuery`
+   * and `labelMatches`: the engine says how many skeletons it may bind,
+   * and makes a row's skeleton with its own string functions. Asks nothing
+   * where no label can be one. Throws when the database cannot answer,
+   * which refuses the request that asked.
+   */
+  byLabel(config: LookupConfig, labels: readonly string[], filters: RowFilters, signal: LookupSignal): Promise<LabelMatch[]>
 }
 
 export type LookupSearch = LookupAdapter['search']
 export type LookupResolve = LookupAdapter['resolve']
 export type LookupMembership = LookupAdapter['rejects']
+export type LookupByLabel = LookupAdapter['byLabel']

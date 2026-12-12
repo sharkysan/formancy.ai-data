@@ -1,4 +1,14 @@
-import { authorizeBulk, driftRefusal, intendedRecord, lineAnswers, linesColumns, readLinesBody } from '@formancy/data-core'
+import {
+  authorizeBulk,
+  driftRefusal,
+  intendedRecord,
+  labelledFields,
+  lineAnswers,
+  lineLabelErrors,
+  linesColumns,
+  readLinesBody,
+  withLabelErrors,
+} from '@formancy/data-core'
 import type {
   ChosenOutcome,
   DescribedTable,
@@ -20,6 +30,7 @@ import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
 import { aboutTheForm, codeOf, eachAlone } from './each-alone.js'
 import type { EachSteps } from './each-alone.js'
+import { pageLabelled } from './lines-labels.js'
 import { planRefusal } from './runtime-errors.js'
 import { createdWithRows, createOne, createRefused, notAnOption, plannedCreate, rejectedOf, UNCHECKED, vouchedAs } from './runtime-writes.js'
 import type { WriteRouteSteps } from './runtime-writes.js'
@@ -64,18 +75,24 @@ import type { WriteAnswer } from './write-once.js'
  *    refused once, nothing sent: every line is planned over that one
  *    description, and each insert carries its definition, which the
  *    database refuses `schema-changed` if the table changed since (0041);
- * 7. every line's answers (`lineAnswers`) and plan, by the create's own
- *    planning (`plannedCreate`): a line's field errors are that line's
- *    422, every error of it at once, and its other refusals that line's,
- *    in a create's words;
+ * 7. each lookup a column of labels fills, its labels on the page asked in
+ *    one statement under the create's lookup filter (`pageLabelled`,
+ *    0184), each bounded by the lookup deadline: a lookup that could not
+ *    answer 503, nothing written; then every line's answers
+ *    (`lineAnswers`, a label the token of the one option bearing it) and
+ *    plan, by the create's own planning (`plannedCreate`): a line's field
+ *    errors are that line's 422, every error of it at once -- a label
+ *    naming none or several among them (`lineLabelErrors`) -- and its
+ *    other refusals that line's, in a create's words;
  * 8. each lookup field's tokens of the page checked in one statement, under
  *    the create's lookup filter, which is the same for every line: a
  *    token rejected refuses the lines that named it, as a create alone is
  *    refused -- but on a lookup onto the form's own table, after a line
  *    that is sent, it is left to that line's create, since an earlier line
  *    may make the row; every token accepted is vouched for (`vouchedAs`),
- *    so no create asks it again. A check that fails or passes its deadline
- *    answers the request 503, nothing written.
+ *    so no create asks it again; nor is a token a label found asked again,
+ *    since it was found under that filter. A check that fails or passes its
+ *    deadline answers the request 503, nothing written.
  *
  * `check-lines` answers 200 with each column's fate and each line's
  * check. `create-lines` runs 4 to 8 and then each line not refused, in the
@@ -152,6 +169,9 @@ const sameTable = (left: ObjectRef, right: ObjectRef): boolean => left.schema ==
  * as a create of it alone after the lines before it would be. A check of
  * the page answers it as one it cannot refuse.
  *
+ * A lookup filled from labels is not checked: each token was found by
+ * its label under the very filter a check would ask, and is vouched for.
+ *
  * Undefined where a check failed or passed its deadline, said in the log.
  */
 async function pageChecked(
@@ -160,11 +180,13 @@ async function pageChecked(
   open: OpenConnection,
   root: ObjectRef,
   lines: readonly Planned[],
+  labelled: ReadonlySet<string>,
 ): Promise<{ lines: Planned[]; vouched: Set<string> } | undefined> {
   const groups = new Map<string, { check: MembershipCheck; tokens: Set<string> }>()
   for (const planned of lines) {
     if (!('checks' in planned)) continue
     for (const check of planned.checks) {
+      if (labelled.has(check.field)) continue
       const group = groups.get(groupOf(check)) ?? { check, tokens: new Set<string>() }
       group.tokens.add(check.tokens[0])
       groups.set(groupOf(check), group)
@@ -186,7 +208,7 @@ async function pageChecked(
   let after = false
   const checked = lines.map((planned): Planned => {
     if (!('checks' in planned)) return planned
-    const refused = planned.checks.filter((check) => rejected.get(groupOf(check))?.has(check.tokens[0]) === true)
+    const refused = planned.checks.filter((check) => !labelled.has(check.field) && rejected.get(groupOf(check))?.has(check.tokens[0]) === true)
     for (const check of planned.checks) if (!refused.includes(check)) vouched.add(vouchedAs(check))
     if (refused.length > 0 && !(after && refused.some((check) => sameTable(check.config.target, root))))
       return { line: planned.line, refused: notAnOption(refused.map((check) => check.field)) }
@@ -212,16 +234,30 @@ async function checkedLines(steps: LinesRouteSteps, request: Request, bundle: Pu
   if (!root.ok) return { ok: false, answer: root.answer }
   const drifted = driftRefusal(bundle.snapshot, bundle.bindings, bundle.policy, root.described, 'create')
   if (drifted !== undefined) return { ok: false, answer: steps.refusal(request, 'create', drifted) }
+  const found = await pageLabelled(
+    steps,
+    request,
+    bundle,
+    open,
+    actor,
+    read.columns,
+    body.lines.map((line) => line.cells),
+  )
+  if (!found.ok) return { ok: false, answer: found.answer }
   const lines: Planned[] = []
   for (const { line, cells } of body.lines) {
-    const answers = lineAnswers(bundle.bindings, read.columns, cells)
-    const plan = plannedCreate(bundle, actor, answers, root.described)
+    const answers = lineAnswers(bundle.bindings, read.columns, cells, found.labelled)
+    const plan = withLabelErrors(
+      bundle.bindings,
+      plannedCreate(bundle, actor, answers, root.described),
+      lineLabelErrors(bundle.form, read.columns, cells, found.labelled),
+    )
     if (plan.ok) lines.push({ line, answers, checks: plan.memberships, record: intendedRecord(plan.request) })
     // What the form or its configuration is refuses every line alike: the request's answer, once.
     else if (plan.code !== 'invalid-values' && aboutTheForm('create-lines').has(plan.code)) return { ok: false, answer: steps.refusal(request, 'create', plan) }
     else lines.push({ line, refused: createRefused(steps, request, plan) })
   }
-  const checked = await pageChecked(steps, request, open, bundle.bindings.root, lines)
+  const checked = await pageChecked(steps, request, open, bundle.bindings.root, lines, new Set(labelledFields(read.columns)))
   if (checked === undefined) return { ok: false, answer: UNCHECKED }
   return { ok: true, columns: read.columns, lines: checked.lines, described: root.described, vouched: checked.vouched }
 }

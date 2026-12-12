@@ -167,7 +167,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:50e9d153e516e3f8940ec7fe90c2767069e7ab5cd8b9f305411327808ca1ff96",
+      "reviewed": "sha256:f62618310cc5814dc1c99f9847aaa901854821f9f9ddd820960e78a9c7b7bcd2",
       "limitations": [
         {
           "area": "forms",
@@ -460,7 +460,7 @@
       ]
     },
     "0026": {
-      "reviewed": "sha256:26d6fa0a003848594741f8dbd8848125cc452578e50482a28c33bb34b7ceff3e",
+      "reviewed": "sha256:6a40793447e9dea9b5fcbde11474c3348266b0a7b8aeaf176184a276b52779bc",
       "limitations": [
         {
           "area": "forms",
@@ -551,7 +551,7 @@
       ]
     },
     "0028": {
-      "reviewed": "sha256:3171211100e74db81b8e23dcd6b7297698b43decf29cf0530abc164cd633add2",
+      "reviewed": "sha256:04873041ee23176b37200217a35c862b729ba9cf956ee518a0493510f90fa7d0",
       "limitations": [
         {
           "area": "databases",
@@ -1873,7 +1873,7 @@
       ]
     },
     "0061": {
-      "reviewed": "sha256:bcff9350d94c22051432c48c99c499fc2e9c168658c2cf197884c44c9c6abdca",
+      "reviewed": "sha256:529051d1b23104040c5d1c9c43d1c92ce0debd01d117e0c37ada28f76255f230",
       "limitations": [
         {
           "area": "server",
@@ -5650,7 +5650,7 @@
       ]
     },
     "0182": {
-      "reviewed": "sha256:16aa54aa0082b605b6135dd6f3e633cb8aea11f5ee57d0e2487175013b5b0bcd",
+      "reviewed": "sha256:fa49501a670dbb721a7096e660bd053d7542e32275ed172d13e01541dfb1d36e",
       "limitations": [
         {
           "area": "writes",
@@ -5678,7 +5678,7 @@
         },
         {
           "area": "writes",
-          "says": "A lookup's label column writes nothing: a lookup is read from its key column, and a file holding only its label leaves the lookup unwritten, refused where the lookup is required.",
+          "says": "A lookup's label column beside a column of its key writes nothing: the lookup is read from the key, and a label that disagrees with it is not noticed.",
           "heldBy": "packages/data-core/src/records/lines.test.ts"
         },
         {
@@ -5704,7 +5704,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:4f43e00c11acf978b0d6ab339ff7e2d976daef4ccbef9a4d57fa8492cd1ceb0e",
+      "reviewed": "sha256:26eb08ce6db61ad52e7279e334bcd42a2cdcf8191fca2900281df73d12c1edd7",
       "limitations": [
         {
           "area": "writes",
@@ -5768,6 +5768,45 @@
           "area": "server",
           "says": "@formancy/data-client reads a form without bulk.create as unexpected, so a host upgrades its server before its client.",
           "heldBy": "packages/data-client/src/transport.test.ts"
+        }
+      ]
+    },
+    "0184": {
+      "reviewed": "sha256:1a6fc3f5a4250c0f33d4edd4f2e27ef5f0b41ae38bcebe44ca57d58723a75512",
+      "limitations": [
+        {
+          "area": "writes",
+          "says": "A file's label names an option only exactly, code point for code point, as a page of options shows it: a label differing in case, accents or spacing names none, though the database's collation and a search would find it.",
+          "heldBy": "packages/data-postgres/src/lookups-labels.integration.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A label two options under the person's filter bear refuses every line naming it, `several-options`, and only a column of the lookup's key tells them apart; a label only another tenant's option bears is refused as one no option bears.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A label lookup reads at most a page of options for each label of a page: a label more rows share than that, or any label of a lookup showing a boolean, a float, a time or a timestamp over a larger table, answers `too-many-options` for every label of its field on that page, one exactly one option bears among them, and only the key's column fills it.",
+          "heldBy": "packages/data-core/src/lookup/labels.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "On a PostgreSQL database whose encoding is not UTF8, a label lookup narrows nothing: it reads the rows under the person's filter up to its bound, so a lookup over more rows than that answers `too-many-options` for every label, and only the key's column fills it.",
+          "heldBy": "packages/data-postgres/src/lookups-labels.integration.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A lookup the policy cannot scope for a create refuses a page of a file's lines once, 403, the lines that leave that lookup empty among them.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A lookup onto the form's own table is found by its label only among the rows that existed before the page: a row an earlier line of the same page creates is named by its key."
+        },
+        {
+          "area": "operations",
+          "says": "Each lookup a file's label column fills asks one statement per page, bounded by the lookup deadline; a statement that fails or passes it answers the page 503, nothing written, and on a large table SQL Server's statement passes it first, as 0184's measurements say.",
+          "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
         }
       ]
     }

@@ -1,6 +1,6 @@
 # 0183 — A file's lines are checked, then created each on its own, a page at a time, with one answer per line
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0184](0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md): a page's labels are looked up before its membership check, one statement for each lookup a label column fills, under the create's lookup filter and bounded by the lookup deadline, each token found vouched for and asked no check; a label lookup that fails or passes its deadline answers 503, nothing written
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
 - **Verified by:** creating a form's records from a file, the server's

@@ -223,6 +223,8 @@ function registry(): ConnectionRegistry {
     delete: refused('deletes'),
   }
   const lookups: LookupAdapter = {
+    // No route here reads a file's labels (0184).
+    byLabel: async () => [],
     search: async () => ({ rows: [], hasMore: false, omitted: 0 }),
     resolve: async () => [],
     rejects: async (_config, tokens) => {

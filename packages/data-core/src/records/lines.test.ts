@@ -178,19 +178,18 @@ describe('a column that is not written', () => {
     ])
   })
 
-  // A lookup is written from its key column alone: a label is for
-  // recognising a row, neither exact nor unique (display.ts). Beside its
-  // key the label is said as what it is; without it, the lookup is
-  // written from nothing in this file -- what reading a label would fill
-  // is not built.
-  test('is a lookup’s label, beside its key column or without one', () => {
+  // A lookup's key column wins: a label is for recognising a row, neither
+  // exact nor unique (display.ts), so beside its key the label is said as
+  // what it is. Without a key column, the label column fills the lookup
+  // (0184, lines-labels.test.ts).
+  test('is a lookup’s label beside its key column, and not one without it', () => {
     const columns = columnsOf(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Customer', 'Customer (key)', 'Order date', 'Amount', 'Employee'])
     expect(columns.map((column) => (column.written ? column.header : `${column.header}: ${column.message}`))).toEqual([
       'Customer: The “Customer (key)” column is the one this lookup is read from: a label is for recognising a row.',
       'Customer (key)',
       'Order date',
       'Amount',
-      'Employee: A lookup is read from its key column, and this file has none for Employee.',
+      'Employee',
     ])
   })
 
@@ -231,10 +230,11 @@ describe('a file the form cannot read', () => {
   // Every create of an order needs its customer, its date and its amount:
   // a file with no column for one would have every line refused alike, so
   // it is refused once, naming each -- here the amount, and the customer,
-  // whose label column writes nothing. Watched failing with the check
-  // left out: the columns read, `ok: true`.
+  // which no column names. A column of the customer's labels would fill it
+  // (0184). Watched failing with the check left out: the columns read,
+  // `ok: true`.
   test('is refused once for a field every create needs and no column fills', () => {
-    expect(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Customer', 'Order date', 'Notes'])).toEqual({
+    expect(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Order date', 'Notes'])).toEqual({
       ok: false,
       code: 'file-columns',
       message: 'The file’s columns cannot be given to this form’s fields.',
@@ -342,10 +342,10 @@ describe('a caller’s map', () => {
   })
 
   // A lookup's label column and its key column are two holdings of one
-  // field: the map may name both, and may name a label alone, which this
-  // reading writes nothing from. The map's type already says which a
-  // column holds, so reading labels changes no caller.
-  test('may give a lookup a label column, which is not written', () => {
+  // field: the map may name both, the key then written, and may name a
+  // label alone, which fills the lookup (0184). The map's type said from
+  // the start which a column holds, so reading labels changed no caller.
+  test('may give a lookup a label column, written where no key column is given', () => {
     const map: LinesMap = [
       { field: 'customer', holds: 'label' },
       { field: 'customer', holds: 'key' },
@@ -357,7 +357,7 @@ describe('a caller’s map', () => {
     expect(fates(columns)).toEqual([
       ['Name', 'label'],
       ['Kunde', 'customer key'],
-      ['Mitarbeiter', 'label-without-key'],
+      ['Mitarbeiter', 'employee label'],
       ['Datum', 'order_date value'],
       ['Betrag', 'amount value'],
     ])
