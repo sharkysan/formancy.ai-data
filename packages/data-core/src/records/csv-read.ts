@@ -116,21 +116,30 @@ function scan(text: string, start: number, separator: CsvSeparator): Scanned {
 
 /**
  * The header's separator: a semicolon where the header line holds no comma
- * outside quotes and holds a semicolon, otherwise a comma. Quotes are
- * counted as a person reads them, each opening or closing a quoted stretch,
- * so a quoted `"Name, first"` hides its comma whichever separator is read.
+ * outside quotes and holds a semicolon, otherwise a comma. A quote opens a
+ * quoted cell only at a cell's start -- the line's, or after a comma or a
+ * semicolon -- and closes as `quotedCell` closes it, so a quoted
+ * `"Name, first"` hides its comma whichever separator is read, and a quote
+ * inside an unquoted cell is the character `scan` reads it as.
  */
 function separatorOf(text: string): CsvSeparator {
-  let quoted = false
   let commas = 0
   let semicolons = 0
+  let cellStart = true
   for (let at = 0; at < text.length; at += 1) {
     const char = text[at]
-    if (char === '"') quoted = !quoted
-    else if (quoted) continue
-    else if (char === '\n') break
-    else if (char === ',') commas += 1
-    else if (char === ';') semicolons += 1
+    if (cellStart && char === '"') {
+      const quoted = quotedCell(text, at)
+      // A quote that never closes is the header's fault, which `scan` says.
+      if (quoted === null) break
+      at = quoted.after - 1
+      cellStart = false
+      continue
+    }
+    if (char === '\n') break
+    if (char === ',') commas += 1
+    if (char === ';') semicolons += 1
+    cellStart = char === ',' || char === ';'
   }
   return commas === 0 && semicolons > 0 ? ';' : ','
 }

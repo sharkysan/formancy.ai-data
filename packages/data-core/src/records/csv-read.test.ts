@@ -36,7 +36,7 @@ function cellsOf(lines: readonly CsvLine[]): CsvCell[][] {
 
 describe('a file the export wrote', () => {
   // The cells EXPORT_ROWS' customers' names make, restated because
-  // data-core cannot depend on the fixtures (data-fixtures' exports.test.ts
+  // data-core cannot depend on the fixtures (data-fixtures' lines.test.ts
   // holds those very rows to this reader): a formula behind its apostrophe
   // and quoted, a comma and quotes, the empty string, a name that starts
   // with an apostrophe, and a negative number the rule leaves alone.
@@ -138,6 +138,22 @@ describe('the separator', () => {
     expect(cellsOf(read('Id,Name\r\n1;2;3,a\r\n').lines)).toEqual([['1;2;3', 'a']])
     expect(read('"Id;x"\r\n1\r\n').separator).toBe(',')
     expect(read('Id\r\n1;2\r\n').separator).toBe(',')
+  })
+
+  // A quote inside an unquoted header cell -- an inch mark -- is a
+  // character, as it is to the scan that reads the cells; counted as
+  // opening a quoted stretch, it hid the header's semicolon and every
+  // character after it, past the line's end, until a quoted comma in a
+  // line below made a two-column semicolon file one column of commas.
+  // Watched failing so: separator ',', headers `['Size 5";Name']`.
+  test('reads a quote inside an unquoted header cell as a character, as the cells are read', () => {
+    const file = read('Size 5";Name\r\n1;a\r\n2;"b, c"\r\n')
+    expect(file.separator).toBe(';')
+    expect(file.headers).toEqual(['Size 5"', 'Name'])
+    expect(cellsOf(file.lines)).toEqual([
+      ['1', 'a'],
+      ['2', 'b, c'],
+    ])
   })
 })
 
