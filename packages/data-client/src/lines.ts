@@ -1,5 +1,5 @@
 import { EXPORT_MAX_BYTES, LIST_PAGE_SIZE, readCsv, REQUEST_BODY_MAX_BYTES } from '@formancy/data-core'
-import type { CsvLine, CsvSeparator, FormRecord, LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated, LinesMap } from '@formancy/data-core'
+import type { CsvLine, CsvSeparator, FormRecord, LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated, LinesKept, LinesMap } from '@formancy/data-core'
 import type { Outcome, Refusal } from './client.js'
 import { reconcile } from './reconcile.js'
 import type { Reconciliation } from './reconcile.js'
@@ -200,8 +200,13 @@ export type CheckLinesOutcome = { ok: true; value: LinesChecked } | LinesRefused
 /** What `createLines` resolves to: each line's create in the order sent; a refusal of the page; or a page nobody here can say what became of. */
 export type CreateLinesOutcome = { ok: true; value: LineCreate[] } | LinesRefused | UnknownLines
 
-/** What `linesAnswer` resolves to: each line's create as the server kept the lost answer, or a refusal -- `not-kept` where it keeps none. */
-export type LinesAnswerOutcome = { ok: true; value: LineCreate[] } | LinesRefused
+/**
+ * What `linesAnswer` resolves to: what `createLines` would have resolved
+ * to had the kept answer arrived -- each line's create, the page refused
+ * whole, or a page nobody can say what became of -- or a refusal of the
+ * question itself, `not-kept` where the server keeps no answer.
+ */
+export type LinesAnswerOutcome = { ok: true; value: CreateLinesOutcome } | LinesRefused
 
 const LOST = 'The answer to this page of lines was lost between this page and the data server. Any of its lines may have been created.'
 const UNSENT = 'This line was not sent, so no record was created from it: the request stopped before it.'
@@ -244,6 +249,10 @@ const isLinesCreated =
   (page: LinesBody) =>
   (body: unknown): boolean =>
     isRecord(body) && perLine(body['lines'], page, isLineOutcome)
+
+/** 200 to `create-lines-answer`: the status and body the lost sending was given, wrapped, so a page refused whole is not the route's own refusal. */
+const isLinesKept = (body: unknown): body is LinesKept =>
+  isRecord(body) && typeof body['status'] === 'number' && Number.isInteger(body['status']) && 'body' in body
 
 /** 200 to `check-lines` for `page`: a column per header, each with its header, and a check for every line sent, in the order sent. */
 function isLinesChecked(body: unknown, page: LinesBody): body is LinesChecked {
@@ -312,7 +321,8 @@ export type LineReconciliation = { ok: true; state: 'kept'; outcome: Outcome<For
  *
  * 1. the answer the server kept for that sending (`linesAnswer`): each
  *    line it says was created, refused or not sent is `kept`, with that
- *    outcome;
+ *    outcome; and where it refused the page whole, every line is `kept`
+ *    with that refusal, since nothing of it was created;
  * 2. every other line -- all of them where the server kept no answer, ten
  *    minutes on, after a restart or on another replica -- read as a lost
  *    create of it alone (`reconcile`), by the token the server named for
@@ -330,11 +340,14 @@ export async function reconcileLines(
   unknown: UnknownLines,
   checks: readonly LineCheck[] = [],
 ): Promise<Array<{ line: number; reconciliation: LineReconciliation }>> {
-  const kept = await answer(formId, unknown)
+  const asked = await answer(formId, unknown)
+  const kept = asked.ok ? asked.value : undefined
+  if (kept !== undefined && !kept.ok && !isUnknownLines(kept))
+    return unknown.page.lines.map(({ line }) => ({ line, reconciliation: { ok: true, state: 'kept', outcome: kept } }))
   const checked = new Map(checks.flatMap((check) => ('record' in check && check.record !== null ? [[check.line, check.record] as const] : [])))
   const found: Array<{ line: number; reconciliation: LineReconciliation }> = []
   for (const [index, { line }] of unknown.page.lines.entries()) {
-    const outcome = kept.ok ? kept.value[index]?.outcome : undefined
+    const outcome = kept?.ok === true ? kept.value[index]?.outcome : undefined
     if (outcome !== undefined && !isUnknownWrite(outcome)) {
       found.push({ line, reconciliation: { ok: true, state: 'kept', outcome } })
       continue
@@ -371,7 +384,10 @@ export function linesRoutes(send: SendLines, read: (formId: string, record: stri
   const linesAnswer = async (formId: string, unknown: UnknownLines): Promise<LinesAnswerOutcome> => {
     const sent = await send(formId, 'create-lines-answer', unknown.page, unknown.writeId)
     if ('ok' in sent) return sent
-    return readOutcome(sent, (body) => (isLinesCreated(unknown.page)(body) ? linesRead((body as LinesCreated).lines) : undefined))
+    // The kept status and body read by `createLines`' own rules, as the lost answer would have been.
+    return readOutcome(sent, (body) =>
+      isLinesKept(body) ? createLinesOutcome({ answered: true, status: body.status, body: body.body }, unknown.page, unknown.writeId) : undefined,
+    )
   }
   return {
     /**

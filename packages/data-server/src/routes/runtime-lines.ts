@@ -9,14 +9,16 @@ import type {
   LinesChecked,
   LinesColumn,
   LinesCreated,
+  LinesKept,
   MembershipCheck,
+  ObjectRef,
   RuntimeRefusal,
 } from '@formancy/data-core'
 import { canonicalize } from '@formancy/spec'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
-import { ABOUT_THE_FORM, codeOf, eachAlone } from './each-alone.js'
+import { aboutTheForm, codeOf, eachAlone } from './each-alone.js'
 import type { EachSteps } from './each-alone.js'
 import { planRefusal } from './runtime-errors.js'
 import { createdWithRows, createOne, createRefused, notAnOption, plannedCreate, rejectedOf, UNCHECKED, vouchedAs } from './runtime-writes.js'
@@ -34,7 +36,9 @@ import type { WriteAnswer } from './write-once.js'
  *   transaction, in the order sent;
  * - `POST /v1/forms/:id/records/create-lines-answer` answers what this
  *   process kept of a `create-lines` sending whose answer was lost on its
- *   way, and never sends it.
+ *   way, 200 `{ status, body }` (`LinesKept`) -- each line's outcome, or
+ *   the page's refusal, told apart from the route's own `not-kept` -- and
+ *   never sends it.
  *
  * Each body is `{ headers, map?, lines: [{ line, cells }] }` (`LinesBody`):
  * the cells as the file holds them, never answers, so the one reading of a
@@ -67,8 +71,10 @@ import type { WriteAnswer } from './write-once.js'
  * 8. each lookup field's tokens of the page checked in one statement, under
  *    the create's lookup filter, which is the same for every line: a
  *    token rejected refuses the lines that named it, as a create alone is
- *    refused; every other line's checks are vouched for (`vouchedAs`), so
- *    its create asks none again. A check that fails or passes its deadline
+ *    refused -- but on a lookup onto the form's own table, after a line
+ *    that is sent, it is left to that line's create, since an earlier line
+ *    may make the row; every token accepted is vouched for (`vouchedAs`),
+ *    so no create asks it again. A check that fails or passes its deadline
  *    answers the request 503, nothing written.
  *
  * `check-lines` answers 200 with each column's fate and each line's
@@ -76,7 +82,8 @@ import type { WriteAnswer } from './write-once.js'
  * order sent, through the loop every request over many records runs
  * (`eachAlone`): the deadline before each line, a refusal and the request
  * goes on, a lost answer and it stops, a first line refused for what the
- * form or its connection is and that is the request's answer, once. 4 on
+ * form is and that is the request's answer, once (`aboutTheForm`, which a
+ * create's `permission-denied` is not: row security refuses one row). 4 on
  * run once per sending of the write id (0031). 200 with `{ lines }` in the
  * order sent. The trail names the records created by their keyed hashes
  * and what became of each line by its code; never a cell, a header or a
@@ -127,18 +134,31 @@ const asLine = (answer: WriteAnswer): { status: number; body: RuntimeRefusal } =
 /** A membership check's field and filter, the same for every line of a page: whose tokens one statement checks together. */
 const groupOf = (check: MembershipCheck): string => canonicalize([check.field, check.filters])
 
+/** Whether a lookup's target is the form's own table, whose rows a page's lines create. */
+const sameTable = (left: ObjectRef, right: ObjectRef): boolean => left.schema === right.schema && left.name === right.name
+
 /**
  * Step 8: each lookup field's tokens of the page, each once, checked in
  * one statement under the filter every line's check of that field holds,
  * one after another, each bounded by the lookup deadline (0061). A line
  * naming a token rejected is refused as a create of it alone is, every
- * field it names so at once; every other line's checks are vouched for.
+ * field it names so at once; every token accepted is vouched for.
+ *
+ * But a token rejected on a lookup onto the form's own table, on a line
+ * after one that is sent: that row may be the one an earlier line of the
+ * page creates, which the check, run before any line, cannot see. Such a
+ * line is left to its own create, its rejected tokens unvouched, so
+ * `createOne` checks them just before its insert -- every field at once,
+ * as a create of it alone after the lines before it would be. A check of
+ * the page answers it as one it cannot refuse.
+ *
  * Undefined where a check failed or passed its deadline, said in the log.
  */
 async function pageChecked(
   steps: LinesRouteSteps,
   request: Request,
   open: OpenConnection,
+  root: ObjectRef,
   lines: readonly Planned[],
 ): Promise<{ lines: Planned[]; vouched: Set<string> } | undefined> {
   const groups = new Map<string, { check: MembershipCheck; tokens: Set<string> }>()
@@ -162,11 +182,15 @@ async function pageChecked(
     rejected.set(key, new Set(refused))
   }
   const vouched = new Set<string>()
+  // Whether a line before this one is sent, and so may create a row of the form's own table first.
+  let after = false
   const checked = lines.map((planned): Planned => {
     if (!('checks' in planned)) return planned
-    const fields = planned.checks.filter((check) => rejected.get(groupOf(check))?.has(check.tokens[0]) === true).map((check) => check.field)
-    if (fields.length > 0) return { line: planned.line, refused: notAnOption(fields) }
-    for (const check of planned.checks) vouched.add(vouchedAs(check))
+    const refused = planned.checks.filter((check) => rejected.get(groupOf(check))?.has(check.tokens[0]) === true)
+    for (const check of planned.checks) if (!refused.includes(check)) vouched.add(vouchedAs(check))
+    if (refused.length > 0 && !(after && refused.some((check) => sameTable(check.config.target, root))))
+      return { line: planned.line, refused: notAnOption(refused.map((check) => check.field)) }
+    after = true
     return planned
   })
   return { lines: checked, vouched }
@@ -194,10 +218,10 @@ async function checkedLines(steps: LinesRouteSteps, request: Request, bundle: Pu
     const plan = plannedCreate(bundle, actor, answers, root.described)
     if (plan.ok) lines.push({ line, answers, checks: plan.memberships, record: intendedRecord(plan.request) })
     // What the form or its configuration is refuses every line alike: the request's answer, once.
-    else if (plan.code !== 'invalid-values' && ABOUT_THE_FORM.has(plan.code)) return { ok: false, answer: steps.refusal(request, 'create', plan) }
+    else if (plan.code !== 'invalid-values' && aboutTheForm('create-lines').has(plan.code)) return { ok: false, answer: steps.refusal(request, 'create', plan) }
     else lines.push({ line, refused: createRefused(steps, request, plan) })
   }
-  const checked = await pageChecked(steps, request, open, lines)
+  const checked = await pageChecked(steps, request, open, bundle.bindings.root, lines)
   if (checked === undefined) return { ok: false, answer: UNCHECKED }
   return { ok: true, columns: read.columns, lines: checked.lines, described: root.described, vouched: checked.vouched }
 }
@@ -290,6 +314,10 @@ export function registerLinesRoutes(app: FastifyInstance, steps: LinesRouteSteps
     if (request.auditTrail !== undefined) request.auditTrail.rows = read.body.lines.length
     const id = writeId(request)
     if (id === null || id === undefined) return steps.answered(reply, id === null ? INVALID_WRITE_ID : NO_WRITE_ID)
-    return steps.answered(reply, (await steps.kept(request, 'create-lines', id)) ?? NOT_KEPT)
+    const kept = await steps.kept(request, 'create-lines', id)
+    if (kept === undefined) return steps.answered(reply, NOT_KEPT)
+    // Wrapped, so a page refused whole when it was sent -- nothing created -- is never read as this route's own refusal.
+    const said: LinesKept = { status: kept.status, body: kept.body as LinesKept['body'] }
+    return steps.answered(reply, { status: 200, body: said, repeated: true })
   })
 }

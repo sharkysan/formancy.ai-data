@@ -97,13 +97,37 @@ const TICKET = table(
   },
 )
 const ASSIGNEE = table('assignee', [col('id', 1, INT32), col('tenant_id', 2, INT32), col('name', 3, text(100))])
+/** A task: a key the file gives, a tenant, a title, the task it belongs under -- a lookup onto its own table -- and a rowversion. */
+const TASK = table(
+  'task',
+  [
+    col('id', 1, INT32),
+    col('tenant_id', 2, INT32),
+    col('title', 3, text(100)),
+    col('parent_id', 4, INT32, { nullable: true }),
+    col('row_version', 5, ROWVERSION, { generated: 'rowversion' }),
+  ],
+  {
+    foreignKeys: [
+      {
+        name: 'fk_task_parent',
+        columns: ['parent_id'],
+        references: { table: ref('task'), columns: ['id'] },
+        onDelete: 'no-action',
+        onUpdate: 'no-action',
+        enforced: true,
+        validated: true,
+      },
+    ],
+  },
+)
 const SNAPSHOT = createSnapshot({
   kind: 'sqlserver',
   serverVersion: '16.0',
   account: { user: 'dbo', login: 'sa' },
   scope: { schemas: ['sales'] },
   gaps: [],
-  objects: [TICKET, ASSIGNEE],
+  objects: [TICKET, ASSIGNEE, TASK],
 })
 
 const ALL = ['clerk', 'sweeper', 'auditor']
@@ -121,6 +145,15 @@ const ONE_AT_A_TIME: FormPolicy = {
 }
 /** The same, and clerks alone create tickets from a file. */
 const POLICY: FormPolicy = { ...ONE_AT_A_TIME, bulk: { create: { roles: ['clerk'] } } }
+/** Clerks create tasks of their tenant, one at a time or from a file, each under a task of their tenant. */
+const TASKS: FormPolicy = {
+  version: 1,
+  operations: { read: ALL, create: ['clerk'], update: [] },
+  fields: { id: WRITES, tenant_id: READS, title: WRITES, task: WRITES },
+  rowFilters: TENANT,
+  lookups: { task: TENANT },
+  bulk: { create: { roles: ['clerk'] } },
+}
 
 const identities: Record<string, { roles: string[]; attributes: Record<string, string> }> = {
   clerk: { roles: ['clerk'], attributes: { tenant: '1' } },
@@ -139,6 +172,7 @@ const WRITE_ID = '0123456789abcdef0123456789abcdef'
 const OTHER_ID = 'fedcba9876543210fedcba9876543210'
 
 const described: DescribedTable = { ...(describedOf(SNAPSHOT, ref('ticket')) as Omit<DescribedTable, 'definition'>), definition: DEFINITION }
+const taskDescribed: DescribedTable = { ...(describedOf(SNAPSHOT, ref('task')) as Omit<DescribedTable, 'definition'>), definition: DEFINITION }
 /** The ticket's status gone: no create of this form can be saved. */
 const STATUS_GONE: DescribedTable = { ...described, columns: described.columns.filter((column) => column.name !== 'status') }
 
@@ -149,6 +183,8 @@ let calls: string[]
 let outcomes: Map<string, RecordOutcome>
 /** The tokens the fake lookup rejects, and whether it throws instead of answering. */
 let rejected: Set<string>
+/** The tasks the fake insert has stored, by their tokens: all a lookup onto the task's own table finds. */
+let tasks: Set<string>
 let rejectsThrows: boolean
 let lag: number
 /** The title whose fake insert throws rather than answering, as an adapter's programming error does; null for none. */
@@ -166,9 +202,9 @@ function registry(): ConnectionRegistry {
     throw new Error(`a file's lines never ${what}`)
   }
   const records: RecordAdapter = {
-    describe: async () => {
+    describe: async (target) => {
       calls.push('describe')
-      return catalog.shift() ?? { ok: true, described }
+      return catalog.shift() ?? { ok: true, described: target.name === 'task' ? taskDescribed : described }
     },
     read: refused('read a record'),
     list: refused('list'),
@@ -181,6 +217,11 @@ function registry(): ConnectionRegistry {
       if (title === throwsAt) throw new Error(`the fake adapter threw at ${title}, in words no answer may carry`)
       const said = outcomes.get(title)
       if (said !== undefined) return said
+      if (request.target.table.name === 'task') {
+        const id = String(values.get('id'))
+        tasks.add(`k1:${id}`)
+        return { ok: true, values: { id, tenant_id: values.get('tenant_id') ?? null, title, parent_id: values.get('parent_id') ?? null }, version: VERSION }
+      }
       const stored = {
         id: title.replace(/\D/g, ''),
         tenant_id: values.get('tenant_id') ?? null,
@@ -198,10 +239,11 @@ function registry(): ConnectionRegistry {
   const lookups: LookupAdapter = {
     search: async () => ({ rows: [], hasMore: false, omitted: 0 }),
     resolve: async () => [],
-    rejects: async (_config, tokens, filters) => {
+    rejects: async (config, tokens, filters) => {
       calls.push(`rejects ${tokens.join(' ')}`)
       expect(filters).toEqual({ kind: 'restricted', equal: [{ column: 'tenant_id', type: INT32, value: '1' }] })
       if (rejectsThrows) throw new Error('the fake lookup could not answer')
+      if (config.target.name === 'task') return tokens.filter((token) => !tasks.has(token))
       return tokens.filter((token) => rejected.has(token))
     },
   }
@@ -230,6 +272,18 @@ function bundleOf(policy: FormPolicy): PublishedBundle {
   return { format: 1, connection: 'erp', form: generated.form, bindings: generated.bindings, policy, snapshot: SNAPSHOT }
 }
 
+/** The tasks' form: its parent a lookup onto the task's own table, the field the generator names `task` after it. */
+function taskBundle(): PublishedBundle {
+  const generated = generateForm(SNAPSHOT, {
+    connection: 'erp',
+    root: ref('task'),
+    formId: 'task',
+    title: 'Task',
+    lookups: [{ foreignKey: 'fk_task_parent', display: ['title'] }],
+  })
+  return { format: 1, connection: 'erp', form: generated.form, bindings: generated.bindings, policy: TASKS, snapshot: SNAPSHOT }
+}
+
 async function server(bulkDeadlineMs?: number): Promise<FastifyInstance> {
   const sink: AuditSink = (event) => {
     if (event.plane === 'runtime') events.push(event)
@@ -251,6 +305,7 @@ beforeEach(async () => {
   calls = []
   outcomes = new Map()
   rejected = new Set()
+  tasks = new Set()
   rejectsThrows = false
   lag = 0
   throwsAt = null
@@ -261,6 +316,7 @@ beforeEach(async () => {
   store = createFileConfigurationStore(root)
   await store.publish('ticket', null, bundleOf(POLICY))
   await store.publish('one-at-a-time', null, bundleOf(ONE_AT_A_TIME))
+  await store.publish('task', null, taskBundle())
   app = await server()
 })
 
@@ -329,6 +385,52 @@ describe("creating a file's lines", () => {
     const response = await create(file(ticket('t1', 'open', null, 'k1:5'), ticket('t2', 'open', null, 'k1:6'), ticket('t3', 'open', null, 'k1:5')))
     expect(statuses(response.json())).toEqual([201, 201, 201])
     expect(calls).toEqual(['describe', 'rejects k1:5 k1:6', 'insert t1', 'insert t2', 'insert t3'])
+  })
+
+  // A line may name, through a lookup onto the form's own table, the
+  // record an earlier line of the same page creates -- an employee's
+  // manager, a task's parent -- and a create of it alone, sent after that
+  // line, would find it. The page's one check runs before any line is
+  // created, so a token it rejects there, on a line after one that is
+  // sent, is left to that line's own create, which asks just before its
+  // insert; on the first line sent nothing before it made a row, and it is
+  // refused by the page's check. Every line is answered exactly as a create
+  // of it alone after the lines before it, and a check of the page, which
+  // creates nothing, cannot refuse such a line. Watched failing with every
+  // rejected token refused by the page's check: line 4 was refused
+  // `invalid-values`, though the task it names was created by line 3.
+  test('leaves a selection an earlier line of the page may create to its own line, answered as a create alone after the lines before it', async () => {
+    const page = {
+      headers: ['id', 'title', 'task (key)'],
+      lines: [
+        { line: 2, cells: ['50', 't50', 'k1:49'] },
+        { line: 3, cells: ['51', 't51', null] },
+        { line: 4, cells: ['52', 't52', 'k1:51'] },
+        { line: 5, cells: ['53', 't53', 'k1:59'] },
+      ],
+    }
+    const together = await create(page, 'clerk', {}, 'task')
+    expect(together.statusCode, together.body).toBe(200)
+    expect(statuses(together.json())).toEqual([422, 201, 201, 422])
+    expect(calls).toEqual(['describe', 'rejects k1:49 k1:51 k1:59', 'insert t51', 'rejects k1:51', 'insert t52', 'rejects k1:59'])
+
+    tasks = new Set()
+    const alone = []
+    for (const { line, cells } of page.lines) {
+      const [id, title, parent] = cells
+      const one = await post('create', { answers: { id, title, task: parent } }, 'clerk', {}, 'task')
+      alone.push({ line, sent: true, status: one.statusCode, body: one.json<unknown>() })
+    }
+    expect(together.json()).toEqual({ lines: alone })
+
+    tasks = new Set()
+    const checked = await check(page, 'clerk', 'task')
+    expect(checked.json<{ lines: Outcome[] }>().lines.map(({ line, status }) => [line, status])).toEqual([
+      [2, 422],
+      [3, 200],
+      [4, 200],
+      [5, 200],
+    ])
   })
 
   // A line's answer is what `POST …/records/create` answers for its
@@ -516,6 +618,23 @@ describe("creating a file's lines", () => {
     expect(statuses(later.json())).toEqual([201, 409, 201])
   })
 
+  // A create's `permission-denied` is as often the line's own row -- row
+  // security refusing what its values would store, a PostgreSQL policy's
+  // WITH CHECK or a SQL Server block predicate -- as the connection, whose
+  // revoked grant the one description finds as drift first. So a first
+  // line refused so is that line's 403, and the lines after it are sent,
+  // each as a create alone would be. Watched failing with the first-line
+  // rule of a deletion and a change kept for a file's lines: the request
+  // answered 403 once, and t2 and t3 were never sent.
+  test('answers a first line refused permission-denied as that line, and sends the rest', async () => {
+    outcomes.set('t1', { ok: false, code: 'permission-denied', message: 'A security policy on this table refused the row this write would store (33504).' })
+    const response = await create(file(ticket('t1'), ticket('t2'), ticket('t3')))
+    expect(response.statusCode).toBe(200)
+    expect(statuses(response.json())).toEqual([403, 201, 201])
+    expect(response.json<{ lines: Outcome[] }>().lines[0]?.body?.code).toBe('permission-denied')
+    expect(titlesSent()).toEqual(['t1', 't2', 't3'])
+  })
+
   // A check that cannot answer refuses the request, nothing written, as a
   // create's failed check does: it fails closed (formancy.ai 0077).
   test('answers 503, nothing written, where a lookup cannot vouch for the page', async () => {
@@ -571,7 +690,7 @@ describe("a lost answer of a file's lines", () => {
     calls = []
     const kept = await post('create-lines-answer', body, 'clerk', headers)
     expect(kept.statusCode).toBe(200)
-    expect(kept.json()).toEqual(first.json())
+    expect(kept.json()).toEqual({ status: 200, body: first.json() })
     expect(calls).toEqual([])
 
     const restarted = await server()
@@ -585,6 +704,26 @@ describe("a lost answer of a file's lines", () => {
     expect((await post('create-lines-answer', body, 'clerk', { 'formancy-write-id': OTHER_ID })).statusCode).toBe(404)
     expect((await post('create-lines-answer', file(ticket('t3')), 'clerk', headers)).statusCode).toBe(404)
     expect((await post('create-lines-answer', body)).statusCode).toBe(400)
+    expect(calls).toEqual([])
+  })
+
+  // A sending refused whole -- drift, the file's columns, a lookup that
+  // could not vouch -- created nothing, and its refusal is what was kept.
+  // Read back, it is 200 with that status and body, never the refusal
+  // itself: a 409 or a 503 the route answered of its own would say nothing
+  // was kept, and a client would read every line whose key the database
+  // numbers `unverifiable`, where the kept answer says none was created.
+  // Watched failing with the kept answer sent as it was: 409.
+  test('reads back a page refused whole as what was kept, never as its own refusal', async () => {
+    const headers = { 'formancy-write-id': WRITE_ID }
+    const body = file(ticket('t1'), ticket('t2'))
+    catalog = [{ ok: true, described: STATUS_GONE }]
+    const first = await create(body, 'clerk', headers)
+    expect(first.statusCode).toBe(409)
+    calls = []
+    const kept = await post('create-lines-answer', body, 'clerk', headers)
+    expect(kept.statusCode).toBe(200)
+    expect(kept.json()).toEqual({ status: 409, body: first.json() })
     expect(calls).toEqual([])
   })
 })

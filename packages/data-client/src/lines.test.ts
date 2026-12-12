@@ -442,32 +442,51 @@ const NOT_KEPT = { code: 'not-kept', message: 'This server holds no answer for t
 describe('linesAnswer', () => {
   // The kept answer is asked for by exactly what was sent -- the same
   // body and the same write id -- since the server keeps it under both
-  // (0031), and read as the lost answer would have been; a server that
-  // kept none says so, a refusal like any other (watched failing with a
-  // new write id: every answer asked for was another sending's).
+  // (0031), and read as the lost answer would have been, from the status
+  // and body the server kept; a server that kept none says so, a refusal
+  // like any other (watched failing with a new write id: every answer
+  // asked for was another sending's).
   test('asks with the page as sent and its write id, and reads what the server kept', async () => {
     const { client, seen } = clientAnswering(() =>
       json(200, {
-        lines: [
-          { line: 2, sent: true, status: 201, body: RECORD('7') },
-          { line: 3, sent: true, status: 422, body: REFUSED },
-          { line: 4, sent: false },
-        ],
+        status: 200,
+        body: {
+          lines: [
+            { line: 2, sent: true, status: 201, body: RECORD('7') },
+            { line: 3, sent: true, status: 422, body: REFUSED },
+            { line: 4, sent: false },
+          ],
+        },
       }),
     )
     expect(await client.linesAnswer('employee', LOST)).toMatchObject({
       ok: true,
-      value: [
-        { line: 2, outcome: { ok: true, value: RECORD('7') } },
-        { line: 3, outcome: { ok: false, code: 'invalid-values' } },
-        { line: 4, outcome: { ok: false, code: 'not-sent' } },
-      ],
+      value: {
+        ok: true,
+        value: [
+          { line: 2, outcome: { ok: true, value: RECORD('7') } },
+          { line: 3, outcome: { ok: false, code: 'invalid-values' } },
+          { line: 4, outcome: { ok: false, code: 'not-sent' } },
+        ],
+      },
     })
     expect(seen.map(({ url, body, headers }) => ({ url, body, id: headers[WRITE_ID_HEADER] }))).toEqual([
       { url: '/v1/forms/employee/records/create-lines-answer', body: PAGE, id: LOST.writeId },
     ])
     const none = clientAnswering(() => json(404, NOT_KEPT))
     expect(await none.client.linesAnswer('employee', LOST)).toEqual({ ok: false, status: 404, ...NOT_KEPT })
+  })
+
+  // A page the server refused whole when it was sent is kept as that
+  // refusal, and read back wrapped: the kept refusal is the page's, read
+  // as createLines would have read it, never the question's own -- and a
+  // 200 that is no kept answer is one the client does not understand.
+  test('reads a page refused whole as what was kept, and an answer in no kept shape as unexpected', async () => {
+    const drift = { code: 'drift', message: 'The database changed since this form was published.' }
+    const refused = clientAnswering(() => json(200, { status: 409, body: drift }))
+    expect(await refused.client.linesAnswer('employee', LOST)).toEqual({ ok: true, value: { ok: false, status: 409, ...drift } })
+    const lines = clientAnswering(() => json(200, { lines: [] }))
+    expect(await lines.client.linesAnswer('employee', LOST)).toMatchObject({ ok: false, status: 200, code: 'unexpected' })
   })
 })
 
@@ -491,11 +510,14 @@ describe('reconcileLines', () => {
     const { client, seen } = settling(
       () =>
         json(200, {
-          lines: [
-            { line: 2, sent: true, status: 201, body: RECORD('7') },
-            { line: 3, sent: true, status: 422, body: REFUSED },
-            { line: 4, sent: false },
-          ],
+          status: 200,
+          body: {
+            lines: [
+              { line: 2, sent: true, status: 201, body: RECORD('7') },
+              { line: 3, sent: true, status: 422, body: REFUSED },
+              { line: 4, sent: false },
+            ],
+          },
         }),
       {},
     )
@@ -507,6 +529,30 @@ describe('reconcileLines', () => {
     expect(asked(seen)).toEqual(['create-lines-answer'])
   })
 
+  // A page refused whole when it was sent -- drift, a lookup that could
+  // not vouch -- created nothing, and that refusal is what the server
+  // kept: every line is `kept` with it, and nothing is read. Read as the
+  // question's own refusal, a page of lines whose keys the database
+  // numbers would be `unverifiable` though none was created (watched
+  // failing with the kept refusal read as no answer kept: line 3, which
+  // no check named, unverifiable, and lines 2 and 4 read by their keys).
+  test('settles every line of a page the kept answer refused whole, and reads none', async () => {
+    for (const [status, code] of [
+      [409, 'drift'],
+      [503, 'unavailable'],
+    ] as const) {
+      const refusal = { code, message: 'Nothing was saved.' }
+      const { client, seen } = settling(() => json(200, { status, body: refusal }), {})
+      const kept = { ok: true, state: 'kept', outcome: { ok: false, status, ...refusal } }
+      expect(await client.reconcileLines('employee', LOST, CHECKED.lines), code).toEqual([
+        { line: 2, reconciliation: kept },
+        { line: 3, reconciliation: kept },
+        { line: 4, reconciliation: kept },
+      ])
+      expect(asked(seen), code).toEqual(['create-lines-answer'])
+    }
+  })
+
   // A line the kept answer says the database lost is read by the token
   // the server named for it, as a create whose answer was lost is (0031).
   test('reads a line the kept answer says was lost, by the token the server named', async () => {
@@ -514,11 +560,14 @@ describe('reconcileLines', () => {
     const { client, seen } = settling(
       () =>
         json(200, {
-          lines: [
-            { line: 2, sent: true, status: 201, body: RECORD('7') },
-            { line: 3, sent: true, status: 422, body: REFUSED },
-            { line: 4, sent: true, status: 502, body: lost },
-          ],
+          status: 200,
+          body: {
+            lines: [
+              { line: 2, sent: true, status: 201, body: RECORD('7') },
+              { line: 3, sent: true, status: 422, body: REFUSED },
+              { line: 4, sent: true, status: 502, body: lost },
+            ],
+          },
         }),
       { 'k1:9': json(200, RECORD('9')) },
     )

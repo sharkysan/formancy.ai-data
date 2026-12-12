@@ -23,7 +23,9 @@ import type { WriteAnswer } from './write-once.js'
  * rather than what the item is -- drift or the table changed (409), a
  * configuration the server cannot apply (500), a connection the database
  * will not let write (403) -- is the request's answer, once: every other
- * would be refused the same way, and nothing was written.
+ * would be refused the same way, and nothing was written. A file's first
+ * line is held to that rule without the connection's 403: a create's
+ * `permission-denied` is as often the line's own row (`aboutTheForm`).
  */
 
 /** A request over many records, by the write id's and the trail's name for it. */
@@ -47,7 +49,23 @@ export const STOPS: ReadonlySet<string> = new Set(['unknown-outcome', 'unavailab
  * the form, and a connection the database will not let write. Nothing was
  * written by any of them.
  */
-export const ABOUT_THE_FORM: ReadonlySet<string> = new Set(['drift', 'invalid-policy', 'invalid-bindings', 'schema-changed', 'permission-denied'])
+const ABOUT_THE_FORM: ReadonlySet<string> = new Set(['drift', 'invalid-policy', 'invalid-bindings', 'schema-changed', 'permission-denied'])
+
+/**
+ * A create's refusals that are about the form, for a file's lines (0183):
+ * the same, but `permission-denied`. On a create that is as often row
+ * security refusing the row the line's own values would store -- a
+ * PostgreSQL policy's WITH CHECK, a SQL Server block predicate -- as a
+ * connection that may not insert, whose revoked grant the request's one
+ * description finds as drift before any line; so a first line refused so
+ * is that line's, and the lines after it are sent, as each alone would be.
+ */
+const ABOUT_THE_FORM_OF_A_CREATE: ReadonlySet<string> = new Set([...ABOUT_THE_FORM].filter((code) => code !== 'permission-denied'))
+
+/** The refusals of a request's first item that are the request's answer, once, by what the request does. */
+export function aboutTheForm(operation: EachOperation): ReadonlySet<string> {
+  return operation === 'create-lines' ? ABOUT_THE_FORM_OF_A_CREATE : ABOUT_THE_FORM
+}
 
 /** How each request's write is said where it threw -- the item's answer, in the server's own words and never the error's, and the log's sentence -- and where it passed its deadline. */
 const SAID: Readonly<Record<EachOperation, { thrown: { status: number; body: RuntimeRefusal }; threw: string; passed: string }>> = {
@@ -119,7 +137,7 @@ export async function eachAlone<T>(
       continue
     }
     const code = codeOf(answer.body)
-    if (index === 0 && code !== undefined && ABOUT_THE_FORM.has(code)) return { ok: false, answer }
+    if (index === 0 && code !== undefined && aboutTheForm(operation).has(code)) return { ok: false, answer }
     steps.noted(request, answer)
     outcomes.push({ sent: true, status: answer.status, body: answer.body })
     if (code !== undefined && STOPS.has(code)) stopped = 'doubt'

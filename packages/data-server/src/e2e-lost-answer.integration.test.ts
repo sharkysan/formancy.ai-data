@@ -759,9 +759,10 @@ describe.each([
   // inside the request's 200, and the third is not sent, since the
   // connection is in doubt. Then the person's page asks what that sending
   // was answered, with its write id and body: this process kept it and
-  // answers it again, and nothing crosses the hop -- the lost line's marker
-  // still once, the third's never, each counted again after the answer. A
-  // second process, a new server on the same database and store, kept
+  // answers it again, its status and body, and nothing crosses the hop --
+  // the lost line's marker still once, the third's never, each counted
+  // again after the answer. A second process, a new server on the same
+  // database and store, kept
   // nothing and says so, 404 `not-kept`, sending nothing either. Watched
   // failing with `once` in place of `kept`: the second process created the
   // three lines again, each 201.
@@ -798,7 +799,7 @@ describe.each([
 
     const kept = await send('create-lines-answer')
     expect(kept.statusCode, kept.body).toBe(200)
-    expect(kept.json()).toEqual(answer)
+    expect(kept.json()).toEqual({ status: 200, body: answer })
 
     const elsewhere = await createDataServer({
       verifyIdentity: await createIdentityVerifier({

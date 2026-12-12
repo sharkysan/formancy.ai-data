@@ -20,9 +20,10 @@ import type { Plane } from './test-plane.js'
  * what the client sends and how it reads the answers the real server
  * gives.
  *
- * Over `sales.employee`, whose key the file gives, and `sales.order`, whose
- * key the database numbers, each published here with a grant of
- * `bulk.create` to clerks. Employees, because no other file of this
+ * Over `sales.employee`, whose key the file gives -- once with its manager
+ * a plain column, once with it the lookup onto the employees' own table --
+ * and `sales.order`, whose key the database numbers, each published here
+ * with a grant of `bulk.create` to clerks. Employees, because no other file of this
  * package reads them: every file shares the run's databases, and a
  * customer created here would be one more in another file's lookup.
  */
@@ -71,6 +72,14 @@ beforeAll(async () => {
   plane = await startPlane()
   for (const { connection } of ENGINES) {
     await published(connection, `${connection}-filed-employee`, { root: { schema: 'sales', name: 'employee' }, lookups: [] }, [], {})
+    // The manager a lookup onto the same table, the field the generator names `employee` after it; any employee may be one.
+    await published(
+      connection,
+      `${connection}-filed-team`,
+      { root: { schema: 'sales', name: 'employee' }, lookups: [{ foreignKey: 'fk_employee_manager', display: ['name'] }] },
+      [],
+      { employee: [] },
+    )
     await published(
       connection,
       `${connection}-filed-order`,
@@ -125,6 +134,7 @@ function expectUnknown(outcome: { ok: boolean }): UnknownLines {
 
 describe.each(ENGINES)('a file’s lines through the client on $engine', ({ connection }) => {
   const employees = `${connection}-filed-employee`
+  const team = `${connection}-filed-team`
   const orders = `${connection}-filed-order`
 
   // The file Download CSV made, read back by the page's reader, is checked
@@ -176,6 +186,38 @@ describe.each(ENGINES)('a file’s lines through the client on $engine', ({ conn
       { line: 5, outcome: { ok: true, value: { record: tokens[3], answers: { name: 'Lines, Grace', manager_id: 7001 } } } },
     ])
     expect(expectOk(await client.read(employees, tokens[1] ?? ''))).toMatchObject({ answers: { name: 'Ada' } })
+  })
+
+  // A manager chosen through the lookup onto the employees' own table may
+  // be the employee an earlier line of the same page creates. The page's
+  // one check runs before any line is created, so the server asks the
+  // lookup again for that line just before its insert, as a create of it
+  // alone after the first would be, and it is created: each line its own
+  // transaction, the first committed before the second is checked
+  // (watched failing with every token the page's check rejects refused
+  // there: line 3 refused `invalid-values`). A manager no line creates is
+  // refused by that same check, by its line; a check of the page, which
+  // creates nothing, cannot tell the two apart and refuses neither.
+  test('a line names as its manager, through the lookup, the employee an earlier line of its page creates', async () => {
+    const client = plane.client()
+    const page = await onePage('id,name,employee (key)\n7041,Lines Lead,\n7042,Lines Report,k1:7041\n7043,Lines Orphan,k1:7049\n')
+    const checked = expectOk(await client.checkLines(team, page))
+    expect(checked.columns.map(({ header, written }) => [header, written])).toEqual([
+      ['id', true],
+      ['name', true],
+      ['employee (key)', true],
+    ])
+    expect(checked.lines.map(({ line, status }) => [line, status])).toEqual([
+      [2, 200],
+      [3, 200],
+      [4, 200],
+    ])
+    const created = expectOk(await client.createLines(team, page))
+    expect(created).toMatchObject([
+      { line: 2, outcome: { ok: true, value: { answers: { name: 'Lines Lead', employee: null } } } },
+      { line: 3, outcome: { ok: true, value: { answers: { name: 'Lines Report', employee: 'k1:7041' } } } },
+      { line: 4, outcome: { ok: false, status: 422, code: 'invalid-values', fieldErrors: [{ field: 'employee' }] } },
+    ])
   })
 
   // A page whose answer was lost after the server created its lines is

@@ -307,7 +307,7 @@ export type { CsvFile, CsvLine, CsvReadRefusal, CsvSeparator } from './records/c
 export { lineAnswers, linesColumns, linesMap } from './records/lines.js'
 export type { LinesColumn, LinesColumns, LinesHolding, LinesMap, LinesRefusal, LinesTarget, UnwrittenReason } from './records/lines.js'
 export { readLinesBody } from './records/lines-body.js'
-export type { LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated } from './records/lines-body.js'
+export type { LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated, LinesKept } from './records/lines-body.js'
 export { browsePage, planBrowse, validateBrowseQuery } from './records/browse.js'
 export type {
   BrowseEqualTerm,

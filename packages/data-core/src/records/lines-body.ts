@@ -56,9 +56,20 @@ export interface LinesChecked {
  */
 export type LineOutcome = { line: number; sent: true; status: number; body: FormRecord | RuntimeRefusal | UnknownOutcome } | { line: number; sent: false }
 
-/** 200 to `create-lines`, and to `create-lines-answer` with the answer kept: each line's outcome, in the order sent. */
+/** 200 to `create-lines`: each line's outcome, in the order sent. */
 export interface LinesCreated {
   lines: LineOutcome[]
+}
+
+/**
+ * 200 to `create-lines-answer`: the status and body a `create-lines`
+ * sending whose answer was lost was given -- 200 with each line's outcome,
+ * or the refusal of the whole page, nothing created -- wrapped, so a page
+ * refused whole is never read as the route's own refusal, `not-kept`.
+ */
+export interface LinesKept {
+  status: number
+  body: LinesCreated | RuntimeRefusal
 }
 
 const SHAPE = 'Expected { headers, map?, lines: [{ line, cells }] }.'
