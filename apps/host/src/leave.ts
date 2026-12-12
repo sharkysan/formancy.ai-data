@@ -30,7 +30,8 @@ import type { Renderer } from './session.js'
  * an action's run out, or unknown, over the open record (0162). One
  * asked from a grid's row that is not the record open in the detail is its
  * grid's (`gridOwner`), as a run over the records chosen of its page is
- * (0166) and a deletion or a change of them (0174, 0176): the records grid's goes only with the grid --
+ * (0166), a deletion or a change of them (0174, 0176) and a run of a CSV
+ * file's lines (0185): the records grid's goes only with the grid --
  * another form, Back or Forward, Sign out -- and a child grid's with its
  * section, as that child's panes do but for its own rows and its New.
  *
@@ -47,9 +48,12 @@ import type { Renderer } from './session.js'
  * done and is not checked (0053); of the open record, an action's run
  * out or one that may have run and is not checked (0162); and of the
  * records grid, a change of chosen records out or one that may have been
- * made and is not checked (0176).
+ * made and is not checked (0176), and a page of a CSV file's lines being
+ * created or lines of one that may have been created and are not checked
+ * (0185).
  */
-export type Work = 'changed' | 'saving' | 'unknown' | 'deleting' | 'delete-unknown' | 'running' | 'run-unknown' | 'changing' | 'change-unknown'
+export type Work =
+  'changed' | 'saving' | 'unknown' | 'deleting' | 'delete-unknown' | 'running' | 'run-unknown' | 'changing' | 'change-unknown' | 'creating' | 'create-unknown'
 
 /** Each kind of work, as the notice says it after a pane's name. */
 export const WORK: Readonly<Record<Work, string>> = {
@@ -62,6 +66,8 @@ export const WORK: Readonly<Record<Work, string>> = {
   'run-unknown': 'an action that may have run, not yet checked.',
   changing: 'a change the server has not answered yet.',
   'change-unknown': 'a change that may have been made, not yet checked.',
+  creating: 'a page of lines the server has not answered yet.',
+  'create-unknown': 'lines that may have been created, not yet checked.',
 }
 
 /** How a renderer is written for a person. */
