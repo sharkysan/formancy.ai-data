@@ -304,6 +304,8 @@ export type { ExportColumns, ExportField, ExportLabels } from './records/export.
 export type { CsvCell, CsvRefusal, CsvText } from './records/csv.js'
 export { readCsv } from './records/csv-read.js'
 export type { CsvFile, CsvLine, CsvReadRefusal, CsvSeparator } from './records/csv-read.js'
+export { lineAnswers, linesColumns, linesMap } from './records/lines.js'
+export type { LinesColumn, LinesColumns, LinesHolding, LinesMap, LinesRefusal, LinesTarget, UnwrittenReason } from './records/lines.js'
 export { browsePage, planBrowse, validateBrowseQuery } from './records/browse.js'
 export type {
   BrowseEqualTerm,
