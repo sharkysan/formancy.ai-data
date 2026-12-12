@@ -99,13 +99,20 @@ export function keysStatement(
 }
 
 /**
- * The parameters one statement may bind: a Bind message counts them in a
- * 16-bit integer, so PostgreSQL's protocol carries at most 65,535. A
- * label statement binds each skeleton once, beside the filters, the
- * characters a skeleton leaves out, the rarer of them and its limit
- * (0184).
+ * The parameters one statement may bind: what postgres.js sends. A Bind
+ * message counts them in a 16-bit integer, up to 65,535, but the driver
+ * (3.4.9, `connection.js`'s `toBuffer`) refuses 65,534 or more before it
+ * sends anything, so 65,533. A label statement binds each skeleton once,
+ * beside the filters, the characters a skeleton leaves out, the rarer of
+ * them and its limit (0184).
  */
-export const PARAMETER_LIMIT = 65_535
+export const PARAMETER_LIMIT = 65_533
+
+/**
+ * The database's encoding, fixed when it was created: a label statement
+ * narrows by characters only where it is UTF8 (`createPostgresLookups`).
+ */
+export const ENCODING_STATEMENT: LookupStatement = { text: `select pg_catalog.current_setting('server_encoding')`, params: [] }
 
 /**
  * LABEL_IGNORED as PostgreSQL can bind it: without U+0000, which no
@@ -116,8 +123,13 @@ const IGNORED = LABEL_IGNORED.replace(String.fromCodePoint(0), '')
 /** What a value seldom holds of IGNORED, as a regular expression's bracket: every character but the space and the separator's dot. */
 const RARE = `[${[...IGNORED].filter((character) => character !== ' ' && character !== String.fromCodePoint(0xb7)).join('')}]`
 
-/** Kinds whose canonical text never holds a character of LABEL_IGNORED: digits, signs, points, hex and dashes. */
-const PLAIN_KINDS: ReadonlySet<LookupDisplayType['kind']> = new Set(['integer', 'decimal', 'uuid', 'date'])
+/**
+ * Kinds whose canonical text never holds a character of LABEL_IGNORED:
+ * digits, signs, points, hex and dashes. Not a date: outside years 1 to
+ * 9999 PostgreSQL's is spelled with its era after a space (`sql/values.ts`),
+ * `0044-03-15 BC`, which SQL Server's dates never are.
+ */
+const PLAIN_KINDS: ReadonlySet<LookupDisplayType['kind']> = new Set(['integer', 'decimal', 'uuid'])
 
 /**
  * Whether a row's skeleton of `columns` is one of `asked` (0184): their
@@ -132,12 +144,18 @@ const PLAIN_KINDS: ReadonlySet<LookupDisplayType['kind']> = new Set(['integer', 
  * translate() of all of IGNORED took about eight times as long as of the
  * two (0184 says how that was measured). Each `= any` reads its expression
  * once.
+ *
+ * Asked in a UTF8 database alone, where text is code points: a database
+ * of another encoding refuses a parameter holding a character it has no
+ * byte for (22P05), and SQL_ASCII's reads each byte as a character, so
+ * translate() and the bracket would take bytes out of one
+ * (`createPostgresLookups`).
  */
 function skeletonIn(statement: Statement, columns: ReadonlyArray<{ readonly name: string; readonly type: LookupDisplayType }>, asked: string): string {
   const joined = `pg_catalog.concat(${columns.map((entry) => `(${canonicalText(entry.type, column(entry.name))} collate pg_catalog."C")`).join(', ')})`
   if (columns.every((entry) => PLAIN_KINDS.has(entry.type.kind))) return `(${joined} collate pg_catalog."C") ${op('=')} ${asked}`
   const without = (characters: string): string => `(pg_catalog.translate(${joined}, ${characters}, '') collate pg_catalog."C") ${op('=')} ${asked}`
-  return `(${without(statement.text(` ${String.fromCodePoint(0xb7)}`))} or (${joined} ~ ${statement.text(RARE)} and ${without(statement.text(IGNORED))}))`
+  return `(${without(statement.text(` ${String.fromCodePoint(0xb7)}`))} or (${joined} ${op('~')} ${statement.text(RARE)} and ${without(statement.text(IGNORED))}))`
 }
 
 /**

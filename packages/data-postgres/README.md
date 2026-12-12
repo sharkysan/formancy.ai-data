@@ -368,10 +368,22 @@ under `collate "C"`, and data-core decides which row bears it.
 `translate()` drops the space and the dot, and drops the rarer of those
 characters only where a regular expression of them matches, since a
 `translate()` of them all took about eight times as long on 100,000 rows;
-U+0000 is left out of the set, since no PostgreSQL text holds it. Each
-skeleton is a parameter, far inside the 65,535 a Bind message counts. On
-100,000 rows the statement took about 165 ms for 1, 10 or 50 labels (0184
-says how that was measured).
+U+0000 is left out of the set, since no PostgreSQL text holds it. A
+date's values are cleaned too, since one outside years 1 to 9999 is
+spelled with its era after a space, and the regular expression's `~` is
+pg_catalog's, as every operator here is. Each skeleton is a parameter,
+up to 65,533 in all, the most postgres.js sends, though a Bind message
+counts 65,535. On 100,000 rows the statement took about 165 ms for 1, 10
+or 50 labels (0184 says how that was measured).
+
+It narrows in a UTF8 database alone, which it asks once for its client,
+before its first statement that would narrow. A LATIN1 database, as
+any encoding but UTF8 and SQL_ASCII (0026), refuses a parameter holding
+a character it has no byte for (22P05), and a SQL_ASCII one reads each
+byte as a character, so
+`translate()` would take bytes out of one; in those the statement reads
+the rows under the filters, up to its bound, and a lookup over more rows
+than that answers `too-many` for every label (0026, 0184).
 
 ### What a lookup reads
 
