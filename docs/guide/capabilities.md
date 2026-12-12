@@ -568,8 +568,9 @@ get*](../../README.md#what-you-get) is the short version, and
   A lost answer is read back from the server that answered it for ten
   minutes, never sent again. A file may name a lookup's option by the
   label a page shows it under rather than by its key: a line is created
-  with the one option of the person's tenant bearing that label exactly,
-  code point for code point, and refused where none or several do, a
+  with the one option bearing that label exactly, code point for code
+  point, among those the person's create filter lets them choose, and
+  refused where none or several do, a
   column of the key telling them apart. It is the runtime plane's
   `POST /v1/forms/:id/records/check-lines`, `…/create-lines` and
   `…/create-lines-answer`; no page of the host's sends a file yet, and the

@@ -646,13 +646,19 @@ a page of options for each label read, every label of the page is
 adapter says so: PostgreSQL's `translate()` drops a character and a
 regular expression finds the rarer ones, SQL Server's `TRANSLATE`
 replaces one and LIKE over code point ranges finds them, and only SQL
-Server's text holds U+0000. **Held by** `packages/data-core/src/lookup/labels.test.ts`,
+Server's text holds U+0000; PostgreSQL cleans a date as text, since one
+outside years 1 to 9999 is spelled with its era after a space, names
+its `~` in pg_catalog, and narrows in a UTF8 database alone, reading
+the rows under the filters in a database of another encoding, which
+would refuse the characters bound or read them as bytes. **Held by** `packages/data-core/src/lookup/labels.test.ts`,
 the shared `LABEL_PARITY` cases on both engines and
 `packages/data-server/src/routes/runtime-lines.test.ts`. **What it
 costs.** A label differing from the option's in case, accents or
 spacing names none; one two options bear is refused, and only the key
 tells them apart; a label lookup bounded by the lookup deadline, which
-on a large table SQL Server's statement passes first.
+on a large table SQL Server's statement passes first; and on a
+PostgreSQL database that is not UTF8, any lookup over more rows than a
+page's bound answers `too-many`.
 
 
 ## 8.7 Audit

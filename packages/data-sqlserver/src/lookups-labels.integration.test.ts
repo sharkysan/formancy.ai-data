@@ -133,8 +133,9 @@ describe('a lookup’s labels, each the one firm bearing it', () => {
     ])
   })
 
-  // An abandoned request asks nothing: the signal is the lookup deadline's
-  // and the browser's (0061).
+  // A signal already aborted asks nothing. The server hands this one the
+  // lookup deadline's signal alone: a file's lines are a write, which goes
+  // on after its client leaves (0031, 0061).
   test('stops before asking when its signal is aborted', async () => {
     const stopped = new AbortController()
     stopped.abort(new Error('the lookup deadline passed'))

@@ -242,7 +242,9 @@ tells them apart. Its one statement per field and page reads at most a
 page of options for each label, so a label many rows share, or any label
 of a lookup showing a boolean, a float, a time or a timestamp over a
 larger table, answers `too-many-options` for its field's every label on
-the page. It is bounded by the lookup deadline: on 100,000 rows it took up
+the page, one exactly one option bears among them; on a PostgreSQL
+database that is not UTF8 nothing narrows, so any lookup over a larger
+table does. It is bounded by the lookup deadline: on 100,000 rows it took up
 to about 600 ms on SQL Server against the default 892 ms (0184 says how
 that was measured), so a larger table on a server no faster answers every
 page 503 until the deadline is raised or the file holds the key. A row
@@ -489,7 +491,7 @@ database numbers and a zoneless timestamp are never written from it; a
 time is created to the minute and an instant to the second, as a read
 cuts them and the file holds them, so a source's seconds and fraction
 are not carried over; a lookup's label column beside its key's writes
-nothing, and one alone names an option only exactly (below); a boolean
+nothing, and one alone names an option only exactly (11.1); a boolean
 reads `true` or `false` alone and a float only as the export spells a
 number, so a decimal comma is refused; its text is the caller's to
 decode as UTF-8, its separator a

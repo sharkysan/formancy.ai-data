@@ -196,7 +196,8 @@ function skeletonSql(
  * Each row's two skeletons are made once, by CROSS APPLY, and joined to
  * the skeletons asked: compared with an IN list instead, SQL Server made
  * a row's skeleton again for every skeleton in the list, and fifty labels
- * over 100,000 rows took forty seconds. DISTINCT, since a row both of whose
+ * over 100,000 rows took 25 to 44 seconds (0184 says how that was
+ * measured). DISTINCT, since a row both of whose
  * skeletons are asked is joined twice. Each skeleton is bound once, and
  * `labelQuery` asks for none past what PARAMETER_LIMIT leaves beside the
  * filters, the three sets of characters and the TOP: then nothing narrows, and

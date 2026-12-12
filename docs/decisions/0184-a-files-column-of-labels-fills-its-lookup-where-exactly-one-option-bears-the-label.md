@@ -49,9 +49,14 @@
   assignee found and that line checked 200); a key column read and its
   label beside it never asked (watched failing with the key's rule taken
   out of `linesColumns`: the labels asked, and the key never checked);
-  and a lookup that throws or passes its deadline answered 503, nothing
+  a lookup that throws or passes its deadline answered 503, nothing
   written, the log naming the field and never a label (watched failing
-  with a failure read as no label found: 200, every line refused 422).
+  with a failure read as no label found: 200, every line refused 422);
+  and a lookup the policy cannot scope for a create, its filter naming
+  an attribute the token lacks, refusing the request once, 403, the line
+  that leaves it empty among them, nothing asked (watched failing with
+  the refusal read as no label found: 200, the label's line 422 and the
+  empty one created).
   Ran on both engines, `postgres:17-alpine` and
   `mcr.microsoft.com/mssql/server:2022-latest`, one file at a time:
   `packages/data-postgres/src/lookups-labels.integration.test.ts` and
@@ -80,6 +85,21 @@
   is stopped by its signal through the path a search's is, `runLookup`
   and `runUntil`, which 0061's suite holds for a search; nothing here
   holds it for this statement.
+  On PostgreSQL alone, in the same file: a date outside years 1 to 9999
+  found by its label, era and all (watched failing with the date among
+  the kinds whose values are only run together: 44 BC and 10000 AD
+  none); beside a text key and a text shown, a page of as many skeletons
+  as postgres.js sends answered in one statement of `PARAMETER_LIMIT`
+  parameters, one more by reading the rows under the filters, and one
+  parameter past the limit refused by the driver (watched failing with
+  the limit at 65,535: `MAX_PARAMETERS_EXCEEDED`); the labels answered
+  alike over a `~` planted in `public`, whether the search path names
+  pg_catalog first or last (watched failing with the operator
+  unqualified: with pg_catalog last, the tab's and the wide space's
+  firms none); and in a LATIN1 and a SQL_ASCII database, each made for
+  the test, each name found as itself, and a label holding an emoji none
+  (watched failing with every database narrowed: LATIN1's statement
+  refused, 22P05, and SQL_ASCII's two names none).
   `packages/data-server/src/e2e-lines.integration.test.ts` through the
   real server -- a file of orders naming each customer by its label
   alone created on both engines, a label of another tenant's customer
@@ -136,9 +156,10 @@ label is this" and be right on both engines.
    `collate "C"`, SQL Server under `Latin1_General_100_BIN2`. Nothing
    narrows -- the statement reads the rows under the filters -- where a
    display column is a boolean, a float, a time or a timestamp, whose
-   label is not its canonical text, or where a page's skeletons are more
-   than the engine may bind beside the filters (`PARAMETER_LIMIT`, 65,535
-   on PostgreSQL and 2,098 on SQL Server).
+   label is not its canonical text, where a page's skeletons are more
+   than the engine may bind beside the filters (`PARAMETER_LIMIT`: on
+   PostgreSQL 65,533, the most postgres.js sends, and on SQL Server
+   2,098), or on a PostgreSQL database whose encoding is not UTF8.
 4. **One statement per field per page.** `LookupAdapter.byLabel(config,
    labels, filters, signal)` answers each distinct label once, `one`
    with its token, `none`, `several` or `too-many`. The statement reads at
@@ -149,7 +170,9 @@ label is this" and be right on both engines.
    a label column fills, after the drift check and before any line is
    planned, under `selectionScope(…, 'create', field)` -- the filters a
    create's membership check of that field is asked under, the tenant's
-   among them -- with the lookup deadline (0061) and its signal.
+   among them -- with the lookup deadline's signal (0061) alone: a file's
+   lines are a write, which goes on after its client leaves (0031), so
+   abandonment stops nothing, as for a write's membership check.
 5. **What a line is answered.** One option: its token is the line's
    answer, vouched for as a membership check would vouch for it, and no
    check asks again. None, another tenant's included: `not-an-option`, in
@@ -163,7 +186,8 @@ label is this" and be right on both engines.
    looked up. Nothing was saved.", nothing written, as a failed
    membership check does. The log names the field and never a label.
    A lookup the policy refuses to scope for a create refuses the request
-   once, in a create's words.
+   once, in a create's words: every line alike, one that leaves the
+   lookup empty among them.
 
 The engines differ in how they make a skeleton, each written down in
 its adapter. PostgreSQL removes characters with `translate()`, and asks
@@ -178,11 +202,26 @@ makes each row's two skeletons once with `CROSS APPLY` and joins them to
 the asked skeletons, `DISTINCT`; its text may hold U+0000, which the
 skeleton drops and `formatLabel` makes a space.
 
+PostgreSQL differs three ways more. It names `~` in pg_catalog, as every
+operator of the adapter (0016), so an operator planted on the search path
+decides nothing. It counts a date among the kinds whose values are
+cleaned, since one outside years 1 to 9999 is spelled with its era after
+a space (`0044-03-15 BC`), which SQL Server's dates never are. And it
+narrows in a UTF8 database alone (0026): LATIN1 and every other encoding
+refuse a parameter holding a character they have no byte for (22P05),
+and SQL_ASCII reads each byte as a character, so translate() and the
+bracket would take bytes out of one. The adapter reads the database's
+encoding once for its client, before its first statement that would
+narrow and under that statement's signal; in a database that is not
+UTF8 its statement reads the rows under the filters, as where nothing
+narrows.
+
 ## Consequences
 
 - **A person's file can name a lookup's option as the person sees it.**
-  A typed file names a customer by its name, and the one customer of the
-  person's tenant that bears it is the one its line is created with.
+  A typed file names a customer by its name, and the one customer the
+  person may choose for a new record that bears it is the one its line
+  is created with.
 - **What it costs.** A label is exact: `Muller AG` names nothing where
   the option is `Müller AG`, `muller ag` nothing where it is `Muller AG`,
   and a cell with an end space or two spaces in a row nothing, though
@@ -201,12 +240,17 @@ skeleton drops and `formatLabel` makes a space.
   on a server no faster passes it on SQL Server first, and every page of
   such a file is answered 503 until the deadline is raised or the file
   holds the key. `FORMANCY_DATA_BULK_DEADLINE_MS` and
-  `LINES_LOOKUP_FIELDS` hold as 0183 measured them: a labelled field asks
+  `LINES_LOOKUP_FIELDS` hold as 0183 set them: a labelled field asks
   this statement in place of its membership check, never both. A lookup
   onto the form's own table finds by label only the rows that existed
   before the page: a row an earlier line of the same page creates is
-  named by its key, or on a later page. A label is a cell, and nothing
-  logs it; the trail counts lines as before.
+  named by its key, or on a later page. On a PostgreSQL database whose
+  encoding is not UTF8 nothing narrows, so a lookup with more rows
+  under the person's filter than the page's bound answers `too-many`
+  for every label, and only the key column fills it; and the first
+  label statement on a client reads the encoding first, one statement
+  more, once. A label is a cell, and nothing logs it; the trail counts
+  lines as before.
 - **What it does not do.** No page reads a file yet (0183's host page),
   so no person meets this until one does; the capabilities page says so.
   It never updates the option, creates a missing one, or picks one of
@@ -234,7 +278,9 @@ key's skeleton 166 ms; on SQL Server, the skeletons compared with an IN
 list of fifty 25 to 44 s, joined with `TRANSLATE` over `nvarchar(4000)`
 617 to 624 ms and over `nvarchar(max)` 913 ms, LIKE over the rarer
 characters one by one 516 ms and over ranges 126 ms, and the two stages
-over ranges 286 ms; `maxdop 1` changed nothing.
+over ranges 286 ms; `maxdop 1` changed nothing. Every figure was taken
+before the PostgreSQL adapter read the database's encoding, which it
+does once for its client and not for each page.
 
 ## Alternatives considered
 
@@ -263,6 +309,29 @@ over ranges 286 ms; `maxdop 1` changed nothing.
 - **An IN list of skeletons on SQL Server**, as PostgreSQL's `= any`.
   SQL Server made each row's skeleton again for every item of the list:
   25 s and more for fifty.
+- **A bound for each skeleton rather than for the page.** The statement
+  reads at most `maxPageSize` rows and one more for each label asked,
+  counted over the page, so rows many share push it past, and every
+  label of the field on the page is `too-many`, one that exactly one
+  option bears among them. A bound per skeleton -- `row_number()` over
+  the skeleton each row was read for, at most `maxPageSize` and one more
+  of each -- would refuse only the labels of the skeleton past it. Not
+  taken: it is another statement on each engine, a window over every row
+  the skeletons read, whose cost on the 100,000 rows nobody measured; and
+  it moves a refusal without changing the remedy, since the lines naming
+  the label many options share are refused either way and the key
+  column fills every line. It forecloses nothing.
+- **Narrowing a database that is not UTF8 by the characters it holds.**
+  LATIN1 holds U+0000 to U+00FF alone, so its part of `LABEL_IGNORED`
+  would narrow it exactly; but each other encoding needs its own table,
+  SQL_ASCII needs whole UTF-8 sequences replaced rather than characters,
+  and a cell holding a character the database lacks could not be bound
+  at all. One rule per encoding, each needing a test, for databases the
+  suites here meet only in 0026's two.
+- **The encoding read from the snapshot's text units** (0026's
+  `code-page-bytes` and `utf8-bytes`) rather than asked. A lookup shown
+  by a date or an enum and keyed by an integer has no text column to
+  say it, and binds the characters all the same.
 - **A label matched loosely**, case and accents folded or the cell
   trimmed, as a search is. A file would fill a lookup with an option the
   person never saw, by a rule the two engines would each spell

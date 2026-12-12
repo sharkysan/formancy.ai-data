@@ -413,8 +413,12 @@ characters a skeleton leaves out against every code point JavaScript's
 `records/lines-labels.test.ts`, a line's label its token or its field
 error; over fake ports by `runtime-lines.test.ts`, one statement per
 field and page under the create's filter, the tokens it finds vouched
-for, none, another tenant's and several refused, and 503 where it cannot
-answer; by the shared `LABEL_PARITY` cases on both engines; and through
+for, none, another tenant's and several refused, 503 where it cannot
+answer, and a lookup the policy cannot scope refusing the request once;
+by the shared `LABEL_PARITY` cases on both engines, and on PostgreSQL
+alone by a date spelled with its era, a page of as many parameters as
+postgres.js sends, an operator planted on the search path, and a LATIN1
+and a SQL_ASCII database; and through
 the real server by `e2e-lines.integration.test.ts`'s file of orders
 naming each customer by its label alone. Written on 2026-12-12 on the
 same machine, one file at a time, each case watched failing with its
