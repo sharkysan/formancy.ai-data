@@ -57,13 +57,13 @@ export function BulkGrants({ bindings, policy, onPolicy, check }: GrantProps): R
     focusAfter(check)
   }
   const bulk = policy.bulk
-  // What the server refuses here and no box can untick: a delete grant, or a `bulk` naming neither operation on a form that offers neither write alone.
+  // What the server refuses here and no box can untick: a delete grant, or a `bulk` naming no operation on a form that offers neither write alone; a create from a file (0183) is the check's to name.
   const stray: Stray | null =
     why === null || bulk === undefined
       ? null
       : bulk.delete !== undefined
         ? 'deleting'
-        : bulk.update === undefined && !offeredFor(bindings, 'update', null)
+        : bulk.update === undefined && bulk.create === undefined && !offeredFor(bindings, 'update', null)
           ? 'changing or deleting'
           : null
   return (

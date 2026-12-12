@@ -26,7 +26,8 @@ const rules = (list: readonly RowFilterRule[]) => list.map((rule) => `${rule.col
  * A draft's policy, as the publisher approving it reads it (0065): who may
  * read, create, update and delete, delete chosen records together where
  * the policy names that (0174), and change them in which fields where it
- * names that (0175); each field's read and write roles;
+ * names that (0175), and create records from a file where it names that
+ * (0183); each field's read and write roles;
  * which rows of the root and of each lookup's table are in reach, and
  * through which lookups the root's are reached; the moves its state field
  * is held to (0112); and the foreign keys a delete may act through. In the Policy step's words, and nothing to edit:
@@ -58,6 +59,7 @@ export function DraftPolicy({ policy, bindings, document }: { policy: FormPolicy
         {policy.bulk?.update === undefined ? null : (
           <li>{`Roles that may change chosen records together: ${roles(policy.bulk.update.roles)}, in ${fieldsOf(document, policy.bulk.update.fields)}.`}</li>
         )}
+        {policy.bulk?.create === undefined ? null : <li>{`Roles that may create records from a file: ${roles(policy.bulk.create.roles)}.`}</li>}
       </ul>
       <h5 id="draft-fields">Fields</h5>
       <ul aria-labelledby="draft-fields">

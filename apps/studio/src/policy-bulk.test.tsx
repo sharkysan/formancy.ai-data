@@ -618,6 +618,54 @@ describe('a change of chosen records, written by hand', () => {
     expect((await publishedWith(proposal, latest())).bulk).toEqual({ update: CHANGING })
   })
 
+  // A create from a file's lines (0183) has no box on the step yet, so a
+  // `bulk.create` is one an administrator wrote by hand, and nothing on the
+  // step may lose it: ticking and unticking a delete box, and setting and
+  // clearing a change, keep it, and what publishes still grants it, which
+  // the server accepts. Watched failing with `withBulkDeleteRoles` and
+  // `withBulkUpdate` leaving `bulk` out where it names no delete and no
+  // change: the untick erased the create ("expected undefined to deeply
+  // equal { create: { roles: [ 'clerk' ] } }").
+  test('keeps a create from a file through a delete box and a change, and publishes it', async () => {
+    const user = userEvent.setup()
+    const creating: FormPolicy = { ...WRITING, bulk: { create: { roles: ['clerk'] } } }
+    const { proposal, latest } = await policyOver(VERSIONED, creating)
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    await fits(policy)
+    const clerk = within(grants(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' })
+    await user.click(clerk)
+    expect(latest().bulk).toEqual({ create: { roles: ['clerk'] }, delete: { roles: ['clerk'] } })
+    await user.click(clerk)
+    expect(latest().bulk).toEqual({ create: { roles: ['clerk'] } })
+    const changer = within(changeRoles(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' })
+    await user.click(changer)
+    await user.click(within(changeFields(policy)).getByRole('checkbox', { name: labelOf(proposal.form, 'notes') }))
+    expect(latest().bulk).toEqual({ create: { roles: ['clerk'] }, update: CHANGING })
+    await user.click(changer)
+    expect(latest().bulk).toEqual({ create: { roles: ['clerk'] } })
+    await fits(policy)
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    expect((await publishedWith(proposal, latest())).bulk).toEqual({ create: { roles: ['clerk'] } })
+  })
+
+  // An order without a version column offers a create and neither an
+  // update nor a delete (0050), so a grant of creating from a file is one
+  // it can offer (0183): the step lists no grant to remove. Watched failing
+  // with the stray rule reading a `bulk` that names no delete and no change
+  // as naming no operation ('expected <div class="notice" …(2)>…(2)</div>
+  // to be null').
+  test('lists no create from a file as a stray grant on a form that offers create alone', async () => {
+    await policyOver(UNVERSIONED, {
+      ...FITTING,
+      operations: { read: ['clerk'], create: ['clerk'], update: [], delete: [] },
+      bulk: { create: { roles: ['clerk'] } },
+    })
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    await fits(policy)
+    expect(within(grants(policy)).queryByRole('note')).toBeNull()
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+  })
+
   // A delivery saved with its order (0155) offers an update of one row
   // alone and no delete of one: a change of its rows is a grant the form
   // can offer, and so is a `bulk` naming no operation, so the step lists
@@ -718,5 +766,23 @@ describe('a draft’s policy, as its publisher reads it', () => {
       'Roles that may delete chosen records together: nobody.',
       'Roles that may change chosen records together: clerk, lead, in Notes (notes) and Amount (amount).',
     ])
+  })
+
+  // A create from a file's lines (0183) creates a page of records in one
+  // request: the publisher reads who may make it, beside who may delete
+  // chosen records -- nobody, where the policy names no delete. Watched
+  // failing with the line left out: a draft granting clerks a create from
+  // a file was approved with only "Roles that may delete chosen records
+  // together: nobody." said of it ("expected [ Array(1) ] to deeply equal
+  // [ …(2) ]").
+  test('names who may create records from a file', async () => {
+    const outcome = await createAdminClient({ token: TOKENS.admin, fetch: plane.fetch }).propose(VERSIONED)
+    if (!outcome.ok) throw new Error(outcome.message)
+    const { bindings, form } = outcome.value
+    render(<DraftPolicy policy={{ ...FITTING, bulk: { create: { roles: ['clerk', 'lead'] } } }} bindings={bindings} document={form} />)
+    const items = within(screen.getByRole('list', { name: 'Who may do what' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent ?? '')
+    expect(items.slice(4)).toEqual(['Roles that may delete chosen records together: nobody.', 'Roles that may create records from a file: clerk, lead.'])
   })
 })
