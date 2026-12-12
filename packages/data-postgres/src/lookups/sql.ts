@@ -1,4 +1,5 @@
-import type { LookupConfig, LookupKeyColumn, LookupQuery, RowFilterTerm } from '@formancy/data-core'
+import { LABEL_IGNORED } from '@formancy/data-core'
+import type { LabelQuery, LookupConfig, LookupDisplayType, LookupKeyColumn, LookupQuery, RowFilterTerm } from '@formancy/data-core'
 import { op } from '../sql/catalog.js'
 import { filterSql } from '../sql/filters.js'
 import { quoteIdentifier, quoteTable } from '../sql/identifiers.js'
@@ -95,4 +96,66 @@ export function keysStatement(
   const tuples = keys.map((key) => keyTuple(statement, config.targetColumns, key))
   const text = assemble(config, selectList(config, withDisplay), [...filters, `${target} ${op('=')} any (values ${tuples.join(', ')})`])
   return { text, params: statement.params }
+}
+
+/**
+ * The parameters one statement may bind: a Bind message counts them in a
+ * 16-bit integer, so PostgreSQL's protocol carries at most 65,535. A
+ * label statement binds each skeleton once, beside the filters, the
+ * characters a skeleton leaves out, the rarer of them and its limit
+ * (0184).
+ */
+export const PARAMETER_LIMIT = 65_535
+
+/**
+ * LABEL_IGNORED as PostgreSQL can bind it: without U+0000, which no
+ * PostgreSQL text holds and no parameter may carry. SQL Server's text may
+ * hold it, and its statement leaves it out of a skeleton too.
+ */
+const IGNORED = LABEL_IGNORED.replace(String.fromCodePoint(0), '')
+/** What a value seldom holds of IGNORED, as a regular expression's bracket: every character but the space and the separator's dot. */
+const RARE = `[${[...IGNORED].filter((character) => character !== ' ' && character !== String.fromCodePoint(0xb7)).join('')}]`
+
+/** Kinds whose canonical text never holds a character of LABEL_IGNORED: digits, signs, points, hex and dashes. */
+const PLAIN_KINDS: ReadonlySet<LookupDisplayType['kind']> = new Set(['integer', 'decimal', 'uuid', 'date'])
+
+/**
+ * Whether a row's skeleton of `columns` is one of `asked` (0184): their
+ * values as canonical text, NULL as nothing, run together, with every
+ * character of IGNORED taken out by translate(), which drops a character
+ * with no counterpart. Under "C", byte for byte, so it compares as code
+ * points whatever a column's collation, as data-core does: a
+ * nondeterministic collation blind to case and accents is one `Müller`
+ * and `MULLER`. Columns that hold no such character are only run
+ * together. Otherwise translate() is asked for the space and the dot
+ * alone, unless the values hold a rarer one: on 100,000 rows, a
+ * translate() of all of IGNORED took about eight times as long as of the
+ * two (0184 says how that was measured). Each `= any` reads its expression
+ * once.
+ */
+function skeletonIn(statement: Statement, columns: ReadonlyArray<{ readonly name: string; readonly type: LookupDisplayType }>, asked: string): string {
+  const joined = `pg_catalog.concat(${columns.map((entry) => `(${canonicalText(entry.type, column(entry.name))} collate pg_catalog."C")`).join(', ')})`
+  if (columns.every((entry) => PLAIN_KINDS.has(entry.type.kind))) return `(${joined} collate pg_catalog."C") ${op('=')} ${asked}`
+  const without = (characters: string): string => `(pg_catalog.translate(${joined}, ${characters}, '') collate pg_catalog."C") ${op('=')} ${asked}`
+  return `(${without(statement.text(` ${String.fromCodePoint(0xb7)}`))} or (${joined} ~ ${statement.text(RARE)} and ${without(statement.text(IGNORED))}))`
+}
+
+/**
+ * The rows inside the filters, keys present, that could bear one of
+ * `query`'s labels: those whose display values' skeleton, or whose key's,
+ * is one asked (0184). A superset of the rows bearing them, and data-core
+ * decides which one does. Where nothing narrows, every row inside the
+ * filters, up to the limit. At most one row past the query's limit, so
+ * `labelMatches` can tell it read past; no order, since which rows a
+ * statement past its limit read decides nothing.
+ */
+export function labelStatement(config: LookupConfig, query: LabelQuery, terms: readonly RowFilterTerm[]): LookupStatement {
+  const statement = new Statement()
+  const where = [...filterSql(statement, ROW, terms), ...config.targetColumns.map((key) => `${column(key.name)} is not null`)]
+  if (query.skeletons !== null) {
+    const asked = `any (array[${query.skeletons.map((skeleton) => statement.text(skeleton)).join(', ')}])`
+    where.push(`(${skeletonIn(statement, config.display, asked)} or ${skeletonIn(statement, config.targetColumns, asked)})`)
+  }
+  const limit = statement.as(String(query.limit + 1), 'pg_catalog.int8')
+  return { text: assemble(config, selectList(config, true), where, `limit ${limit}`), params: statement.params }
 }

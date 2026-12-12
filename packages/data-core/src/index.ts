@@ -134,13 +134,17 @@ export { buildLookupConfig, DEFAULT_MAX_PAGE_SIZE } from './lookup/config.js'
 export type { LookupOptions, LookupSortChoice } from './lookup/config.js'
 export { lookupKeys, lookupPage, rejectedTokens, resolvedRows } from './lookup/rows.js'
 export type { FoundRow } from './lookup/rows.js'
+export { LABEL_IGNORED, labelMatches, labelQuery, labelSkeleton } from './lookup/labels.js'
+export type { LabelQuery } from './lookup/labels.js'
 export { rowFilterColumnProblem, rowFilterTerms, scopeRowFilters } from './lookup/filters.js'
 export type { FilterScoping } from './lookup/filters.js'
 export { displayText, isDisplayType } from './lookup/display.js'
 export { DEFAULT_LOOKUP_DEADLINE_MS } from './lookup/default-deadline.js'
 export { MAX_LOOKUP_DEADLINE_MS } from './lookup/limits.js'
 export type {
+  LabelMatch,
   LookupAdapter,
+  LookupByLabel,
   LookupConfig,
   LookupDisplayColumn,
   LookupDisplayType,
@@ -247,7 +251,7 @@ export type {
   Through,
   UpdateRequest,
 } from './records/types.js'
-export { planCreate, planRead, planUpdate } from './records/plan.js'
+export { planCreate, planRead, planUpdate, selectionScope } from './records/plan.js'
 export { planSupersede, versionFields } from './records/supersede.js'
 export type { PlannedMove } from './records/transition.js'
 export { planDelete } from './records/delete.js'
@@ -305,6 +309,8 @@ export type { CsvCell, CsvRefusal, CsvText } from './records/csv.js'
 export { readCsv } from './records/csv-read.js'
 export type { CsvFile, CsvLine, CsvReadRefusal, CsvSeparator } from './records/csv-read.js'
 export { lineAnswers, linesColumns, linesMap } from './records/lines.js'
+export { labelledFields, lineLabelErrors, linesLabels, withLabelErrors } from './records/lines-labels.js'
+export type { LinesLabelled } from './records/lines-labels.js'
 export type { LinesColumn, LinesColumns, LinesHolding, LinesMap, LinesRefusal, LinesTarget, UnwrittenReason } from './records/lines.js'
 export { readLinesBody } from './records/lines-body.js'
 export type { LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated, LinesKept } from './records/lines-body.js'

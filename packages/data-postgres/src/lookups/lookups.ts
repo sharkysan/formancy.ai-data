@@ -1,10 +1,10 @@
-import { lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
+import { labelMatches, labelQuery, lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
 import type { FoundRow, LookupAdapter, LookupConfig } from '@formancy/data-core'
 import type { Sql } from 'postgres'
 import type { TextRow } from '../sql/statement.js'
 import { decodeCanonical } from '../sql/values.js'
 import { runLookup, stopIfAborted } from './cancel.js'
-import { keysStatement, searchStatement } from './sql.js'
+import { keysStatement, labelStatement, PARAMETER_LIMIT, searchStatement } from './sql.js'
 
 /**
  * The rows a lookup query returned: the key as canonical text, and each
@@ -77,6 +77,16 @@ export function createPostgresLookups(sql: Sql): LookupAdapter {
         tokens,
         foundRows(config, result.rows).map((row) => row.key),
       )
+    },
+
+    async byLabel(config, labels, filters, signal) {
+      stopIfAborted(signal)
+      const terms = rowFilterTerms(filters)
+      // Each skeleton bound once, beside the filters, the limit and at most three sets of characters for each of the display and the key.
+      const query = labelQuery(config, labels, PARAMETER_LIMIT - terms.length - 7)
+      if (query.labels.length === 0) return labelMatches(config, labels, query, [])
+      const result = await runLookup(sql, labelStatement(config, query, terms), signal)
+      return labelMatches(config, labels, query, foundRows(config, result.rows))
     },
   }
 }

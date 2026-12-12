@@ -5,7 +5,7 @@
 export const LABEL_SEPARATOR = ' · '
 
 /** For a row with nothing to show and a key that is blank too. Never reached by a key with any visible character. */
-const NOTHING = '—'
+export const NOTHING = '—'
 
 /** C0, DEL and C1. In `u` mode, so it reads code points. */
 const CONTROL = /\p{Cc}/gu
@@ -16,6 +16,16 @@ const WHITESPACE = /\s+/g
 function clean(value: string | null): string {
   if (value === null) return ''
   return value.replace(CONTROL, ' ').replace(WHITESPACE, ' ').trim()
+}
+
+/**
+ * Whether `text` is one `formatLabel` could make: not empty, and already
+ * one line of plain text -- no control character, no whitespace but single
+ * spaces, none at either end. A file's cell that is not names no option
+ * by its label (0184), and no database is asked about it.
+ */
+export function couldBeLabel(text: string): boolean {
+  return text !== '' && clean(text) === text
 }
 
 function join(values: ReadonlyArray<string | null>): string {

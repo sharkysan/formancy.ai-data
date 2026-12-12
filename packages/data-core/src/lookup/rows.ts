@@ -29,8 +29,8 @@ export interface FoundRow {
   display: ReadonlyArray<ApiValue>
 }
 
-/** A row's label, each display value spelled by its column's type. */
-function labelOf(config: LookupConfig, row: FoundRow): string {
+/** A row's label, each display value spelled by its column's type: what a page of options shows, and what a file's label is matched with (0184). */
+export function labelOf(config: LookupConfig, row: FoundRow): string {
   const display = config.display
   if (row.display.length !== display.length)
     throw new Error(`A found row has ${String(row.display.length)} display values and the lookup shows ${String(display.length)}.`)
@@ -40,7 +40,8 @@ function labelOf(config: LookupConfig, row: FoundRow): string {
   )
 }
 
-function tokenFor(key: readonly string[]): string | undefined {
+/** The token a row is offered under, or undefined where its key fits none and the row is not offered. */
+export function tokenFor(key: readonly string[]): string | undefined {
   const encoded = encodeKeyToken(key)
   return encoded.ok ? encoded.token : undefined
 }

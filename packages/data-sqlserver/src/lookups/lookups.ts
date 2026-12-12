@@ -1,9 +1,9 @@
 import type { FoundRow, LookupAdapter, LookupConfig, LookupSignal, RowFilterTerm } from '@formancy/data-core'
-import { lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
+import { labelMatches, labelQuery, lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
 import type { ConnectionPool } from 'mssql'
 import { runUntil, stopIfAborted } from '../sql/statement.js'
 import { fromCanonicalText } from '../sql/values.js'
-import { keyGroups, keysStatement, pageStatement } from './statements.js'
+import { keyGroups, keysStatement, labelStatement, pageStatement, PARAMETER_LIMIT } from './statements.js'
 
 /** A row as the lookup statements select it: `k0…` the key's canonical text, `d0…` each display column's. */
 type Row = Record<string, string | null>
@@ -107,6 +107,21 @@ export function createSqlServerLookups(pool: ConnectionPool): LookupAdapter {
       return rejectedTokens(
         tokens,
         found.map((row) => row.key),
+      )
+    },
+
+    async byLabel(config, labels, filters, signal) {
+      stopIfAborted(signal)
+      const terms = rowFilterTerms(filters)
+      // One statement, never groups: each skeleton bound once, beside the filters, the three sets of characters and the TOP.
+      const query = labelQuery(config, labels, PARAMETER_LIMIT - terms.length - 4)
+      if (query.labels.length === 0) return labelMatches(config, labels, query, [])
+      const rows = await runUntil<Row>(pool, labelStatement(config, query, terms), signal)
+      return labelMatches(
+        config,
+        labels,
+        query,
+        rows.map((row) => foundRow(config, row)),
       )
     },
   }
