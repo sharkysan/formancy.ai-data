@@ -1,6 +1,6 @@
 # 0183 — A file's lines are checked, then created each on its own, a page at a time, with one answer per line
 
-- **Status:** accepted; extended by [0184](0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md): a page's labels are looked up before its membership check, one statement for each lookup a label column fills, under the create's lookup filter and bounded by the lookup deadline, each token found vouched for and asked no check; a label lookup that fails or passes its deadline answers 503, nothing written
+- **Status:** accepted; extended by [0184](0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md): a page's labels are looked up before its membership check, one statement for each lookup a label column fills, under the create's lookup filter and bounded by the lookup deadline, each token found vouched for and asked no check; a label lookup that fails or passes its deadline answers 503, nothing written; extended by [0185](0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md): the host page sends a file's lines -- the check, then the creates, one request at a time, each page a call and a write id of its own -- and settles a lost page through `reconcileLines` and a line answered unknown through `reconcile`
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
 - **Verified by:** creating a form's records from a file, the server's

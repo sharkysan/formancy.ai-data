@@ -700,6 +700,14 @@ combobox, what leaving the cell writes and what is said, framework-neutral,
 and `src/lookup-editor.tsx` the combobox itself, over the open record's
 session's own lookup source, drawn by AG Grid as a popup in the grid's well
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md));
+a form's records created from a CSV file, framework-neutral:
+`src/lines-mapping.ts` what each of the file's columns may be given and
+the map every request carries, `src/lines-flow.ts` the run's states and
+what each answer does to them, `src/lines-run.ts` a store sending what
+the run names, one request at a time, through the client's calls,
+`src/lines-said.ts` every sentence it says, and `src/lines-file.ts` the
+file of the lines not created, through the export's own writer
+([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md));
 `src/unknown-notice.tsx` an unknown write (0031). The address names the
 form, layout and view, never the record (`src/layout.ts`), and an arrival
 whose address names no layout opens in the one the person chose last,

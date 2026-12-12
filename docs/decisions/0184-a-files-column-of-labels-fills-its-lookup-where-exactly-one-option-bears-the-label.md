@@ -1,6 +1,6 @@
 # 0184 — A file's column of labels fills its lookup where exactly one option bears the label
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0185](0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md): the host page offers a lookup's label and its key as two choices for a file's column
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
 - **Verified by:** written on 2026-12-12 on a Windows machine with
