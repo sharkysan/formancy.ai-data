@@ -5,6 +5,8 @@ import { ColumnsPanel } from './columns-panel.js'
 import { DownloadCsv } from './download.js'
 import { lineFields, panelFields, panelShown, viewName, withRecords } from './filter-terms.js'
 import { HeaderFilterContext } from './header-filter.js'
+import { ImportCsv } from './lines-button.js'
+import { LinesRegion } from './lines-region.js'
 import { useKnownRecords } from './known-records.js'
 import type { HeaderFilters } from './header-filter.js'
 import { listed } from './grid-datasource.js'
@@ -19,6 +21,7 @@ import { SelectionBar } from './selection-bar.js'
 import type { Selection } from './selection-bar.js'
 import type { GridEdit } from './grid-edit-api.js'
 import { useGridState } from './use-grid-state.js'
+import { useLines } from './use-lines.js'
 import { useOwnViews } from './use-own-views.js'
 import { ViewPicker } from './view-picker.js'
 
@@ -43,7 +46,10 @@ import { ViewPicker } from './view-picker.js'
  * records chosen, the grid has a column of boxes and what may be done with
  * the records chosen is a bar above its well (0166, 0174, 0176). The open
  * record's cells are edited in its row of the grid (0179), and a new
- * record's in a row pinned under the page (0180).
+ * record's in a row pinned under the page (0180). Import CSV after Download
+ * CSV, where the form serves this person a create from a file's lines,
+ * opens the region that creates records from a CSV file, in place under
+ * the head (0185).
  */
 /** The Records panel's grid, kept apart from every child section's (0106). */
 const RECORDS: GridSection = { kind: 'records' }
@@ -52,6 +58,7 @@ export function Records({
   client,
   formId,
   definition,
+  noun,
   columns,
   hidden,
   openToken,
@@ -77,6 +84,8 @@ export function Records({
   client: DataClient
   formId: string
   definition: PublishedForm
+  /** The form's title: what a run of a file's lines calls its records (0185). */
+  noun: string
   columns: readonly GridColumn[]
   hidden: boolean
   openToken: string | null
@@ -109,6 +118,8 @@ export function Records({
   onNewRow?: (how: OpenHow) => void
 }): ReactElement {
   const [typed, setTyped] = useState(search)
+  /** A run of a CSV file's lines (0185): the grid read again once records were created. */
+  const lines = useLines({ client, formId, definition, noun, onCreated: () => grid.current?.reload() })
   const [shape, setShape] = useState<'grid' | 'tree'>('grid')
   const views = definition.list?.views ?? []
   const mine = useOwnViews(client, formId, definition)
@@ -186,7 +197,9 @@ export function Records({
         {definition.list === null ? null : (
           <DownloadCsv client={client} formId={formId} idBase="records-export" query={() => ({ search, sort, parent: null, filter })} />
         )}
+        <ImportCsv lines={lines} idBase="records-lines" />
       </div>
+      <LinesRegion lines={lines} idBase="records-lines" />
       {tree === null ? null : (
         <Segmented
           legend="Show the records as"

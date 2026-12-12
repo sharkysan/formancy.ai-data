@@ -20,7 +20,11 @@
 // action `close`, worded by its presentation, as src/test-actions.ts
 // publishes it (0162), and again as `close-all`, over the records a person
 // chooses of the page (0166): a clerk reads the order and runs both, and
-// deletes the orders chosen together (0174), which nothing refers to.
+// deletes the orders chosen together (0174), which nothing refers to. And
+// the clerk creates orders from a CSV file's lines (`bulk.create`, 0185),
+// so the orders' Records panel draws Import CSV in every state of every
+// journey here; the README's pictures are taken over a plane of their own
+// (scripts/pictures.mjs), which grants it to nobody.
 
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -271,7 +275,11 @@ export async function startPlane() {
     table: 'order',
     lookups: [{ foreignKey: 'fk_order_customer', display: ['name'] }],
     policy: (bindings) =>
-      clerkPolicy(bindings, { operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] }, cascades: ORDER_CASCADES }),
+      clerkPolicy(bindings, {
+        operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] },
+        cascades: ORDER_CASCADES,
+        bulk: { create: { roles: ['clerk'] } },
+      }),
     views: ORDER_VIEWS,
   })
   // No tenant column of its own: its rows are its tenant's orders' lines, through the order lookup's filter (0043).

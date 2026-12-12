@@ -34,7 +34,8 @@ import {
 } from './test-host.js'
 import { done, openRows, rowAnswer, rowCell, rowControl, rowsLine, rowsTab, rowTexts } from './test-rows.js'
 import type { User } from './test-host.js'
-import { holdingWrites } from './test-network.js'
+import { holdingRequests, holdingWrites } from './test-network.js'
+import { chooseFile, importButton, linesOf, linesRegion, linesSent, musterKey, ordersFile, STEPS } from './test-lines-page.js'
 import type { Holding } from './test-network.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -54,13 +55,15 @@ import type { Engine, Plane } from './test-plane.js'
  * pane is where one of them could be lost on the way to the person. And an
  * action's run over the record (0162), held the same way: a second press
  * while it is out sends nothing, and Run it waits for a save of the record.
+ * And a page of a file's lines out to be created (0185): Create them
+ * pressed twice sends it once.
  * How many runs went is read off the wire, which no role names.
  */
 
 let plane: Plane
 
 beforeAll(async () => {
-  plane = await startPlane({ saves: true, actions: true })
+  plane = await startPlane({ saves: true, actions: true, lines: ['order'] })
 })
 
 afterAll(async () => {
@@ -433,5 +436,42 @@ describe.each(ENGINES)('a save of an order with its lines in flight on $engine (
       { no: 1, quantity: 25 },
       { no: 2, quantity: 2 },
     ])
+  })
+})
+
+describe.each(ENGINES)('records from a CSV file in flight on $engine (0185)', ({ formId }) => {
+  // Create them pressed twice sends the page once, its lines once each:
+  // the region becomes the creates at the first press, with Stop where
+  // Create them was; Import CSV pressed while the page is out takes the
+  // keyboard to the region's heading and sends nothing; Escape leaves the
+  // region and its page alone; and the lines are created once (watched
+  // failing on both engines with the preview drawn on through the creates
+  // and Create them starting them again there: "expected <button …> to be
+  // null", the second press landing on a Create them still drawn).
+  test('Create them pressed twice sends the page once, and Import CSV and Escape while it is out send nothing', async () => {
+    const notes = stamp('lines-twice')
+    const holding = holdingRequests(plane.fetch, ({ path }) => path.endsWith('/records/create-lines'))
+    const user = mount(holding.fetch)
+    await signIn(user, TOKENS.clerk)
+    await chooseForm(user, formId)
+    await user.click(importButton())
+    await linesRegion('Create Order records from a CSV file')
+    await chooseFile(user, ordersFile(await musterKey(plane, formId), 2, notes))
+    const preview = await linesRegion('Create 2 Order records?')
+    const from = plane.sent.length
+    await user.dblClick(within(preview).getByRole('button', { name: 'Create them' }))
+    await waitFor(() => expect(holding.held).toHaveLength(1), STEPS)
+    const creating = await linesRegion('Create 2 Order records')
+    expect(within(creating).queryByRole('button', { name: 'Create them' })).toBeNull()
+    await user.click(importButton())
+    expect(focusedName()).toBe('Create 2 Order records')
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('region', { name: 'Create 2 Order records' })).toBe(creating)
+    expect({ held: holding.held.length, sent: linesSent(plane.sent, from, 'create-lines').length }).toEqual({ held: 1, sent: 0 })
+    await holding.pass()
+    await within(creating).findByText('Created 2 of 2 lines.', {}, STEPS)
+    expect(linesSent(plane.sent, from, 'create-lines').map(linesOf)).toEqual([[2, 3]])
+    const listed = await plane.clerk.list(formId, { search: notes })
+    expect(listed.ok && listed.value.rows.length).toBe(2)
   })
 })

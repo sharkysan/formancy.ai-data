@@ -239,7 +239,8 @@ export interface Plane {
  * With `actions` (0162), each engine's action order (test-actions.ts).
  * With `deletes` and `bulk` (0174), the clerk may delete the chosen records
  * of the forms `bulk` names together; with `changes` (0176), change them,
- * in the fields `CHANGES` names.
+ * in the fields `CHANGES` names; with `lines` (0185), create records of
+ * the forms it names from a CSV file's lines.
  */
 export async function startPlane(
   options: {
@@ -275,17 +276,26 @@ export async function startPlane(
      * draft to placed to shipped. Each draws the boxes' column first.
      */
     changes?: ReadonlyArray<keyof typeof CHANGES>
+    /**
+     * The forms whose records the clerk may create from a CSV file's lines
+     * (`bulk.create`, 0183, 0185): the order form, with or without
+     * `deletes`, and `removable`, with it. Each draws Import CSV in its
+     * Records panel's head, after Download CSV.
+     */
+    lines?: ReadonlyArray<'removable' | 'order'>
   } = {},
 ): Promise<Plane> {
   const { pg, ms } = inject('databases')
   // 32 random bytes as base64url: the shape of the key a Durable Object starts its container with.
   const demoKey = options.demo === true ? randomBytes(32).toString('base64url') : undefined
   const deletes = options.deletes === true
-  /** Who may delete a form's chosen records together, where `bulk` names it, and change them, where `changes` does. */
+  /** Who may delete a form's chosen records together, where `bulk` names it, change them, where `changes` does, and create them from a file's lines, where `lines` does. */
   const together = (form: 'removable' | 'order' | 'moves'): Pick<FormPolicy, 'bulk'> => {
     const deleting = form !== 'moves' && options.bulk?.includes(form) === true ? { delete: { roles: ['clerk'] } } : {}
     const changing = form !== 'order' && options.changes?.includes(form) === true ? { update: { roles: ['clerk'], fields: [...CHANGES[form]] } } : {}
-    return Object.keys(deleting).length + Object.keys(changing).length === 0 ? {} : { bulk: { ...deleting, ...changing } }
+    const creating = form !== 'moves' && options.lines?.includes(form) === true ? { create: { roles: ['clerk'] } } : {}
+    const granted = { ...deleting, ...changing, ...creating }
+    return Object.keys(granted).length === 0 ? {} : { bulk: granted }
   }
   const connections: ConnectionConfig[] = [
     { id: 'pg', kind: 'postgres', ...pg, password: 'env:PG_PASSWORD', schemas: ['sales'], tls: { enabled: false } },
@@ -378,7 +388,7 @@ export async function startPlane(
                 ? { ...base, fields: { ...base.fields, status: { read: [], write: [] } } }
                 : deletes
                   ? { ...base, operations: { ...base.operations, delete: ['clerk'] }, cascades: ORDER_CASCADES, ...(formId === order ? together('order') : {}) }
-                  : base
+                  : { ...base, ...(formId === order ? together('order') : {}) }
       // A presentation of views alone: the form is its base (0030, 0105).
       const named = !views ? undefined : formId === order ? ORDER_VIEWS : formId === withheld ? WITHHELD_VIEWS : undefined
       // `starting`'s starting values (0150) are the one presentation here that changes the form, so it is applied as the server checks it.

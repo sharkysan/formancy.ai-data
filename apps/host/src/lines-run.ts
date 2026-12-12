@@ -61,35 +61,35 @@ export interface LinesRunOptions {
 /** What the page drives a run through, and reads it by. */
 export interface LinesRunner {
   /** The run as it is now. */
-  now(): LinesRun
+  now: () => LinesRun
   /** Told of every new state; returns the unsubscribe. */
-  subscribe(listener: () => void): () => void
+  subscribe: (listener: () => void) => () => void
   /** Import CSV: the region open, or focused again. */
-  open(): void
+  open: () => void
   /** A file chosen at the input, by the name the browser gives it: read, then its columns asked. */
-  choose(file: Blob, name: string): void
+  choose: (file: Blob, name: string) => void
   /** A column of the mapping step given a choice, by the choice's id. */
-  pick(column: number, choice: string): void
+  pick: (column: number, choice: string) => void
   /** Check the lines, from the mapping step: sent unless a field is given two columns. */
-  check(): void
+  check: () => void
   /** Change the columns, from the check or the preview. */
-  changeColumns(): void
+  changeColumns: () => void
   /** Choose another file, after the columns were refused whole. */
-  chooseAgain(): void
+  chooseAgain: () => void
   /** Stop: after the page out. */
-  stop(): void
+  stop: () => void
   /** Continue: the lines not sent yet. */
-  resume(): void
+  resume: () => void
   /** Create them, from the preview. */
-  create(): void
+  create: () => void
   /** Check them: the lines in doubt read, once. */
-  checkDoubt(): void
+  checkDoubt: () => void
   /** Do not import, Escape, or Close: true when the region closed, false where what the guard counts holds it open. */
-  close(): boolean
+  close: () => boolean
   /** The guard's discard: the run dropped whatever it holds, a page out left to finish unread. */
-  discard(): void
+  discard: () => void
   /** What the guard counts as the records grid's work (0166). */
-  work(): Work | null
+  work: () => Work | null
 }
 
 /** How many lines the run has created, or a check found a record with their key for, which may be theirs: the rows the grid may not show yet. */

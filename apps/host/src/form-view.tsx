@@ -346,6 +346,7 @@ export function FormView({
           client={client}
           formId={formId}
           definition={definition}
+          noun={title}
           columns={columns}
           hidden={drilling ? drill.shown !== 0 : paged && view === 'record'}
           openToken={open?.kind === 'record' ? open.token : null}
