@@ -305,6 +305,7 @@ export { readSort, validateExportQuery, validateListQuery } from './records/list
 export type { ExportQueryCheck, ExportQueryRefusal, ListQueryCheck, ListQueryErrorCode, ListQueryRefusal } from './records/list-query.js'
 export { exportColumns, exportHeader, exportRecord, exportText } from './records/export.js'
 export type { ExportColumns, ExportField, ExportLabels } from './records/export.js'
+export { csvHeader, csvRecord } from './records/csv.js'
 export type { CsvCell, CsvRefusal, CsvText } from './records/csv.js'
 export { readCsv } from './records/csv-read.js'
 export type { CsvFile, CsvLine, CsvReadRefusal, CsvSeparator } from './records/csv-read.js'

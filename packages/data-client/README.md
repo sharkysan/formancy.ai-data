@@ -27,6 +27,7 @@ isUnknownAction(outcome) // → whether a run's outcome is an UnknownAction
 isUnknownLines(outcome) // → whether a page of a file's lines is an UnknownLines
 readLinesFile(file, map?) // → a CSV file a person chose, read and cut into pages, or why it cannot be (0183)
 linesPages(headers, lines, map?) // → the lines read, cut into pages again, with a map in each
+csvHeader(headers), csvRecord(headers, cells) // → the export's own CSV writing, which readLinesFile reads back (0185)
 lookupSources(client, formId, form, operation | () => operation) // → { [source]: { resolve, maxRows } }
 sourceNames(form)       // → every optionsSource the document names, once each, in document order
 fieldProblems(refusal)  // → { [field]: [sentence, …] }, for engine.applyServerErrors
@@ -259,6 +260,11 @@ is in `refused` with why, and never sent. `linesPages(headers, lines,
 map)` cuts the same lines again once a person has given the columns their
 fields. Reading a file holds its bytes, its text and its cells in the
 page at once, a budget nothing here has measured in a browser.
+`csvHeader(headers)` and `csvRecord(headers, cells)` are data-core's own
+writing of the export, re-exported so a page writes a file of lines --
+the host page's of the lines it did not create -- that the reader gives
+back cell for cell, NULL apart from the empty text
+([0185](../../docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
 
 `checkLines(formId, page)` writes nothing and sends no write id: it
 resolves to `{ columns, lines }`, each column written to its field or

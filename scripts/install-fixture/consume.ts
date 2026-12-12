@@ -10,6 +10,8 @@ import { createHmac, randomBytes } from 'node:crypto'
 import {
   completeFilterLine,
   createDataClient,
+  csvHeader,
+  csvRecord,
   EXPORT_MAX_BYTES,
   exportFileName,
   fieldHeading,
@@ -229,6 +231,16 @@ const linesClient = createDataClient({
 })
 const createdLines: CreateLinesOutcome = await linesClient.createLines('order', linesPage)
 if (!createdLines.ok || createdLines.value[0]?.line !== 2 || !createdLines.value[0].outcome.ok) throw new Error('createLines() did not read the lines created')
+
+// The export's own writer (0185), which a host page writes a file of the
+// lines it did not create with, read back by the client's reader: a NULL
+// apart from the empty text, through the published entry points.
+const notCreatedHeader = csvHeader(['Name', '(not created)'])
+const notCreatedLine = csvRecord(['Name', '(not created)'], [null, ''])
+if (!notCreatedHeader.ok || !notCreatedLine.ok) throw new Error('csvHeader() or csvRecord() refused a plain file')
+const notCreated = await readLinesFile(new Blob([notCreatedHeader.text, notCreatedLine.text]))
+if (!notCreated.ok || notCreated.lines[0]?.ok !== true || notCreated.lines[0].cells[0] !== null || notCreated.lines[0].cells[1] !== '')
+  throw new Error('readLinesFile() did not read back what csvHeader() and csvRecord() wrote')
 
 if (fieldHeading({ key: 'order', label: { $t: 'order.label' } }) !== 'order')
   throw new Error('fieldHeading() named a message reference by anything but its key')

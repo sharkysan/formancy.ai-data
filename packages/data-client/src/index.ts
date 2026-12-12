@@ -7,8 +7,10 @@
  * form (0126), a record saved with the rows of its together children in
  * one transaction (0155), an action run over the open record (0161), a
  * CSV file's lines read, checked and created a page at a time, each line
- * on its own (0183), and lookups, the option sources both formancy renderers
- * take, and a refusal's field problems as a renderer applies them -- and,
+ * on its own (0183), with the export's own writer for a file of the lines
+ * a page could not create (0185), and lookups, the option sources both
+ * formancy renderers take, and a refusal's field problems as a renderer
+ * applies them -- and,
  * for a write whose answer was lost, the unknown outcome and its
  * reconciliation (0031).
  */
@@ -47,6 +49,7 @@ export type {
   CsvCell,
   CsvLine,
   CsvSeparator,
+  CsvText,
   Deleting,
   FieldError,
   FilterableField,
@@ -97,6 +100,8 @@ export type {
 } from '@formancy/data-core'
 export {
   completeFilterLine,
+  csvHeader,
+  csvRecord,
   EXPORT_MAX_BYTES,
   exportFileName,
   fieldHeading,
