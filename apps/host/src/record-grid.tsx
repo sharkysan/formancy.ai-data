@@ -89,6 +89,9 @@ export type { OpenHow } from './grid-keys.js'
  * (`widthOf`).
  */
 
+/** The well's own style attribute: positioned, as AG Grid's placing of a popup in it reads (0181); its height is use-grid-sizing.ts's. */
+const WELL_LOOK = { position: 'relative' } as const
+
 /** Where a row was asked for from, so the keyboard can be given back there: a row pinned under the page by its pinning too (0180). */
 export interface RowAt {
   rowIndex: number
@@ -431,6 +434,9 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
           openPinned: () => latest.current.edit?.openPinned() ?? null,
           ready: (ready) => {
             api.current = ready
+            // A popup -- a lookup's combobox over its cell (0181) -- is drawn in the well, where no rule of the host's reaches (0047), and
+            // out of AG Grid's root, which would cut its list off at the grid's edge.
+            ready.setGridOption('popupParent', well.current)
             latest.current.edit?.attach(ready, room)
             if (!shown.current.loaded) ready.setGridAriaProperty('busy', 'true')
             headers.ready(ready)
@@ -498,7 +504,14 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
       </div>
       {props.aboveWell}
       {/* Dimmed by the room's stylesheet while a page is asked for: the rows on screen stay (0146). */}
-      <div className={`grid-bench ${bench}`} ref={well} data-waiting={status.kind === 'loading' ? '' : undefined} onPointerDown={() => held.press(true)}>
+      {/* The parent AG Grid places a popup in (`popupParent`): a positioned box, as AG Grid measures one. */}
+      <div
+        className={`grid-bench ${bench}`}
+        ref={well}
+        style={WELL_LOOK}
+        data-waiting={status.kind === 'loading' ? '' : undefined}
+        onPointerDown={() => held.press(true)}
+      >
         <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} />
       </div>
       {after}

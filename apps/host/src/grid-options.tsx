@@ -53,7 +53,9 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  *   edit (use-grid-edit.ts, 0179) draws that row from its engine and edits
  *   its cells there, in an editor of the page's own (cell-editors.tsx),
  *   whose save is the record's form's; every other cell is not editable
- *   (grid-keys.ts). A person orders and hides columns in the section's
+ *   (grid-keys.ts). A lookup's editor is drawn by AG Grid as a popup over
+ *   its cell, in the grid's well (record-grid.tsx's `popupParent`, 0181).
+ *   A person orders and hides columns in the section's
  *   Columns panel instead (columns-panel.tsx, 0106), whose every change is
  *   a key's: a header dragged has no keyboard path (formancy.ai 0046).
  * - **A field's column is resized by hand** (0151): its header's edge
@@ -228,6 +230,9 @@ export function columnDefsOf(
             editable: (params: EditableCallbackParams<GridRow>) => edit.editable(params.data, column.key),
             cellEditor: CellEditorOf,
             cellEditorParams: { edit, field: column.key },
+            // A lookup's combobox is drawn over its cell, its list hanging out of it (lookup-editor.tsx, 0181): in a cell the list
+            // would be cut off by the row.
+            ...(column.source === null ? {} : { cellEditorPopup: true }),
           }),
       // A box under the header where the filter line may name the column (0132): the page's, never AG Grid's filter or its button.
       // Shown only: a hidden column's box would keep a row of empty cells under the headers.

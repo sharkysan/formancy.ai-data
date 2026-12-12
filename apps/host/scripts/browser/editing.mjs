@@ -18,15 +18,29 @@
 // takes the keyboard off the page, which ends an edit as any focus leaving
 // the grid does, the engine keeping what was typed: so the editor is
 // audited while it is open, and each state puts the keyboard back on its
-// cell first. Then the new record as a row pinned under the page (0180):
+// cell first. Then a lookup edited in its cell (0181): F2 on the open
+// row's Customer putting the keyboard in a combobox of the page's own,
+// named for its field and record, inside the well; ArrowDown opening its
+// list with the keyboard still in the box, the active option drawn where
+// a person sees it -- inside the window, nothing over it, no ancestor
+// clipping it, the page scrolling nothing sideways -- at every width; axe
+// over the page while it is open, and the contrast of the list's own text
+// decided over the popup alone, what it covers being the measure's after
+// the state, with the list closed; Enter taking another customer than
+// the one the cell holds -- one of the pass's own, searched for by its
+// name -- into the box, and Escape giving the cell up, the keyboard back
+// on the cell and the cell showing the customer it held, not the one Enter
+// took. Then the new record
+// as a row pinned under the page (0180):
 // New record drawing it, its first cell saying so; ArrowDown from the
 // page's last row reaching it in the same column, the line saying what it
 // is -- AG Grid's live region says nothing of a pinned row -- and drawn
 // below that row inside the well, ArrowUp going back; Tab from it leaving
 // the grid in one stop and Shift+Tab coming back onto it, the open
 // record's row; F2 on it putting the keyboard in an editor named for the
-// new record; and axe and the contrast of its text decided while it is
-// drawn. It ends with the order opened again, no row pinned, back on the
+// new record, and on its Customer a combobox whose open list is drawn
+// where a person sees it, as the open row's is; and axe and the contrast
+// of its text decided while it is drawn. It ends with the order opened again, no row pinned, back on the
 // orders' Records, where the filter's states begin.
 //
 // PostgreSQL only, as the gate is. What the engines answer -- invalid,
@@ -107,6 +121,33 @@ const inEditor = (page, name) =>
     name,
   )
 
+/**
+ * Whether the combobox named `name` has its list open with its active
+ * option drawn where a person sees it: the list inside the window, the
+ * page scrolling nothing sideways, and the element at the option's middle
+ * the option -- nothing over it, no ancestor clipping it. A geometry read,
+ * which the tree has none of.
+ */
+const optionShown = (page, name) =>
+  page.evaluate((wanted) => {
+    const box = [...document.querySelectorAll('[role="combobox"]')].find((each) => each.getAttribute('aria-label') === wanted)
+    if (box === undefined) return 'no combobox'
+    const id = box.getAttribute('aria-activedescendant')
+    const option = id === null ? null : document.getElementById(id)
+    if (option === null) return 'no option is active'
+    const list = option.closest('[role="listbox"]').getBoundingClientRect()
+    const edge = document.documentElement.clientWidth
+    if (list.left < -0.5 || list.right > edge + 0.5) return `the list runs ${String(list.left)}..${String(list.right)}, past the window's 0..${String(edge)}`
+    if (list.top < -0.5 || list.bottom > window.innerHeight + 0.5)
+      return `the list runs ${String(list.top)}..${String(list.bottom)}, past the window's 0..${String(window.innerHeight)}`
+    if (document.documentElement.scrollWidth > edge) return `the page scrolls ${String(document.documentElement.scrollWidth - edge)}px sideways`
+    const at = option.getBoundingClientRect()
+    const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)
+    return hit !== null && option.contains(hit)
+      ? null
+      : `the option's middle shows ${hit === null ? 'nothing' : `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 40)}`}`
+  }, name)
+
 /** The states, in order; `run` holds this width's pass. */
 export function editingJourney(plane, gate, run) {
   const { check } = gate
@@ -115,6 +156,41 @@ export function editingJourney(plane, gate, run) {
   const keyIn = async (page, label, problem, noun) => {
     await until(() => inEditor(page, editor(label, noun)), problem).catch(() => null)
     return (await inEditor(page, editor(label, noun))) ? null : `${problem}: the focus is on ${await describeFocus(page)}`
+  }
+  /** ArrowDown in the combobox named `name` until its list is open on an active option: one pressed before the first search answered opens the list on none, as the form's typeahead does, and the next moves to its first. */
+  const listOpen = async (page, name) => {
+    const active = () =>
+      page.evaluate(
+        (wanted) =>
+          [...document.querySelectorAll('[role="combobox"]')].some(
+            (each) => each.getAttribute('aria-label') === wanted && each.getAttribute('aria-activedescendant') !== null,
+          ),
+        name,
+      )
+    await until(async () => {
+      if (await active()) return true
+      await page.keyboard.press('ArrowDown')
+      return false
+    }, 'the list never opened on an option').catch(() => null)
+  }
+  /** The text of the option the combobox named `name` makes active, and whether it is the list's last; null where none is. A DOM read, as `optionShown`'s. */
+  const activeOf = (page, name) =>
+    page.evaluate((wanted) => {
+      const box = [...document.querySelectorAll('[role="combobox"]')].find((each) => each.getAttribute('aria-label') === wanted)
+      const id = box?.getAttribute('aria-activedescendant')
+      const option = id === null || id === undefined ? null : document.getElementById(id)
+      return option === null ? null : { text: option.textContent, last: option.nextElementSibling === null }
+    }, name)
+  /** ArrowDown, or ArrowUp from the list's last, in the open list of the combobox named `name` until an option other than `held` is active, once its page has come: that option's text, or null where none came. */
+  const otherOption = async (page, name, held) => {
+    await until(async () => {
+      const now = await activeOf(page, name)
+      if (now !== null && now.text !== held) return true
+      await page.keyboard.press(now?.last === true ? 'ArrowUp' : 'ArrowDown')
+      return false
+    }, 'no other option came').catch(() => null)
+    const now = await activeOf(page, name)
+    return now === null || now.text === held ? null : now.text
   }
   /** F2 on the open row's Group cell, the keyboard there first: the gate's measure took it off the page. */
   const editGroup = async (page) => {
@@ -202,6 +278,61 @@ export function editingJourney(plane, gate, run) {
       },
     ],
     [
+      'A lookup edited in its cell',
+      async (page) => {
+        const cell = cellOf(page, at.record, 'customer')
+        const held = await cell.textContent()
+        await cell.focus()
+        await page.keyboard.press('F2')
+        check('F2 on the open row’s lookup puts the keyboard in a combobox, named for its field and record', await keyIn(page, 'Customer', 'no combobox'))
+        await listOpen(page, editor('Customer'))
+        check('ArrowDown opens its list, the keyboard still in the box', await keyIn(page, 'Customer', 'the keyboard left the box'))
+        check('and the active option is drawn where a person sees it, nothing over it and nothing past the window', await optionShown(page, editor('Customer')))
+        // Audited while it is open, colour contrast and target size among it: the measure after this state closes it.
+        const open = await audit(page)
+        gate.axe(open.axe)
+        check('a lookup’s list open in its cell: axe finds nothing at WCAG 2.2 AA', open.violations.length === 0 ? null : open.violations.join('; '))
+        // Its list's own text, decided over the popup alone: what the list covers -- the grid's header, the rows by it -- is the
+        // measure's after this state, with the list closed.
+        const own = await audit(page, await page.getByRole('dialog', { name: editor('Customer') }).elementHandle())
+        const decided = await decide(page, own.undecided)
+        const faint = [
+          ...decided.left.slice(0, 4).map((each) => `undecided: ${each}`),
+          ...decided.failing.map((entry) => `${entry.name} ${String(entry.ratio)}:1`),
+        ]
+        check(
+          'and the contrast of its list’s text measured and decided, on the pixels at 4.5:1 or more',
+          !own.measured.includes('color-contrast') ? 'its contrast was measured over nothing' : faint.length === 0 ? null : faint.join('; '),
+        )
+        // The list opened on the customer the cell holds, the plane's tenant's one: another, of the pass's own -- numbered after
+        // the record's and Drill down's, and gone again at the state's end, so that every pass audits the list above alike -- is
+        // searched for by its name and moved to, so that what Enter takes changes the box.
+        const no = run.customer + 1000
+        const other = `Andere Kundin ${String(no)}`
+        await plane.insertCustomer(no, other)
+        await page.keyboard.press('ControlOrMeta+A')
+        await page.keyboard.type(other)
+        const chosen = await otherOption(page, editor('Customer'), held)
+        await page.keyboard.press('Enter')
+        const value = await page.evaluate(() => (document.activeElement instanceof HTMLInputElement ? document.activeElement.value : null))
+        check(
+          'Enter takes another customer into the box, the keyboard still there',
+          chosen === null
+            ? `no customer but "${String(held)}" was offered`
+            : value === chosen
+              ? null
+              : `it holds ${JSON.stringify(value)}, not ${JSON.stringify(chosen)}`,
+        )
+        await page.keyboard.press('Escape')
+        check('Escape gives the cell up, the keyboard back on the cell', await focusedOn(page, cell))
+        await until(async () => (await cell.textContent()) === held, 'the cell never showed the customer it held').catch(() => null)
+        const shown = await cell.textContent()
+        check('and the cell shows the customer it held, not the one Enter took', shown === held ? null : `it shows "${String(shown)}", not "${String(held)}"`)
+        // Where the check above failed, the order may hold it, and it stays.
+        await plane.deleteCustomer(no).catch(() => null)
+      },
+    ],
+    [
       'The new record as a row under the page',
       async (page) => {
         // New record: the detail holds a new record, and the grid draws it pinned under the page (0180).
@@ -233,6 +364,15 @@ export function editingJourney(plane, gate, run) {
           await keyIn(page, 'Group', 'no editor', 'new record'),
         )
         await page.keyboard.press('Escape')
+        // Its lookup's combobox: the row sits at the well's foot, so its list hangs where there is room, above or below.
+        await pinnedCell(page, 'customer').focus()
+        await page.keyboard.press('F2')
+        check('F2 on the new row’s lookup puts the keyboard in its combobox', await keyIn(page, 'Customer', 'no combobox', 'new record'))
+        await listOpen(page, editor('Customer', 'new record'))
+        check('and its open list’s active option is drawn where a person sees it', await optionShown(page, editor('Customer', 'new record')))
+        await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
+        check('Escape twice gives the new row’s cell up, the keyboard back on it', await keyOnPinned(page, 'customer'))
         // Audited with the row drawn, before the next states, which begin from the orders' Records with a saved record open.
         const drawn = await audit(page)
         gate.axe(drawn.axe)

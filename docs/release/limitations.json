@@ -5505,7 +5505,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:03c7cf96ff8244187eb0b65506b311f3d3e2380c2a42ff4fc745c8a865d456df",
+      "reviewed": "sha256:163090fc5eee25e7cc3cf90655b8c23b9a160d882f668de19e961faedd541d65",
       "limitations": [
         {
           "area": "host",
@@ -5529,7 +5529,7 @@
         },
         {
           "area": "host",
-          "says": "A textarea, a time, a timestamp and a lookup are edited in the record's form rather than in their cells.",
+          "says": "A textarea, a time, a timestamp and a lookup whose source cannot be searched are edited in the record's form rather than in their cells.",
           "heldBy": "apps/host/src/grid-edit.test.ts"
         },
         {
@@ -5562,7 +5562,7 @@
       ]
     },
     "0180": {
-      "reviewed": "sha256:d188780f437eb1ce22a65d9e686a3cafebf413ada96bea1096b7afc5a75c4e84",
+      "reviewed": "sha256:164878020bce576d4daef2c734cc2206e1219b3db7c099cde85d859f2135f9f1",
       "limitations": [
         {
           "area": "host",
@@ -5613,6 +5613,39 @@
         {
           "area": "host",
           "says": "A record grid hidden by anything but an element's `hidden` attribute would draw its rows again at every animation frame while hidden, AG Grid reading its viewport's height as NaN there; the host page hides its grids by that attribute alone."
+        }
+      ]
+    },
+    "0181": {
+      "reviewed": "sha256:1895017568775e964a33ddf6e5117b92729b0ca87e197a28ce5e871fe7ce5911",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A lookup is edited in its cell only where the record's form searches it; one whose source cannot be searched is chosen from its list in the record's form, and F2 on its cell says so.",
+          "heldBy": "apps/host/src/lookup-editor.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A lookup's cell follows the form's typeahead by a copy of its behaviour -- its 250 ms wait for the typing to stop, its stored answer listed first -- which nothing fails on when the renderers change theirs; its words and the rules for a search's answer are the renderers' own.",
+          "heldBy": "apps/host/src/lookup-editor.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A lookup's combobox follows the grid's scroll up to a fifth of a second late, and a cell scrolled out of view keeps its edit: the combobox is held at the edge of the grid's well the cell left by -- over the grid's header where it went up -- the keyboard still in it, and its list is placed by the cell's box, which the page does not show, until the cell is scrolled back."
+        },
+        {
+          "area": "host",
+          "says": "A lookup's list hangs below or above its cell, at most 256 pixels tall and never past what the page shows of the cell, and may hang past the grid's well over the panel around it."
+        },
+        {
+          "area": "host",
+          "says": "Text typed in a lookup's cell that names no option is never written: leaving the cell keeps its answer, and the grid's line says why.",
+          "heldBy": "apps/host/src/grid-lookup-cell.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A lookup changed in the record's form still shows its token in the row until a save asks for its label; one picked in its cell shows its label at once, but for the stored answer picked before its label has come, whose label the save asks for too.",
+          "heldBy": "apps/host/src/grid-editing.test.tsx"
         }
       ]
     }

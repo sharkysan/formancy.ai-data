@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { userEvent } from '@testing-library/user-event'
 import { AgGridReact } from 'ag-grid-react'
 import { useState } from 'react'
 import type { ReactElement } from 'react'
@@ -7,6 +8,8 @@ import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import type { ArrangedColumn } from './columns.js'
 import type { GridRow } from './grid-datasource.js'
 import { columnDefsOf, gridOptionsFor } from './grid-options.js'
+import { focusedName } from './test-accessible.js'
+import { lookupCell, mountLookupGrid } from './test-lookup-grid.js'
 
 /*
  * AG Grid as the page configures it does nothing while nothing changes, in
@@ -32,11 +35,16 @@ import { columnDefsOf, gridOptionsFor } from './grid-options.js'
  * (scripts/browser/drilling.mjs), since AG Grid puts none of its theme's
  * CSS into jsdom and the suite's setup says every viewport's height here.
  *
- * Two reads the accessibility tree cannot answer, made where they are: the
- * document's changes, by a MutationObserver -- AG Grid measured its
+ * And a lookup's combobox (0181), which AG Grid draws as a popup over its
+ * cell and keeps there on an interval of its own while it is open: opened
+ * and closed, it leaves the grid at rest, its interval gone with it.
+ *
+ * Three reads the accessibility tree cannot answer, made where they are:
+ * the document's changes, by a MutationObserver -- AG Grid measured its
  * scrollbar at each of those frames by a box it added to the body and took
- * away again, which has no role -- and the animation frames asked for, by
- * `requestAnimationFrame`, which is not in the document at all.
+ * away again, which has no role -- the animation frames asked for, by
+ * `requestAnimationFrame`, and the intervals running, by `setInterval`,
+ * neither of which is in the document at all.
  */
 
 afterEach(cleanup)
@@ -106,6 +114,30 @@ async function during(ms: number): Promise<{ changes: number; frames: number }> 
   return { changes, frames }
 }
 
+/** The intervals set and not cleared since `counting`: AG Grid keeps a popup on its cell by one (ag-stack's `keepPopupPositionedRelativeTo`). */
+function counting(): { live: () => number; stop: () => void } {
+  const live = new Set<unknown>()
+  const set = window.setInterval
+  const clear = window.clearInterval
+  const counted = (...args: unknown[]): unknown => {
+    const id = (set as (...given: unknown[]) => unknown).apply(window, args)
+    live.add(id)
+    return id
+  }
+  window.setInterval = counted as typeof window.setInterval
+  window.clearInterval = (id?: unknown) => {
+    live.delete(id)
+    ;(clear as (given?: unknown) => void).call(window, id)
+  }
+  return {
+    live: () => live.size,
+    stop: () => {
+      window.setInterval = set
+      window.clearInterval = clear
+    },
+  }
+}
+
 describe('a grid at rest', () => {
   // Drawn, a page with more after it asks for no frame and changes nothing
   // until something changes it: a grid that drew its rows again at every
@@ -126,5 +158,32 @@ describe('a grid at rest', () => {
     await waitFor(() => expect(within(grid).getAllByRole('row').length).toBeGreaterThan(LIST_PAGE_SIZE + pinned.length))
     await during(1000)
     expect(await during(500)).toEqual({ changes: 0, frames: 0 })
+  })
+
+  // A lookup's combobox open asks for no frame -- AG Grid keeps its popup on
+  // the cell by an interval, one while it is open -- and closed, leaves the
+  // grid as it found it: nothing changing, no frame asked for, and no
+  // interval of AG Grid's left running, which would read the cell's box
+  // five times a second for as long as the page is open.
+  test('a lookup’s combobox opened and closed leaves the grid at rest, its interval gone with it', async () => {
+    const intervals = counting()
+    try {
+      mountLookupGrid()
+      const user = userEvent.setup()
+      const cell = await lookupCell('1', 'customer')
+      await during(1000)
+      const before = intervals.live()
+      cell.focus()
+      await user.keyboard('{F2}')
+      await waitFor(() => expect(focusedName()).toBe('Customer, Order k1:1'))
+      await during(1000)
+      expect({ frames: (await during(500)).frames, intervals: intervals.live() - before }).toEqual({ frames: 0, intervals: 1 })
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(document.activeElement).toBe(cell))
+      await during(1000)
+      expect({ ...(await during(500)), intervals: intervals.live() - before }).toEqual({ changes: 0, frames: 0, intervals: 0 })
+    } finally {
+      intervals.stop()
+    }
   })
 })

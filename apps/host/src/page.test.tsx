@@ -222,6 +222,36 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     expect(await floor('its row not saved')).toEqual(CLEAN('its row not saved'))
   })
 
+  // A lookup edited in its cell (0181): the combobox the page draws over
+  // the open record's Customer cell, named for its field and record, held
+  // to the floor with its list closed and open -- the list in the grid's
+  // well, its options and the line that says the page goes on. A combobox
+  // without a name, a list without one, or an option that is not one, is
+  // what this finds.
+  test('passes the floor with a lookup’s combobox in its cell, its list closed and open', async () => {
+    const notes = stamp('floor-lookup')
+    const record = await freshOrder(formId, notes)
+    const user = mount(plane.fetch)
+    await signIn(user, TOKENS.clerk)
+    await chooseForm(user, formId)
+    await searchRecords(user, notes, [record.slice(record.indexOf(':') + 1)])
+    const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
+    await user.click(dataCell(grid))
+    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, { timeout: 15_000 })
+    // The row's Customer cell, by the `col-id` AG Grid writes on it: the tree names a cell by its value alone.
+    const customer = within(dataRows(grid)[0] as HTMLElement)
+      .getAllByRole('gridcell')
+      .find((cell) => cell.getAttribute('col-id') === 'customer') as HTMLElement
+    customer.focus()
+    await user.keyboard('{F2}')
+    await waitFor(() => expect(focusedName()).toBe(`Customer, Order ${record}`), { timeout: 15_000 })
+    expect(await floor('a lookup’s combobox, its list closed')).toEqual(CLEAN('a lookup’s combobox, its list closed'))
+    await user.keyboard('{ArrowDown}')
+    const list = await within(gridSection('Records')).findByRole('listbox', { name: 'Customer suggestions' }, { timeout: 15_000 })
+    await waitFor(() => expect(within(list).getAllByRole('option').length).toBeGreaterThan(0), { timeout: 15_000 })
+    expect(await floor('a lookup’s combobox, its list open')).toEqual(CLEAN('a lookup’s combobox, its list open'))
+  })
+
   // The new record as a row pinned under the page (0180), held to the
   // floor in each state a person reaches: drawn, a cell of it in edit, its
   // create out, created with the next new row opened under it, and a

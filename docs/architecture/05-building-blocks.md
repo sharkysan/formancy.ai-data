@@ -679,6 +679,11 @@ and F2 go through ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-
 the rows pinned there: the new record the detail holds, and each record
 created there until the page is read again
 ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md));
+a lookup's cell in edit: `src/lookup-cell.ts` what each key does in its
+combobox, what leaving the cell writes and what is said, framework-neutral,
+and `src/lookup-editor.tsx` the combobox itself, over the open record's
+session's own lookup source, drawn by AG Grid as a popup in the grid's well
+([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md));
 `src/unknown-notice.tsx` an unknown write (0031). The address names the
 form, layout and view, never the record (`src/layout.ts`), and an arrival
 whose address names no layout opens in the one the person chose last,

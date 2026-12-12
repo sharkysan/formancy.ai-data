@@ -20,6 +20,7 @@ import {
   outcomeSaid,
   HELD_ROW,
   isHere,
+  LISTED_LOOKUP,
   NEW_MARK,
   offersNewRow,
   onwardFrom,
@@ -46,7 +47,9 @@ function definition(over: Partial<PublishedForm> = {}): PublishedForm {
   const fields: FieldDef[] = [
     field({ key: 'id', type: 'number' }),
     field({ key: 'number', type: 'text' }),
-    field({ key: 'customer', type: 'select', optionsSource: 'customers' }),
+    field({ key: 'customer', type: 'select', optionsSource: 'customers', widget: 'typeahead' }),
+    // A lookup whose display the server cannot search: the generator draws it as a list of its first page (0066).
+    field({ key: 'branch', type: 'select', optionsSource: 'branches' }),
     field({ key: 'status', type: 'text' }),
     field({ key: 'amount', type: 'text', pattern: '^[0-9]+(\\.[0-9]{1,4})?$' }),
     field({ key: 'count', type: 'number', step: 1 }),
@@ -81,7 +84,7 @@ function definition(over: Partial<PublishedForm> = {}): PublishedForm {
     },
     layouts: [{ name: 'default', nodes: fields.map((each) => ({ kind: 'field' as const, path: each.key })) }],
   } as FormSchema
-  const written = ['customer', 'status', 'amount', 'count', 'due', 'done', 'size', 'notes', 'at', 'stamp', 'total', 'until']
+  const written = ['customer', 'branch', 'status', 'amount', 'count', 'due', 'done', 'size', 'notes', 'at', 'stamp', 'total', 'until']
   return {
     form,
     operations: ['read', 'create', 'update'],
@@ -145,12 +148,22 @@ describe('which cells are edited in the grid, which in the form, and which never
     ])
   })
 
-  // A textarea, a time, a timestamp and a lookup are the form's: F2 there
-  // takes the keyboard to the field, where the renderer's own control --
-  // the typeahead among them -- edits the same draft.
-  test('a textarea, a time, a timestamp and a lookup are edited in the record’s form', () => {
-    expect(['notes', 'at', 'stamp', 'customer'].map((key) => how(key).kind)).toEqual(['form', 'form', 'form', 'form'])
-    expect(editorOf(field({ key: 'customer', type: 'select', optionsSource: 'customers' }))).toBeNull()
+  // A textarea, a time and a timestamp are the form's: F2 there takes the
+  // keyboard to the field, where the renderer's own control edits the same
+  // draft, and says nothing, the form's field saying what it is.
+  test('a textarea, a time and a timestamp are edited in the record’s form', () => {
+    expect(['notes', 'at', 'stamp'].map((key) => how(key))).toEqual([{ kind: 'form' }, { kind: 'form' }, { kind: 'form' }])
+  })
+
+  // A lookup the generator draws as a typeahead is edited in its cell, by a
+  // combobox over the form's own source (0181); one drawn as a plain list
+  // of its first page has no search a cell could offer, so it stays the
+  // form's -- and F2 there says why, since its cell looks like the other.
+  test('a lookup drawn as a typeahead is edited in its cell, and one drawn as a list in the form, saying why', () => {
+    expect(how('customer')).toEqual({ kind: 'cell', editor: 'lookup' })
+    expect(editorOf(field({ key: 'customer', type: 'select', optionsSource: 'customers', widget: 'typeahead' }))).toBe('lookup')
+    expect(how('branch')).toEqual({ kind: 'form', why: LISTED_LOOKUP('Branch') })
+    expect(editorOf(field({ key: 'branch', type: 'select', optionsSource: 'branches' }))).toBeNull()
   })
 
   // A row that cannot be opened cannot be edited: its edit would be a draft
@@ -326,13 +339,24 @@ describe('the new record, a row pinned under the page (0180)', () => {
   test('its cells are the create copy’s, a field written on create only among them', () => {
     expect(howNew('number')).toEqual({ kind: 'cell', editor: 'text' })
     expect(howNew('amount')).toEqual({ kind: 'cell', editor: 'text' })
-    expect(howNew('customer')).toEqual({ kind: 'form' })
+    expect(howNew('customer')).toEqual({ kind: 'cell', editor: 'lookup' })
     expect(howNew('id')).toEqual({ kind: 'never', why: 'Id is not written from this form.' })
     expect(howNew('secret')).toEqual({ kind: 'never', why: 'You may read Secret, not change it.' })
     const updateOnly = { writable: { create: ['amount'], update: ['amount', 'due'] } }
     expect(howNew('due', updateOnly)).toEqual({ kind: 'never', why: 'Due is changed once the record is created.' })
     // A saved row with no token is still one that cannot be opened: only the detail's new record goes without one.
     expect(how('amount', {}, { ...SAVED, record: null })).toEqual({ kind: 'never', why: CANNOT_OPEN })
+  })
+
+  // A lookup written on create only (0122) is edited in the new row's cell
+  // and never in a saved record's, by the rule every other field follows: a
+  // combobox that ignored the copy would offer a customer the update refuses.
+  test('a lookup written on create only is edited in the new row’s cell alone', () => {
+    const createOnly = { writable: { create: ['customer', 'amount'], update: ['amount'] } }
+    expect(howNew('customer', createOnly)).toEqual({ kind: 'cell', editor: 'lookup' })
+    expect(how('customer', createOnly)).toEqual({ kind: 'never', why: 'Customer is given when the record is created.' })
+    // And never a lookup this person may only read.
+    expect(how('customer', { writable: { create: ['amount'], update: ['amount'] } })).toEqual({ kind: 'never', why: 'You may read Customer, not change it.' })
   })
 
   // The words of a field the new row does not write are the create's,

@@ -286,8 +286,9 @@ The open record's row of the Records grid is its form's draft too
 input, a checkbox or a select named for the field and the record --
 "Group, Order `k1:9`" -- and as the keyboard reaches a cell the grid says
 "F2 edits it", or "F2 edits it in the record's form" on a textarea, a
-time, a timestamp or a lookup, where F2 takes the keyboard to that field
-of the form. On another row F2 opens that record first, as Space does,
+time, a timestamp or a lookup chosen from a list, where F2 takes the
+keyboard to that field of the form -- and, on the lookup, the grid's line
+says why. On another row F2 opens that record first, as Space does,
 and edits the cell once it is read. Typing a character starts nothing,
 so `=` still keeps a cell's value as its column's condition. What a cell
 is edited in, and whether it is, is what the form draws: a field written
@@ -327,8 +328,8 @@ Enter creates it and ends the edit. Both create it even where you typed
 its answers in the record's form rather than in its cells. In Drill down
 a click or Space on it goes down to the record, as on any row. A field the
 create needs that the grid
-does not show -- a column you hid, a lookup -- is named on the line as the
-record's form's to fix. Records created there stay under the page until it
+does not show -- a column you hid, a lookup chosen from a list -- is named
+on the line as the record's form's to fix. Records created there stay under the page until it
 is read again -- a page turn, a search, a sort, a filter, Ask again, the
 form's Save -- when they take their places in the list; where the grid has
 no room for them all, the oldest go first. A create whose answer was lost
@@ -337,6 +338,25 @@ created from it until the record's notice has checked. A row under the page
 has no box and no Delete, and `=` keeps none of its values. Where you may
 not create, or where a together child requires rows of a new record, there
 is no new row: New record empties the form, as before.
+
+A lookup the record's form searches is edited in its cell, in the open
+record's row and in the new record's
+([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)). F2 or a double click opens a combobox named for the field and
+the record -- "Customer, Order `k1:9`" -- on the name the cell shows.
+Typing searches as the form's Customer does, a quarter of a second after
+you stop, and its list says what the form's would: that it is searching,
+that there are more than it shows, that nothing matches. The arrows move
+through the list while the keyboard stays in the box; Enter puts the
+customer into the record's form -- the form's Customer shows it -- and its
+name into the row, and Enter again saves the row. Tab and Shift+Tab take
+the customer you moved to and go on to the next cell. Escape closes the
+list, and Escape again gives the cell up, putting back the customer it
+held. Text that names no customer is never written: leaving the cell
+keeps its customer, and the grid's line says to choose one of the options
+offered. A search the server cannot answer changes nothing, and the line
+says the options could not be loaded. The new record's row searches as
+the new record's form does. A lookup chosen from a list rather than
+searched is still chosen in the form, and F2 on its cell says so.
 
 Where the server offers you delete, the open record's header has Delete
 record, a child row's its own Delete, and each grid row a Delete button

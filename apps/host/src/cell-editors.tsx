@@ -4,14 +4,17 @@ import type { CustomCellEditorProps } from 'ag-grid-react'
 import { parsePath } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import { createFormText, errorSentence } from '@formancy/core/words'
+import type { LookupSource } from '@formancy/data-client'
 import { resolvedLocale } from '@formancy/spec'
 import type { GridRow } from './grid-datasource.js'
 import type { CellEditor } from './grid-edit.js'
+import { LookupEditor } from './lookup-editor.js'
 
 /*
  * The editors a record grid's cells are edited in (0179): native controls
  * of the page's own, through AG Grid's custom editor -- an input for text,
- * a number and a date, a checkbox, a select -- each writing what the
+ * a number and a date, a checkbox, a select, and a lookup's combobox over
+ * the form's own source (lookup-editor.tsx, 0181) -- each writing what the
  * person types straight into the open record's form engine, so the row and
  * the record's form are one draft. AG Grid holds no value of its own: its
  * editor's value is never changed, and with `readOnlyEdit` it would write
@@ -58,6 +61,14 @@ export interface CellEditing {
   key(field: string, key: EditKey): void
   /** An editor of `field` gone, however its edit ended. */
   closed(field: string): void
+  /** The source the open record's form searches the lookup `field` in (0181): its session's, so no other row's is ever asked. */
+  sourceOf(field: string): LookupSource | undefined
+  /** The label the open row draws for `field`'s answer now, or null where it draws none. */
+  shown(field: string): string | null
+  /** A lookup's option picked in its cell (0181): its value into the engine, as `put`, and its label, where the cell knows it, drawn in the row. */
+  pick(field: string, value: string, label: string | undefined): void
+  /** A sentence on the grid's line: why a lookup's cell kept its answer, or that its options could not be loaded (0181). */
+  say(said: string): void
 }
 
 /** The keys an editor hands to the page: Tab, Shift+Tab, Enter and Escape. */
@@ -104,7 +115,11 @@ export function CellEditorOf(props: CustomCellEditorProps<GridRow> & { edit: Cel
   // The record's engine and the cell's editor, for the editor's life: a new record is a new edit.
   const [engine] = useState(() => edit.engine())
   const [editor] = useState(() => edit.editorFor(field))
-  return engine === null || editor === null ? null : <Editor edit={edit} field={field} engine={engine} editor={editor} />
+  const [source] = useState(() => (editor === 'lookup' ? edit.sourceOf(field) : undefined))
+  if (engine === null || editor === null) return null
+  if (editor === 'lookup')
+    return source === undefined ? null : <LookupEditor edit={edit} field={field} engine={engine} source={source} cell={props.eGridCell} />
+  return <Editor edit={edit} field={field} engine={engine} editor={editor} />
 }
 
 function Editor({ edit, field, engine, editor }: { edit: CellEditing; field: string; engine: FormEngine; editor: CellEditor }): ReactElement {

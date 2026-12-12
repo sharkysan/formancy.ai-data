@@ -146,6 +146,15 @@
 //     row's first cell and on the line that its changes are kept, the
 //     keyboard still on the cell, axe passing the page with that mark
 //     drawn and its contrast decided;
+//   - a lookup edited in its cell (0181): F2 on the open row's Customer,
+//     and on the new record's row's, puts the keyboard in a combobox inside
+//     the well, ArrowDown opens its list with the keyboard still in the
+//     box, and the active option is drawn where a person sees it -- inside
+//     the window, nothing over it, the page scrolling nothing sideways --
+//     at every width; axe passes the page with the list open and its
+//     contrast decided; Enter takes another customer than the one the
+//     cell holds into the box, and Escape gives the cell up with the
+//     keyboard back on it and the customer it held shown;
 //   - a grid's Columns (0106): Enter on Columns opens its panel and keeps
 //     the keyboard there, the next Tab on the first column's Show; Space on
 //     a Show hides its column and asks the server nothing, and a column

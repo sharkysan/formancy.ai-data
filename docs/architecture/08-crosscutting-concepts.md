@@ -769,6 +769,13 @@ user interface is the rule, and this is what each part of it rests on.
   its editors are named "Status, new record"; and the grid stays one Tab
   stop, Tab into it landing on that row where it is the open record's
   ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
+  A lookup's cell in edit is a combobox named for its field and record,
+  its active option the input's `aria-activedescendant` so the keyboard
+  stays in the box, its list named as the form's typeahead names it and
+  its page said by a status of its own in the form's words; a refusal and
+  a failure are said on the grid's line; it is drawn by its own style
+  attributes in the room's variables, in the grid's well
+  ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)).
 - **Accessible name only.** Tests find elements by role and accessible name
   ([formancy.ai 0034](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0034-accessible-name-only.md));
   where the tree cannot answer, a test reads the DOM and its header says

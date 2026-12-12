@@ -52,6 +52,8 @@ export interface Answering {
   /** The row's fields edited in their cells, in the order shown. */
   cellsOf(row: GridRow | undefined): string[]
   labelOf(field: string): string
+  /** The label a lookup's cell picked for `token` of `field` (0181), if it picked one. */
+  labelFor(field: string, token: unknown): string | undefined
   /** What the edit was given, as of now: the form's title, how labels are asked for, and its way to act once the page has rendered. */
   options(): { title: string; client: Pick<DataClient, 'resolve'>; formId: string; columns: readonly GridColumn[]; after(action: () => void): void }
 }
@@ -91,14 +93,23 @@ function labelled(edit: Answering, id: string): void {
   }
 }
 
-/** What is stored, in the open row in place, its version among it; a lookup it changed asked for its label. */
+/** The labels of `answers`: `listed`'s where an answer is the one listed, else the one a lookup's cell picked for it (0181). */
+function labelsOf(edit: Answering, answers: Readonly<Record<string, unknown>>, listed: GridRow | null): Record<string, string> {
+  const labels: Record<string, string> = {}
+  for (const [key, token] of Object.entries(answers)) {
+    const label = listed !== null && same(token, listed.answers[key]) ? listed.labels[key] : edit.labelFor(key, token)
+    if (label !== undefined) labels[key] = label
+  }
+  return labels
+}
+
+/** What is stored, in the open row in place, its version among it; a lookup it changed asked for its label where its cell did not pick it. */
 function stored(edit: Answering, open: OpenRecord): void {
   const node = edit.openNode(open)
   if (node?.data === undefined) return
   const saved = open.session.saved()
   const answers = { ...node.data.answers, ...saved.answers }
-  const labels = Object.fromEntries(Object.entries(node.data.labels).filter(([key]) => same(answers[key], node.data?.answers[key])))
-  put(edit, node, { ...node.data, version: saved.version, answers, labels })
+  put(edit, node, { ...node.data, version: saved.version, answers, labels: labelsOf(edit, answers, node.data) })
   labelled(edit, node.data.id)
 }
 
@@ -110,7 +121,7 @@ function created(edit: Answering, open: OpenRecord): void {
   const saved = open.session.saved()
   // By the new row's own id: AG Grid draws the row as created in place, an editor gone and the keyboard where it was, as it does a
   // row whose id stays; a row of another id would be drawn anew in a later frame, the keyboard lost with the row it was in.
-  edit.pinned.add({ id, record: open.token, version: saved.version, answers: saved.answers, labels: {} })
+  edit.pinned.add({ id, record: open.token, version: saved.version, answers: saved.answers, labels: labelsOf(edit, saved.answers, null) })
   edit.syncPinned()
   labelled(edit, id)
 }

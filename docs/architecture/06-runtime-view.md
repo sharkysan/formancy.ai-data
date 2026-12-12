@@ -1492,7 +1492,8 @@ browser gate's `apps/host/scripts/browser/editing.mjs`. The suites that
 start a database and the browser gate were written without one, and CI is
 their first run. What it costs: a read per row entered, a row out of its
 sort until the page is read again, one draft at a time, and the form's
-fields for a textarea, a time, a timestamp and a lookup (§11).
+fields for a textarea, a time, a timestamp and a lookup (§11) -- a lookup
+the form searches edited in its cell since 0181 (§6.21).
 
 ## 6.20 A new record as a row under the page
 
@@ -1535,3 +1536,43 @@ costs: a pinned row of no page -- no box, no Delete, no selection, its
 `aria-rowindex` one past a gap where more rows follow -- created records
 pinned only until the page is read again, and the oldest leaving where the
 well cannot hold them (§11).
+
+## 6.21 A lookup edited in its cell
+
+1. F2 or a double click on a lookup's cell of the open record's row, or of
+   the new record's row, opens it where the drawn copy says the cell is
+   edited and the record's form searches the lookup
+   (`apps/host/src/grid-edit.ts`'s `editorOf`, [0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md));
+   a lookup the form cannot search goes to the form, and the grid's line
+   says why. AG Grid draws the editor as a popup the cell's size, in the
+   grid's well (`popupParent`, `record-grid.tsx`), so no rule of the
+   host's reaches it, and moves it off its cell only to keep it inside the
+   well -- as it does while the cell is scrolled out of view.
+2. `apps/host/src/lookup-editor.tsx` shows the row's label of the stored
+   answer and asks the open record's session's own source -- the one the
+   record's form asks, `lookupSources` over the session's operation, the
+   update's or the create's -- for a page, 250 ms after the typing stops,
+   each search under a signal that more typing and the editor's closing
+   abort. Its list hangs below or above the cell, on the side with room
+   in what the page shows of it, and its status says in the form's words
+   what the page holds.
+3. The arrows move the active option, the input keeping the keyboard;
+   Enter writes its token into the form's engine and its label, where the
+   cell knows it, into the row (`use-grid-edit.ts`'s `pick`), the edit
+   staying open, a label that has not come yet asked for by the row's
+   save; Tab and Shift+Tab take the option moved to and go on as 0179's
+   Tab does; Escape closes the list, and Escape again puts back what the
+   field held when the edit began. What each key does is
+   `lookup-cell.ts`'s.
+4. Text that names no option is never written, and a search that cannot be
+   answered changes nothing: the grid's line says which, in the form's
+   words. The row is saved when it is left, as §6.19 says.
+
+Held by `apps/host/src/lookup-cell.test.ts`, `grid-edit.test.ts`,
+`lookup-editor.test.tsx` and `grid-at-rest.test.tsx` without a server, and
+on both engines by `grid-lookup-cell.test.tsx` and `page.test.tsx`, with
+the browser gate's states in `apps/host/scripts/browser/editing.mjs`. What
+it costs: a copy of the form's typeahead's behaviour beside the
+renderers', a combobox that follows the grid's scroll up to a fifth of a
+second late, and one held at the well's edge, its edit open, while its
+cell is scrolled out of view (§11).
