@@ -18,12 +18,25 @@ import { actionOutcome } from './actions.js'
 import type { ActionOutcome } from './actions.js'
 import { deleteChosenOutcome, reconcileChosen, updateChosenOutcome } from './chosen.js'
 import type { DeleteChosenOutcome, UnknownChosen, UpdateChosenOutcome } from './chosen.js'
+import { linesRoutes } from './lines.js'
+import type { SendLines } from './lines.js'
 import { reconcile } from './reconcile.js'
 import type { Reconciliation } from './reconcile.js'
 import { saveOutcome } from './saves.js'
 import type { SaveOutcome } from './saves.js'
-import { isFormMenu, isFormRecord, isLookupResult, isOwnViews, isPublishedForm, isRecordList, isResolved, refusalOf, UNEXPECTED } from './shapes.js'
-import { writeOutcome } from './writes.js'
+import {
+  isFormMenu,
+  isFormRecord,
+  isLookupResult,
+  isOwnViews,
+  isPublishedForm,
+  isRecordList,
+  isResolved,
+  refusalOf,
+  UNEXPECTED,
+  UNREACHABLE,
+} from './shapes.js'
+import { newWriteId, writeOutcome } from './writes.js'
 import type { DeleteOutcome, UnknownWrite, WriteAnswer, WriteIntent, WriteOutcome } from './writes.js'
 
 /*
@@ -81,7 +94,6 @@ export type Outcome<T> = { ok: true; value: T } | Refusal
 /** The operation a form is open for, which decides the policy's lookup filter. Never the document's to say. */
 export type LookupOperation = 'read' | 'create' | 'update'
 
-const UNREACHABLE = 'The data server could not be reached.'
 const INVALID_NAME = 'A form or lookup name that is empty, "." or ".." cannot address a route.'
 
 /**
@@ -131,14 +143,6 @@ function withoutTrailingSlashes(base: string): string {
   let end = base.length
   while (end > 0 && base[end - 1] === '/') end -= 1
   return base.slice(0, end)
-}
-
-/**
- * A new write id: 128 random bits as hex, from `crypto.getRandomValues`,
- * which a page served over plain HTTP has too, unlike `randomUUID`.
- */
-function newWriteId(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 /** What one request came to: a name that is no segment (nothing sent), nothing answered, or a status and its JSON body. */
@@ -282,6 +286,19 @@ export function createDataClient(options: DataClientOptions) {
       read,
       signal,
     })
+  /** A page of a file's lines to one of its routes (0183), its body as `lines.ts` made it, with its write id where it has one. */
+  const sendLines: SendLines = async (formId, route, page, id) => {
+    const answer = await exchange({
+      method: 'POST',
+      names: [formId],
+      route: ([form]) => `/v1/forms/${String(form)}/records/${route}`,
+      body: { ...page },
+      ...(id === undefined ? {} : { headers: { [WRITE_ID_HEADER]: id } }),
+    })
+    return 'sent' in answer ? invalidName : answer
+  }
+  // A file's lines are checked, created and settled by lines.ts, which reads their answers, over this transport.
+  const lines = linesRoutes(sendLines, read)
 
   return {
     /**
@@ -533,6 +550,11 @@ export function createDataClient(options: DataClientOptions) {
 
     /** Reads each record an unknown delete or change of chosen records addressed, one at a time, and says what each shows; never sends it again (0031, 0173, 0175). */
     reconcileChosen: (formId: string, unknown: UnknownChosen) => reconcileChosen(read, formId, unknown),
+
+    checkLines: lines.checkLines,
+    createLines: lines.createLines,
+    linesAnswer: lines.linesAnswer,
+    reconcileLines: lines.reconcileLines,
 
     /** `POST …/lookups/:source/query`: one page of the options this person may pick for this operation. */
     query: (

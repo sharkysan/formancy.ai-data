@@ -5,7 +5,9 @@
  * created, updated and deleted (0050), the chosen records of a page deleted
  * (0173) or changed (0175) each on its own -- and the views a person keeps of a
  * form (0126), a record saved with the rows of its together children in
- * one transaction (0155), an action run over the open record (0161), and lookups, the option sources both formancy renderers
+ * one transaction (0155), an action run over the open record (0161), a
+ * CSV file's lines read, checked and created a page at a time, each line
+ * on its own (0183), and lookups, the option sources both formancy renderers
  * take, and a refusal's field problems as a renderer applies them -- and,
  * for a write whose answer was lost, the unknown outcome and its
  * reconciliation (0031).
@@ -19,6 +21,21 @@ export { isUnknownAction } from './actions.js'
 export type { ActionOutcome, ActionRefusal, UnknownAction } from './actions.js'
 export { isUnknownChosen } from './chosen.js'
 export type { ChangedRecordOutcome, ChosenRecordOutcome, ChosenRefusal, DeleteChosenOutcome, NotSent, UnknownChosen, UpdateChosenOutcome } from './chosen.js'
+export { isUnknownLines, linesPages, readLinesFile } from './lines.js'
+export type {
+  CheckLinesOutcome,
+  CreateLinesOutcome,
+  LineCreate,
+  LineNotSent,
+  LineReconciliation,
+  LinesAnswerOutcome,
+  LinesFile,
+  LinesFileRefusal,
+  LinesPages,
+  LinesRefused,
+  UnknownLines,
+  UnsentLine,
+} from './lines.js'
 export type { Reconciliation } from './reconcile.js'
 export { lookupSources, sourceNames } from './lookups.js'
 export type { LookupOperation, LookupRequest, LookupSource } from './lookups.js'
@@ -27,6 +44,9 @@ export type {
   ActionDone,
   ActionRefresh,
   ActionRunBody,
+  CsvCell,
+  CsvLine,
+  CsvSeparator,
   Deleting,
   FieldError,
   FilterableField,
@@ -49,6 +69,13 @@ export type {
   LineField,
   LineOption,
   LineRefusal,
+  LineCheck,
+  LinesBody,
+  LinesChecked,
+  LinesColumn,
+  LinesHolding,
+  LinesMap,
+  LinesTarget,
   LookupOpen,
   LookupResult,
   LookupRow,
@@ -66,6 +93,7 @@ export type {
   SaveRecordChange,
   StateMoves,
   TogetherChild,
+  UnwrittenReason,
 } from '@formancy/data-core'
 export {
   completeFilterLine,
@@ -78,4 +106,5 @@ export {
   LIST_PAGE_SIZE,
   parseFilterLine,
   printFilterLine,
+  REQUEST_BODY_MAX_BYTES,
 } from '@formancy/data-core'

@@ -6,6 +6,7 @@ import { CROSS_ORIGIN_REQUEST_HEADERS, WRITE_ID_HEADER } from '@formancy/data-co
 import { createDataClient } from './client.js'
 import { isUnknownAction } from './actions.js'
 import { isUnknownWrite } from './writes.js'
+import type { UnknownLines } from './lines.js'
 import type { UnknownWrite } from './writes.js'
 
 /*
@@ -454,6 +455,16 @@ describe('across origins (0060)', () => {
       version: '00000000000007d1',
       origin: 'transport',
     }
+    const lostLines: UnknownLines = {
+      ok: false,
+      status: 0,
+      code: 'unknown-outcome',
+      message: TRANSPORT,
+      operation: 'create-lines',
+      page: LINES,
+      writeId: '0123456789abcdef0123456789abcdef',
+      origin: 'transport',
+    }
     const calls: Record<keyof typeof client, () => Promise<unknown>> = {
       forms: () => client.forms(),
       form: () => client.form('pg-order'),
@@ -479,6 +490,10 @@ describe('across origins (0060)', () => {
           records: [{ record: 'k1:7', version: '00000000000007d1' }],
           origin: 'transport',
         }),
+      checkLines: () => client.checkLines('pg-order', LINES),
+      createLines: () => client.createLines('pg-order', LINES),
+      linesAnswer: () => client.linesAnswer('pg-order', lostLines),
+      reconcileLines: () => client.reconcileLines('pg-order', lostLines, [{ line: 2, status: 200, record: 'k1:7' }]),
       query: () => client.query('pg-order', 'order.customer', { operation: 'read', search: 'a' }),
       resolve: () => client.resolve('pg-order', 'order.customer', { operation: 'read', tokens: ['k1:1'] }),
       saveView: () => client.saveView('pg-order', { name: 'Mine', filter: [], sort: [{ field: 'id', direction: 'desc' }] }),
@@ -529,6 +544,8 @@ function page(status: number, html: string): (request: IncomingMessage, response
 }
 
 const CHANGE = { record: 'k1:7', version: '00000000000007d1', answers: { notes: 'x' } }
+/** A page of a file's lines (0183): one line under one header. */
+const LINES = { headers: ['notes'], lines: [{ line: 2, cells: ['x'] }] }
 const TRANSPORT = 'The answer to this save was lost between this page and the data server. It may have been saved.'
 
 describe('a write whose answer is not known (0031)', () => {
@@ -1601,7 +1618,54 @@ describe('a run of an action (0161)', () => {
       expect(await client.form('pg-ticket'), JSON.stringify(malformed)).toMatchObject({ ok: false, code: 'unexpected' })
     }
     for (const taken of [
-      { ...FORM, bulk: { delete: true, update: null } },
+      { ...FORM, bulk: { delete: true, update: null, create: false } },
+      { ...FORM, bulk: { delete: false, update: null, create: false } },
+      { ...reading, bulk: { delete: false, update: null, create: false } },
+    ]) {
+      body = taken
+      expect(await client.form('pg-ticket')).toEqual({ ok: true, value: body })
+    }
+  })
+
+  // Whether a person may create records from a file (0183) is a yes or
+  // no, and a yes only where the form offers them create: a page offering
+  // a file's lines on a yes the form's own operations contradict would
+  // send a file every line of which is refused. A reply whose `bulk` has
+  // no `create` is from a server older than 0183, which this client takes
+  // for no server it knows, as it takes one with no `bulk` (watched
+  // failing before `isBulk` read it: every malformed reply taken).
+  test("a form's bulk create is a yes or no, and a yes only where it offers create", async () => {
+    const FORM = {
+      form: { model: {} },
+      operations: ['read', 'create'],
+      readable: ['id'],
+      list: null,
+      deleting: null,
+      copied: ['note'],
+      versions: null,
+      writable: { create: ['note'], update: null },
+      moves: null,
+      opens: [],
+      together: null,
+      actions: [],
+    }
+    let body: unknown = FORM
+    const { base } = await serve((_request, response) => {
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    })
+    const client = createDataClient({ token: () => 't', base })
+    const reading = { ...FORM, operations: ['read'], copied: null, writable: { create: null, update: null } }
+    for (const malformed of [
+      { ...FORM, bulk: { delete: false, update: null } },
+      { ...FORM, bulk: { delete: false, update: null, create: 'yes' } },
+      { ...FORM, bulk: { delete: false, update: null, create: null } },
+      { ...reading, bulk: { delete: false, update: null, create: true } },
+    ]) {
+      body = malformed
+      expect(await client.form('pg-ticket'), JSON.stringify(malformed)).toMatchObject({ ok: false, code: 'unexpected' })
+    }
+    for (const taken of [
+      { ...FORM, bulk: { delete: false, update: null, create: true } },
       { ...FORM, bulk: { delete: false, update: null, create: false } },
       { ...reading, bulk: { delete: false, update: null, create: false } },
     ]) {
@@ -1641,13 +1705,13 @@ describe('a run of an action (0161)', () => {
     const client = createDataClient({ token: () => 't', base })
     const reading = { ...FORM, operations: ['read'], writable: { create: null, update: null } }
     for (const update of [undefined, [], ['title'], ['note', 'note'], [7], 'note']) {
-      body = { ...FORM, bulk: { delete: false, ...(update === undefined ? {} : { update }) } }
+      body = { ...FORM, bulk: { delete: false, ...(update === undefined ? {} : { update }), create: false } }
       expect(await client.form('pg-ticket'), JSON.stringify(body)).toMatchObject({ ok: false, code: 'unexpected' })
     }
-    body = { ...reading, bulk: { delete: false, update: ['note'] } }
+    body = { ...reading, bulk: { delete: false, update: ['note'], create: false } }
     expect(await client.form('pg-ticket')).toMatchObject({ ok: false, code: 'unexpected' })
     for (const update of [null, ['note'], ['status', 'note']]) {
-      body = { ...FORM, bulk: { delete: false, update } }
+      body = { ...FORM, bulk: { delete: false, update, create: false } }
       expect(await client.form('pg-ticket')).toEqual({ ok: true, value: body })
     }
   })
