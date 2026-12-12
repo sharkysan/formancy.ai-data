@@ -302,6 +302,8 @@ export type { ExportQueryCheck, ExportQueryRefusal, ListQueryCheck, ListQueryErr
 export { exportColumns, exportHeader, exportRecord, exportText } from './records/export.js'
 export type { ExportColumns, ExportField, ExportLabels } from './records/export.js'
 export type { CsvCell, CsvRefusal, CsvText } from './records/csv.js'
+export { readCsv } from './records/csv-read.js'
+export type { CsvFile, CsvLine, CsvReadRefusal, CsvSeparator } from './records/csv-read.js'
 export { browsePage, planBrowse, validateBrowseQuery } from './records/browse.js'
 export type {
   BrowseEqualTerm,
