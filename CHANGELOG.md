@@ -25,6 +25,11 @@ which are kept unchanged under a heading of their own below it (0171).
   own by `create-lines` under a policy's `bulk.create`, so a file can be
   left half created, each line answered; `create-lines-answer` reads a
   lost answer back. No host page sends a file yet.
+- **data-client reads a CSV file and creates its lines a page at a time**
+  ([0183](docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)): `readLinesFile`, UTF-8 alone, `checkLines`,
+  `createLines`, and `reconcileLines`, which settles a lost page from the
+  server's kept answer before reading. It reads a form without
+  `bulk.create` as `unexpected`: upgrade the server first.
 
 ### Changed
 

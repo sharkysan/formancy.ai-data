@@ -1633,6 +1633,17 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    for it, `repeated`, read by `write-once.ts`'s `kept`, or 404
    `not-kept`. It reads no form, asks no database and never sends the
    page.
+9. `@formancy/data-client` is such a client (`lines.ts`). `readLinesFile`
+   reads the person's file in the page -- refused past `EXPORT_MAX_BYTES`
+   by the size it says it is, before a byte is read, and refused when it
+   is not UTF-8 -- through `readCsv`, and `linesPages` cuts its lines into
+   pages of at most `LIST_PAGE_SIZE` lines and `REQUEST_BODY_MAX_BYTES`
+   bytes as they are sent, a line no request carries named and kept back.
+   `createLines` sends each page with a write id of its own and reads each
+   line as a create of it alone. A page whose answer was lost is an
+   `UnknownLines`, which `reconcileLines` settles without sending it: by
+   8; else each line's record read by the token the server or its check
+   named (6.6's reconcile), `present` or `absent`; else `unverifiable`.
 
 Held by `packages/data-core/src/records/lines-body.test.ts`,
 `records/bulk.test.ts` and `policy/validate.test.ts`; by
@@ -1641,7 +1652,10 @@ and `bulk-deadline.test.ts`; on both engines by
 `e2e-lines.integration.test.ts`, the lost answer in
 `e2e-lost-answer.integration.test.ts`, and the time a page takes in
 `lines-sized.integration.test.ts`; and `apps/host/src/plane.test.tsx`
-holds that the host page sends none of the three yet. What it costs: a
+holds that the host page sends none of the three yet; the client's half
+by `packages/data-client/src/lines.test.ts`, run without a database, and
+on both engines through the real server by
+`lines.integration.test.ts`. What it costs: a
 file left half created, named line by line; a check that sees no trigger,
 unique key or check constraint; a page's selections checked once, before
 its first line; a lost answer read back only from the process that

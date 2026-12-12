@@ -5704,7 +5704,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:0fccfc1c3ab117fbe7f2352a463ddc8bf43f52b7697f1de0480cea906fe5da04",
+      "reviewed": "sha256:a15c46d9ed61581bb9c750aa4466e5f1370886533a7e61e94656f88cb5b8cd08",
       "limitations": [
         {
           "area": "writes",
@@ -5751,8 +5751,18 @@
         },
         {
           "area": "host",
-          "says": "Nothing on the host page sends a file's lines yet, so only a client of the deployment's own creates records from a file.",
+          "says": "Nothing on the host page sends a file's lines yet, so only a host's own code creates records from a file, through @formancy/data-client's functions or a client of its own.",
           "heldBy": "apps/host/src/plane.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "@formancy/data-client reads a file of lines as UTF-8 alone, so a file a spreadsheet saved in a code page or as UTF-16 is refused until it is saved again as CSV UTF-8; it reads the file whole in the page, up to EXPORT_MAX_BYTES, a budget no browser has been measured at; and a line whose cells pass the request body limit alone is named and never sent.",
+          "heldBy": "packages/data-client/src/lines.test.ts"
+        },
+        {
+          "area": "server",
+          "says": "@formancy/data-client reads a form without bulk.create as unexpected, so a host upgrades its server before its client.",
+          "heldBy": "packages/data-client/src/transport.test.ts"
         }
       ]
     }

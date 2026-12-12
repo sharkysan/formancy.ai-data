@@ -618,6 +618,10 @@ left half created, each line named; a check sees no trigger, unique key or
 check constraint; a lost answer is read back only for ten minutes and
 only where it was answered, otherwise a line whose key the database
 numbers is `unverifiable`; and no page of the host's sends a file yet.
+The browser's half is data-client's `lines.ts`: a file read in the page,
+UTF-8 alone and up to `EXPORT_MAX_BYTES`, cut into pages counted as the
+bytes they are sent as, each line's answer read as its create's, and a
+lost page settled from the kept answer before any read.
 
 
 ## 8.7 Audit

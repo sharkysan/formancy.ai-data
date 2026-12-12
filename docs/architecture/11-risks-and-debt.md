@@ -218,9 +218,12 @@ Server, which `bulk-deadline.test.ts` holds only for up to
 sent, only from the process that answered it and only for ten minutes
 while write-once's cache keeps it: after a restart, from another replica,
 or once a long run filled the cap, a line whose key the database numbers
-is `unverifiable` and only a search settles it. No page of the host's
-sends a file yet, and the studio offers no box for `bulk.create`, only
-keeping one written by hand
+is `unverifiable` and only a search settles it. data-client reads a file
+whole in the page, up to `EXPORT_MAX_BYTES`, holding its bytes, its text
+and its cells at once, a budget no browser has been measured at, and UTF-8
+alone, so a file saved in a code page or as UTF-16 is saved again before
+it is read. No page of the host's sends a file yet, and the studio offers
+no box for `bulk.create`, only keeping one written by hand
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 
 ### Two engines that mean different things

@@ -378,6 +378,21 @@ with Docker, run there one file at a time, and watched failing with a
 rule taken out. `lines-sized`'s first run was that machine's, under other
 work, and is no measurement of CI's runner: a page of 50 lines created in
 at most 1,060 ms on PostgreSQL and 3,359 ms on SQL Server.
+The client's half is held without a database by
+`packages/data-client/src/lines.test.ts` -- a file the export wrote read
+back to its cells, bytes that are not UTF-8 and a file past
+`EXPORT_MAX_BYTES` refused, pages bounded by `LIST_PAGE_SIZE` and by the
+UTF-8 bytes they are sent as with the map in each, each request exactly a
+page's keys, each line's answer read by its line, a lost page an
+`UnknownLines`, and `reconcileLines` asking the kept answer first and
+reading by the check's tokens after -- and `transport.test.ts` for
+`bulk.create`; and on both engines through the real server by
+`lines.integration.test.ts`: the export's file checked, a page checked and
+created with a line refused by its line, a page's answer lost after the
+server and before it each settled, and a page as full as the reader cuts
+it answered. Written on 2026-12-12 on the same machine, run one file at a
+time, and each case watched failing with its rule taken out, as 0183's
+Verified by lists.
 
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were

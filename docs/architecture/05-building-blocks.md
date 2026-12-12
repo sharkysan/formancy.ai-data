@@ -338,7 +338,17 @@ not sent `not-sent`, and a request lost an `UnknownChosen` naming every
 record with its version, which `reconcileChosen` reads record by record
 ([0173](../decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md));
 `updateChosen` changes them to the same answers, each record read as an
-update of it alone and reconciled as one ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)). `lookups.ts` turns a form's lookups into
+update of it alone and reconciled as one ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)).
+`lines.ts` is a file of records read in the page and sent a page at a
+time: `readLinesFile` refuses a file past `EXPORT_MAX_BYTES` by its size
+and one that is not UTF-8, reads it with data-core's `readCsv` (0182), and
+`linesPages` cuts its lines into pages of at most `LIST_PAGE_SIZE` lines
+and `REQUEST_BODY_MAX_BYTES` bytes as sent; `checkLines`, `createLines`
+and `linesAnswer`, made by `linesRoutes` over the client's transport, send
+a page, each line read by `writeOutcome` as a create of it alone and a
+page whose answer was lost an `UnknownLines`, which `reconcileLines`
+settles from the answer the server kept, then by reads
+([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)). `lookups.ts` turns a form's lookups into
 option sources both renderers take, a document naming a source and nothing
 else
 ([formancy.ai 0077](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0077-options-may-come-from-a-named-source.md),

@@ -21,9 +21,12 @@ Apache-2.0 `@formancy/spec` for types only.
 ## What it exports
 
 ```ts
-createDataClient({ token, base?, fetch? }) // → { forms, form, read, list, exportRecords, create, update, supersede, delete, save, runAction, reconcile, query, resolve, saveView, removeView }
+createDataClient({ token, base?, fetch? }) // → { forms, form, read, list, exportRecords, create, update, supersede, delete, deleteChosen, updateChosen, save, runAction, checkLines, createLines, linesAnswer, reconcile, reconcileChosen, reconcileLines, query, resolve, saveView, removeView }
 isUnknownWrite(outcome) // → whether a create, update or delete's outcome is an UnknownWrite
 isUnknownAction(outcome) // → whether a run's outcome is an UnknownAction
+isUnknownLines(outcome) // → whether a page of a file's lines is an UnknownLines
+readLinesFile(file, map?) // → a CSV file a person chose, read and cut into pages, or why it cannot be (0183)
+linesPages(headers, lines, map?) // → the lines read, cut into pages again, with a map in each
 lookupSources(client, formId, form, operation | () => operation) // → { [source]: { resolve, maxRows } }
 sourceNames(form)       // → every optionsSource the document names, once each, in document order
 fieldProblems(refusal)  // → { [field]: [sentence, …] }, for engine.applyServerErrors
@@ -49,10 +52,14 @@ only for an abort the caller asked for, with the AbortError it raised.
 | `delete(formId, { record, version })` | `POST /v1/forms/:id/records/delete` → `{ record, deleted: true }` |
 | `deleteChosen(formId, { records })` | `POST /v1/forms/:id/records/delete-chosen` → each record's outcome in the order sent, as `delete` would resolve to it, or `not-sent` (0173) |
 | `updateChosen(formId, { records, answers })` | `POST /v1/forms/:id/records/update-chosen` → each record's outcome in the order sent, as `update` would resolve to it, or `not-sent` (0175) |
+| `checkLines(formId, page)` | `POST /v1/forms/:id/records/check-lines` → `{ columns, lines }`: each column's field or why not, and each line's check, nothing written (0183) |
+| `createLines(formId, page)` | `POST /v1/forms/:id/records/create-lines` → each line's outcome in the order sent, named by its line, as `create` would resolve to it, or `not-sent` (0183) |
+| `linesAnswer(formId, unknown)` | `POST /v1/forms/:id/records/create-lines-answer` → what the server kept of a page whose answer was lost, or `not-kept` (0183) |
 | `save(formId, { record, rows })` | `POST /v1/forms/:id/records/save` → `{ record, rows }`, the record and each change as stored (0155) |
 | `runAction(formId, name, { records, answers })` | `POST /v1/forms/:id/actions/:action/run` → `{ records }`, each record's token (0161) |
 | `reconcile(formId, unknown)` | `POST /v1/forms/:id/records/read`, or nothing when there is no token |
 | `reconcileChosen(formId, unknown)` | `POST /v1/forms/:id/records/read` for each record an `UnknownChosen` names, one at a time, each read as a lost delete or a lost update of it alone (0173, 0175) |
+| `reconcileLines(formId, unknown, checks?)` | `…/create-lines-answer`, then `POST /v1/forms/:id/records/read` for each line it does not settle whose key the check named, one at a time (0183) |
 | `query(formId, source, { operation, search, offset?, limit? }, signal?)` | `POST /v1/forms/:id/lookups/:source/query` |
 | `resolve(formId, source, { operation, tokens }, signal?)` | `POST /v1/forms/:id/lookups/:source/resolve` |
 | `saveView(formId, { name, filter, sort })` | `POST /v1/forms/:id/views/save` → `{ own }`, the person's views (0126) |
@@ -231,6 +238,54 @@ safelisted, so the preflight a cross-origin export sends anyway -- for its
 server's allowed request headers are unchanged. An abort rejects with the
 AbortError.
 Saving the `Blob` is the host's: an object URL and an `<a download>`.
+
+`readLinesFile(file, map?)` reads a CSV file a person chose -- a `File`
+is a `Blob` -- in the page: the server is never sent a file, only its
+lines
+([0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+One past `EXPORT_MAX_BYTES` is refused `too-large` by the size it says it
+is, before a byte is read, so every file the export makes reads back and
+none larger; its bytes are decoded as UTF-8 and nothing else, `not-utf-8`
+otherwise, no code page guessed; and data-core's `readCsv` reads the text,
+the export's own writing undone
+([0182](../../docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)),
+`empty` or `malformed` by the line it stopped at, and `no-lines` for a
+header alone. It resolves to the separator, the headers, every line read
+or refused, and `pages`, each a request's whole body,
+`{ headers, map?, lines: [{ line, cells }] }`: at most `LIST_PAGE_SIZE`
+lines and `REQUEST_BODY_MAX_BYTES` bytes as sent, counted in UTF-8 with
+the map in each. A line the reader refused, or one no request can carry,
+is in `refused` with why, and never sent. `linesPages(headers, lines,
+map)` cuts the same lines again once a person has given the columns their
+fields. Reading a file holds its bytes, its text and its cells in the
+page at once, a budget nothing here has measured in a browser.
+
+`checkLines(formId, page)` writes nothing and sends no write id: it
+resolves to `{ columns, lines }`, each column written to its field or
+why not, and each line `{ line, status: 200, record }` -- the token its
+create would make, `null` where the database numbers its key -- or
+`{ line, status, body }`, as a create of it alone would be refused.
+`createLines(formId, page)` sends the page with a write id of its own,
+and the server creates each line on its own in the order sent; it
+resolves to each line's `{ line, outcome }`, the outcome what `create`
+would resolve to for that line alone -- the record as stored, a refusal
+in its words, or an `UnknownWrite` -- or `not-sent`, a line no statement
+was sent for. Each sends exactly a page's keys. A refusal of the page is
+nothing written, and `file-columns` carries every problem of the file's
+columns in `problems` (`LinesRefused`). A page whose own answer was lost
+is an `UnknownLines` -- `ok: false`, `operation: 'create-lines'`, the
+page as sent and its `writeId` -- which `isUnknownLines` tells apart, and
+`reconcileLines(formId, unknown, checks?)` settles without sending it
+again: from the answer the server kept for that sending, asked by
+`linesAnswer` with the same body and write id, each line it knows
+`kept` with its outcome; else -- ten minutes on, after a restart, or on
+another replica, where `not-kept` answers -- each line read by the token
+the server or its check named, `present` or `absent`; else
+`unverifiable`, with no request, since a key the database numbers is
+found only by a person's search. A form's `bulk.create` says whether this
+person may: a yes or no, and a yes only where `operations` holds
+`create`. A reply without it, from a server older than 0183, is
+`unexpected`, so a host upgrades its server before its client.
 
 `forms` is the menu
 ([0045](../../docs/decisions/0045-the-runtime-plane-lists-the-forms-a-person-may-read-and-nothing-about-the-others.md)):
@@ -445,6 +500,14 @@ to update asks under update's filter without a new application.
 - **Records are addressed by token only.** The definition does not name the
   identity columns, so a host keeps the tokens that create, read and lookups
   return, or encodes its own key with data-core's `encodeKeyToken`.
+- **A file is UTF-8 and read whole in the page.** `readLinesFile` guesses
+  no code page: a file a spreadsheet saved in one, or as UTF-16, is refused
+  until it is saved again as CSV UTF-8. Its bytes, its text and its cells
+  are held at once, up to `EXPORT_MAX_BYTES`, a budget no browser has been
+  measured at; and a page of lines the server kept no answer for, whose
+  keys the database numbers, is `unverifiable` until a person searches for
+  its records
+  ([0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 - **Error sentences are the server's English.** The codes stay on the refusal
   for a host that translates.
 - **A source answers for every name the document carries.** A host with its

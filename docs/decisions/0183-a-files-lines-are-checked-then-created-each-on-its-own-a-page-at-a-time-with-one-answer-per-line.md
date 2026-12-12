@@ -3,13 +3,15 @@
 - **Status:** accepted
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
-- **Verified by:** the server's half of creating a form's records from a
-  file -- the policy's grant, data-core's reading of a request, the three
+- **Verified by:** creating a form's records from a file, the server's
+  half -- the policy's grant, data-core's reading of a request, the three
   routes, the loop they share with a deletion and a change of chosen
   records, the deadline, the write ids and the audit, and the studio's
-  keeping of a grant written by hand; the page that reads a file, the
-  client's functions and the studio's box for the grant are later
-  changes. Written on 2026-12-12 on a Windows machine with Docker, each
+  keeping of a grant written by hand -- and the client's: data-client's
+  reading of a file, its pages, its three requests and its settling of a
+  page whose answer was lost. The page that reads a file and the studio's
+  box for the grant are later changes. Written on 2026-12-12 on a Windows
+  machine with Docker, each
   test before the code it holds where the code was new, and each case
   named here watched failing with one rule taken out and the file put
   back byte for byte.
@@ -79,6 +81,38 @@
   `runtime-writes.ts`; `scripts/cloudflare/doors.test.mjs` and
   `scripts/live-demo.test.mjs` pass over the doors regenerated and the
   live demo's Worker forwarding the three routes.
+  `packages/data-client/src/lines.test.ts`, run alone without the
+  package's database setup -- a file the export wrote read back to its
+  cells, the byte-order mark taken off once (watched failing with the
+  decoder left to take it off too: a second mark lost); bytes that are
+  not UTF-8 refused, a Windows-1252 `ü` and a UTF-16 mark (watched failing
+  with the decoder not fatal: both read); a file past `EXPORT_MAX_BYTES`
+  refused by its size before it is read (watched failing unchecked: the
+  file was read); a header with no line under it refused (watched failing
+  with it left to `readCsv`: read as a file of no pages); a line the
+  reader refuses named (watched failing with it dropped unnamed); pages of
+  at most `LIST_PAGE_SIZE` lines (watched failing unbounded: one page of
+  120 lines) and of at most `REQUEST_BODY_MAX_BYTES` counted as the UTF-8
+  they are sent as (watched failing with the JSON's length counted: pages
+  past the limit), the map counted in each (watched failing without it: a
+  page of 1,200,309 bytes), and a line no request carries named, never
+  paged (watched failing with it paged alone); each request exactly a
+  page's keys, `create-lines` with a write id new for every call (watched
+  failing with one id for every call); a column's `problems` kept on a
+  refusal (watched failing with them dropped); a check counted only with
+  one entry per line sent, each naming its line (watched failing with the
+  numbers unread: line 5's check taken for line 4's); each line read as a
+  create of it alone, and a page lost an `UnknownLines` with its write id
+  (watched failing with the id left out); the kept answer asked by that
+  id and body (watched failing with a new id), first (watched failing
+  unasked: each line read by its key), and a line it does not settle read
+  by the token its check named (watched failing with the check's tokens
+  unread: every line `unverifiable`).
+  `packages/data-client/src/transport.test.ts` -- a form's `bulk.create`
+  a yes or no, and a yes only where it offers create (watched failing
+  before `isBulk` read it: every malformed reply taken), and the four new
+  functions among those whose every request carries only the headers the
+  server grants across origins.
   `apps/studio/src/policy-bulk.test.tsx` -- a `bulk.create` written by
   hand kept through a tick and an untick of a delete box and a change set
   and cleared, and published (watched failing with `withBulkDeleteRoles`
@@ -112,7 +146,22 @@
   timed, printed and a page created within the default deadline.
   `e2e-bulk.integration.test.ts`, `bulk-sized.integration.test.ts` and
   `e2e.integration.test.ts` pass again over the shared loop and the
-  create taken out.
+  create taken out. `packages/data-client/src/lines.integration.test.ts`
+  through the real server, the file read by `readLinesFile` -- the
+  employees' file the export made checked with every column written; a
+  page checked, then created, a line no codec takes and a stored key each
+  refused by its line, and a later line naming as its manager the
+  employee an earlier line created; a page's answer lost after the server
+  created it, settled from the answer the server kept with nothing sent
+  again (watched failing with the kept answer asked by a new write id: no
+  line settled as kept), and read `present` by each line's key where no
+  answer is kept; a page lost before the server, its employee read
+  `absent` and its order `unverifiable` with no request; and a page as
+  full as the reader cuts it answered (watched failing with the page
+  bound 64 KiB past the server's: 413). `apps/host/src/plane.test.tsx`,
+  on both engines and every door, fails the moment the host page sends
+  one of the three routes (watched failing with `create` named among
+  them).
 
 ## Context
 
@@ -259,6 +308,26 @@ The word "import" names a published version moved between deployments
     its forms grant no `bulk.create`, so its visitors are refused them.
     `apps/host/src/plane.test.tsx` names the three as routes the host
     page does not send yet, on every door, failing the moment it does.
+11. **The client.** `@formancy/data-client`'s `lines.ts` is the browser's
+    half. `readLinesFile` refuses a file past `EXPORT_MAX_BYTES` by the
+    size it says it is, before reading it, so every file the export makes
+    reads back and none larger; decodes it as UTF-8 alone, guessing no
+    code page; reads it with data-core's `readCsv` (0182); and cuts its
+    lines into pages with `linesPages`: each at most `LIST_PAGE_SIZE`
+    lines and a body of at most `REQUEST_BODY_MAX_BYTES` as sent, counted
+    in UTF-8 with the map in each, a line the reader refused or no request
+    can carry named and never sent. `checkLines`, `createLines` and
+    `linesAnswer` send exactly a page's keys over the client's transport,
+    `createLines` with a write id of its own. Each line of an answer is
+    read as a create of it alone (`writeOutcome`, 0031), named by its
+    line, and the page as every write is: refused, nothing written, a
+    column's `problems` kept; or lost, an `UnknownLines` naming the page
+    as sent and its write id. `reconcileLines` settles that in this
+    order, sending nothing again: the answer the server kept, asked by
+    the same body and write id; then each line it does not settle read
+    as a lost create of it alone (`reconcile`), by the token the server
+    or its check named; then `unverifiable`, unasked. `isBulk` reads
+    `bulk.create` strictly, as 0173 read `delete`.
 
 ## Consequences
 
@@ -299,10 +368,18 @@ The word "import" names a published version moved between deployments
   writes nothing (0182). A server older than this record refuses a policy
   naming `bulk.create`. Behind Cloudflare the runtime door forwards the
   three routes only once tunnel-config has run again. Nothing on the host
-  page sends them yet, so only a client of the deployment's own does; and
-  the studio offers no box for the grant, so an administrator writes it
-  by hand, the studio keeping it through every edit of the other grants
-  and showing it to a draft's reviewer.
+  page sends them yet, so only a host's own code does, through
+  data-client's functions or a client of its own; and the studio offers
+  no box for the grant, so an administrator writes it by hand, the studio
+  keeping it through every edit of the other grants and showing it to a
+  draft's reviewer. The client reads a file whole in the page, up to
+  `EXPORT_MAX_BYTES`, holding its bytes, its text and its cells at once,
+  a budget nothing here has measured in a browser; it reads UTF-8 alone,
+  so a file a spreadsheet saved in a code page or as UTF-16 is refused
+  and saved again as CSV UTF-8; and a line whose cells pass the body
+  limit alone is never sent. This release's client reads a form without
+  `bulk.create` as `unexpected`, so a host upgrades its server before
+  its client.
 - **What it measured.** `lines-sized.integration.test.ts` prints one line
   per engine starting `lines-sized` in CI. Its first run was local, on a
   Windows laptop under Docker Desktop with other work running, on
@@ -345,6 +422,14 @@ The word "import" names a published version moved between deployments
   read of what was answered -- and holds only in the process that
   answered. Its reading is `kept`, never `once`: a sending this process
   never kept must not be performed by the route that asks after it.
+- **The server reads the file**, a `text/csv` body. It would buffer a
+  file past the 1 MiB body limit, and the page reads the file anyway to
+  show it and to cut it; the reading that must be trusted, a line's cells
+  into a create's answers, is the server's either way.
+- **Pages cut by a count alone**, or by an estimate under the limit. A
+  page of wide lines would pass the limit and be refused 413 whole, or a
+  page of narrow ones would be cut short for nothing; the client counts
+  each page as the bytes it sends.
 - **A deadline of its own for a file's lines.** One more setting for the
   same proxy and the same shape of request: a page of single writes.
 - **A cap on the lines of a file.** Lines bound time, but the time is the
