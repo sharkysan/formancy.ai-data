@@ -159,7 +159,12 @@ function registry(): ConnectionRegistry {
       return outcomes.get(id) ?? { ok: true, deleted: { values: { id }, version: request.expectedVersion } }
     },
   }
-  const lookups: LookupAdapter = { search: async () => ({ rows: [], hasMore: false, omitted: 0 }), resolve: async () => [], rejects: async () => [] }
+  const lookups: LookupAdapter = {
+    search: async () => ({ rows: [], hasMore: false, omitted: 0 }),
+    resolve: async () => [],
+    rejects: async () => [],
+    byLabel: async () => [],
+  }
   const adapter = {
     kind: 'sqlserver',
     ping: async () => ({ kind: 'sqlserver', version: '16.0', product: 'sqlserver', major: 16, compatibility: 160 }),

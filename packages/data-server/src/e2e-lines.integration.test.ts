@@ -447,4 +447,54 @@ describe.each([
     expect(JSON.stringify(trailOf(formId, 'create-lines'))).not.toContain(KEPT)
     expect(JSON.stringify(trailOf(formId, 'create-lines'))).not.toContain(marker)
   })
+
+  // A file that names each order's customer by the label the lookup shows
+  // -- its name -- and holds no column of its key (0184): each line is
+  // created with the one customer of the clerk's tenant bearing that label
+  // exactly, found in one statement for the page under the create's lookup
+  // filter. Another tenant's customer's label names none, and is refused
+  // as an invented one is; a label two customers share is refused in words
+  // that say so; and the label in capitals names none, though SQL Server's
+  // collation here holds it equal to the name and PostgreSQL's would under
+  // ILIKE. The trail names no label. Watched failing before a label column
+  // was written: the file was refused `file-columns` for want of a
+  // customer.
+  test('creates each line from a file naming its customers by their labels alone', async () => {
+    const marker = randomUUID()
+    const n = db === 'ms' ? 'N' : ''
+    const solo = `${marker} Solo AG`
+    const twin = `${marker} Twin AG`
+    const theirs = `${marker} Fremd AG`
+    // Constants of this test, so they are spliced.
+    await owners[db].run(
+      `insert into sales.customer (tenant_id, customer_no, name) values (1, 7001, ${n}'${solo}'), (1, 7002, ${n}'${twin}'), (1, 7003, ${n}'${twin}'), (2, 7001, ${n}'${theirs}')`,
+    )
+    const line = (number: number, label: string) => ({
+      line: number,
+      cells: [label, EDGE_VALUES.orderDate, 'draft', '2.5', `${marker} line ${String(number)}`],
+    })
+    const file = {
+      headers: ['customer', 'order_date', 'status', 'amount', 'notes'],
+      lines: [line(2, solo), line(3, theirs), line(4, twin), line(5, solo), line(6, solo.toUpperCase())],
+    }
+
+    const checked = await call('POST', `/v1/forms/${formId}/records/check-lines`, clerk, file)
+    expect(checked.statusCode, checked.body).toBe(200)
+    const { columns, lines } = checked.json<LinesChecked>()
+    expect(columns.map((column) => (column.written ? `${column.target.field} ${column.target.holds}` : column.reason))[0]).toBe('customer label')
+    expect(lines.map((outcome) => outcome.status)).toEqual([200, 422, 422, 200, 422])
+
+    const created = await call('POST', `/v1/forms/${formId}/records/create-lines`, clerk, file, writeId())
+    expect(created.statusCode, created.body).toBe(200)
+    const answer = created.json<LinesCreated>()
+    expect(codes(answer)).toEqual(['done', 'invalid-values', 'invalid-values', 'done', 'invalid-values'])
+    expect(
+      answer.lines.map((outcome) =>
+        outcome.sent && outcome.status === 422 ? (outcome.body as { fieldErrors: Array<{ code: string }> }).fieldErrors[0]?.code : null,
+      ),
+    ).toEqual([null, 'not-an-option', 'several-options', null, 'not-an-option'])
+    expect(await owners[db].count(`select count(*) as n from ${orders} where tenant_id = 1 and customer_no = 7001 and notes like '${marker}%'`)).toBe(2)
+    expect(await owners[db].count(`select count(*) as n from ${orders} where notes like '${marker}%'`)).toBe(2)
+    expect(JSON.stringify(trailOf(formId, 'create-lines').at(-1))).not.toContain(marker)
+  })
 })

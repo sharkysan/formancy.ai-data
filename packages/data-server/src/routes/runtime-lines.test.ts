@@ -10,6 +10,7 @@ import type {
   DescribedTable,
   FormPolicy,
   InsertRequest,
+  LabelMatch,
   LookupAdapter,
   NormalizedType,
   ObjectMeta,
@@ -135,6 +136,13 @@ const READS = { read: ALL, write: [] }
 const WRITES = { read: ALL, write: ['clerk', 'sweeper'] }
 const TENANT = [{ column: 'tenant_id', attribute: 'tenant' }]
 /** Clerks and a sweeper create tickets of their tenant one at a time, opened and never closed on create; an auditor reads them. No grant over a file. */
+/** The assignees the fake lookup finds by their labels: `Bob` twice, and `Eve` another tenant's. */
+const ASSIGNEES = [
+  { token: 'k1:5', label: 'Ann', tenant: '1' },
+  { token: 'k1:6', label: 'Bob', tenant: '1' },
+  { token: 'k1:7', label: 'Bob', tenant: '1' },
+  { token: 'k1:8', label: 'Eve', tenant: '2' },
+]
 const ONE_AT_A_TIME: FormPolicy = {
   version: 1,
   operations: { read: ALL, create: ['clerk', 'sweeper'], update: [] },
@@ -186,6 +194,9 @@ let rejected: Set<string>
 /** The tasks the fake insert has stored, by their tokens: all a lookup onto the task's own table finds. */
 let tasks: Set<string>
 let rejectsThrows: boolean
+/** Whether the fake lookup throws rather than answering for labels, and how long it waits first, in milliseconds, unless its signal aborts. */
+let labelThrows: boolean
+let labelLag: number
 let lag: number
 /** The title whose fake insert throws rather than answering, as an adapter's programming error does; null for none. */
 let throwsAt: string | null
@@ -245,6 +256,25 @@ function registry(): ConnectionRegistry {
       if (rejectsThrows) throw new Error('the fake lookup could not answer')
       if (config.target.name === 'task') return tokens.filter((token) => !tasks.has(token))
       return tokens.filter((token) => rejected.has(token))
+    },
+    // The assignees by their labels, each tenant's under its filter: one bears `Ann`, two `Bob`, and `Eve` is tenant 2's.
+    byLabel: async (_config, labels, filters, signal) => {
+      calls.push(`byLabel ${labels.join(' | ')}`)
+      if (labelLag > 0)
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, labelLag)
+          signal.addEventListener('abort', () => {
+            clearTimeout(timer)
+            reject(signal.reason as Error)
+          })
+        })
+      if (labelThrows) throw new Error('the fake lookup could not answer')
+      const tenant = filters.kind === 'restricted' ? filters.equal.find((term) => term.column === 'tenant_id')?.value : undefined
+      return labels.map((label): LabelMatch => {
+        const bearers = ASSIGNEES.filter((assignee) => assignee.label === label && (tenant === undefined || assignee.tenant === tenant))
+        if (bearers.length === 1) return { label, found: 'one', token: (bearers[0] as { token: string }).token }
+        return { label, found: bearers.length === 0 ? 'none' : 'several' }
+      })
     },
   }
   const adapter = {
@@ -307,6 +337,8 @@ beforeEach(async () => {
   rejected = new Set()
   tasks = new Set()
   rejectsThrows = false
+  labelThrows = false
+  labelLag = 0
   lag = 0
   throwsAt = null
   catalog = []
@@ -673,6 +705,91 @@ describe("creating a file's lines", () => {
     const other = await create(file(ticket('t3')), 'clerk', headers)
     expect(other.json()).toMatchObject({ code: 'invalid-request', message: expect.stringMatching(/different write/) })
     expect(titlesSent()).toEqual(['t1', 't2'])
+  })
+})
+
+describe("a file's lookup column of labels", () => {
+  /** The file headed by the form's field keys with the assignee by its label: no column holds its key. */
+  const labels = (...cells: Cells[]) => ({
+    headers: ['title', 'status', 'note', 'assignee'],
+    lines: cells.map((line, index) => ({ line: index + 2, cells: line })),
+  })
+
+  // A page's labels are asked once, in one statement for the field, under
+  // the create's lookup filter -- the fake finds tenant 1's assignees
+  // alone under it -- and each line is created with the token of the one
+  // assignee its label names. That token was found under the filter a
+  // check would ask, so no check asks again. Watched failing without the
+  // vouching: `rejects k1:5` before the first insert.
+  test('fills the lookup from its labels, asking once for the page, and checks nothing again', async () => {
+    const response = await create(labels(ticket('t1', 'open', null, 'Ann'), ticket('t2', 'open', null, 'Ann'), ticket('t3', 'open', null, null)))
+    expect(statuses(response.json())).toEqual([201, 201, 201])
+    expect(calls).toEqual(['describe', 'byLabel Ann', 'insert t1', 'insert t2', 'insert t3'])
+    expect(inserts.map((insert) => insert.values.find((value) => value.name === 'assignee_id')?.value)).toEqual(['5', '5', null])
+  })
+
+  // A label naming no assignee, another tenant's or two refuses its line
+  // in a create's words, every error of it at once, and the other lines
+  // are created; `check-lines` says the same and sends nothing. Another
+  // tenant's label is refused as an invented one, so a probe tells them
+  // apart by nothing. Watched failing with the filters left out of the
+  // lookup: `Eve` named tenant 2's assignee, and its line was checked 200.
+  test('refuses a line whose label names none, another tenant’s or two, and creates the rest', async () => {
+    const page = labels(
+      ticket('t1', 'open', null, 'Zed'),
+      ticket('t2', 'open', null, 'Eve'),
+      ticket('t3', 'open', null, 'Bob'),
+      ticket('t4', 'open', null, 'Ann'),
+    )
+    const checked = await check(page)
+    expect(checked.statusCode, checked.body).toBe(200)
+    expect(checked.json<{ lines: Outcome[] }>().lines.map((line) => line.status)).toEqual([422, 422, 422, 200])
+    expect(calls).toEqual(['describe', 'byLabel Zed | Eve | Bob | Ann'])
+    calls = []
+    const response = await create(page)
+    expect(statuses(response.json())).toEqual([422, 422, 422, 201])
+    const errors = response
+      .json<{ lines: Array<{ body?: { fieldErrors?: Array<{ field: string; code: string; message: string }> } }> }>()
+      .lines.map((line) => line.body?.fieldErrors)
+    expect(errors.slice(0, 3)).toEqual([
+      [{ field: 'assignee', code: 'not-an-option', message: 'This is not one of the options this form offers.' }],
+      [{ field: 'assignee', code: 'not-an-option', message: 'This is not one of the options this form offers.' }],
+      [{ field: 'assignee', code: 'several-options', message: 'More than one option is labelled so: a “Assignee (key)” column says which one is meant.' }],
+    ])
+    expect(calls).toEqual(['describe', 'byLabel Zed | Eve | Bob | Ann', 'insert t4'])
+  })
+
+  // The key's column wins: beside it the label is never read, and the
+  // lookup is checked as a key column's always is.
+  test('reads the key column where the file has one, and never the labels beside it', async () => {
+    const response = await create({ headers: [...HEADERS, 'assignee'], lines: [{ line: 2, cells: [...ticket('t1', 'open', null, 'k1:6'), 'Ann'] }] })
+    expect(statuses(response.json())).toEqual([201])
+    expect(calls).toEqual(['describe', 'rejects k1:6', 'insert t1'])
+  })
+
+  // A lookup that cannot answer for the labels refuses the request,
+  // nothing written, as a check that cannot answer does: it fails closed.
+  // The log names the field and never a label, which is the person's
+  // cell. One that passes the lookup deadline likewise, and the log says
+  // so (0061). Watched failing with the failure read as no label found:
+  // every line refused 422, and the request answered 200.
+  test('answers 503, nothing written, where the labels could not be looked up or not in time', async () => {
+    labelThrows = true
+    const failed = await create(labels(ticket('t1', 'open', null, 'Ann')))
+    expect(failed.statusCode).toBe(503)
+    expect(failed.json()).toEqual({ code: 'unavailable', message: 'A label could not be looked up. Nothing was saved.' })
+    expect(titlesSent()).toEqual([])
+    const said = logged.filter((entry) => entry['msg'] === 'a lookup could not find a label')
+    expect(said).toMatchObject([{ field: 'assignee' }])
+    expect(JSON.stringify(logged)).not.toContain('Ann')
+
+    labelThrows = false
+    labelLag = 60_000
+    const slow = await createDataServer({ verifyIdentity, runtime: { registry: registry(), store, lookupDeadlineMs: 20 } })
+    const late = await create(labels(ticket('t1', 'open', null, 'Ann')), 'clerk', {}, 'ticket', slow)
+    await slow.close()
+    expect(late.statusCode).toBe(503)
+    expect(titlesSent()).toEqual([])
   })
 })
 

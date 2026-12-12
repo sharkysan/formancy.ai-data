@@ -271,6 +271,8 @@ function registry(): ConnectionRegistry {
     },
   }
   const lookups: LookupAdapter = {
+    // No route here reads a file's labels (0184).
+    byLabel: async () => [],
     search: async () => {
       throw new Error('an export never searches a lookup')
     },
