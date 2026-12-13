@@ -31,7 +31,7 @@ describe('the Node versions this repository names (0148)', () => {
   // One exact release at its index's digest, in every Node stage of every
   // image, is the base CI built and a bump of one string; inside the
   // workspace's floor, so the build stages' tools accept it; of the major
-  // CI's setup-node steps ask for, so the suites run on its line (0187). A
+  // CI's setup-node steps ask for, so the suites run on its line (0188). A
   // newer release than the pin is not seen here: that needs the network.
   test('every image builds and runs on one exact Node at its digest, inside the floor, of the major CI runs', () => {
     const dockerfiles = ['packages/data-server/Dockerfile', 'deploy/demo/Dockerfile', 'deploy/web/Dockerfile', 'deploy/cloudflare/Dockerfile']

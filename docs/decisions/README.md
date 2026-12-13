@@ -202,7 +202,7 @@ only enforcement is "we remember" says so plainly.
 | [0145](0145-the-layout-is-the-persons.md) | The layout is the person's: Stacked first, its height shared by a line they move, and the layout they chose kept | accepted |
 | [0146](0146-the-page-says-what-the-server-did.md) | The page says what the server did, and keeps the demo's controls out of the way | accepted; extended by 0179 |
 | [0147](0147-the-studio-browses-with-the-filter-line-its-chips-and-a-box-under-each-header.md) | The studio browses with the filter line, its chips and a box under each header | accepted |
-| [0148](0148-the-workspaces-node-is-one-every-package-it-installs-accepts-and-so-is-the-server-images.md) | The workspace's Node is one every package it installs accepts, and so is the server image's | accepted; the Node the images run superseded by 0187 |
+| [0148](0148-the-workspaces-node-is-one-every-package-it-installs-accepts-and-so-is-the-server-images.md) | The workspace's Node is one every package it installs accepts, and so is the server image's | accepted; the Node the images run superseded by 0188 |
 | [0149](0149-a-new-record-starts-with-its-columns-constant-default.md) | A new record starts with its column's constant default | accepted; amended by 0150; extended by 0152, 0170 |
 | [0150](0150-an-administrator-gives-a-field-another-starting-value.md) | An administrator gives a field another starting value | accepted |
 | [0151](0151-a-person-sets-a-grid-columns-width-and-the-browser-keeps-it.md) | A person sets a grid column's width, and the browser keeps it | accepted |
@@ -241,4 +241,4 @@ only enforcement is "we remember" says so plainly.
 | [0184](0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md) | A file's column of labels fills its lookup where exactly one option bears the label | accepted; extended by 0185 |
 | [0185](0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md) | The host page creates records from a CSV file after the person maps its columns and sees what each line will do | accepted |
 | [0186](0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md) | The studio grants who may create records from a file, a box for each role given create | accepted |
-| [0187](0187-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | Every image runs one exact Node 22 at its digest, the newest when it was pinned | accepted |
+| [0188](0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | Every image runs one exact Node 22 at its digest, the newest when it was pinned | accepted |

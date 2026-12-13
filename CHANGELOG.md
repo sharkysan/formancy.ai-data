@@ -57,7 +57,7 @@ which are kept unchanged under a heading of their own below it (0171).
 
 - **Every image runs Node 22.24.0, where it ran 22.12.0 without ten
   security releases of Node 22**
-  ([0187](docs/decisions/0187-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)):
+  ([0188](docs/decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)):
   the server's published image, the live demo's, the web front's and the
   Cloudflare tools', on Alpine 3.25, each stage at the digest of the
   tag's index, so a release pulls the base CI built. A newer Node is

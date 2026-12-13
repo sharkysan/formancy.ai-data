@@ -4191,7 +4191,7 @@
         },
         {
           "area": "operations",
-          "says": "Which Node the images run is 0187's: the server image's runtime Node is held only to what every package of the server's production deploy declares, so a package that needs more than it declares is not caught."
+          "says": "Which Node the images run is 0188's: the server image's runtime Node is held only to what every package of the server's production deploy declares, so a package that needs more than it declares is not caught."
         },
         {
           "area": "testing",
@@ -5873,7 +5873,7 @@
         }
       ]
     },
-    "0187": {
+    "0188": {
       "reviewed": "sha256:cf19918e82f21f2f9583f0d99ff18490c14b834d0b3e7f3a18444120030d3fcd",
       "limitations": [
         {

@@ -14,7 +14,7 @@
 # Docker-Content-Digest on 2026-12-13, as formancy.ai's image (formancy.ai
 # 0257). Every Node stage of every image here names this one string, which
 # scripts/node-floor.test.mjs holds inside the workspace's floor and to the
-# major CI runs (0187).
+# major CI runs (0188).
 FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /repo
 

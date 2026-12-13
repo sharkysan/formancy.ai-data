@@ -1,4 +1,4 @@
-# 0187 — Every image runs one exact Node 22 at its digest, the newest when it was pinned
+# 0188 — Every image runs one exact Node 22 at its digest, the newest when it was pinned
 
 - **Status:** accepted
 - **Date:** 2026-12-13

@@ -1,7 +1,7 @@
 # 0148 — The workspace's Node is one every package it installs accepts, and so is the server image's
 
 - **Status:** accepted; the Node the images run superseded by
-  [0187](0187-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md),
+  [0188](0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md),
   which runs every image on one exact 22 at its digest and holds the build
   stages to the floor
 - **Date:** 2026-11-11
