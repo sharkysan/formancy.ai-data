@@ -404,14 +404,23 @@ export async function decide(page, undecided) {
           const describe = (hit) => (hit === null ? 'nothing' : `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 40)}`)
           const box = cell.getBoundingClientRect()
           const part = drawnOf(box, true)
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          const words = range.getBoundingClientRect()
+          const onWords = (point) => point.x >= words.left - 1 && point.x <= words.right + 1 && point.y >= words.top - 1 && point.y <= words.bottom + 1
           // Inside the cell's top padding or, where a grid's header covers that, its bottom padding: clear of its 1px focus
-          // border and its text, where the window shows the cell.
+          // border and its text, where the window shows the cell. Then the middle of what the window shows of it, off its
+          // words: a row at the foot of a grid's body, cut by the body's scroller below and with the grid's horizontal
+          // scrollbar drawn over its top, shows neither padding but still shows its text, the scrollbar between (0185:
+          // Import CSV made the Records head taller at 320 px and moved a Notes cell there, in CI run 49040882013 in
+          // Chromium, Firefox and WebKit, where both points read the scrollbar or past the cut).
           const tried = []
-          for (const point of [
-            { x: part.left + 4, y: box.top + 4 },
-            { x: part.left + 4, y: box.bottom - 4 },
+          for (const [point, offWords] of [
+            [{ x: part.left + 4, y: box.top + 4 }, true],
+            [{ x: part.left + 4, y: box.bottom - 4 }, true],
+            [{ x: part.left + 4, y: (part.top + part.bottom) / 2 }, false],
           ]) {
-            const inside = point.x < part.right - 1 && point.y >= part.top && point.y < part.bottom - 1
+            const inside = point.x < part.right - 1 && point.y >= part.top && point.y < part.bottom - 1 && (offWords || !onWords(point))
             const hit = inside ? document.elementFromPoint(point.x, point.y) : null
             if (hit !== null && cell.contains(hit)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
             tried.push(`at ${String(Math.round(point.x))}, ${String(Math.round(point.y))} ${inside ? describe(hit) : 'the cell cut off'}`)
@@ -420,9 +429,6 @@ export async function decide(page, undecided) {
           // no screen in this state, so there is nothing to decide. Scrolled out: its box cut away by an ancestor -- the window's own
           // edges hide none, since it was scrolled to -- and, where its middle is in the window, the window showing something else
           // there. Covered: the window showing something else at its middle.
-          const range = document.createRange()
-          range.selectNodeContents(element)
-          const words = range.getBoundingClientRect()
           const shown = drawnOf(words, false)
           const middle = { x: (words.left + words.right) / 2, y: (words.top + words.bottom) / 2 }
           const inWindow = middle.x >= 0 && middle.x < document.documentElement.clientWidth && middle.y >= 0 && middle.y < window.innerHeight
