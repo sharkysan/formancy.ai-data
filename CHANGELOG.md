@@ -20,6 +20,11 @@ which are kept unchanged under a heading of their own below it (0171).
   what each will do and creates each on its own, saying what became of
   every line. data-core and data-client export the export's own writer,
   `csvHeader` and `csvRecord`.
+- **The studio grants who may create records from a file**
+  ([0186](docs/decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)): a box on the Policy step for each role given
+  create, nobody by default, so `bulk.create` no longer has to be written
+  by hand; a form that offers no create of one record says why and lists
+  a grant there to remove.
 - **data-core reads a file of records back**
   ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)): `readCsv` undoes the export's CSV exactly,
   NULL apart from `""`, and `linesMap`, `linesColumns` and `lineAnswers`

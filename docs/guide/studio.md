@@ -227,10 +227,9 @@ record -- lists neither it nor a `bulk` that names no operation as a grant
 to remove; and a reviewer sees its roles and fields under the draft's
 policy
 ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)).
-Who may create records from a file, `bulk.create`, has no box yet: a grant
-written by hand is kept through every edit of the other two, is no stray
-grant on a form that offers a create, and a reviewer sees its roles under
-the draft's policy
+Who may create records from a file, `bulk.create`, is kept through every
+edit of the other two, is no stray grant on a form that offers a create,
+and a reviewer sees its roles under the draft's policy
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
 
 "Who may change chosen records together, and in which fields" grants it:
@@ -255,6 +254,25 @@ with yet, offer no box, each saying why; rows saved with their record keep an
 update of a row alone, so they offer this, never the field that names the
 record they are saved with
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).
+
+"Who may create records from a file" holds a box for each role given
+create, none ticked: a role ticked may create records from a CSV file
+with the host page's Import CSV, each read with a note of what that does
+-- every line checked first, then each created on its own under the
+create's own field grants, a line that cannot be created named and the
+others created, a file that can end half created with nothing undone,
+and a file sent twice creating its records twice where no unique key
+refuses them. Nobody has it until a box is ticked, and the policy
+published then holds exactly the roles ticked as `bulk.create`, with no
+fields: a line writes what its create may. A form that offers no create,
+one whose rows are created only with the record they are saved with, and
+one nobody may create with yet offer no box, each saying why. A role
+ticked that create is taken from keeps its box, which says why the server
+refuses it until it is unticked; a grant on a form that cannot offer one
+-- left from a generation that offered create, or imported, naming
+somebody or nobody -- is listed with a Remove, which takes it alone and
+keeps who may delete or change chosen records
+([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
 
 Under each field's help text, the Presentation step says what a new record
 starts the field with, as the generator noted it -- "Generated: Starts with
