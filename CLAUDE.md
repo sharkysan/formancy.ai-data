@@ -92,13 +92,24 @@ One path runs through the packages, and most changes touch one step of it.
    records' routes share (`routes/each-alone.ts`), and a lost answer
    read back, never sent again, from write-once's `kept`; data-client's
    `lines.ts` reads the file and cuts it into pages in the browser
-   (0182, 0183).
+   (0182, 0183). A file's lookup column of labels is looked up a page
+   at a time by `routes/lines-labels.ts`'s `pageLabelled`: one
+   `LookupAdapter.byLabel` statement per field, under the create's
+   lookup filter and the lookup deadline, narrowed by each adapter's
+   `lookups/` and decided by data-core's `lookup/labels.ts` and
+   `records/lines-labels.ts` (0184). A person creates a form's records
+   from a CSV file on the host page through Import CSV in the Records
+   panel's head, the grid's alone and never the tree's
+   (`apps/host/src/use-lines.ts`, `lines-region.tsx` and one component
+   per step), the run decided by `lines-flow.ts` and sent one request
+   at a time by `lines-run.ts` (0185).
 6. **Review drift.** `diffSnapshots` (`drift/`) classifies a fresh snapshot
    against what a published form's bindings and lookups rest on (0010).
 
 The ports, each implemented by `data-postgres` and `data-sqlserver`:
 `DatabaseAdapter` (ping, discover), `RecordAdapter` (describe, read, list,
-insert, update, delete), `LookupAdapter` (search, resolve, rejects) and
+insert, update, delete), `LookupAdapter` (search, resolve, rejects,
+byLabel) and
 `ActionAdapter` (describe, run). Each adapter package exports `connect…`,
 `create…Adapter`, `create…Records`, `create…Lookups` and `create…Actions`
 and owns its driver (0025); `data-server/src/drivers.ts` is the one place
