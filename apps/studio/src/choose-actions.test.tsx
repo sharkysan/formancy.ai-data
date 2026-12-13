@@ -4,7 +4,7 @@ import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { createSnapshot } from '@formancy/data-core'
 import type { RoutineMeta } from '@formancy/data-core'
 import { OFFER_SHIP_ORDER, SHIP_ORDER, SOURCE_OF, chooseShipping, discoverRoutines } from './test-actions.js'
-import { audit, discover, focusedName, goTo, offerOnly, signIn, step, unnamed, writeOrderPolicy } from './test-studio.js'
+import { audit, discover, focusedName, goTo, offerOnly, pressSpace, signIn, step, unnamed, writeOrderPolicy } from './test-studio.js'
 import type { User } from './test-studio.js'
 import { OWNER_ROUTINES, startPlane } from './test-server.js'
 import type { TestPlane } from './test-server.js'
@@ -55,12 +55,6 @@ function routinesNow(change: (routine: RoutineMeta) => RoutineMeta): void {
 
 /** ship_order's order_id, a bigint, as the owner's discovery reads it. */
 const SHIP_ORDER_PARAMETER = (): RoutineMeta['parameters'][number] => OWNER_ROUTINES.routines?.[0]?.parameters[0] as RoutineMeta['parameters'][number]
-
-/** Space on `box`, as the keyboard unticks it. */
-async function pressSpace(user: User, box: HTMLElement): Promise<void> {
-  box.focus()
-  await user.keyboard(' ')
-}
 const offered = (select: HTMLElement) =>
   within(select)
     .getAllByRole<HTMLOptionElement>('option')

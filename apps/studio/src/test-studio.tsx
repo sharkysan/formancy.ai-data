@@ -171,6 +171,12 @@ export async function pressEnter(user: User, button: HTMLElement): Promise<void>
   await user.keyboard('{Enter}')
 }
 
+/** Space on `box`, as the keyboard ticks or unticks it, focused first as `pressEnter` focuses its button. */
+export async function pressSpace(user: User, box: HTMLElement): Promise<void> {
+  box.focus()
+  await user.keyboard(' ')
+}
+
 /** The accessible name of what has the keyboard's focus; the page itself when nothing does. */
 export function focusedName(): string {
   const element = document.activeElement

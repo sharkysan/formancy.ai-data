@@ -453,6 +453,25 @@ gate's two local runs stopped at its own probe of a select's text,
 before the plane started (11). The two rules those checks hold were
 measured outside the gate instead, as 0185's Verified by says.
 
+The studio's grant of a create from a file ([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)) is held without a
+database, through the real server behind a fake `fetch`, by
+`apps/studio/src/policy-bulk.test.tsx` -- nobody by default, a box for
+each role given create, the policy published with exactly
+`bulk.create { roles }` added and accepted by `validatePolicy`, a role
+that may no longer create kept until unticked, when Space takes its box
+away and the keyboard goes to the box drawn in its place, else to the one
+before, else to the policy check, nothing offered on a form
+that offers no create nor on a together child, a grant there listed with
+a Remove that takes it alone and puts the keyboard on the policy check,
+and the deletion's and the change's grants kept through its edits, axe
+and a name on every control in each state. Written on 2026-12-13 on a
+Windows machine, run there, and each case watched failing with its rule
+taken out, as 0186's Verified by lists; the deletion's cases pass over
+the boxes and the notice the two grants now share, its refused box's
+case asking where the keyboard goes too. The studio's browser
+gate, which draws the Policy step with the new group in every browser,
+runs it first in CI.
+
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were
 written on 2026-11-18 without a database. What needs none ran and was

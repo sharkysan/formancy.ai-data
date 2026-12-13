@@ -230,9 +230,17 @@ is `unverifiable` and only a search settles it. data-client reads a file
 whole in the page, up to `EXPORT_MAX_BYTES`, holding its bytes, its text
 and its cells at once, a budget no browser has been measured at, and UTF-8
 alone, so a file saved in a code page or as UTF-16 is saved again before
-it is read. The studio offers no box for `bulk.create`, only keeping one
-written by hand
+it is read
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+The studio grants `bulk.create` only to roles already given create, and
+names no fields: a role given it may set from a file every field its
+create may write. A `bulk` that names no operation is still refused on a
+form that offers a create alone, which the studio lists to remove and
+never writes. A deletion's and a create's role boxes, unticked away,
+leave the keyboard on the box after, the one before or the policy check;
+the boxes of who may change chosen records together, drawn by their own
+code, still move it nowhere when an untick takes one away or disables it
+([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
 The host page's Import CSV keeps a run in the browser alone: a request
 the guard hears -- another form, Back or Forward, Sign out, a step of
 Drill down -- closes its region and forgets a file being mapped, checked

@@ -5303,7 +5303,7 @@
       ]
     },
     "0174": {
-      "reviewed": "sha256:a5e3b78cec396b6d69d6f208d1b961fbf1c3272e2101ea3d186401e99109367d",
+      "reviewed": "sha256:952ab1caa7210f4c621ade1f6aa23fa7f65af6801648aa1be77a4db8e4d776b9",
       "limitations": [
         {
           "area": "host",
@@ -5699,7 +5699,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:9a6f346708655bd43ed51b4a166996a3a1e4c1d271dd27488eeb0f8e3ebc644a",
+      "reviewed": "sha256:8596180061bf9f8088f12fc632184f332bf37882040962b9479b274edfd27ca3",
       "limitations": [
         {
           "area": "writes",
@@ -5851,6 +5851,25 @@
           "area": "host",
           "says": "Another form, Back or Forward, Sign out or a step of Drill down closes Import CSV's region and forgets a file being mapped, checked or previewed, nothing asked first; only a page of creates out, or lines that may have been created, are asked about.",
           "heldBy": "apps/host/src/lines.test.tsx"
+        }
+      ]
+    },
+    "0186": {
+      "reviewed": "sha256:17caa6fa24db2574c13f0ed278035aee0b881ec889577dc619076c260bb0d032",
+      "limitations": [
+        {
+          "area": "studio",
+          "says": "The studio offers a create of records from a file only to roles already given create with the form, and on no form that offers no create of a record alone, a together child included.",
+          "heldBy": "apps/studio/src/policy-bulk.test.tsx"
+        },
+        {
+          "area": "studio",
+          "says": "The grant of creating records from a file names roles, never fields: a role given it may set from a file every field its create may write.",
+          "heldBy": "apps/studio/src/policy-bulk.test.tsx"
+        },
+        {
+          "area": "studio",
+          "says": "In the studio's grant of who may change chosen records together, an untick that takes a box away -- a role that may no longer update, a field the form no longer binds -- leaves the keyboard at the top of the page, where a deletion's and a create's role boxes move it to the box beside or the policy check."
         }
       ]
     }

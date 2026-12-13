@@ -14,6 +14,7 @@ import { DraftPolicy } from './draft-policy.js'
 import { PolicyStep } from './policy.js'
 import { NO_DELETE, NOBODY_DELETES, SAVED_WITH, TOGETHER_NOTE } from './policy-bulk.js'
 import { CHANGE_NOTE, NO_UPDATE, NOBODY_UPDATES, NOTHING_YET } from './policy-bulk-change.js'
+import { CREATED_WITH, FILE_NOTE, NO_CREATE, NOBODY_CREATES } from './policy-bulk-create.js'
 import {
   audit,
   discover,
@@ -23,6 +24,7 @@ import {
   grantOrderDelete,
   offerOnly,
   pressEnter,
+  pressSpace,
   servedDocument,
   signIn,
   step,
@@ -40,10 +42,21 @@ import type { TestPlane } from './test-server.js'
  * grant the form cannot offer listed to remove; and a change of them
  * written by hand (0175) kept through every edit, and who may change them,
  * in which fields, from the roles given update and the fields the server's
- * checks let a change set (0176) -- against the real server
- * behind a fake `fetch`, as every suite here runs, and published through
- * it; and the grant as a draft's publisher reads it (0065). Elements are
- * found by role and name.
+ * checks let a change set (0176); and who may create records from a file
+ * (0183, 0186), from the roles given create, nobody until a box is
+ * ticked, nothing offered where a create of one record alone is not, a
+ * grant there listed to remove, and each of the three grants kept through
+ * every edit of the others, the keyboard never left on the page when a
+ * refused box is unticked away -- against the real server behind a fake
+ * `fetch`, as every suite here runs, and published through it; and the
+ * grant as a draft's publisher reads it (0065).
+ *
+ * Controls, groups, notices and the policy check are found by role and
+ * accessible name. What is said inside them -- why a group offers
+ * nothing, each refusal the check lists, the version published -- is a
+ * paragraph or a list item, which takes no name from its text, so it is
+ * read by that text within the element found that holds it: the
+ * accessibility tree has nothing else to find it by.
  */
 let plane: TestPlane
 
@@ -122,6 +135,53 @@ const WRITING: FormPolicy = {
   cascades: ORDER_CASCADES,
 }
 
+/** An order's deliveries, saved with their order (0155): an update of a row alone, and no create or delete of one. */
+const DELIVERY: ProposalRequest = {
+  connection: 'fixture',
+  root: { schema: 'sales', name: 'delivery' },
+  formId: 'sales-delivery',
+  title: 'Delivery',
+  lookups: [{ foreignKey: 'fk_delivery_order', display: ['order_date'], together: { min: 0, max: 10 } }],
+  pinned: [],
+  versionColumn: 'row_version',
+}
+
+/** Clerks may do everything with a delivery, write its carrier, and accept the key a delete of one acts through (0051). */
+const DELIVERING: FormPolicy = {
+  version: 1,
+  operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] },
+  fields: { carrier: { read: ['clerk'], write: ['clerk'] } },
+  rowFilters: [],
+  lookups: { order: [] },
+  cascades: [{ table: { schema: 'sales', name: 'parcel' }, foreignKey: 'fk_parcel_delivery', onDelete: 'cascade' }],
+}
+
+/** A change of chosen deliveries' carrier granted to clerks. */
+const CARRYING = { roles: ['clerk'], fields: ['carrier'] }
+
+/** The order as the restricted reader sees it, who may only read it: a form that offers no create, no update and no delete. */
+const READ_ONLY: ProposalRequest = {
+  connection: 'fixture-reader',
+  root: { schema: 'sales', name: 'order' },
+  formId: 'sales-order',
+  title: 'Order',
+  lookups: [],
+  pinned: [],
+}
+
+/** Clerks may read the reader's order and do nothing else with it. */
+const READING: FormPolicy = { version: 1, operations: { read: ['clerk'], create: [], update: [] }, fields: {}, rowFilters: [], lookups: {} }
+
+const CREATE_LEGEND = 'Who may create records from a file'
+const creates = (policy: HTMLElement): HTMLElement => within(policy).getByRole('group', { name: CREATE_LEGEND })
+
+/** What the server's policy check says of a create from a file on a form that offers no create, whatever roles it names (validatePolicy). */
+const OFFERS_NO_CREATE = 'bulk.create names who may create records from a file, and this form does not offer create'
+
+/** And on rows saved with their record (0155). */
+const CREATED_ONLY_WITH =
+  "bulk.create names who may create records from a file, and this form's rows are created only with the record they belong to, in one save"
+
 /**
  * The Policy step over a proposal, holding the policy it is given as the
  * studio does: an imported policy, without the journey. `onSeen` hears
@@ -175,7 +235,7 @@ async function chooseRoot(user: User, root: string, foreignKeys: readonly string
   await discover(user)
   await user.click(screen.getByRole('button', { name: 'Choose a root' }))
   const here = step('Choose')
-  await user.selectOptions(within(here).getByLabelText('Root table or view'), root)
+  await user.selectOptions(within(here).getByRole('combobox', { name: 'Root table or view' }), root)
   await offerOnly(user, here, foreignKeys)
   return here
 }
@@ -222,27 +282,33 @@ describe('who may delete chosen records together', () => {
   // described by why the server refuses it, and the policy check says so
   // in validatePolicy's words until it is unticked, when nobody may delete
   // either way -- the keys the delete acted through, still accepted, are
-  // the check's other business. Watched failing with the boxes drawn from
-  // the delete roles alone: the grant vanished from the step while the
-  // check still refused it, with nothing to untick ('Unable to find an
-  // accessible element with the role "checkbox" and name "clerk"').
+  // the check's other business. Space unticks it and takes away the last
+  // box, and the keyboard goes to the policy check, the verdict the untick
+  // changed, not to the top of the page, where the browser drops the
+  // focus of an element that leaves (focus.ts). Watched failing with the
+  // boxes drawn from the delete roles alone: the grant vanished from the
+  // step while the check still refused it, with nothing to untick ('Unable
+  // to find an accessible element with the role "checkbox" and name
+  // "clerk"'); and with the keyboard left where the box was ("expected
+  // 'the page itself' to be 'Policy check'").
   test('keeps a ticked role that may no longer delete, described by why it is refused, until unticked', async () => {
     const user = await signIn(plane)
     await generateOrder(user)
     const policy = await writeOrderPolicy(user)
     await grantOrderDelete(user, policy)
     await user.click(within(grants(policy)).getByRole('checkbox', { name: 'clerk' }))
-    await user.clear(within(policy).getByLabelText('Roles that may delete'))
+    await user.clear(within(policy).getByRole('textbox', { name: 'Roles that may delete' }))
     const refusal = 'bulk.delete grants clerk, who may not delete with this form: each chosen record is a delete of its own'
     await waitFor(() => expect(checkSays(policy).getByText(refusal)).toBeTruthy())
     const clerk = within(grants(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' })
     expect(clerk.checked).toBe(true)
     expect(computeAccessibleDescription(clerk)).toMatch(/^clerk may not delete with this form, so the server refuses this grant until it is unticked/)
     expect([...(await audit()), ...unnamed()]).toEqual([])
-    await user.click(clerk)
+    await pressSpace(user, clerk)
     await waitFor(() => expect(checkSays(policy).queryByText(refusal)).toBeNull())
     expect(within(grants(policy)).queryByRole('checkbox', { name: 'clerk' })).toBeNull()
     expect(within(grants(policy)).getByText(NOBODY_DELETES)).toBeTruthy()
+    expect(focusedName()).toBe('Policy check')
   })
 
   // Nothing to tick where a delete of one record is not offered, each said
@@ -266,11 +332,11 @@ describe('who may delete chosen records together', () => {
     await user.click(within(screen.getByRole('navigation', { name: 'Steps' })).getByRole('button', { name: '1. Connect' }))
     const delivery = await chooseRoot(user, 'sales.delivery', ['fk_delivery_order'])
     await user.click(within(delivery).getByRole('checkbox', { name: 'Rows of this form are saved with their order' }))
-    await user.selectOptions(within(delivery).getByLabelText('Version column'), 'row_version')
+    await user.selectOptions(within(delivery).getByRole('combobox', { name: 'Version column' }), 'row_version')
     await user.click(within(delivery).getByRole('button', { name: 'Generate the form' }))
     await screen.findByRole('main', { name: 'Generate' })
     const saved = await goTo(user, 'Policy')
-    await user.type(within(saved).getByLabelText('Roles that may delete'), 'clerk')
+    await user.type(within(saved).getByRole('textbox', { name: 'Roles that may delete' }), 'clerk')
     expect(within(grants(saved)).getByText(SAVED_WITH)).toBeTruthy()
     expect(within(grants(saved)).queryAllByRole('checkbox')).toEqual([])
     expect([...(await audit()), ...unnamed()]).toEqual([])
@@ -294,7 +360,7 @@ describe('who may delete chosen records together', () => {
     await user.click(within(grants(policy)).getByRole('checkbox', { name: 'clerk' }))
     await fits(policy)
     const unversioned = await goTo(user, 'Choose')
-    await user.selectOptions(within(unversioned).getByLabelText('Version column'), '')
+    await user.selectOptions(within(unversioned).getByRole('combobox', { name: 'Version column' }), '')
     await user.click(within(unversioned).getByRole('button', { name: 'Generate the form' }))
     await screen.findByRole('main', { name: 'Generate' })
 
@@ -311,7 +377,7 @@ describe('who may delete chosen records together', () => {
     expect(within(grants(after)).queryByRole('note')).toBeNull()
 
     const versioned = await goTo(user, 'Choose')
-    await user.selectOptions(within(versioned).getByLabelText('Version column'), 'row_version')
+    await user.selectOptions(within(versioned).getByRole('combobox', { name: 'Version column' }), 'row_version')
     await user.click(within(versioned).getByRole('button', { name: 'Generate the form' }))
     await screen.findByRole('main', { name: 'Generate' })
     const again = await goTo(user, 'Policy')
@@ -462,15 +528,6 @@ describe('who may change chosen records together, and in which fields', () => {
     expect(within(changes(nobody)).queryAllByRole('checkbox')).toEqual([])
     cleanup()
 
-    const delivery: ProposalRequest = {
-      connection: 'fixture',
-      root: { schema: 'sales', name: 'delivery' },
-      formId: 'sales-delivery',
-      title: 'Delivery',
-      lookups: [{ foreignKey: 'fk_delivery_order', display: ['order_date'], together: { min: 0, max: 10 } }],
-      pinned: [],
-      versionColumn: 'row_version',
-    }
     const saved: FormPolicy = {
       version: 1,
       operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'] },
@@ -478,7 +535,7 @@ describe('who may change chosen records together, and in which fields', () => {
       rowFilters: [],
       lookups: { order: [] },
     }
-    const { proposal } = await policyOver(delivery, saved)
+    const { proposal } = await policyOver(DELIVERY, saved)
     const rows = screen.getByRole('main', { name: 'Policy' })
     const order = within(changeFields(rows)).getByRole<HTMLInputElement>('checkbox', { name: labelOf(proposal.form, 'order') })
     expect(order.disabled).toBe(true)
@@ -592,6 +649,205 @@ describe('who may change chosen records together, and in which fields', () => {
   })
 })
 
+describe('who may create records from a file', () => {
+  // Nobody, until a box is ticked: before create is granted the group says
+  // what it waits for and offers no box; once clerk may create, clerk's box
+  // is there unticked, read with what creating from a file does, and the
+  // policy published without it has no `bulk`. Ticked, the policy
+  // published is the one before with exactly `bulk.create { roles }`
+  // added -- no field list, nothing else changed -- which validatePolicy
+  // accepts against the bindings it was published with, as the server
+  // did. Axe and a name on every control in each state. Watched failing
+  // before the step drew the group ('Unable to find an accessible element
+  // with the role "group" and name "Who may create records from a
+  // file"'), and with an unticked last box kept as an empty grant
+  // ('expected { version: 1, …(5) } to not have property "bulk"').
+  test('is nobody by default, a box for each role given create, and publishes exactly the roles ticked', async () => {
+    const user = await signIn(plane)
+    await generateOrder(user)
+    const before = await goTo(user, 'Policy')
+    expect(within(creates(before)).queryAllByRole('checkbox')).toEqual([])
+    expect(within(creates(before)).getByText(NOBODY_CREATES)).toBeTruthy()
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    const policy = await writeOrderPolicy(user)
+    const clerk = within(creates(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' })
+    expect(clerk.checked).toBe(false)
+    expect(computeAccessibleDescription(clerk)).toBe(FILE_NOTE)
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+
+    await user.click(clerk)
+    await user.click(clerk)
+    await fits(policy)
+    const first = await publish(user, 1)
+    expect(first.policy).not.toHaveProperty('bulk')
+
+    const again = await goTo(user, 'Policy')
+    await user.click(within(creates(again)).getByRole('checkbox', { name: 'clerk' }))
+    await fits(again)
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    const sent = await publish(user, 2)
+    expect(sent.policy).toEqual({ ...first.policy, bulk: { create: { roles: ['clerk'] } } })
+    expect(validatePolicy(sent.policy, sent.bindings)).toEqual({ ok: true })
+  })
+
+  // Create taken from the role the grant names: its box stays, ticked and
+  // described by why the server refuses it, and the policy check says so
+  // in validatePolicy's words until it is unticked, when the grant is gone
+  // from the policy and nobody may create either way. Space unticks it and
+  // takes away the last box, and the keyboard goes to the policy check,
+  // not to the top of the page. Watched failing with the boxes drawn from
+  // the create roles alone: the grant vanished from the step while the
+  // check still refused it, with nothing to untick ('Unable to find an
+  // accessible element with the role "checkbox" and name "clerk"'); and
+  // with the keyboard left where the box was ("expected 'the page itself'
+  // to be 'Policy check'").
+  test('keeps a ticked role that may no longer create, described by why it is refused, until unticked', async () => {
+    const user = userEvent.setup()
+    const { latest } = await policyOver(VERSIONED, WRITING)
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    await user.click(within(creates(policy)).getByRole('checkbox', { name: 'clerk' }))
+    await user.clear(within(policy).getByRole('textbox', { name: 'Roles that may create' }))
+    const refusal = 'bulk.create grants clerk, who may not create with this form: each line of a file is a create of its own'
+    await waitFor(() => expect(checkSays(policy).getByText(refusal)).toBeTruthy())
+    const clerk = within(creates(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' })
+    expect(clerk.checked).toBe(true)
+    expect(computeAccessibleDescription(clerk)).toBe(
+      `clerk may not create with this form, so the server refuses this grant until it is unticked or clerk is given create above. ${FILE_NOTE}`,
+    )
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    await pressSpace(user, clerk)
+    await waitFor(() => expect(checkSays(policy).queryByText(refusal)).toBeNull())
+    expect(latest()).not.toHaveProperty('bulk')
+    expect(within(creates(policy)).queryByRole('checkbox', { name: 'clerk' })).toBeNull()
+    expect(within(creates(policy)).getByText(NOBODY_CREATES)).toBeTruthy()
+    expect(focusedName()).toBe('Policy check')
+  })
+
+  // Space on a refused box takes it away, and the keyboard goes to the
+  // box drawn in its place, else to the one before it -- the boxes of the
+  // roles given create first, then the refused ones in the grant's order
+  // -- and to the policy check once no box is left (above), never to the
+  // top of the page. A deletion's boxes are drawn by the same rule
+  // (policy-bulk-roles.tsx). Watched failing with the keyboard left where
+  // the box was ("expected [ 'the page itself', false ] to deeply equal
+  // [ 'temp', true ]"); with the box after it sought under its old id,
+  // which no box holds once it has moved up (the same message); and with
+  // the box before passed over for the policy check ("expected [ 'Policy
+  // check', false ] to deeply equal [ 'clerk', true ]").
+  test('moves the keyboard to the box after a refused one unticked, else to the one before', async () => {
+    const user = userEvent.setup()
+    const { latest } = await policyOver(VERSIONED, { ...WRITING, bulk: { create: { roles: ['auditor', 'temp'] } } })
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    const box = (name: string): HTMLElement => within(creates(policy)).getByRole('checkbox', { name })
+    const focused = (): [string, boolean] => [focusedName(), creates(policy).contains(document.activeElement)]
+    await pressSpace(user, box('auditor'))
+    expect(within(creates(policy)).queryByRole('checkbox', { name: 'auditor' })).toBeNull()
+    expect(focused()).toEqual(['temp', true])
+    await pressSpace(user, box('temp'))
+    expect(within(creates(policy)).queryByRole('checkbox', { name: 'temp' })).toBeNull()
+    expect(focused()).toEqual(['clerk', true])
+    expect(latest()).toEqual(WRITING)
+  })
+
+  // Nothing to tick on a form that offers no create -- the order as the
+  // reader sees it, who may only read it -- said why before anybody looks
+  // for a box; a grant there, left from a generation that offered create
+  // or imported, naming somebody or nobody, is one the server refuses
+  // whatever it names, so it is listed with a Remove, which takes it out
+  // of the policy and puts the keyboard on the policy check. Watched
+  // failing with the Remove taking the delete grant, as the deletion's
+  // Remove does: the check still refused the create ("expected <li></li>
+  // to be null").
+  test.each<{ roles: string[]; said: string }>([
+    { roles: ['clerk'], said: 'The policy grants clerk the creation of records from a file, which this form cannot offer.' },
+    { roles: [], said: 'The policy holds a grant of creating records from a file that names nobody, which this form cannot offer.' },
+  ])('offers nothing on a form with no create, and lists a grant there to remove: $roles', async ({ roles, said }) => {
+    const user = userEvent.setup()
+    const { latest } = await policyOver(READ_ONLY, { ...READING, bulk: { create: { roles } } })
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    expect(within(creates(policy)).getByText(NO_CREATE)).toBeTruthy()
+    expect(within(creates(policy)).queryAllByRole('checkbox')).toEqual([])
+    await waitFor(() => expect(checkSays(policy).getByText(OFFERS_NO_CREATE)).toBeTruthy())
+    const stray = within(creates(policy)).getByRole('note', { name: said })
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    await pressEnter(user, within(stray).getByRole('button', { name: 'Remove the grant of creating records from a file' }))
+    expect(focusedName()).toBe('Policy check')
+    await waitFor(() => expect(checkSays(policy).queryByText(OFFERS_NO_CREATE)).toBeNull())
+    expect(within(creates(policy)).queryByRole('note')).toBeNull()
+    expect(latest()).toEqual(READING)
+  })
+
+  // A delivery saved with its order (0155) offers no create of one row
+  // alone: its rows are created only in their order's save, so there is
+  // nothing to tick, said why, though its policy grants the create that
+  // save uses. A create from a file granted there is listed with a Remove
+  // beside a deletion's grant the form cannot offer either, each named by
+  // its own sentence, and each Remove takes its own grant alone, keeping a
+  // change of the rows, which the form can offer and the server stores.
+  // Watched failing with `offers()` asked in place of `offeredFor`: the
+  // delivery offered clerk's box, and never said why it should not be
+  // ticked ('Unable to find an element with the text: Rows of this form
+  // are created only with…'); and with the notice given the deletion's
+  // notice's id, which named it by the deletion's sentence ('Unable to
+  // find an accessible element with the role "note" and name "The policy
+  // grants clerk the creation…"').
+  test('offers nothing on rows saved with their record, and its Remove takes the create grant alone', async () => {
+    const user = userEvent.setup()
+    const { proposal, latest } = await policyOver(DELIVERY, {
+      ...DELIVERING,
+      bulk: { update: CARRYING, delete: { roles: ['clerk'] }, create: { roles: ['clerk'] } },
+    })
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    expect(within(creates(policy)).getByText(CREATED_WITH)).toBeTruthy()
+    expect(within(creates(policy)).queryAllByRole('checkbox')).toEqual([])
+    await waitFor(() => expect(checkSays(policy).getByText(CREATED_ONLY_WITH)).toBeTruthy())
+    const deleting = within(grants(policy)).getByRole('note', {
+      name: 'The policy grants clerk the deletion of chosen records together, which this form cannot offer.',
+    })
+    const creating = within(creates(policy)).getByRole('note', {
+      name: 'The policy grants clerk the creation of records from a file, which this form cannot offer.',
+    })
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    await pressEnter(user, within(creating).getByRole('button', { name: 'Remove the grant of creating records from a file' }))
+    expect(focusedName()).toBe('Policy check')
+    expect(latest().bulk).toEqual({ update: CARRYING, delete: { roles: ['clerk'] } })
+    await waitFor(() => expect(checkSays(policy).queryByText(CREATED_ONLY_WITH)).toBeNull())
+    expect(within(creates(policy)).queryByRole('note')).toBeNull()
+    await pressEnter(user, within(deleting).getByRole('button', { name: 'Remove the grant of deleting chosen records together' }))
+    expect(latest().bulk).toEqual({ update: CARRYING })
+    await fits(policy)
+    expect((await publishedWith(proposal, latest())).bulk).toEqual({ update: CARRYING })
+  })
+
+  // Who may delete and who may change chosen records together, granted
+  // beside it, are kept through a tick and an untick of a create box, as
+  // their own boxes keep a create (below): ticked, the policy is the one
+  // before with `bulk.create` added, which the real server stores and
+  // validatePolicy accepts; unticked, it is the one before again. Watched
+  // failing with `withBulkCreateRoles` writing `bulk` whole: the tick
+  // erased the delete and the change ("expected { create: { roles: [
+  // 'clerk' ] } } to deeply equal { Object (delete, update, ...) }").
+  test('keeps who may delete and change chosen records through a create box, and publishes all three', async () => {
+    const user = userEvent.setup()
+    const initial: FormPolicy = { ...WRITING, bulk: { delete: { roles: ['clerk'] }, update: CHANGING } }
+    const { proposal, latest } = await policyOver(VERSIONED, initial)
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    await fits(policy)
+    const clerk = within(creates(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' })
+    await user.click(clerk)
+    const all = { delete: { roles: ['clerk'] }, update: CHANGING, create: { roles: ['clerk'] } }
+    expect(latest().bulk).toEqual(all)
+    expect(latest()).toEqual({ ...initial, bulk: all })
+    await fits(policy)
+    expect([...(await audit()), ...unnamed()]).toEqual([])
+    const stored = await publishedWith(proposal, latest())
+    expect(stored.bulk).toEqual(all)
+    expect(validatePolicy(stored, proposal.bindings)).toEqual({ ok: true })
+    await user.click(clerk)
+    expect(latest()).toEqual(initial)
+  })
+})
+
 describe('a change of chosen records, written by hand', () => {
   // A `bulk.update` an administrator wrote by hand (0175), before the
   // studio offered its own control (0176), and nothing on the step may lose it:
@@ -618,14 +874,15 @@ describe('a change of chosen records, written by hand', () => {
     expect((await publishedWith(proposal, latest())).bulk).toEqual({ update: CHANGING })
   })
 
-  // A create from a file's lines (0183) has no box on the step yet, so a
-  // `bulk.create` is one an administrator wrote by hand, and nothing on the
-  // step may lose it: ticking and unticking a delete box, and setting and
-  // clearing a change, keep it, and what publishes still grants it, which
-  // the server accepts. Watched failing with `withBulkDeleteRoles` and
-  // `withBulkUpdate` leaving `bulk` out where it names no delete and no
-  // change: the untick erased the create ("expected undefined to deeply
-  // equal { create: { roles: [ 'clerk' ] } }").
+  // A `bulk.create` an administrator wrote by hand (0183), before the
+  // studio offered its own box (0186), and nothing on the step may lose it:
+  // ticking and unticking a delete box, and setting and clearing a change,
+  // keep it, and what publishes still grants it, which the server accepts.
+  // Its own box's edits keep the other two in turn, above. Watched failing
+  // with `withBulkDeleteRoles` and `withBulkUpdate` leaving `bulk` out
+  // where it names no delete and no change: the untick erased the create
+  // ("expected undefined to deeply equal { create: { roles: [ 'clerk' ]
+  // } }").
   test('keeps a create from a file through a delete box and a change, and publishes it', async () => {
     const user = userEvent.setup()
     const creating: FormPolicy = { ...WRITING, bulk: { create: { roles: ['clerk'] } } }
@@ -650,10 +907,13 @@ describe('a change of chosen records, written by hand', () => {
 
   // An order without a version column offers a create and neither an
   // update nor a delete (0050), so a grant of creating from a file is one
-  // it can offer (0183): the step lists no grant to remove. Watched failing
+  // it can offer (0183): the step lists no grant to remove, and its own
+  // box holds it, ticked (0186). Watched failing
   // with the stray rule reading a `bulk` that names no delete and no change
   // as naming no operation ('expected <div class="notice" …(2)>…(2)</div>
-  // to be null').
+  // to be null'); and, for the box, before the step drew the create
+  // grant's group ('Unable to find an accessible element with the role
+  // "group" and name "Who may create records from a file"').
   test('lists no create from a file as a stray grant on a form that offers create alone', async () => {
     await policyOver(UNVERSIONED, {
       ...FITTING,
@@ -663,6 +923,8 @@ describe('a change of chosen records, written by hand', () => {
     const policy = screen.getByRole('main', { name: 'Policy' })
     await fits(policy)
     expect(within(grants(policy)).queryByRole('note')).toBeNull()
+    expect(within(creates(policy)).queryByRole('note')).toBeNull()
+    expect(within(creates(policy)).getByRole<HTMLInputElement>('checkbox', { name: 'clerk' }).checked).toBe(true)
     expect([...(await audit()), ...unnamed()]).toEqual([])
   })
 
@@ -677,40 +939,22 @@ describe('a change of chosen records, written by hand', () => {
   // class="notice" …(2)>…(2)</div> to be null").
   test('lists no change as a stray grant on a form that offers update alone, and Remove keeps it', async () => {
     const user = userEvent.setup()
-    const delivery: ProposalRequest = {
-      connection: 'fixture',
-      root: { schema: 'sales', name: 'delivery' },
-      formId: 'sales-delivery',
-      title: 'Delivery',
-      lookups: [{ foreignKey: 'fk_delivery_order', display: ['order_date'], together: { min: 0, max: 10 } }],
-      pinned: [],
-      versionColumn: 'row_version',
-    }
-    const carrying = { roles: ['clerk'], fields: ['carrier'] }
-    const writing: FormPolicy = {
-      version: 1,
-      operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] },
-      fields: { carrier: { read: ['clerk'], write: ['clerk'] } },
-      rowFilters: [],
-      lookups: { order: [] },
-      cascades: [{ table: { schema: 'sales', name: 'parcel' }, foreignKey: 'fk_parcel_delivery', onDelete: 'cascade' }],
-      bulk: { update: carrying, delete: { roles: ['clerk'] } },
-    }
-    const { proposal, latest } = await policyOver(delivery, writing)
+    const writing: FormPolicy = { ...DELIVERING, bulk: { update: CARRYING, delete: { roles: ['clerk'] } } }
+    const { proposal, latest } = await policyOver(DELIVERY, writing)
     const policy = screen.getByRole('main', { name: 'Policy' })
     expect(within(grants(policy)).getByText(SAVED_WITH)).toBeTruthy()
     const stray = within(grants(policy)).getByRole('note', {
       name: 'The policy grants clerk the deletion of chosen records together, which this form cannot offer.',
     })
     await pressEnter(user, within(stray).getByRole('button', { name: 'Remove the grant of deleting chosen records together' }))
-    expect(latest().bulk).toEqual({ update: carrying })
+    expect(latest().bulk).toEqual({ update: CARRYING })
     expect(within(grants(policy)).queryByRole('note')).toBeNull()
     await fits(policy)
     expect([...(await audit()), ...unnamed()]).toEqual([])
-    expect((await publishedWith(proposal, latest())).bulk).toEqual({ update: carrying })
+    expect((await publishedWith(proposal, latest())).bulk).toEqual({ update: CARRYING })
 
     cleanup()
-    await policyOver(delivery, { ...writing, bulk: {} })
+    await policyOver(DELIVERY, { ...writing, bulk: {} })
     const nothing = screen.getByRole('main', { name: 'Policy' })
     await fits(nothing)
     expect(within(grants(nothing)).queryByRole('note')).toBeNull()
