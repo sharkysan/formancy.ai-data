@@ -16,8 +16,8 @@ import type {
 } from '@formancy/data-core'
 import { actionOutcome } from './actions.js'
 import type { ActionOutcome } from './actions.js'
-import { deleteChosenOutcome, reconcileChosen, updateChosenOutcome } from './chosen.js'
-import type { DeleteChosenOutcome, UnknownChosen, UpdateChosenOutcome } from './chosen.js'
+import { chosenRoutes } from './chosen.js'
+import type { SendChosen } from './chosen.js'
 import { linesRoutes } from './lines.js'
 import type { SendLines } from './lines.js'
 import { reconcile } from './reconcile.js'
@@ -299,6 +299,20 @@ export function createDataClient(options: DataClientOptions) {
   }
   // A file's lines are checked, created and settled by lines.ts, which reads their answers, over this transport.
   const lines = linesRoutes(sendLines, read)
+  /** Chosen records to one of their routes (0173, 0175), the body as `chosen.ts` made it, with a write id of its own. */
+  const sendChosen: SendChosen = async (formId, route, body) => {
+    const answer = await exchange({
+      method: 'POST',
+      names: [formId],
+      route: ([form]) => `/v1/forms/${String(form)}/records/${route}`,
+      body,
+      // New for every call, as every write's is (0031).
+      headers: { [WRITE_ID_HEADER]: newWriteId() },
+    })
+    return 'sent' in answer ? invalidName : answer
+  }
+  // The chosen records of a page are deleted, changed and reconciled by chosen.ts, which reads their answers, over this transport.
+  const chosen = chosenRoutes(sendChosen, read)
 
   return {
     /**
@@ -416,56 +430,8 @@ export function createDataClient(options: DataClientOptions) {
       return 'sent' in answer ? invalidName : writeOutcome(answer, intent)
     },
 
-    /**
-     * `POST …/records/delete-chosen` (0173): the chosen records of a page,
-     * one to `LIST_PAGE_SIZE`, each at the version its person read, each
-     * deleted on its own as `delete` deletes one, in the order sent. The
-     * answer is each record's outcome in that order, read as `delete`'s
-     * would be, or `not-sent` for one the server sent nothing for; a
-     * refusal is of the request, nothing deleted; an `UnknownChosen` when
-     * nobody can say what became of any, which `reconcileChosen` reads.
-     * Exactly the route's key is sent, with a write id of its own.
-     */
-    deleteChosen: async (formId: string, chosen: { records: ReadonlyArray<{ record: string; version: string }> }): Promise<DeleteChosenOutcome> => {
-      const records = chosen.records.map(({ record, version }) => ({ record, version }))
-      const answer = await exchange({
-        method: 'POST',
-        names: [formId],
-        route: ([form]) => `/v1/forms/${String(form)}/records/delete-chosen`,
-        body: { records },
-        // New for every call, as every write's is (0031).
-        headers: { [WRITE_ID_HEADER]: newWriteId() },
-      })
-      return 'sent' in answer ? invalidName : deleteChosenOutcome(answer, { records })
-    },
-
-    /**
-     * `POST …/records/update-chosen` (0175): the chosen records of a page,
-     * one to `LIST_PAGE_SIZE`, each at the version its person read, each
-     * changed on its own to the same answers, as `update` changes one, in
-     * the order sent -- the fields `bulk.update` of the form names, `null`
-     * clearing one. The answer is each record's outcome in that order, read
-     * as `update`'s would be -- the record as stored, a refusal, or an
-     * `UnknownWrite` -- or `not-sent`; a refusal is of the request,
-     * nothing changed; an `UnknownChosen` when nobody can say what became
-     * of any, which `reconcileChosen` reads. Exactly the route's keys are
-     * sent, with a write id of its own.
-     */
-    updateChosen: async (
-      formId: string,
-      chosen: { records: ReadonlyArray<{ record: string; version: string }>; answers: Readonly<Record<string, unknown>> },
-    ): Promise<UpdateChosenOutcome> => {
-      const records = chosen.records.map(({ record, version }) => ({ record, version }))
-      const answer = await exchange({
-        method: 'POST',
-        names: [formId],
-        route: ([form]) => `/v1/forms/${String(form)}/records/update-chosen`,
-        body: { records, answers: chosen.answers },
-        // New for every call, as every write's is (0031).
-        headers: { [WRITE_ID_HEADER]: newWriteId() },
-      })
-      return 'sent' in answer ? invalidName : updateChosenOutcome(answer, { records })
-    },
+    deleteChosen: chosen.deleteChosen,
+    updateChosen: chosen.updateChosen,
 
     /**
      * `POST …/records/save` (0155): a record -- created, or updated only if
@@ -548,8 +514,7 @@ export function createDataClient(options: DataClientOptions) {
     /** Reads what an unknown write addressed and says what that shows; never sends the write again (0031). */
     reconcile: (formId: string, unknown: UnknownWrite): Promise<Reconciliation> => reconcile(read, formId, unknown),
 
-    /** Reads each record an unknown delete or change of chosen records addressed, one at a time, and says what each shows; never sends it again (0031, 0173, 0175). */
-    reconcileChosen: (formId: string, unknown: UnknownChosen) => reconcileChosen(read, formId, unknown),
+    reconcileChosen: chosen.reconcileChosen,
 
     checkLines: lines.checkLines,
     createLines: lines.createLines,

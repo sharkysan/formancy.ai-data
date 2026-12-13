@@ -332,10 +332,13 @@ save by its record alone (0155). `runAction` runs an action over the open record
 share -- done only on a token for every record, and anything else an
 `UnknownAction` naming the action and the records with their versions
 ([0161](../decisions/0161-the-runtime-plane-runs-an-action-once-per-write-id-under-a-deadline-and-never-queues-it.md)).
-`deleteChosen` deletes the chosen records of a page, its answer read in
-`chosen.ts`: each record by `writeOutcome` as a delete of it alone, one
-not sent `not-sent`, and a request lost an `UnknownChosen` naming every
-record with its version, which `reconcileChosen` reads record by record
+`chosen.ts` makes the calls over the chosen records of a page --
+`deleteChosen`, `updateChosen` and `reconcileChosen` -- by `chosenRoutes`
+over the client's transport, as `linesRoutes` makes a file's, and reads
+their answers. `deleteChosen` deletes them, each record read by
+`writeOutcome` as a delete of it alone, one not sent `not-sent`, and a
+request lost an `UnknownChosen` naming every record with its version,
+which `reconcileChosen` reads record by record
 ([0173](../decisions/0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md));
 `updateChosen` changes them to the same answers, each record read as an
 update of it alone and reconciled as one ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)).
