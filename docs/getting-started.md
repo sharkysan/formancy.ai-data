@@ -51,8 +51,8 @@ makes ([0024](./decisions/0024-the-studio-speaks-only-the-admin-plane.md)).
 - **git.**
 - **Disk.** The four images the stack runs unpack to about 2.3 GB, SQL
   Server's 1.7 GB of it: summed from `docker history` on 2026-10-09, on the
-  machine above, where `node:22.12-alpine`, which the server's image is built
-  on, is counted once. Docker's containerd image store also keeps each image's
+  machine above, where `node:22.12-alpine`, which the server's image was built
+  on then, is counted once. Docker's containerd image store also keeps each image's
   compressed layers, which made 3.2 GB there by `docker image inspect`. The
   two builds leave about 1.5 GB of build cache, nearly all of it their two
   dependency installs (`docker buildx du`, the same day); `docker builder

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { admitted, deployRefusing, floorRefusals, productionClosure, satisfies, stageNodes } from './node-floor.mjs'
+import { setupNodeVersions } from './release-report/tested-on.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -23,6 +24,26 @@ describe('the Node versions this repository names (0148)', () => {
   test("the server image's runtime Node is one every package it deploys accepts", () => {
     const runtime = stageNodes(read('packages/data-server/Dockerfile')).at(-1).node
     expect(deployRefusing(runtime, read('pnpm-lock.yaml'), 'packages/data-server')).toEqual([])
+  })
+
+  // Every image ran `node:22.12-alpine`, a tag nothing moved, through ten
+  // security releases of Node 22, and built with tools that ask for 22.22.
+  // One exact release at its index's digest, in every Node stage of every
+  // image, is the base CI built and a bump of one string; inside the
+  // workspace's floor, so the build stages' tools accept it; of the major
+  // CI's setup-node steps ask for, so the suites run on its line (0187). A
+  // newer release than the pin is not seen here: that needs the network.
+  test('every image builds and runs on one exact Node at its digest, inside the floor, of the major CI runs', () => {
+    const dockerfiles = ['packages/data-server/Dockerfile', 'deploy/demo/Dockerfile', 'deploy/web/Dockerfile', 'deploy/cloudflare/Dockerfile']
+    const bases = dockerfiles.flatMap((path) => [...read(path).matchAll(/^FROM\s+(?:--\S+\s+)*(node:\S+)/gimu)].map((match) => match[1]))
+    expect(bases.length).toBeGreaterThanOrEqual(dockerfiles.length)
+    expect(new Set(bases).size, 'every Node stage builds on one image').toBe(1)
+    const pinned = /^node:(\d+)\.\d+\.\d+-alpine\d+\.\d+@sha256:[0-9a-f]{64}$/u.exec(bases[0])
+    expect(pinned, `${bases[0]} is not an exact Node on an exact Alpine at its digest`).not.toBeNull()
+
+    const node = stageNodes(`FROM ${bases[0]}`)[0].node
+    expect(satisfies(node, JSON.parse(read('package.json')).engines.node), `Node ${node} is outside the workspace's floor`).toBe(true)
+    expect(new Set(setupNodeVersions().map((step) => step.version))).toEqual(new Set([pinned[1]]))
   })
 })
 

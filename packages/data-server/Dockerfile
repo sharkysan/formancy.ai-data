@@ -9,12 +9,19 @@
 # comments here say only where it differs.
 
 # ---------------------------------------------------------------- build stage
-FROM node:22.12-alpine AS build
+# Node 22.24.0, the newest 22 and a security release, on Alpine 3.25, at the
+# digest of the tag's multi-platform index, read from the registry's
+# Docker-Content-Digest on 2026-12-13, as formancy.ai's image (formancy.ai
+# 0257). Every Node stage of every image here names this one string, which
+# scripts/node-floor.test.mjs holds inside the workspace's floor and to the
+# major CI runs (0187).
+FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /repo
 
-# Node 22.12 bundles a corepack whose signature verification fails against the
-# current npm registry keys. Upgrading corepack first is the fix.
-RUN npm install -g corepack@latest && corepack enable pnpm
+# Node 22.24.0 bundles corepack 0.37.0, which starts the pnpm the root
+# package.json pins, where 22.12's failed on npm's signing keys; so nothing is
+# installed from the network to run it.
+RUN corepack enable pnpm
 
 # Manifests and lockfile first, so a source change does not invalidate the
 # dependency layer. Every workspace package the server depends on is listed
@@ -48,7 +55,7 @@ RUN pnpm --filter @formancy/data-server... build && node scripts/sync-licenses.m
 RUN pnpm --filter @formancy/data-server --prod deploy /app
 
 # -------------------------------------------------------------- runtime stage
-FROM node:22.12-alpine AS runtime
+FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
 WORKDIR /app
 
 # Root's, readable by everybody and writable by nobody else: the server's
