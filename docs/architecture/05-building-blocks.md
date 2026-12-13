@@ -540,7 +540,11 @@ box for each role given create, through `src/policy-model.ts`'s
 remove; it and `src/policy-bulk.tsx` draw their boxes and that notice
 through `src/policy-bulk-roles.tsx`'s `RoleBoxes` and `StrayGrant`, one
 rule for the two grants of roles alone
-([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md));
+([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)),
+and `src/policy-bulk-change.tsx` draws its roles' boxes through
+`RoleBoxes` too, its fields' boxes leaving the keyboard by the same rule
+when an untick takes one away or stops offering it
+([0187](../decisions/0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md));
 `src/versions.tsx` and `src/import.tsx` download and import a version's file
 (0062). Its tests run the real `createDataServer` behind a fake `fetch`
 (`src/test-server.ts`), and `src/journey.test.tsx` fails on any request
