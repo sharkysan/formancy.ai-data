@@ -1689,7 +1689,12 @@ The reading of the file is data-core's (`records/csv-read.ts`,
     place (`apps/host/src/lines-region.tsx`), each step a component of its
     own, and the keyboard is taken to each step's heading; a page out and
     lines in doubt are the Records grid's work to the guard, and any other
-    request the guard hears closes the region, forgetting the run.
+    request the guard hears closes the region, forgetting the run. The
+    studio's Policy step grants `bulk.create` from the roles given create
+    (`apps/studio/src/policy-bulk-create.tsx`,
+    [0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)),
+    offering nothing where `createFit` refuses a grant, and a draft's
+    policy names the grant to its publisher.
 
 Held by `packages/data-core/src/records/lines-body.test.ts`,
 `records/bulk.test.ts`, `policy/validate.test.ts`, and for labels
@@ -1712,7 +1717,8 @@ run, without a database, by `apps/host/src/lines-mapping.test.ts`,
 `lines-said.test.ts` and `lines-file.test.ts`; the client's half
 by `packages/data-client/src/lines.test.ts`, run without a database, and
 on both engines through the real server by
-`lines.integration.test.ts`. What it costs: a
+`lines.integration.test.ts`; and the studio's grant by
+`apps/studio/src/policy-bulk.test.tsx`. What it costs: a
 file left half created, named line by line; a check that sees no trigger,
 unique key or check constraint, and refuses no selection of the form's
 own table an earlier line may create; a page's selections checked once,

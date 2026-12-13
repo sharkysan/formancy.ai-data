@@ -524,15 +524,23 @@ there to remove, which `src/draft-policy.tsx` names to a draft's reviewer
 keeping through every edit a change of chosen records written by hand,
 `bulk.update`, which it names to the reviewer with its fields
 ([0175](../decisions/0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md)),
-and a create from a file written by hand, `bulk.create`, which no box
-sets yet, which a form offering a create lists as no stray grant, and
-which `src/draft-policy.tsx` names to the reviewer
+and a create from a file, `bulk.create`, which a form offering a create
+lists as no stray grant, and which `src/draft-policy.tsx` names to the
+reviewer
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md));
 `src/policy-bulk-change.tsx` grants who may change them and in which
 fields, a box for each role given update and for each field, through
 `src/policy-model.ts`'s `withBulkUpdate`, a field it does not offer saying
 why in data-core's `unsettableField` and `readTogetherReason`
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md));
+`src/policy-bulk-create.tsx` grants who may create records from a file, a
+box for each role given create, through `src/policy-model.ts`'s
+`withBulkCreateRoles`, says why nothing is offered where `offers` and
+`offeredFor` find no create of one record, and lists a grant there to
+remove; it and `src/policy-bulk.tsx` draw their boxes and that notice
+through `src/policy-bulk-roles.tsx`'s `RoleBoxes` and `StrayGrant`, one
+rule for the two grants of roles alone
+([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md));
 `src/versions.tsx` and `src/import.tsx` download and import a version's file
 (0062). Its tests run the real `createDataServer` behind a fake `fetch`
 (`src/test-server.ts`), and `src/journey.test.tsx` fails on any request

@@ -622,7 +622,10 @@ left half created, each line named; a check sees no trigger, unique key or
 check constraint; a lost answer is read back only for ten minutes and
 only where it was answered, otherwise a line whose key the database
 numbers is `unverifiable`. The host page sends a file from Import CSV
-([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
+([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)),
+and the studio's Policy step grants it to roles given create, nobody by
+default, a grant on a form that offers no create of one record listed to
+remove ([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
 The browser's half is data-client's `lines.ts`: a file read in the page,
 UTF-8 alone and up to `EXPORT_MAX_BYTES`, cut into pages counted as the
 bytes they are sent as, each line's answer read as its create's, and a
