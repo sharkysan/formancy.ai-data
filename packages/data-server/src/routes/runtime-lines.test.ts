@@ -530,10 +530,15 @@ describe("creating a file's lines", () => {
   // The deadline is checked before each line and never during one: a
   // request passed it answers its unsent lines `{ sent: false }`, and the
   // log says so in the lines' words, never a cell. Watched failing with
-  // the deadline unread: all three were sent.
+  // the deadline unread: all three were sent. The deadline is counted
+  // from the request's start, the description and the page's checks
+  // included, so it leaves them a second and the first line's insert
+  // alone passes it: 30 ms left them too little on a loaded runner, where
+  // the deadline passed before the first line (CI run 49051106476,
+  // 2026-12-13: nothing sent).
   test('checks the deadline before each line, and answers the rest not sent once it has passed', async () => {
-    const slow = await server(30)
-    lag = 40
+    const slow = await server(1_000)
+    lag = 1_100
     const response = await create(file(ticket('t1'), ticket('t2'), ticket('t3')), 'clerk', {}, 'ticket', slow)
     await slow.close()
     expect(titlesSent()).toEqual(['t1'])
@@ -541,7 +546,7 @@ describe("creating a file's lines", () => {
     expect(logged.find((line) => line['msg'] === "a request creating a file's lines passed its deadline; the lines after it were not sent")).toMatchObject({
       sent: 1,
       unsent: 2,
-      deadlineMs: 30,
+      deadlineMs: 1_000,
     })
   })
 
