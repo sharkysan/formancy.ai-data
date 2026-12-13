@@ -2,19 +2,16 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { GridApi, IRowNode } from 'ag-grid-community'
 import { parsePath } from '@formancy/core'
-import type { FormEngine } from '@formancy/core'
 import { fieldHeading } from '@formancy/data-client'
-import type { FormRecord } from '@formancy/data-client'
 import type { EditKey } from './cell-editors.js'
-import { CHOOSE_COLUMN } from './choose-column.js'
-import { DELETE_COLUMN } from './delete-column.js'
 import { drawnCopies } from './drawn-copies.js'
 import { answered } from './grid-answer.js'
 import type { Answering, OpenRecord } from './grid-answer.js'
+import { createGridCells } from './grid-cells.js'
 import type { GridRow } from './grid-datasource.js'
 import type { GridEdit, GridEditOptions } from './grid-edit-api.js'
-import { cellEdit, createdSaid, drawnOf, formAt, isHere, leaving, NEW_ROW_SAID, onwardFrom, rowMark, samePlace, SAVE_WAITED, stepFrom } from './grid-edit.js'
-import type { CellEdit, DrawnField, FormAt, Onward, RowPlace, RowState } from './grid-edit.js'
+import { createdSaid, formAt, isHere, leaving, NEW_ROW_SAID, onwardFrom, rowMark, samePlace, SAVE_WAITED, stepFrom } from './grid-edit.js'
+import type { FormAt, Onward, RowPlace, RowState } from './grid-edit.js'
 import { createPinnedRows, focusAt, lastOnPage, nodeAt, placeOf, rowNode } from './grid-rows.js'
 import type { Said } from './leave.js'
 import { focusField, hearSaves, reachOf } from './pane-reach.js'
@@ -30,8 +27,9 @@ import type { SaveResult, Session } from './session.js'
  * row is the pane's own Save (pane-reach.ts): the same create and update
  * plan, route and outcomes. What is edited where, the row's states and
  * when it is left are grid-edit.ts's; this does them on AG Grid and the
- * page. Where the detail holds a new record, its row is pinned under the
- * page (0180, grid-rows.ts), the records created there above it.
+ * page, each cell read through grid-cells.ts. Where the detail holds a new
+ * record, its row is pinned under the page (0180, grid-rows.ts), the
+ * records created there above it.
  *
  * - **F2 or a double click** on a cell of another row leaves the open one
  *   -- saving it first where the grid edited it -- opens the record as
@@ -174,6 +172,8 @@ function createGridEdit(
     return def === undefined ? field : fieldHeading(def)
   }
   const tell = (said: Said, kind: 'stored' | 'refused' | 'pending' = 'refused'): void => now().grid.current?.tell(said, kind)
+  /** How each cell is edited, and the open row drawn, read from its engine or a row's copy (grid-cells.ts). */
+  const { how, drawnRow, cellsOf } = createGridCells({ live, opened, isOpenRow, labelFor: pickedLabel, options: now }, copies)
 
   /** The keyboard put on a cell by the page, not by the person: the line says nothing of a row reached so. */
   function reachCell(grid: GridApi<GridRow>, at: RowPlace, colId: string): void {
@@ -216,48 +216,6 @@ function createGridEdit(
     if (open === null) return
     row = { ...formAt(open), state }
     refresh()
-  }
-
-  /** The field as the engine draws it now: its conditions evaluated. */
-  function liveField(engine: FormEngine, field: string): DrawnField | undefined {
-    if (!engine.fieldPaths().includes(field)) return undefined
-    const snapshot = engine.getFieldSnapshot(parsePath(field))
-    return { def: snapshot.def, disabled: snapshot.disabled, readOnly: snapshot.readOnly, visible: snapshot.visible }
-  }
-
-  function how(gridRow: GridRow | undefined, colId: string): CellEdit {
-    if (gridRow === undefined) return { kind: 'never', why: null }
-    const field = colId === CHOOSE_COLUMN || colId === DELETE_COLUMN ? null : colId
-    const open = opened()
-    const isOpen = open !== null && isOpenRow(gridRow, open)
-    const record: FormRecord = { record: gridRow.record, version: gridRow.version, answers: gridRow.answers as FormRecord['answers'] }
-    const drawn = field === null ? undefined : isOpen ? liveField(open.engine, field) : drawnOf(copies.of(record, false), field)
-    const decided = cellEdit({ definition: now().definition, row: drawnRow(gridRow) ?? gridRow, field, drawn, fresh: isOpen && open.token === null })
-    // In Drill down a record opened goes down a level and the grid is hidden: its cells are the form's there.
-    return now().drilling && decided.kind === 'cell' ? { kind: 'form' } : decided
-  }
-
-  function drawnRow(gridRow: GridRow | undefined): GridRow | undefined {
-    const open = opened()
-    if (gridRow === undefined || open === null || !isOpenRow(gridRow, open)) return gridRow
-    const answers = (open.engine.value() ?? {}) as Record<string, unknown>
-    // A lookup's label is the page's where its answer is the one listed, or one its cell picked (0181); else the cell shows its token until it is asked for.
-    const labels: Record<string, string> = {}
-    for (const key of new Set([...Object.keys(gridRow.labels), ...Object.keys(answers)])) {
-      const label = same(answers[key], gridRow.answers[key]) ? gridRow.labels[key] : pickedLabel(key, answers[key])
-      if (label !== undefined) labels[key] = label
-    }
-    return { ...gridRow, answers: { ...gridRow.answers, ...answers }, labels }
-  }
-
-  /** The open row's fields edited in their cells, in the order their columns are shown. */
-  function cellsOf(gridRow: GridRow | undefined): string[] {
-    const grid = live()
-    if (grid === null) return []
-    return grid
-      .getAllDisplayedColumns()
-      .map((column) => column.getColId())
-      .filter((colId) => how(gridRow, colId).kind === 'cell')
   }
 
   function editable(gridRow: GridRow | undefined, colId: string): boolean {

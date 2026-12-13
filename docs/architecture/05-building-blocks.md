@@ -697,8 +697,10 @@ gone; the open record edited in its row of the Records grid: `src/grid-edit.ts`
 which cells are edited in the cell, in the record's form or never and
 why, read from `src/drawn-copies.ts`'s copy, the row's states and when
 leaving it saves, framework-neutral; `src/use-grid-edit.ts` doing it on
-AG Grid and the page, the row drawn from the engine; `src/cell-editors.tsx`
-the editors, native controls of the page's own writing into the engine;
+AG Grid and the page, and `src/grid-cells.ts` asking it of each cell, the
+open row's read from the engine and every other's from its copy, and
+drawing the open row from the engine; `src/cell-editors.tsx` the
+editors, native controls of the page's own writing into the engine;
 and `src/pane-reach.ts` the pane's Save and fields, which the grid's save
 and F2 go through ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md));
 `src/grid-edit-api.ts` what the grid and the edit ask of each other,

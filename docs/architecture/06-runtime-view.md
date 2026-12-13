@@ -1449,10 +1449,11 @@ request over the choice at a time (§11).
 ## 6.19 Editing the open record in its row
 
 1. On the Records grid ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)), F2 or a double click on a cell asks
-   `apps/host/src/use-grid-edit.ts`, which reads `grid-edit.ts`'s rule over
-   the copy a pane draws the record with (`drawn-copies.ts`): on the open
-   row, the engine's snapshot of the field; on another, the copy's own
-   rules. Never edited, the grid's line says why. Edited in the form, the
+   `apps/host/src/use-grid-edit.ts`, which reads `grid-edit.ts`'s rule,
+   through `apps/host/src/grid-cells.ts`, over the copy a pane draws the
+   record with (`drawn-copies.ts`): on the open row, the engine's snapshot
+   of the field; on another, the copy's own rules. Never edited, the
+   grid's line says why. Edited in the form, the
    record is shown as Enter shows it and the keyboard goes to that field,
    through the pane (`pane-reach.ts`).
 2. On another row, the open one is left first -- saved where the grid
