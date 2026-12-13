@@ -102,7 +102,12 @@ One path runs through the packages, and most changes touch one step of it.
    panel's head, the grid's alone and never the tree's
    (`apps/host/src/use-lines.ts`, `lines-region.tsx` and one component
    per step), the run decided by `lines-flow.ts` and sent one request
-   at a time by `lines-run.ts` (0185).
+   at a time by `lines-run.ts` (0185). Who may is a role in the
+   policy's `bulk.create`, which data-core's `authorizeBulk`
+   (`policy/evaluate.ts`) asks before any statement and
+   `policy/bulk-fit.ts` fits to the form (0183), granted in the
+   studio's Policy step a box for each role given create
+   (`apps/studio/src/policy-bulk-create.tsx`; 0186).
 6. **Review drift.** `diffSnapshots` (`drift/`) classifies a fresh snapshot
    against what a published form's bindings and lookups rest on (0010).
 
