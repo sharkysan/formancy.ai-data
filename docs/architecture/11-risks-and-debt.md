@@ -230,9 +230,22 @@ is `unverifiable` and only a search settles it. data-client reads a file
 whole in the page, up to `EXPORT_MAX_BYTES`, holding its bytes, its text
 and its cells at once, a budget no browser has been measured at, and UTF-8
 alone, so a file saved in a code page or as UTF-16 is saved again before
-it is read. No page of the host's sends a file yet, and the studio offers
-no box for `bulk.create`, only keeping one written by hand
+it is read. The studio offers no box for `bulk.create`, only keeping one
+written by hand
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+The host page's Import CSV keeps a run in the browser alone: a request
+the guard hears -- another form, Back or Forward, Sign out, a step of
+Drill down -- closes its region and forgets a file being mapped, checked
+or previewed, and a reload forgets the lines not yet sent; after a lost
+answer a line whose key the database numbers is one only a search
+settles, and choosing the file of lines not created again may create it
+twice. Its browser gate's journey, `apps/host/scripts/browser/lines.mjs`,
+and the check in `exporting.mjs` that Import CSV stays where it was, have
+run in no browser where they were written: the gate's two local runs, in
+Chromium on 2026-12-12 and 2026-12-13, stopped at its own probe of a
+select's text before the plane started, so CI's run in every browser is
+their first
+([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
 A lookup filled from a file's labels names an option only exactly, code
 point for code point: `Muller AG` names nothing where the option is
 `Müller AG`, a cell with an end space or two spaces in a row nothing,
@@ -483,7 +496,8 @@ whose key is too long for a token, a row the grid shows; a header can
 repeat a label; and what a
 spreadsheet shows of the file -- its byte-order mark, a `;` locale, 17
 digits -- was not tried ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
-Such a file read back by data-core, which no host page reaches yet and
+Such a file read back by data-core, which the host page's Import CSV
+sends ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)) and
 the runtime plane's routes read a page at a time
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)),
 creates records and never finds one: the key the

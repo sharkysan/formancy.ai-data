@@ -32,7 +32,9 @@ import {
   stamp,
   statuses,
 } from './test-host.js'
-import type { User } from './test-host.js'
+import type { Saved, User } from './test-host.js'
+import { chooseBlob, linesButton, linesRegion, STEPS } from './test-lines-page.js'
+import { losingWrites } from './test-network.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import { askClose, closed, openOrderIn, runIt } from './test-acting.js'
 import { createWithLine } from './test-rows.js'
@@ -52,8 +54,10 @@ import type { Plane } from './test-plane.js'
  * the delete route included, which the page sends since 0053, from its
  * confirmation in place, the export, since 0080, from Download CSV, a
  * run of an action, since 0162, from the action's confirmation, a
- * deletion of chosen records, since 0174, from Delete the chosen…, and a
- * change of them, since 0176, from Change the chosen….
+ * deletion of chosen records, since 0174, from Delete the chosen…, a
+ * change of them, since 0176, from Change the chosen…, and a file's lines
+ * checked, created and their lost answer asked for, since 0185, from
+ * Import CSV.
  *
  * And through both doors the page has: its own origin, as a host serves
  * it, and the live demo's path, behind the demo's Worker (0070), where the
@@ -73,6 +77,7 @@ beforeAll(async () => {
     actions: true,
     bulk: ['removable'],
     changes: ['removable'],
+    lines: ['order'],
   })
 })
 
@@ -212,6 +217,24 @@ async function changeJourney(user: User, removable: string): Promise<void> {
   await within(answered).findByText('Changed 2 of 2 records.', {}, { timeout: 15_000 })
 }
 
+/**
+ * The file Download CSV made read back through Import CSV (0185): its
+ * columns matched, its one line checked, Create them -- whose answer the
+ * page's `fetch` loses after the server created the line -- and Check
+ * them, which asks the server for the answer it kept of that sending.
+ */
+async function linesJourney(user: User, formId: string, made: Saved): Promise<void> {
+  await chooseForm(user, formId)
+  await user.click(linesButton())
+  await linesRegion('Create Order records from a CSV file')
+  await chooseBlob(user, made.file, made.name)
+  const preview = await linesRegion('Create 1 Order record?')
+  await user.click(within(preview).getByRole('button', { name: 'Create them' }))
+  const doubt = await linesRegion('Create 1 Order record')
+  await user.click(await within(doubt).findByRole('button', { name: 'Check them' }, STEPS))
+  await within(doubt).findByText('Created 1 of 1 line.', {}, STEPS)
+}
+
 /** The page's doors: its own origin on each engine, and the live demo's path, behind its Worker, signed in as tenant 1's clerk. */
 const JOURNEYS = [
   ...ENGINES.map((engine) => ({ ...engine, door: 'its own origin', demo: false })),
@@ -227,12 +250,15 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     const door = demo ? demoDoor(plane) : undefined
     const base = door === undefined ? '' : PREFIX
     const { save: keep, saved } = keeping()
-    const user = door === undefined ? mount(plane.fetch, { save: keep }) : mount(door.fetch, { base, session: demoSession(door.fetch, base), save: keep })
+    // On its own origin the answer to the first page of a file's lines is lost, after the server created it (linesJourney).
+    const losing = losingWrites(plane.fetch, { when: 'after', writes: /\/records\/create-lines$/ })
+    const user = door === undefined ? mount(losing.fetch, { save: keep }) : mount(door.fetch, { base, session: demoSession(door.fetch, base), save: keep })
     // The whole journey: the menu, a form and its list, a create through a
     // lookup's search, an update, a search for what the create typed, a
     // filter on the same words (0104), kept as a view of the person's own
     // and removed (0126), the file of what they found, and its row opened --
-    // its lines listed, a label resolved -- and deleted.
+    // its lines listed, a label resolved -- and deleted; and on its own
+    // origin that file read back and created again (0185).
     if (door === undefined) await signIn(user, TOKENS.clerk)
     else await signInAs(user, 'Clara')
     await chooseForm(user, formId)
@@ -290,6 +316,7 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     if (door === undefined) await priceJourney(user, price)
     if (door === undefined) await changeJourney(user, removable)
     if (door === undefined) await chosenJourney(user, removable)
+    if (door === undefined) await linesJourney(user, formId, saved[0] as Saved)
 
     const page: Sent[] = door === undefined ? [...plane.sent] : [...door.sent]
     const token = door === undefined ? TOKENS.clerk : String(door.tokens[0])
@@ -329,32 +356,25 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     // sent from Delete the chosen… on the removable form since 0174, and a
     // change of them from Change the chosen… since 0176 (to be watched
     // failing in CI with the journey's changeJourney left out:
-    // update-chosen unused on its own origin). Through the demo's door
-    // these three are the exceptions: the demo publishes no form over
-    // versions, and none of its forms grants a deletion or a change of
-    // chosen records -- apps/live-demo/src/image/forms.ts writes no `bulk`
-    // -- so the page there never offers Delete the chosen… or Change the
-    // chosen…. The three routes of a file's lines (0183) are sent by no
-    // page yet, on any door: the page that reads a file takes them out of
-    // this set as it sends them. Watched failing with them left out of it
-    // ("expected [ 'check-lines', 'create-lines', …(1) ] to deeply equal
-    // []").
-    const LINES = ['check-lines', 'create-lines', 'create-lines-answer']
-    const UNSENT: ReadonlySet<string> = new Set(door === undefined ? LINES : ['supersede', 'delete-chosen', 'update-chosen', ...LINES])
+    // update-chosen unused on its own origin). The three routes of a file's
+    // lines (0183) are sent from Import CSV since 0185, the answer kept of
+    // a page asked for by Check them once its answer was lost (watched
+    // failing with linesJourney left out: "expected [ 'check-lines',
+    // 'create-lines', …(1) ] to deeply equal []" on its own origin).
+    // Through the demo's door these six are the exceptions: the demo
+    // publishes no form over versions, and none of its forms grants a
+    // deletion, a change or a create of a file's lines --
+    // apps/live-demo/src/image/forms.ts writes no `bulk` -- so the page
+    // there never offers Delete the chosen…, Change the chosen… or Import
+    // CSV.
+    const UNSENT: ReadonlySet<string> = new Set(
+      door === undefined ? [] : ['supersede', 'delete-chosen', 'update-chosen', 'check-lines', 'create-lines', 'create-lines-answer'],
+    )
     expect(
       ROUTES.filter(({ matches, operation }) => !UNSENT.has(operation) && !sent.some((request) => matches.test(line(request)))).map(
         ({ operation }) => operation,
       ),
     ).toEqual([])
-    // And the page sends none of a file's lines routes yet: the change
-    // that reads a file in the page sends them, and takes them out of
-    // this and the set above together, so a page that sent one without
-    // that change, untested here, fails (watched failing on every door
-    // with `create` named among them: "expected [ …(2) ] to deeply equal
-    // []").
-    const fileRoutes = ROUTES.filter(({ operation }) => LINES.includes(operation))
-    expect(sent.map(line).filter((said) => fileRoutes.some(({ matches }) => matches.test(said)))).toEqual([])
-
     // Only the forms the menu named: a form is asked for by the id the
     // server listed, never one the page made up.
     const menu = sent.find((request) => line(request) === 'GET /v1/forms')

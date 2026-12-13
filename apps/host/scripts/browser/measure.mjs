@@ -404,6 +404,10 @@ export async function decide(page, undecided) {
           const describe = (hit) => (hit === null ? 'nothing' : `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 40)}`)
           const box = cell.getBoundingClientRect()
           const part = drawnOf(box, true)
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          const words = range.getBoundingClientRect()
+          const onWords = (point) => point.x >= words.left - 1 && point.x <= words.right + 1 && point.y >= words.top - 1 && point.y <= words.bottom + 1
           // Inside the cell's top padding or, where a grid's header covers that, its bottom padding: clear of its 1px focus
           // border and its text, where the window shows the cell.
           const tried = []
@@ -416,15 +420,34 @@ export async function decide(page, undecided) {
             if (hit !== null && cell.contains(hit)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
             tried.push(`at ${String(Math.round(point.x))}, ${String(Math.round(point.y))} ${inside ? describe(hit) : 'the cell cut off'}`)
           }
+          // Then any other height of its left padding the window shows, every 2px, off its words, the browser's own hit test
+          // saying where the cell is drawn: a row at the foot of a grid's body, its top under the grid's horizontal scrollbar
+          // and its bottom past the body's cut, shows neither padding but still shows itself between (0185: Import CSV made
+          // the Records head taller at 320 px and moved a Notes cell there, in CI runs 49040882013 and 49044923414 in
+          // Chromium, Firefox and WebKit, where the two points and the middle of the computed cut read the scrollbar).
+          const from = Math.max(box.top, 0) + 2
+          const to = Math.min(box.bottom, window.innerHeight) - 2
+          for (let y = from; y <= to; y += 2) {
+            const point = { x: part.left + 4, y }
+            if (point.x >= part.right - 1 || onWords(point)) continue
+            const hit = document.elementFromPoint(point.x, point.y)
+            if (hit !== null && cell.contains(hit)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
+          }
+          tried.push(
+            `from ${String(Math.round(from))} to ${String(Math.round(to))} at ${String(Math.round(part.left + 4))}, off its words, nothing of the cell`,
+          )
           // Shown nowhere a point was tried: a text its grid has scrolled wholly out of view, or that the grid's header covers, is on
           // no screen in this state, so there is nothing to decide. Scrolled out: its box cut away by an ancestor -- the window's own
           // edges hide none, since it was scrolled to -- and, where its middle is in the window, the window showing something else
-          // there. Covered: the window showing something else at its middle.
-          const range = document.createRange()
-          range.selectNodeContents(element)
-          const words = range.getBoundingClientRect()
+          // there. Covered: the window showing something else at its middle -- or, where that middle is past the window's edge, at
+          // the middle of what the window shows of it: a Notes cell starting near the right edge at 320 px, its words running
+          // past it and the grid's horizontal scrollbar over the whole row (CI run 49048414830, 2026-12-13, where no height of
+          // its left padding was the cell's), is covered where it is seen, not where its middle would be.
           const shown = drawnOf(words, false)
-          const middle = { x: (words.left + words.right) / 2, y: (words.top + words.bottom) / 2 }
+          const whole = { x: (words.left + words.right) / 2, y: (words.top + words.bottom) / 2 }
+          const past = whole.x < 0 || whole.x >= document.documentElement.clientWidth || whole.y < 0 || whole.y >= window.innerHeight
+          const seen = drawnOf(words, true)
+          const middle = past && seen.right > seen.left && seen.bottom > seen.top ? { x: (seen.left + seen.right) / 2, y: (seen.top + seen.bottom) / 2 } : whole
           const inWindow = middle.x >= 0 && middle.x < document.documentElement.clientWidth && middle.y >= 0 && middle.y < window.innerHeight
           const there = inWindow ? document.elementFromPoint(middle.x, middle.y) : null
           const elsewhere = there !== null && !cell.contains(there)

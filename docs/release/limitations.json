@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:a2be2a2395110e38ce49c88e84312f87e949e70b6b2442f81084d6c4e93eb70d",
+      "reviewed": "sha256:4595f2ce3bcfce7e2c30220dca561a55824d7d698f230ce5b71005e4be3a4871",
       "limitations": [
         {
           "area": "host",
@@ -2650,7 +2650,7 @@
       ]
     },
     "0080": {
-      "reviewed": "sha256:4db1a98e5a621e9e26cf9427f2ad364207ef684bcf0700c2ee35c9c92d58ead7",
+      "reviewed": "sha256:839ce644749e3d068d221385ff4e5448c1780b6045d93918b0f5c808a6c87d65",
       "limitations": [
         {
           "area": "host",
@@ -5086,7 +5086,7 @@
       ]
     },
     "0166": {
-      "reviewed": "sha256:6f4a011495dcbb45155870ebaf43bf35648270598d59852e668d79652fac086d",
+      "reviewed": "sha256:780da9f7cfabe7d961bfdb84373107806e0e14c47796f0a44be861563ceb3641",
       "limitations": [
         {
           "area": "host",
@@ -5303,7 +5303,7 @@
       ]
     },
     "0174": {
-      "reviewed": "sha256:ef8114409045ddf3a3fcf3f6f26b3f040be7ee80a710475a2fcbeed3056d98dc",
+      "reviewed": "sha256:a5e3b78cec396b6d69d6f208d1b961fbf1c3272e2101ea3d186401e99109367d",
       "limitations": [
         {
           "area": "host",
@@ -5650,13 +5650,8 @@
       ]
     },
     "0182": {
-      "reviewed": "sha256:fa49501a670dbb721a7096e660bd053d7542e32275ed172d13e01541dfb1d36e",
+      "reviewed": "sha256:2c3be4f88b44cbb50aa5860c17a6f2a0d622e185fd887cf46e14d6fb32328d6a",
       "limitations": [
-        {
-          "area": "writes",
-          "says": "Nothing on the host page reads a file of records for a person yet: `readCsv`, `linesMap`, `linesColumns` and `lineAnswers` are data-core's, and the runtime plane's routes of 0183 read a page of a file's lines for a client of the deployment's own.",
-          "heldBy": "apps/host/src/plane.test.tsx"
-        },
         {
           "area": "writes",
           "says": "A file read back by data-core creates records and never finds an existing one: a key the database numbers is said as not written, so each record created holds a new key.",
@@ -5704,7 +5699,7 @@
       ]
     },
     "0183": {
-      "reviewed": "sha256:26eb08ce6db61ad52e7279e334bcd42a2cdcf8191fca2900281df73d12c1edd7",
+      "reviewed": "sha256:9a6f346708655bd43ed51b4a166996a3a1e4c1d271dd27488eeb0f8e3ebc644a",
       "limitations": [
         {
           "area": "writes",
@@ -5756,11 +5751,6 @@
         },
         {
           "area": "host",
-          "says": "Nothing on the host page sends a file's lines yet, so only a host's own code creates records from a file, through @formancy/data-client's functions or a client of its own.",
-          "heldBy": "apps/host/src/plane.test.tsx"
-        },
-        {
-          "area": "host",
           "says": "@formancy/data-client reads a file of lines as UTF-8 alone, so a file a spreadsheet saved in a code page or as UTF-16 is refused until it is saved again as CSV UTF-8; it reads the file whole in the page, up to EXPORT_MAX_BYTES, a budget no browser has been measured at; and a line whose cells pass the request body limit alone is named and never sent.",
           "heldBy": "packages/data-client/src/lines.test.ts"
         },
@@ -5772,7 +5762,7 @@
       ]
     },
     "0184": {
-      "reviewed": "sha256:1a6fc3f5a4250c0f33d4edd4f2e27ef5f0b41ae38bcebe44ca57d58723a75512",
+      "reviewed": "sha256:b41fccfe5dd9054bc94c76e43d5bffd3fe54a033f54f1f686f2c398a5e5ae963",
       "limitations": [
         {
           "area": "writes",
@@ -5807,6 +5797,60 @@
           "area": "operations",
           "says": "Each lookup a file's label column fills asks one statement per page, bounded by the lookup deadline; a statement that fails or passes it answers the page 503, nothing written, and on a large table SQL Server's statement passes it first, as 0184's measurements say.",
           "heldBy": "packages/data-server/src/routes/runtime-lines.test.ts"
+        }
+      ]
+    },
+    "0185": {
+      "reviewed": "sha256:fa8bfe7b232fa0ede885f0631555fcfda687a36206ab00eb8c3d241377103bf2",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "Import CSV creates each line of a file on its own, so a line refused leaves the others created, each named on the page, and nothing is undone.",
+          "heldBy": "apps/host/src/lines-flow.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "The check before the creates writes nothing and is advice: the database can still refuse a line the check passed -- a key already stored, a check constraint, a trigger -- and data can change between the check and the create."
+        },
+        {
+          "area": "host",
+          "says": "A file's columns are asked with a check of its first line alone before anything else, one more request per file that writes nothing.",
+          "heldBy": "apps/host/src/lines-flow.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A column of a file can be given only a field the person may write on create, a field they may only read offered as Not written; a field given two columns is refused on the page, nothing sent.",
+          "heldBy": "apps/host/src/lines-mapping.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "The lines of a run not yet sent are kept in the browser alone: closing the region, a new file, another form or a reload forgets them, and a page out when the person leaves anyway finishes unread.",
+          "heldBy": "apps/host/src/lines-run.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A run sends one request at a time, so a long file takes its pages one after another, and Stop takes effect when the page out is answered.",
+          "heldBy": "apps/host/src/lines-run.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "Import CSV is not offered on records shown as a tree, and a run begun in the grid that creates records while the tree is shown draws the tree anew, forgetting which of its records were expanded.",
+          "heldBy": "apps/host/src/lines.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "After a lost answer, a line whose key the database numbers is said as one only a search can settle, and the file of lines not created holds it, so choosing that file again without the search may create it twice.",
+          "heldBy": "apps/host/src/lines-file.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "The file of lines not created leaves out, and names, a line the reader could not read, and is a comma file whatever the file chosen was.",
+          "heldBy": "apps/host/src/lines-file.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "Another form, Back or Forward, Sign out or a step of Drill down closes Import CSV's region and forgets a file being mapped, checked or previewed, nothing asked first; only a page of creates out, or lines that may have been created, are asked about.",
+          "heldBy": "apps/host/src/lines.test.tsx"
         }
       ]
     }

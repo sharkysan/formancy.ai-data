@@ -1,6 +1,6 @@
 # 0174 — The host page deletes the chosen records of a page, and the studio grants who may
 
-- **Status:** accepted; extended by [0176](0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md): a deletion of the chosen records and a change of them are one rule -- their states, what became of each record, the marks, the settled choice, the hold and Check them -- in `chosen-request.ts` and `chosen-flow.ts`, the files that held the deletion alone renamed, and one of them is out at a time
+- **Status:** accepted; extended by [0176](0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md): a deletion of the chosen records and a change of them are one rule -- their states, what became of each record, the marks, the settled choice, the hold and Check them -- in `chosen-request.ts` and `chosen-flow.ts`, the files that held the deletion alone renamed, and one of them is out at a time; extended by [0185](0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md): a create from a CSV file is drawn as its region is -- in place under the head, the keyboard on each step's heading, the form's title named and no plural guessed -- and what became of each line is said as each record's is
 - **Date:** 2026-11-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** the host page's Delete the chosen…, its confirmation

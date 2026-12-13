@@ -172,6 +172,16 @@
 //     column wider than a phone's window, saying how wide, with nothing past
 //     either edge at 320 px, and Fit gives it back to its content, saying
 //     so, and sizes a column nobody set to a longer value a search listed;
+//   - a form's records created from a CSV file (0185): Import CSV pressed
+//     from the keyboard puts it on the region's heading, drawn in place
+//     under the Records panel's head, and the next Tab on the CSV file
+//     input; a file given to that input with setInputFiles, whose headers
+//     the server matches to no field, puts it on the mapping step's
+//     heading; a field chosen for two columns is said at both selects and
+//     Check the lines puts the keyboard on the first; the lines checked put
+//     it on the preview's heading, its grid of every line and then of the
+//     refused one alone; the records created on the outcome's heading; and
+//     Close back on Import CSV -- each state measured as every state is;
 //   - Drill down (0090): a customer, one of its orders and that order's
 //     line three levels down, the trail naming each; Tab reaches the
 //     trail's buttons in order, Enter on a crumb puts the keyboard on its
@@ -255,7 +265,7 @@
 // CSV's, an order's lines saved with it, an action's, an action over the
 // records chosen, the open record edited in its row, the filter's, the views', the rows
 // kept while the next are asked for, the columns', Drill down's, a column's
-// width, a customer list that goes on, Stacked's line and the short window,
+// width, records created from a CSV file, a customer list that goes on, Stacked's line and the short window,
 // the Open beside a lookup's box, and the policy's allowance.
 //
 // `pnpm test:browser`, which builds first, runs it once per browser
@@ -296,6 +306,7 @@ import { editingJourney } from './browser/editing.mjs'
 import { exportJourney } from './browser/exporting.mjs'
 import { filterJourney } from './browser/filtering.mjs'
 import { recordJourney } from './browser/journey.mjs'
+import { linesJourney } from './browser/lines.mjs'
 import { audit, decide, describeFocus, focusedOn, focusScroll, measureWidth } from './browser/measure.mjs'
 import { moreJourney } from './browser/more.mjs'
 import { startPlane } from './browser/plane.mjs'
@@ -473,6 +484,8 @@ async function run(gate, browser) {
           ...drillJourney(plane, gate, run),
           // After Drill down, which leaves Side by side, and before the list that goes on: its reload signs in again as the clerk.
           ...widthsJourney(plane, gate, run),
+          // On the orders' Records, two records created from a CSV file, the region closed at its end.
+          ...linesJourney(plane, gate),
           ...moreJourney(plane, gate),
         ]) {
           await act(page)
@@ -562,7 +575,7 @@ async function run(gate, browser) {
   // A failed check fails the run in recordedPerBrowser, which says so.
   if (gate.failures().length > 0) return
   console.log(
-    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
+    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
   )
 }
 

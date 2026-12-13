@@ -24,7 +24,7 @@
 /*
  * In cascade order, one file per reason to change: the room, the controls,
  * the page around the forms, the panes, the workspace's shell, its records
- * and detail, and narrow screens last so their rules win. Vite inlines each
+ * and detail, records from a CSV file, and narrow screens last so their rules win. Vite inlines each
  * import into one stylesheet; the browser gate inlines them the same way
  * before it parses. Every breakpoint is `@media (max-width: Nrem)`, the one
  * form the gate reads.
@@ -37,6 +37,7 @@
 @import './styles/records.css';
 @import './styles/filter.css';
 @import './styles/columns.css';
+@import './styles/lines.css';
 @import './styles/drill.css';
 @import './styles/tabs.css';
 @import './styles/tree.css';

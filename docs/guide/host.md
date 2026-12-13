@@ -281,6 +281,35 @@ its child sections' files. The line names the file, not how many
 records it holds, and says the page handed it over, not that the browser
 kept it.
 
+Import CSV, after Download CSV in the Records panel's head, creates the
+form's records from a CSV file, where the form's policy grants you
+`bulk.create` ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)). It is not on a child section, a Drill
+down level or the records shown as a tree; a run begun in the grid goes
+on when the tree is shown, and the tree reads its records again once it
+has created some. It opens a region under the head, with the keyboard on its
+heading, and asks for the file at a native file input, "CSV file": UTF-8,
+a comma or a semicolon between cells, up to the size a download may be.
+A file Download CSV made is matched to the form's fields by its headers
+and checked at once, with Change the columns; any other file gives each
+of its columns a field at a select named by its header -- Not written,
+or a field you may write on create, a lookup by its label or by its key
+-- and a field chosen for two columns is said at both. Every line is
+then checked, a page at a time, writing nothing, with a progress bar and
+Stop, and the preview asks "Create 2 Order records?": what each column
+does, each refused line by its number with its field's heading in the
+server's words, and a grid of the lines with what each will be. Create
+them creates each line on its own, a page at a time, so a line the
+database refuses leaves the others created and nothing is undone; the
+end says what became of every line, and Download the refused lines and
+Download the lines not created save a file of those lines with why, to
+mend and choose again. A line is numbered as a spreadsheet numbers its
+rows, the header row 1. Stop stops after the page out and Continue sends
+only the lines not sent; an answer the network lost offers Check them,
+which asks the server what that page did and sends nothing again. A page
+out, or lines that may have been created, are asked about before another
+form, Back or Sign out; anything else the guard hears closes the region
+and forgets the file, as a reload does.
+
 The open record's row of the Records grid is its form's draft too
 ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)). F2 or a double click on one of its cells edits it there, in an
 input, a checkbox or a select named for the field and the record --
@@ -572,7 +601,8 @@ account -- is disabled there, and writable on a new record
 
 What it does not do yet: no undo, no deletion of chosen records past the
 page shown, no file of a record
-and all its children at once, no copy of a record with its children; and
+and all its children at once, no copy of a record with its children, no
+update of records from a file, and no file created all or nothing; and
 on a record just created in the form, a field written on create only stays
 writable until the record is opened again, and the server refuses a
 changed one.

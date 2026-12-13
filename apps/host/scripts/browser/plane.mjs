@@ -20,7 +20,11 @@
 // action `close`, worded by its presentation, as src/test-actions.ts
 // publishes it (0162), and again as `close-all`, over the records a person
 // chooses of the page (0166): a clerk reads the order and runs both, and
-// deletes the orders chosen together (0174), which nothing refers to.
+// deletes the orders chosen together (0174), which nothing refers to. And
+// the clerk creates orders from a CSV file's lines (`bulk.create`, 0185),
+// so the orders' Records panel draws Import CSV in every state of every
+// journey here; the README's pictures are taken over a plane of their own
+// (scripts/pictures.mjs), which grants it to nobody.
 
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -271,7 +275,11 @@ export async function startPlane() {
     table: 'order',
     lookups: [{ foreignKey: 'fk_order_customer', display: ['name'] }],
     policy: (bindings) =>
-      clerkPolicy(bindings, { operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] }, cascades: ORDER_CASCADES }),
+      clerkPolicy(bindings, {
+        operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] },
+        cascades: ORDER_CASCADES,
+        bulk: { create: { roles: ['clerk'] } },
+      }),
     views: ORDER_VIEWS,
   })
   // No tenant column of its own: its rows are its tenant's orders' lines, through the order lookup's filter (0043).
@@ -362,6 +370,8 @@ export async function startPlane() {
     touchActionOrder: (record) => sql`update actions."order" set version = version + 1 where id = ${record.slice('k1:'.length)}`,
     /** How many orders have exactly these notes: what the database holds, asked beside the page. */
     ordersWithNotes: async (notes) => (await sql`select count(*)::int as n from sales."order" where notes = ${notes}`)[0].n,
+    /** The orders with exactly these notes deleted beside the page, as the database's owner: a journey's own, made where no person deletes them. */
+    deleteOrdersWithNotes: (notes) => sql`delete from sales."order" where notes = ${notes}`,
     deleteCustomer: (no) => sql`delete from sales.customer where tenant_id = 1 and customer_no = ${no}`,
     /** An order's group written beside the page, as the database's owner; `null` puts it back. */
     setGroup: (record, group) => sql`update sales."order" set "group" = ${group} where id = ${record.slice('k1:'.length)}`,

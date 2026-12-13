@@ -368,7 +368,8 @@ describe('what the notice says', () => {
   // Each kind of unsaved work in its own words: a save the server has not
   // answered and one that may have been stored are not "changes", and
   // discarding them is not the same loss; nor is a change of chosen
-  // records out, or one that may have been made (0176), a deletion.
+  // records out, or one that may have been made (0176), a deletion; nor a
+  // page of a file's lines out, or lines that may have been created (0185).
   test('says each kind of work in its own sentence', () => {
     expect(WORK).toEqual({
       changed: 'changes that are not saved.',
@@ -380,6 +381,8 @@ describe('what the notice says', () => {
       'run-unknown': 'an action that may have run, not yet checked.',
       changing: 'a change the server has not answered yet.',
       'change-unknown': 'a change that may have been made, not yet checked.',
+      creating: 'a page of lines the server has not answered yet.',
+      'create-unknown': 'lines that may have been created, not yet checked.',
     })
   })
 })

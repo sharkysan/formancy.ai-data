@@ -47,11 +47,13 @@ import { checkedText } from './running.js'
 import { done, openRows, rowAnswer, rowCell, rowControl, rowPaper, rowsSay, rowsTab, rowTexts, savedBeside } from './test-rows.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Plane } from './test-plane.js'
+import type { User } from './test-host.js'
 import { PREFERENCES } from './prefs.js'
 import { CHANGED_SINCE_UNKNOWN } from './session.js'
 import { DECLINING } from './test-values.js'
 import { DECLINED_BY } from './words.js'
 import { fieldHeading } from '@formancy/data-client'
+import { chooseFile, linesButton, linesRegion, musterKey, spokenLine, STEPS } from './test-lines-page.js'
 
 /*
  * The page around the forms: that it opens what the server publishes, says
@@ -67,7 +69,7 @@ import { fieldHeading } from '@formancy/data-client'
 let plane: Plane
 
 beforeAll(async () => {
-  plane = await startPlane({ children: true, deletes: true, saves: true, actions: true, bulk: ['removable'], changes: ['removable'] })
+  plane = await startPlane({ children: true, deletes: true, saves: true, actions: true, bulk: ['removable'], changes: ['removable'], lines: ['order'] })
 })
 
 afterAll(async () => {
@@ -1140,5 +1142,216 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine (0155)', (en
     await rowsSay(/so they are read only here\.$/)
     states.push(await floor('an order holding more lines than the form allows'))
     expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+  })
+})
+
+describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ connection, formId }) => {
+  /** The order file of `count` lines headed as nothing the server matches, every `refusedEvery`th line's amount a word the server refuses. */
+  const unknownFile = (count: number, notes: string, refusedEvery: number): string =>
+    [
+      'Kunde;Datum;Betrag;Notiz',
+      ...Array.from(
+        { length: count },
+        (_, index) => `Muster AG;${EDGES.orderDate};${(index + 1) % refusedEvery === 0 ? 'twelve' : String(index + 1)};${notes}`,
+      ),
+    ].join('\n')
+
+  // Every state of the region passes the floor and names every control,
+  // and the polite live region beside Import CSV says only when a check or
+  // the creates start, stop or end: an observer hears every text it takes,
+  // and a page answered is none of them -- a region that spoke at every page
+  // would talk over the person for a long file. One test a part of a run,
+  // so each stays within the suite's measured timeout: as one test, the
+  // seventeen states took 50 s on PostgreSQL and 56 s on SQL Server on a
+  // Windows 11 workstation (2026-12-12) and passed 120 s in CI under
+  // coverage (run 49040882013, 2026-12-13).
+
+  /**
+   * The page signed in as a clerk on the order form, its fetch holding a
+   * lines request while `hold.on` -- `create-lines`, or a `check-lines` that
+   * carries the person's map -- and losing the answer of the next
+   * `create-lines` once `lose.next`, and an observer hearing every text the
+   * polite live region takes, from before Import CSV is pressed.
+   */
+  async function opened() {
+    const hold = { on: false }
+    const lose = { next: false }
+    const held = holdingRequests(
+      async (input, init) => {
+        const path = new URL(input instanceof Request ? input.url : String(input), 'http://host.test').pathname
+        if (!lose.next || !path.endsWith('/records/create-lines')) return plane.fetch(input, init)
+        lose.next = false
+        await plane.fetch(input, init)
+        throw new TypeError('Failed to fetch')
+      },
+      ({ path, body }) => hold.on && (path.endsWith('/records/create-lines') || (path.endsWith('/records/check-lines') && (body ?? '').includes('"map"'))),
+    )
+    const user = mount(held.fetch)
+    await signIn(user, TOKENS.clerk)
+    await chooseForm(user, formId)
+    const heard: string[] = []
+    const live = spokenLine()
+    const observer = new MutationObserver(() => {
+      if (heard.at(-1) !== live.textContent) heard.push(live.textContent ?? '')
+    })
+    observer.observe(live, { characterData: true, childList: true, subtree: true })
+    /** The next page held, once it is out. */
+    const out = (): Promise<void> => waitFor(() => expect(held.held).toHaveLength(1), STEPS)
+    return { user, held, hold, lose, heard, observer, out }
+  }
+
+  /** The 110-line file of unknown headers mapped by keyboard: Kunde to the customer's label, Datum, Betrag and Notiz to their fields. */
+  async function mapped(user: User, notes: string): Promise<HTMLElement> {
+    await chooseFile(user, unknownFile(110, notes, 22))
+    const mapping = await linesRegion('Give each column of orders.csv its field')
+    const select = (name: string): HTMLElement => within(mapping).getByRole('combobox', { name })
+    await user.selectOptions(select('Kunde'), 'Customer (label)')
+    await user.selectOptions(select('Datum'), 'Order date')
+    await user.selectOptions(select('Betrag'), 'Amount')
+    await user.selectOptions(select('Notiz'), 'Notes')
+    return mapping
+  }
+
+  // The file asked for, a file the reader refused, the columns refused
+  // whole, and the mapping step and a field chosen twice in it.
+  test('the file asked for, a file refused, the columns refused whole and the mapping step pass the floor', async () => {
+    const notes = stamp('lines-floor-file')
+    const { user, observer } = await opened()
+    await user.click(linesButton())
+    await linesRegion('Create Order records from a CSV file')
+    const states = [await floor('the file asked for')]
+    await chooseFile(user, 'Kunde;Betrag\n')
+    await waitFor(() => expect(computeAccessibleDescription(screen.getByLabelText('CSV file'))).toMatch(/nothing to create\.$/))
+    states.push(await floor('a file the reader refused'))
+
+    plane.unreachable.add(connection)
+    try {
+      await chooseFile(user, unknownFile(2, notes, 3))
+      await within(await linesRegion('Create Order records from a CSV file')).findByRole('button', { name: 'Choose another file' }, STEPS)
+    } finally {
+      plane.unreachable.delete(connection)
+    }
+    states.push(await floor('the columns refused whole'))
+    await user.click(screen.getByRole('button', { name: 'Choose another file' }))
+
+    await chooseFile(user, unknownFile(110, notes, 22))
+    const mapping = await linesRegion('Give each column of orders.csv its field')
+    states.push(await floor('the mapping step'))
+    const select = (name: string): HTMLElement => within(mapping).getByRole('combobox', { name })
+    await user.selectOptions(select('Datum'), 'Order date')
+    await user.selectOptions(select('Betrag'), 'Order date')
+    states.push(await floor('a field chosen twice'))
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+  })
+
+  // The check out, stopping and stopped, then the preview and its refused
+  // lines; the live region heard only at the check's start, stop and end
+  // (watched failing with the progress bar unnamed, which axe passes for a
+  // native <progress> and the name check, given progress bars for it, does
+  // not; and with the check's sentence counting the lines answered, which
+  // the observer heard change at each page).
+  test('the check out, stopping and stopped, and the preview pass the floor, and the live region speaks only at its start, stop and end', async () => {
+    const { user, held, hold, heard, observer, out } = await opened()
+    await user.click(linesButton())
+    const mapping = await mapped(user, stamp('lines-floor-check'))
+    hold.on = true
+    await user.click(within(mapping).getByRole('button', { name: 'Check the lines' }))
+    const run = await linesRegion('Check the lines of orders.csv')
+    await out()
+    const states = [await floor('the check out')]
+    await held.pass()
+    await out()
+    await user.click(within(run).getByRole('button', { name: 'Stop' }))
+    states.push(await floor('the check stopping'))
+    await held.pass()
+    await within(run).findByRole('button', { name: 'Continue' }, STEPS)
+    states.push(await floor('the check stopped'))
+    await user.click(within(run).getByRole('button', { name: 'Continue' }))
+    await out()
+    await held.pass()
+    const preview = await linesRegion('Create 105 Order records?')
+    states.push(await floor('the preview'))
+    await user.click(within(preview).getByRole('radio', { name: 'Refused lines' }))
+    states.push(await floor('the preview’s refused lines'))
+    hold.on = false
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+    expect(heard).toEqual([
+      'Checking 110 lines of orders.csv.',
+      'Stopped checking after 100 of 110 lines.',
+      'Checking 10 lines of orders.csv.',
+      'Checked 110 lines: 105 can be created, 5 are refused.',
+    ])
+  })
+
+  // The creates out, stopping, stopped and done; the live region heard only
+  // at the check's start and end and the creates' start, stop and end.
+  test('the creates out, stopping, stopped and done pass the floor, and the live region speaks only at their start, stop and end', async () => {
+    const { user, held, hold, heard, observer, out } = await opened()
+    await user.click(linesButton())
+    const mapping = await mapped(user, stamp('lines-floor-creates'))
+    await user.click(within(mapping).getByRole('button', { name: 'Check the lines' }))
+    const preview = await linesRegion('Create 105 Order records?')
+    hold.on = true
+    await user.click(within(preview).getByRole('button', { name: 'Create them' }))
+    const creating = await linesRegion('Create 105 Order records')
+    await out()
+    const states = [await floor('the creates out')]
+    await held.pass()
+    await out()
+    await user.click(within(creating).getByRole('button', { name: 'Stop' }))
+    states.push(await floor('the creates stopping'))
+    await held.pass()
+    await within(creating).findByRole('button', { name: 'Continue' }, STEPS)
+    states.push(await floor('the creates stopped'))
+    await user.click(within(creating).getByRole('button', { name: 'Continue' }))
+    await out()
+    await held.pass()
+    await within(creating).findByText('Created 105 of 105 lines.', {}, STEPS)
+    states.push(await floor('the creates done'))
+    hold.on = false
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+    expect(heard).toEqual([
+      'Checking 110 lines of orders.csv.',
+      'Checked 110 lines: 105 can be created, 5 are refused.',
+      'Creating 105 Order records.',
+      'Stopped. Created 100 of 105 lines.',
+      'Creating 5 Order records.',
+      'Created 105 of 105 lines.',
+    ])
+  })
+
+  // A page whose answer was lost, and that page checked; the live region
+  // heard only at the check's and the creates' start and end, and at the
+  // stop the lost answer makes.
+  test('a page in doubt and that page checked pass the floor, and the live region speaks only at start, stop and end', async () => {
+    const notes = stamp('lines-floor-doubt')
+    const { user, lose, heard, observer } = await opened()
+    await user.click(linesButton())
+    await chooseFile(
+      user,
+      unknownFile(2, notes, 3)
+        .replace('Kunde;Datum;Betrag;Notiz', 'Customer (key);Order date;Amount;Notes')
+        .replaceAll('Muster AG', await musterKey(plane, formId)),
+    )
+    const small = await linesRegion('Create 2 Order records?')
+    lose.next = true
+    await user.click(within(small).getByRole('button', { name: 'Create them' }))
+    await within(await linesRegion('Create 2 Order records')).findByRole('button', { name: 'Check them' }, STEPS)
+    const states = [await floor('a page in doubt')]
+    await user.click(screen.getByRole('button', { name: 'Check them' }))
+    await within(await linesRegion('Create 2 Order records')).findByRole('button', { name: 'Close' }, STEPS)
+    states.push(await floor('the page in doubt checked'))
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+    expect(heard).toEqual([
+      'Checking 2 lines of orders.csv.',
+      'Checked 2 lines: 2 can be created, 0 are refused.',
+      'Creating 2 Order records.',
+      'Stopped: what became of lines 2 and 3 is not known.',
+      'Created 2 of 2 lines.',
+    ])
   })
 })

@@ -428,6 +428,31 @@ figures. Nothing here holds that a label statement under way stops in the
 database when its deadline passes: it runs through the path 0061's suite
 holds for a search.
 
+The host page's Import CSV ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)) is held on both engines,
+through the real server behind a fake `fetch`, by
+`apps/host/src/lines.test.tsx` -- a file Download CSV made read back
+with no mapping step and the grid read again once, a file of unknown
+headers mapped by keyboard with a field chosen twice refused at its
+select, a refused line in the server's words, Download the refused lines
+read back by the reader, Stop then Continue in the check and the
+creates, a lost page settled through the kept answer, a 403 stopping the
+run, a file the reader refuses, and the records shown as a tree drawing
+no Import CSV but read again under a run begun in the grid -- by
+`page.test.tsx`, axe and a name
+on every control in every state of the region and its live region
+speaking only at start, stop and end, by `plane.test.tsx`, the three
+lines routes sent with the token in the header alone, and by
+`in-flight.test.tsx`, Create them pressed twice sending once. Written on
+2026-12-12 on a Windows machine with Docker, run one file at a time, and
+each case watched failing with one rule of the page taken out, as 0185's
+Verified by lists. The browser gate's journey
+(`apps/host/scripts/browser/lines.mjs`), and its check that Import CSV
+stays where it was when Download CSV's line speaks
+(`apps/host/scripts/browser/exporting.mjs`), did not run there: the
+gate's two local runs stopped at its own probe of a select's text,
+before the plane started (11). The two rules those checks hold were
+measured outside the gate instead, as 0185's Verified by says.
+
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were
 written on 2026-11-18 without a database. What needs none ran and was

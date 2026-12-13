@@ -30,6 +30,8 @@ export async function audit(): Promise<string[]> {
  */
 export function unnamed(): string[] {
   // A grid and the separator are controls too: the keyboard stops on each (0047); and a tab and its panel (0142).
+  // A progress bar is no control, but it is named or a screen reader says only a number; axe asks a name only of
+  // an element whose role is written, never of a native <progress> (0185).
   const roles = [
     'link',
     'button',
@@ -44,6 +46,7 @@ export function unnamed(): string[] {
     'separator',
     'tab',
     'tabpanel',
+    'progressbar',
   ] as const
   return roles
     .flatMap((role) => screen.queryAllByRole(role))

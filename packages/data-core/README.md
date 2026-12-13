@@ -654,7 +654,9 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   time and a timestamp, written as read. `csv.ts` quotes by RFC 4180, a
   cell holding a semicolon too (0182), and puts one apostrophe before a
   cell that starts as a formula, or with an apostrophe, unless it is a
-  number. `EXPORT_MAX_BYTES`, 16 MiB, is the
+  number; its `csvHeader(headers)` and `csvRecord(headers, cells)` are
+  exported, for a file of lines a page writes -- the host page's of the
+  lines it did not create (0185). `EXPORT_MAX_BYTES`, 16 MiB, is the
   budget server and client share, as is `REQUEST_BODY_MAX_BYTES`, 1 MiB,
   the largest body the server takes, under which the client cuts a file's
   lines into pages (0183) -- each a budget, not a measurement -- and

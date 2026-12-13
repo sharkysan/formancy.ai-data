@@ -114,11 +114,12 @@ export interface ChildPublication {
  * employees and orders by who created and approved them, and -- with
  * `deliveries` -- an order's deliveries, the one child form a person may
  * update whose records a crumb names by a field (0090): its carrier; with
- * `views` too, with `DELIVERY_VIEWS` (0105).
+ * `views` too, with `DELIVERY_VIEWS` (0105); and with `lines`, employees the
+ * clerk may create from a CSV file's lines (0185).
  */
 export function childForms(
   engine: Engine,
-  { deletes, deliveries, views = false }: { deletes: boolean; deliveries: boolean; views?: boolean },
+  { deletes, deliveries, views = false, lines = false }: { deletes: boolean; deliveries: boolean; views?: boolean; lines?: boolean },
 ): ChildPublication[] {
   // On SQL Server these tables carry a rowversion, which the generator finds itself.
   const version = engine.connection === 'pg' ? { versionColumn: 'row_version' } : {}
@@ -149,6 +150,7 @@ export function childForms(
         operations: offered(bindings),
         rowFilters: [],
         lookups: Object.fromEntries(lookupsOf(bindings).map(({ field }) => [field, []])),
+        ...(lines ? { bulk: { create: { roles: ['clerk'] } } } : {}),
       }),
     },
     {

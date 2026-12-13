@@ -573,11 +573,17 @@ get*](../../README.md#what-you-get) is the short version, and
   refused where none or several do, a
   column of the key telling them apart. It is the runtime plane's
   `POST /v1/forms/:id/records/check-lines`, `…/create-lines` and
-  `…/create-lines-answer`; no page of the host's sends a file yet, and the
-  studio grants it to nobody
+  `…/create-lines-answer`, and the studio grants it to nobody
   ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md),
   [0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md),
   [0184](../decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)).
+  On the host page, Import CSV in the Records panel's head reads the file
+  in the browser, gives each column of any CSV file its field at a select
+  named by its header -- a file Download CSV made needs no step -- checks
+  every line, shows what each column and each line will do, creates them
+  with Stop and Continue, and says what became of every line, with a file
+  of the lines refused or not created to mend and choose again
+  ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
 - **A person is shown the forms they may read**, and nothing about any
   other, each with the forms whose rows a page may list below one of its
   records, derived from the published forms' foreign keys and types without

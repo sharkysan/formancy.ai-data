@@ -6,7 +6,9 @@
 // page sent; a refusal in the server's words; and a line's file, under its
 // order. Each state is measured by the gate's `measured` on the way: the
 // line's and the button's colours, their target size, and no sideways
-// scroll, down to 320 px.
+// scroll, down to 320 px. A sentence arriving on the line moves no button
+// of the head: Import CSV, after Download CSV where plane.mjs grants the
+// clerk a create from a file's lines (0185), stays where it was.
 //
 // What only a browser can show here is the save itself: an object URL, an
 // `<a download>` clicked, the URL revoked a task later (save-file.ts). The
@@ -30,6 +32,22 @@ const gridLine = (region) => region.getByRole('status', { name: /^$/ }).first()
 async function press(page, region) {
   await button(region).focus()
   await page.keyboard.press('Enter')
+}
+
+/** Import CSV, in the Records panel's head after Download CSV (0185). */
+const linesButton = (page) => records(page).getByRole('button', { name: 'Import CSV', exact: true })
+
+/** Import CSV's place, from Download CSV's: a scroll moves both, a row the line pushes it onto moves it alone. */
+async function linesPlace(page) {
+  const [from, to] = await Promise.all([button(records(page)).boundingBox(), linesButton(page).boundingBox()])
+  return from === null || to === null ? null : { x: to.x - from.x, y: to.y - from.y }
+}
+
+/** Null where Import CSV is where `before` had it, to half a pixel; else where it went. */
+async function linesStayed(page, before) {
+  const after = await linesPlace(page)
+  const same = before !== null && after !== null && Math.abs(after.x - before.x) < 0.5 && Math.abs(after.y - before.y) < 0.5
+  return same ? null : `it moved from ${JSON.stringify(before)} to ${JSON.stringify(after)}, from Download CSV`
 }
 
 /** Until the line says `text`. */
@@ -86,8 +104,10 @@ export function exportJourney(plane, { check }, run) {
         await records(page).getByRole('button', { name: 'Search', exact: true }).click()
         await until(async () => /^Rows 1–/.test((await gridLine(records(page)).textContent()) ?? ''), 'the cleared search never listed the records')
         await page.route(EXPORTS, (route) => void held.push(route))
+        const before = await linesPlace(page)
         await press(page, records(page))
         await saying(records(page), `Making ${FORM}.csv.`)
+        check('a file in the making: Import CSV stays where it was', await linesStayed(page, before))
         check(
           'a file in the making: Download CSV is aria-disabled',
           (await button(records(page)).getAttribute('aria-disabled')) === 'true' ? null : 'it is not',
