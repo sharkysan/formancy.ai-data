@@ -13,12 +13,18 @@
   `validatePolicy` accepts, and none once the box is unticked (watched
   failing before the step drew the group, and with an unticked last box
   kept as an empty grant); a role that may no longer create kept, ticked
-  and described by why the server refuses it, until unticked (watched
-  failing with the boxes drawn from the create roles alone); nothing
-  offered on a form that offers no create, and a grant there naming
-  somebody or nobody listed with a Remove that takes it out and puts the
-  keyboard on the policy check (watched failing with the Remove taking
-  the delete grant, as the deletion's does); nothing offered on a
+  and described by why the server refuses it, until unticked, when Space
+  takes its box away and leaves the keyboard on the policy check (watched
+  failing with the boxes drawn from the create roles alone, and with the
+  keyboard left on the page); a refused box unticked away leaving the
+  keyboard on the box drawn in its place, else on the one before
+  (watched failing with the keyboard left on the page, with the box
+  after it sought under its old id, and with the box before passed over
+  for the policy check); nothing offered on a form that offers no
+  create, and a grant there naming somebody or nobody listed with a
+  Remove that takes it out and puts the keyboard on the policy check
+  (watched failing with the Remove taking the delete grant, as the
+  deletion's does); nothing offered on a
   together child, its create grant and a deletion's listed side by side,
   each named by its own sentence, each Remove taking its own grant alone
   and the change of its rows kept and published (watched failing with
@@ -30,9 +36,11 @@
   that offers a create alone (watched failing before the step drew the
   group). Axe and a name on every control in each state. The deletion's
   cases, as 0174 and 0176 wrote them, pass over the boxes and the notice
-  it now shares (`policy-bulk-roles.tsx`), and so does the studio's whole
-  suite. Never run: the studio's browser gate, in Chromium, Firefox and
-  WebKit, which draws the Policy step with the new group, first in CI.
+  it now shares (`policy-bulk-roles.tsx`), its refused box's case asking
+  where the keyboard goes too (watched failing with it left on the page),
+  and so does the studio's whole suite. Never run: the studio's browser
+  gate, in Chromium, Firefox and WebKit, which draws the Policy step with
+  the new group, first in CI.
 
 ## Context
 
@@ -71,19 +79,24 @@ step its grants of deleting and changing the chosen records of a page;
    nobody may create.
 3. **A grant the server refuses.** A ticked role that may no longer
    create keeps its box, described by why the server refuses it, until it
-   is unticked. A grant on a form that offers no create of one record --
-   left from a generation that offered one, or imported, naming somebody
-   or nobody -- is listed with a Remove, which takes the create grant
-   alone and puts the keyboard on the policy check, as 0174's Remove does
-   for a deletion.
+   is unticked, when its box leaves and the keyboard goes to the box drawn
+   in its place, else to the one before, else to the policy check, the
+   verdict the untick changed -- never to the top of the page, where the
+   browser drops the focus of an element that leaves (`focus.ts`). A
+   grant on a form that offers no create of one record -- left from a
+   generation that offered one, or imported, naming somebody or nobody --
+   is listed with a Remove, which takes the create grant alone and puts
+   the keyboard on the policy check, as 0174's Remove does for a
+   deletion.
 4. **One rule for the two grants of roles alone.** The boxes and the
    notice of a grant the form cannot offer are `policy-bulk-roles.tsx`'s
    `RoleBoxes` and `StrayGrant`, taken out of 0174's `policy-bulk.tsx`,
    which draws a deletion's grant through them: which roles get a box, a
-   refused one kept and described, and how a stray grant is listed and
-   removed are one rule for both, each grant in its own words and under
-   ids of its own. A change of chosen records names fields too, holds a
-   tick of one kind alone, and draws its own (0176).
+   refused one kept and described, where the keyboard goes when it is
+   unticked away, and how a stray grant is listed and removed are one rule
+   for both, each grant in its own words and under ids of its own. A
+   change of chosen records names fields too, holds a tick of one kind
+   alone, and draws its own (0176).
 5. **Every grant kept through the others' edits.** A tick of a create box
    keeps who may delete and change chosen records, as their boxes keep
    this, each through `grantsNone`'s one reading of an empty `bulk`. A
@@ -116,6 +129,12 @@ reaches a form whose policy nobody wrote by hand.
   still refused** by the server and listed to remove by the deletion's
   notice; the studio never writes one, since unticking the last box takes
   `bulk` out.
+- **The change's boxes keep their own keyboard.** Who may change chosen
+  records together draws its own boxes (0176), which the keyboard's move
+  in 3 does not reach: an untick that takes one away -- a role that may
+  no longer update, a field the form no longer binds -- moves the
+  keyboard nowhere, and the browser drops it to the top of the page; one
+  that disables a refused field's box moves it nowhere either.
 - **Not a security boundary**, as 0183 said: whoever may create can send a
   create per line with the token the host gave their browser.
 - **No picture shows it.** The pictures' own plane grants no `bulk`, and
@@ -160,6 +179,7 @@ studio never writes a `bulk` that names nothing.
 
 Extended, not edited away: 0174 (its boxes and its notice of a grant the
 form cannot offer are `policy-bulk-roles.tsx`'s, shared with a create
-from a file's grant); and 0183 (the studio grants `bulk.create`, so its
-cost that the studio offers no box, an administrator writing the grant by
-hand, holds no longer).
+from a file's grant, and a refused box unticked away leaves the keyboard
+on the box after it, else the one before, else the policy check); and
+0183 (the studio grants `bulk.create`, so its cost that the studio offers
+no box, an administrator writing the grant by hand, holds no longer).

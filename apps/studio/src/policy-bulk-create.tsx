@@ -50,7 +50,7 @@ export function BulkCreateGrant({
   bindings: FormBindings
   policy: FormPolicy
   onPolicy: (next: FormPolicy) => void
-  /** The policy check's id, where the keyboard goes when a grant the form cannot offer is removed. */
+  /** The policy check's id, where the keyboard goes when a grant the form cannot offer is removed, or the last box is unticked away. */
   check: string
 }): ReactElement {
   // Here, not in the notice: the notice goes with the grant, before the keyboard is moved.
@@ -77,6 +77,7 @@ export function BulkCreateGrant({
           note="bulk-create-note"
           nobody={NOBODY_CREATES}
           refused={mayNot}
+          check={check}
           onRoles={(roles) => onPolicy(withBulkCreateRoles(policy, roles))}
         />
       )}

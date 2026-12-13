@@ -5303,7 +5303,7 @@
       ]
     },
     "0174": {
-      "reviewed": "sha256:b4761f74da45e0f180f1b877e74d704ae34ead85e5e5db05a6af2a72ce16c3ac",
+      "reviewed": "sha256:952ab1caa7210f4c621ade1f6aa23fa7f65af6801648aa1be77a4db8e4d776b9",
       "limitations": [
         {
           "area": "host",
@@ -5855,7 +5855,7 @@
       ]
     },
     "0186": {
-      "reviewed": "sha256:615d29b66b86635aae7c9f998bfafbf7624dd8408d24fa807a930e1da70fab9c",
+      "reviewed": "sha256:17caa6fa24db2574c13f0ed278035aee0b881ec889577dc619076c260bb0d032",
       "limitations": [
         {
           "area": "studio",
@@ -5866,6 +5866,10 @@
           "area": "studio",
           "says": "The grant of creating records from a file names roles, never fields: a role given it may set from a file every field its create may write.",
           "heldBy": "apps/studio/src/policy-bulk.test.tsx"
+        },
+        {
+          "area": "studio",
+          "says": "In the studio's grant of who may change chosen records together, an untick that takes a box away -- a role that may no longer update, a field the form no longer binds -- leaves the keyboard at the top of the page, where a deletion's and a create's role boxes move it to the box beside or the policy check."
         }
       ]
     }

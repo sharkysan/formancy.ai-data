@@ -458,14 +458,17 @@ database, through the real server behind a fake `fetch`, by
 `apps/studio/src/policy-bulk.test.tsx` -- nobody by default, a box for
 each role given create, the policy published with exactly
 `bulk.create { roles }` added and accepted by `validatePolicy`, a role
-that may no longer create kept until unticked, nothing offered on a form
+that may no longer create kept until unticked, when Space takes its box
+away and the keyboard goes to the box drawn in its place, else to the one
+before, else to the policy check, nothing offered on a form
 that offers no create nor on a together child, a grant there listed with
 a Remove that takes it alone and puts the keyboard on the policy check,
 and the deletion's and the change's grants kept through its edits, axe
 and a name on every control in each state. Written on 2026-12-13 on a
 Windows machine, run there, and each case watched failing with its rule
 taken out, as 0186's Verified by lists; the deletion's cases pass over
-the boxes and the notice the two grants now share. The studio's browser
+the boxes and the notice the two grants now share, its refused box's
+case asking where the keyboard goes too. The studio's browser
 gate, which draws the Policy step with the new group in every browser,
 runs it first in CI.
 

@@ -26,7 +26,7 @@ interface GrantProps {
   bindings: FormBindings
   policy: FormPolicy
   onPolicy: (next: FormPolicy) => void
-  /** The policy check's id, where the keyboard goes when a grant the form cannot offer is removed. */
+  /** The policy check's id, where the keyboard goes when a grant the form cannot offer is removed, or the last box is unticked away. */
   check: string
 }
 
@@ -89,6 +89,7 @@ export function BulkGrants({ bindings, policy, onPolicy, check }: GrantProps): R
           note="bulk-note"
           nobody={NOBODY_DELETES}
           refused={mayNot}
+          check={check}
           onRoles={(roles) => onPolicy(withBulkDeleteRoles(policy, roles))}
         />
       )}
