@@ -272,7 +272,7 @@ line (0059).
 
 ## 6.5 A page of records, sorted, searched and filtered
 
-1. Opening a form, `GET /v1/forms/:id` (`routes/runtime.ts`), starts from
+1. Opening a form, `GET /v1/forms/:id` (`routes/runtime-form.ts`), starts from
    what the policy grants (0045), describes the root in one statement, and
    offers only what the database allows now
    ([0041](../decisions/0041-the-runtime-refuses-what-drift-blocks.md)) --
