@@ -439,9 +439,15 @@ export async function decide(page, undecided) {
           // Shown nowhere a point was tried: a text its grid has scrolled wholly out of view, or that the grid's header covers, is on
           // no screen in this state, so there is nothing to decide. Scrolled out: its box cut away by an ancestor -- the window's own
           // edges hide none, since it was scrolled to -- and, where its middle is in the window, the window showing something else
-          // there. Covered: the window showing something else at its middle.
+          // there. Covered: the window showing something else at its middle -- or, where that middle is past the window's edge, at
+          // the middle of what the window shows of it: a Notes cell starting near the right edge at 320 px, its words running
+          // past it and the grid's horizontal scrollbar over the whole row (CI run 49048414830, 2026-12-13, where no height of
+          // its left padding was the cell's), is covered where it is seen, not where its middle would be.
           const shown = drawnOf(words, false)
-          const middle = { x: (words.left + words.right) / 2, y: (words.top + words.bottom) / 2 }
+          const whole = { x: (words.left + words.right) / 2, y: (words.top + words.bottom) / 2 }
+          const past = whole.x < 0 || whole.x >= document.documentElement.clientWidth || whole.y < 0 || whole.y >= window.innerHeight
+          const seen = drawnOf(words, true)
+          const middle = past && seen.right > seen.left && seen.bottom > seen.top ? { x: (seen.left + seen.right) / 2, y: (seen.top + seen.bottom) / 2 } : whole
           const inWindow = middle.x >= 0 && middle.x < document.documentElement.clientWidth && middle.y >= 0 && middle.y < window.innerHeight
           const there = inWindow ? document.elementFromPoint(middle.x, middle.y) : null
           const elsewhere = there !== null && !cell.contains(there)
