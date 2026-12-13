@@ -47,6 +47,7 @@ import { checkedText } from './running.js'
 import { done, openRows, rowAnswer, rowCell, rowControl, rowPaper, rowsSay, rowsTab, rowTexts, savedBeside } from './test-rows.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Plane } from './test-plane.js'
+import type { User } from './test-host.js'
 import { PREFERENCES } from './prefs.js'
 import { CHANGED_SINCE_UNKNOWN } from './session.js'
 import { DECLINING } from './test-values.js'
@@ -1155,22 +1156,25 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
       ),
     ].join('\n')
 
-  // Every state of the region passes the floor and names every control:
-  // the file asked for, a file the reader refused, the columns refused
-  // whole, the mapping step and a field chosen twice in it, the check out
-  // and stopping, stopped, the preview on its first page and its refused
-  // lines, the creates out and stopping, stopped, done, a page in doubt and
-  // that page checked. And the polite live region beside Import CSV says
-  // only when a check or the creates start, stop or end: an observer hears
-  // every text it takes, and a page answered is none of them -- a region
-  // that spoke at every page would talk over the person for a long file
-  // (watched failing with the progress bar unnamed, which axe passes for a
-  // native <progress> and the name check, given progress bars for it, does
-  // not; and with the check's sentence counting the lines answered, which
-  // the observer heard change at each page).
-  test('every state of a run of a CSV file’s lines passes the floor, and its live region speaks only at start, stop and end', async () => {
-    const notes = stamp('lines-floor')
-    let hold = false
+  // Every state of the region passes the floor and names every control,
+  // and the polite live region beside Import CSV says only when a check or
+  // the creates start, stop or end: an observer hears every text it takes,
+  // and a page answered is none of them -- a region that spoke at every page
+  // would talk over the person for a long file. One test a part of a run,
+  // so each stays within the suite's measured timeout: as one test, the
+  // seventeen states took 50 s on PostgreSQL and 56 s on SQL Server on a
+  // Windows 11 workstation (2026-12-12) and passed 120 s in CI under
+  // coverage (run 49040882013, 2026-12-13).
+
+  /**
+   * The page signed in as a clerk on the order form, its fetch holding a
+   * lines request while `hold.on` -- `create-lines`, or a `check-lines` that
+   * carries the person's map -- and losing the answer of the next
+   * `create-lines` once `lose.next`, and an observer hearing every text the
+   * polite live region takes, from before Import CSV is pressed.
+   */
+  async function opened() {
+    const hold = { on: false }
     const lose = { next: false }
     const held = holdingRequests(
       async (input, init) => {
@@ -1180,7 +1184,7 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
         await plane.fetch(input, init)
         throw new TypeError('Failed to fetch')
       },
-      ({ path, body }) => hold && (path.endsWith('/records/create-lines') || (path.endsWith('/records/check-lines') && (body ?? '').includes('"map"'))),
+      ({ path, body }) => hold.on && (path.endsWith('/records/create-lines') || (path.endsWith('/records/check-lines') && (body ?? '').includes('"map"'))),
     )
     const user = mount(held.fetch)
     await signIn(user, TOKENS.clerk)
@@ -1193,7 +1197,26 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     observer.observe(live, { characterData: true, childList: true, subtree: true })
     /** The next page held, once it is out. */
     const out = (): Promise<void> => waitFor(() => expect(held.held).toHaveLength(1), STEPS)
+    return { user, held, hold, lose, heard, observer, out }
+  }
 
+  /** The 110-line file of unknown headers mapped by keyboard: Kunde to the customer's label, Datum, Betrag and Notiz to their fields. */
+  async function mapped(user: User, notes: string): Promise<HTMLElement> {
+    await chooseFile(user, unknownFile(110, notes, 22))
+    const mapping = await linesRegion('Give each column of orders.csv its field')
+    const select = (name: string): HTMLElement => within(mapping).getByRole('combobox', { name })
+    await user.selectOptions(select('Kunde'), 'Customer (label)')
+    await user.selectOptions(select('Datum'), 'Order date')
+    await user.selectOptions(select('Betrag'), 'Amount')
+    await user.selectOptions(select('Notiz'), 'Notes')
+    return mapping
+  }
+
+  // The file asked for, a file the reader refused, the columns refused
+  // whole, and the mapping step and a field chosen twice in it.
+  test('the file asked for, a file refused, the columns refused whole and the mapping step pass the floor', async () => {
+    const notes = stamp('lines-floor-file')
+    const { user, observer } = await opened()
     await user.click(linesButton())
     await linesRegion('Create Order records from a CSV file')
     const states = [await floor('the file asked for')]
@@ -1215,18 +1238,28 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     const mapping = await linesRegion('Give each column of orders.csv its field')
     states.push(await floor('the mapping step'))
     const select = (name: string): HTMLElement => within(mapping).getByRole('combobox', { name })
-    await user.selectOptions(select('Kunde'), 'Customer (label)')
     await user.selectOptions(select('Datum'), 'Order date')
     await user.selectOptions(select('Betrag'), 'Order date')
     states.push(await floor('a field chosen twice'))
-    await user.selectOptions(select('Betrag'), 'Amount')
-    await user.selectOptions(select('Notiz'), 'Notes')
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+  })
 
-    hold = true
+  // The check out, stopping and stopped, then the preview and its refused
+  // lines; the live region heard only at the check's start, stop and end
+  // (watched failing with the progress bar unnamed, which axe passes for a
+  // native <progress> and the name check, given progress bars for it, does
+  // not; and with the check's sentence counting the lines answered, which
+  // the observer heard change at each page).
+  test('the check out, stopping and stopped, and the preview pass the floor, and the live region speaks only at its start, stop and end', async () => {
+    const { user, held, hold, heard, observer, out } = await opened()
+    await user.click(linesButton())
+    const mapping = await mapped(user, stamp('lines-floor-check'))
+    hold.on = true
     await user.click(within(mapping).getByRole('button', { name: 'Check the lines' }))
     const run = await linesRegion('Check the lines of orders.csv')
     await out()
-    states.push(await floor('the check out'))
+    const states = [await floor('the check out')]
     await held.pass()
     await out()
     await user.click(within(run).getByRole('button', { name: 'Stop' }))
@@ -1241,11 +1274,30 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     states.push(await floor('the preview'))
     await user.click(within(preview).getByRole('radio', { name: 'Refused lines' }))
     states.push(await floor('the preview’s refused lines'))
+    hold.on = false
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+    expect(heard).toEqual([
+      'Checking 110 lines of orders.csv.',
+      'Stopped checking after 100 of 110 lines.',
+      'Checking 10 lines of orders.csv.',
+      'Checked 110 lines: 105 can be created, 5 are refused.',
+    ])
+  })
 
+  // The creates out, stopping, stopped and done; the live region heard only
+  // at the check's start and end and the creates' start, stop and end.
+  test('the creates out, stopping, stopped and done pass the floor, and the live region speaks only at their start, stop and end', async () => {
+    const { user, held, hold, heard, observer, out } = await opened()
+    await user.click(linesButton())
+    const mapping = await mapped(user, stamp('lines-floor-creates'))
+    await user.click(within(mapping).getByRole('button', { name: 'Check the lines' }))
+    const preview = await linesRegion('Create 105 Order records?')
+    hold.on = true
     await user.click(within(preview).getByRole('button', { name: 'Create them' }))
     const creating = await linesRegion('Create 105 Order records')
     await out()
-    states.push(await floor('the creates out'))
+    const states = [await floor('the creates out')]
     await held.pass()
     await out()
     await user.click(within(creating).getByRole('button', { name: 'Stop' }))
@@ -1258,9 +1310,25 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     await held.pass()
     await within(creating).findByText('Created 105 of 105 lines.', {}, STEPS)
     states.push(await floor('the creates done'))
-    hold = false
+    hold.on = false
+    observer.disconnect()
+    expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
+    expect(heard).toEqual([
+      'Checking 110 lines of orders.csv.',
+      'Checked 110 lines: 105 can be created, 5 are refused.',
+      'Creating 105 Order records.',
+      'Stopped. Created 100 of 105 lines.',
+      'Creating 5 Order records.',
+      'Created 105 of 105 lines.',
+    ])
+  })
 
-    await user.click(within(creating).getByRole('button', { name: 'Close' }))
+  // A page whose answer was lost, and that page checked; the live region
+  // heard only at the check's and the creates' start and end, and at the
+  // stop the lost answer makes.
+  test('a page in doubt and that page checked pass the floor, and the live region speaks only at start, stop and end', async () => {
+    const notes = stamp('lines-floor-doubt')
+    const { user, lose, heard, observer } = await opened()
     await user.click(linesButton())
     await chooseFile(
       user,
@@ -1272,23 +1340,13 @@ describe.each(ENGINES)('a run of a CSV file’s lines on $engine (0185)', ({ con
     lose.next = true
     await user.click(within(small).getByRole('button', { name: 'Create them' }))
     await within(await linesRegion('Create 2 Order records')).findByRole('button', { name: 'Check them' }, STEPS)
-    states.push(await floor('a page in doubt'))
+    const states = [await floor('a page in doubt')]
     await user.click(screen.getByRole('button', { name: 'Check them' }))
     await within(await linesRegion('Create 2 Order records')).findByRole('button', { name: 'Close' }, STEPS)
     states.push(await floor('the page in doubt checked'))
     observer.disconnect()
     expect(states).toEqual(states.map(({ state }) => CLEAN(state)))
-
     expect(heard).toEqual([
-      'Checking 110 lines of orders.csv.',
-      'Stopped checking after 100 of 110 lines.',
-      'Checking 10 lines of orders.csv.',
-      'Checked 110 lines: 105 can be created, 5 are refused.',
-      'Creating 105 Order records.',
-      'Stopped. Created 100 of 105 lines.',
-      'Creating 5 Order records.',
-      'Created 105 of 105 lines.',
-      '',
       'Checking 2 lines of orders.csv.',
       'Checked 2 lines: 2 can be created, 0 are refused.',
       'Creating 2 Order records.',
