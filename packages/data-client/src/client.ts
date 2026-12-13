@@ -430,7 +430,30 @@ export function createDataClient(options: DataClientOptions) {
       return 'sent' in answer ? invalidName : writeOutcome(answer, intent)
     },
 
+    /**
+     * `POST …/records/delete-chosen` (0173): the chosen records of a page,
+     * one to `LIST_PAGE_SIZE`, each at the version its person read, each
+     * deleted on its own as `delete` deletes one, in the order sent. The
+     * answer is each record's outcome in that order, read as `delete`'s
+     * would be, or `not-sent` for one the server sent nothing for; a
+     * refusal is of the request, nothing deleted; an `UnknownChosen` when
+     * nobody can say what became of any, which `reconcileChosen` reads.
+     * Exactly the route's key is sent, with a write id of its own.
+     */
     deleteChosen: chosen.deleteChosen,
+
+    /**
+     * `POST …/records/update-chosen` (0175): the chosen records of a page,
+     * one to `LIST_PAGE_SIZE`, each at the version its person read, each
+     * changed on its own to the same answers, as `update` changes one, in
+     * the order sent -- the fields `bulk.update` of the form names, `null`
+     * clearing one. The answer is each record's outcome in that order, read
+     * as `update`'s would be -- the record as stored, a refusal, or an
+     * `UnknownWrite` -- or `not-sent`; a refusal is of the request,
+     * nothing changed; an `UnknownChosen` when nobody can say what became
+     * of any, which `reconcileChosen` reads. Exactly the route's keys are
+     * sent, with a write id of its own.
+     */
     updateChosen: chosen.updateChosen,
 
     /**
@@ -514,6 +537,7 @@ export function createDataClient(options: DataClientOptions) {
     /** Reads what an unknown write addressed and says what that shows; never sends the write again (0031). */
     reconcile: (formId: string, unknown: UnknownWrite): Promise<Reconciliation> => reconcile(read, formId, unknown),
 
+    /** Reads each record an unknown delete or change of chosen records addressed, one at a time, and says what each shows; never sends it again (0031, 0173, 0175). */
     reconcileChosen: chosen.reconcileChosen,
 
     checkLines: lines.checkLines,

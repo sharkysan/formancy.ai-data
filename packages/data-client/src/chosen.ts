@@ -208,35 +208,14 @@ export type SendChosen = (formId: string, route: 'delete-chosen' | 'update-chose
 
 /** The two routes of chosen records (0173, 0175) and their reconciliation, over the client's transport (`send`) and its `read` of a record. */
 export function chosenRoutes(send: SendChosen, read: (formId: string, record: string) => Promise<Outcome<FormRecord>>) {
+  // Each call is documented where createDataClient wires it, since only that comment reaches DataClient's published declarations.
   return {
-    /**
-     * `POST …/records/delete-chosen` (0173): the chosen records of a page,
-     * one to `LIST_PAGE_SIZE`, each at the version its person read, each
-     * deleted on its own as `delete` deletes one, in the order sent. The
-     * answer is each record's outcome in that order, read as `delete`'s
-     * would be, or `not-sent` for one the server sent nothing for; a
-     * refusal is of the request, nothing deleted; an `UnknownChosen` when
-     * nobody can say what became of any, which `reconcileChosen` reads.
-     * Exactly the route's key is sent, with a write id of its own.
-     */
     deleteChosen: async (formId: string, chosen: { records: ReadonlyArray<{ record: string; version: string }> }): Promise<DeleteChosenOutcome> => {
       const records = chosen.records.map(({ record, version }) => ({ record, version }))
       const sent = await send(formId, 'delete-chosen', { records })
       return 'ok' in sent ? sent : deleteChosenOutcome(sent, { records })
     },
 
-    /**
-     * `POST …/records/update-chosen` (0175): the chosen records of a page,
-     * one to `LIST_PAGE_SIZE`, each at the version its person read, each
-     * changed on its own to the same answers, as `update` changes one, in
-     * the order sent -- the fields `bulk.update` of the form names, `null`
-     * clearing one. The answer is each record's outcome in that order, read
-     * as `update`'s would be -- the record as stored, a refusal, or an
-     * `UnknownWrite` -- or `not-sent`; a refusal is of the request,
-     * nothing changed; an `UnknownChosen` when nobody can say what became
-     * of any, which `reconcileChosen` reads. Exactly the route's keys are
-     * sent, with a write id of its own.
-     */
     updateChosen: async (
       formId: string,
       chosen: { records: ReadonlyArray<{ record: string; version: string }>; answers: Readonly<Record<string, unknown>> },
@@ -246,7 +225,6 @@ export function chosenRoutes(send: SendChosen, read: (formId: string, record: st
       return 'ok' in sent ? sent : updateChosenOutcome(sent, { records })
     },
 
-    /** Reads each record an unknown delete or change of chosen records addressed, one at a time, and says what each shows; never sends it again (0031, 0173, 0175). */
     reconcileChosen: (formId: string, unknown: UnknownChosen) => reconcileChosen(read, formId, unknown),
   }
 }
