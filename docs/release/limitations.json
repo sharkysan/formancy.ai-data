@@ -4179,7 +4179,7 @@
       ]
     },
     "0148": {
-      "reviewed": "sha256:28ffb9f2fe56f2cfb080f8c99f008b1335f5ed55644dd20fa0c65c9d87650aa8",
+      "reviewed": "sha256:5673a37ca0d432dc6c30150271190311d73d164691a50a15b051dfd8665b193f",
       "limitations": [
         {
           "area": "testing",
@@ -4191,7 +4191,7 @@
         },
         {
           "area": "operations",
-          "says": "The server image's runtime stays on node:22.12-alpine, which every package of the server's production deploy accepts; its build stage, and the web and demo images', build on 22.12 with tools that ask for 22.22, which nothing holds."
+          "says": "Which Node the images run is 0188's: the server image's runtime Node is held only to what every package of the server's production deploy declares, so a package that needs more than it declares is not caught."
         },
         {
           "area": "testing",
@@ -5876,6 +5876,23 @@
           "area": "studio",
           "says": "In the studio's grant of who may change chosen records together, unticking a refused field leaves the keyboard on the next box offered, past every box not offered between them, and that field's box is not reached by Tab again.",
           "heldBy": "apps/studio/src/policy-bulk.test.tsx"
+        }
+      ]
+    },
+    "0188": {
+      "reviewed": "sha256:daa4cb1b252114f8480e2c9d8137e2efb80f3535429b716f8d2625592c25c885",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "Every image, the published server image and the live demo among them, runs Node 22.24.0 on Alpine 3.25 at its digest, where it ran 22.12.0; a newer Node security release reaches no image until a change here takes it, and nothing here says one has been published."
+        },
+        {
+          "area": "operations",
+          "says": "Node 22 reaches its end of life on 2027-04-30, by Node's release schedule; the images move to a later major before then, as a change of its own."
+        },
+        {
+          "area": "operations",
+          "says": "The disk, size and time figures the getting-started guide, the demo image and earlier records give were measured on node:22.12-alpine and were not taken again on the new base."
         }
       ]
     }

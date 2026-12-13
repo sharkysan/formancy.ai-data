@@ -52,19 +52,19 @@
 # deploy/web/Dockerfile's, for its reason: the install below is cached on
 # what pnpm reads alone, taken by name, so no workspace package can be
 # forgotten here.
-FROM node:22.12-alpine AS manifests
+FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS manifests
 WORKDIR /repo
 COPY . .
 RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml ! -name .npmrc -delete \
  && find . -type d -empty -delete
 
 # ---------------------------------------------------------------- build stage
-FROM node:22.12-alpine AS build
+FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /repo
 
-# The server image's lines, for its reason: Node 22.12's bundled corepack
-# fails signature verification against the current npm registry keys.
-RUN npm install -g corepack@latest && corepack enable pnpm
+# The server image's line, for its reason: the corepack Node 22.24.0 bundles
+# starts the pinned pnpm.
+RUN corepack enable pnpm
 
 # The server and the demo's own code, each with its workspace dependencies
 # from the graph, not a list here. --ignore-scripts as in the other images.

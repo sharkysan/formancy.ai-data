@@ -60,6 +60,13 @@ which are kept unchanged under a heading of their own below it (0171).
   whose box then goes, or is no longer offered, leaves the keyboard on the
   next box offered, as a deletion's and a create's boxes do, not at the
   top of the page.
+- **Every image runs Node 22.24.0, where it ran 22.12.0 without ten
+  security releases of Node 22**
+  ([0188](docs/decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)):
+  the server's published image, the live demo's, the web front's and the
+  Cloudflare tools', on Alpine 3.25, each stage at the digest of the
+  tag's index, so a release pulls the base CI built. A newer Node is
+  still a change made by hand.
 
 ## 0.6.0 — 2026-12-12
 

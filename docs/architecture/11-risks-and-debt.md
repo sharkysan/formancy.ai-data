@@ -973,9 +973,11 @@ page is refused, which only the console says
 24.15 or a later 24, or 26 or later, the releases every package it
 installs accepts, and that floor moves when any of them moves its own; it
 and the server image's runtime Node are held to what each package
-declares, never to what it needs. The images' build stages run on 22.12
-tools that ask for 22.22, which nothing holds, and CI's Node `22` is not
-held to the floor. Two security
+declares, never to what it needs. Every image runs one exact Node 22 at
+its digest, inside the floor, which nothing moves when Node publishes a
+security release, and Node 22 ends on 2027-04-30
+([0188](../decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md));
+CI's Node `22` is not held to the floor. Two security
 advisories stay open under development tools alone, glob 10 beneath
 testcontainers' archiver and minimatch 9 and 10 beneath it and ESLint,
 with no fix in their major lines, and `oxc-parser`'s WebAssembly binding,

@@ -805,7 +805,10 @@ and each of these fails on the change that breaks what it holds:
   the server image's runtime Node one every package of the server's
   production deploy accepts, each read from the `engines` the package
   declares
-  ([0148](../decisions/0148-the-workspaces-node-is-one-every-package-it-installs-accepts-and-so-is-the-server-images.md)).
+  ([0148](../decisions/0148-the-workspaces-node-is-one-every-package-it-installs-accepts-and-so-is-the-server-images.md));
+  and every Node stage of every image on one exact release at its digest,
+  inside that floor, of the major CI's setup-node steps ask for
+  ([0188](../decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)).
 - **Size and look.** `scripts/source-size.test.mjs`: no source file past
   the budget `CLAUDE.md` sets. `scripts/palette.test.mjs`: every app that
   draws with the admin's palette imports `@formancy/themes/room.css`, and no
