@@ -647,6 +647,65 @@ describe('who may change chosen records together, and in which fields', () => {
     expect(latest().bulk?.update?.fields).not.toContain('gone')
     await fits(policy)
   })
+
+  // Space on a refused role's box takes it away, and the keyboard goes to
+  // the box drawn in its place, else to the one before it -- clerk's, the
+  // role given update, first, then the refused ones in the grant's order
+  // -- and to the policy check once no box is left, never to the top of
+  // the page, where the browser drops the focus of an element that leaves
+  // (focus.ts): a deletion's and a create's rule, drawn by the same boxes
+  // (policy-bulk-roles.tsx).
+  test('moves the keyboard from a refused role unticked away to the box after it, else the one before, else the policy check', async () => {
+    const user = userEvent.setup()
+    const { latest } = await policyOver(VERSIONED, { ...WRITING, bulk: { update: { roles: ['auditor', 'temp'], fields: ['notes'] } } })
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    const box = (name: string): HTMLElement => within(changeRoles(policy)).getByRole('checkbox', { name })
+    const focused = (): [string, boolean] => [focusedName(), changeRoles(policy).contains(document.activeElement)]
+    await pressSpace(user, box('auditor'))
+    expect(within(changeRoles(policy)).queryByRole('checkbox', { name: 'auditor' })).toBeNull()
+    expect(focused()).toEqual(['temp', true])
+    await pressSpace(user, box('temp'))
+    expect(within(changeRoles(policy)).queryByRole('checkbox', { name: 'temp' })).toBeNull()
+    expect(focused()).toEqual(['clerk', true])
+    expect(latest()).toEqual(WRITING)
+    cleanup()
+
+    const nobodyUpdates: FormPolicy = { ...WRITING, operations: { ...WRITING.operations, update: [] } }
+    const second = await policyOver(VERSIONED, { ...nobodyUpdates, bulk: { update: { roles: ['lead'], fields: ['notes'] } } })
+    const nobody = screen.getByRole('main', { name: 'Policy' })
+    await pressSpace(user, within(changeRoles(nobody)).getByRole('checkbox', { name: 'lead' }))
+    expect(within(changes(nobody)).getByText(NOBODY_UPDATES)).toBeTruthy()
+    expect(focusedName()).toBe('Policy check')
+    expect(second.latest()).toEqual(nobodyUpdates)
+  })
+
+  // Space on a field's box that the untick takes away -- one the form no
+  // longer binds -- or stops offering -- the record's key, which no change
+  // of chosen records may set -- moves the keyboard to the next box still
+  // offered, the one drawn in its place first, else to the last one
+  // offered before it, never to the top of the page, where the browser
+  // drops the focus of an element that leaves or turns disabled
+  // (focus.ts). Clerk writes the amount and the notes alone, so between
+  // the key and the amount every box is one nobody given update writes,
+  // not offered, and after the notes too.
+  test('moves the keyboard from a field unticked away or no longer offered to the next box offered, else the one before', async () => {
+    const user = userEvent.setup()
+    const { proposal, latest } = await policyOver(VERSIONED, { ...WRITING, bulk: { update: { roles: ['clerk'], fields: ['id', 'notes', 'gone', 'lost'] } } })
+    const policy = screen.getByRole('main', { name: 'Policy' })
+    const label = (field: string): string => labelOf(proposal.form, field)
+    const box = (name: string): HTMLInputElement => within(changeFields(policy)).getByRole<HTMLInputElement>('checkbox', { name })
+    const focused = (): [string, boolean] => [focusedName(), changeFields(policy).contains(document.activeElement)]
+    await pressSpace(user, box('gone'))
+    expect(within(changeFields(policy)).queryByRole('checkbox', { name: 'gone' })).toBeNull()
+    expect(focused()).toEqual(['lost', true])
+    await pressSpace(user, box('lost'))
+    expect(within(changeFields(policy)).queryByRole('checkbox', { name: 'lost' })).toBeNull()
+    expect(focused()).toEqual([label('notes'), true])
+    await pressSpace(user, box(label('id')))
+    expect(box(label('id')).disabled).toBe(true)
+    expect(focused()).toEqual([label('amount'), true])
+    expect(latest().bulk).toEqual({ update: { roles: ['clerk'], fields: ['notes'] } })
+  })
 })
 
 describe('who may create records from a file', () => {

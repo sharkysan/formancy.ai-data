@@ -472,6 +472,19 @@ case asking where the keyboard goes too. The studio's browser
 gate, which draws the Policy step with the new group in every browser,
 runs it first in CI.
 
+Where the keyboard goes when an untick on the grant of a change of chosen
+records takes a box away or stops offering it ([0187](../decisions/0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md)) is held by the
+same file, without a database: a refused role's box unticked away leaves
+it on the box drawn in its place, else on the one before, else on the
+policy check; a field's box the form does not bind, on the box drawn in
+its place, else on the last one offered before it; and the record's key,
+ticked by hand and unticked, on the next box offered after it, past those
+nobody given update writes. Written on 2026-12-13 on a Windows machine,
+run there, and each rule watched failing with it taken out, as 0187's
+Verified by lists. jsdom keeps the focus on a box turned disabled, so the
+last case fails by the box it lands on, not by the page; the studio's
+browser gate presses no box of a grant, and no browser has measured it.
+
 The studio's offer of the scope and the host page's choice of rows
 ([0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md)) were
 written on 2026-11-18 without a database. What needs none ran and was

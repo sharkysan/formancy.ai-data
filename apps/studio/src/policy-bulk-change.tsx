@@ -3,6 +3,8 @@ import type { ReactElement } from 'react'
 import { offeredFor, readTogether, readTogetherReason, unsettableField } from '@formancy/data-core'
 import type { FormBindings, FormPolicy } from '@formancy/data-core'
 import type { FormSchema } from '@formancy/spec'
+import { useFocusAfterRender } from './focus.js'
+import { RoleBoxes } from './policy-bulk-roles.js'
 import { withBulkUpdate } from './policy-model.js'
 
 /** What changing chosen records together does, read with every box: the host page's confirmation says it again before each request (0176). */
@@ -29,6 +31,8 @@ interface GrantProps {
   document: FormSchema
   /** Each field's label, as the Fields list names it. */
   labels: Readonly<Record<string, string>>
+  /** The policy check's id, where the keyboard goes when an untick leaves no box to go to. */
+  check: string
   onPolicy: (next: FormPolicy) => void
 }
 
@@ -64,8 +68,13 @@ const NONE: Ticked = { roles: [], fields: [] }
  * said as granting nothing yet in a live region of its own, until the
  * other is. A grant on a form that offers no update is the policy check's
  * to name, with no Remove of its own, as 0175 left it.
+ *
+ * The roles' boxes are a deletion's and a create's (`RoleBoxes`), so a
+ * refused role unticked away leaves the keyboard where theirs does; a
+ * field's box that an untick takes away or stops offering moves it the
+ * same way (0187).
  */
-export function BulkChangeGrant({ bindings, policy, document, labels, onPolicy }: GrantProps): ReactElement {
+export function BulkChangeGrant({ bindings, policy, document, labels, check, onPolicy }: GrantProps): ReactElement {
   const granted = policy.bulk?.update
   // A tick of one kind alone is the step's own until the other's; a whole grant it held that the policy no longer holds is gone.
   const [draft, setDraft] = useState<Ticked>(NONE)
@@ -85,9 +94,19 @@ export function BulkChangeGrant({ bindings, policy, document, labels, onPolicy }
         <p className="none">{NO_UPDATE}</p>
       ) : (
         <>
-          <ChangeRoles policy={policy} shown={shown} onTicked={write} />
+          <RoleBoxes
+            holders={policy.operations.update}
+            granted={shown.roles}
+            id="bulk-change-role"
+            note="bulk-change-note"
+            nobody={NOBODY_UPDATES}
+            refused={mayNot}
+            check={check}
+            legend="Roles that may change them"
+            onRoles={(roles) => write({ ...shown, roles })}
+          />
           {(policy.operations.update ?? []).length === 0 && shown.roles.length === 0 ? null : (
-            <ChangeFields bindings={bindings} policy={policy} document={document} labels={labels} shown={shown} onTicked={write} />
+            <ChangeFields bindings={bindings} policy={policy} document={document} labels={labels} check={check} shown={shown} onTicked={write} />
           )}
           {/* Always drawn, so the line is heard as a box ticked alone makes it, and as the other's tick takes it away. */}
           <p className="hint" role="status">
@@ -95,41 +114,6 @@ export function BulkChangeGrant({ bindings, policy, document, labels, onPolicy }
           </p>
         </>
       )}
-    </fieldset>
-  )
-}
-
-/** A box for each role given update, in its order, then any the grant names besides, each described by why the server refuses it; or why there is none yet. */
-function ChangeRoles({ policy, shown, onTicked }: { policy: FormPolicy; shown: Ticked; onTicked: (next: Ticked) => void }): ReactElement {
-  const updaters = policy.operations.update
-  const roles = [...updaters, ...shown.roles.filter((role) => !updaters.includes(role))]
-  if (roles.length === 0) return <p className="none">{NOBODY_UPDATES}</p>
-  return (
-    <fieldset className="nested">
-      <legend>Roles that may change them</legend>
-      {roles.map((role, index) => {
-        const id = `bulk-change-role-${String(index)}`
-        const refused = updaters.includes(role) ? null : `${id}-refused`
-        return (
-          <div className="choice" key={role}>
-            <div className="check">
-              <input
-                type="checkbox"
-                id={id}
-                checked={shown.roles.includes(role)}
-                aria-describedby={refused === null ? 'bulk-change-note' : `${refused} bulk-change-note`}
-                onChange={(event) => onTicked({ ...shown, roles: roles.filter((each) => (each === role ? event.target.checked : shown.roles.includes(each))) })}
-              />
-              <label htmlFor={id}>{role}</label>
-            </div>
-            {refused === null ? null : (
-              <p className="hint" id={refused}>
-                {mayNot(role)}
-              </p>
-            )}
-          </div>
-        )
-      })}
     </fieldset>
   )
 }
@@ -164,19 +148,41 @@ function refusal(
  * A box for each field of the form, in its order, then any the grant names
  * that the form does not bind, by its key: offered, or unticked and not
  * offered, saying why -- and kept, ticked, where the grant names it.
+ *
+ * An untick that takes a box away -- a field the form does not bind -- or
+ * stops offering it -- a refused field's -- moves the keyboard to the next
+ * box still offered, the one drawn in its place first, else to the last
+ * one offered before it, else to the policy check (focus.ts), never to the
+ * top of the page, where the browser drops the focus of an element that
+ * leaves or turns disabled (0187). An untick changes no role, so what is
+ * refused is what it was; only the box unticked is drawn otherwise.
  */
 function ChangeFields(props: Omit<GrantProps, 'onPolicy'> & { shown: Ticked; onTicked: (next: Ticked) => void }): ReactElement {
-  const { bindings, document, labels, shown, onTicked } = props
+  const { bindings, document, labels, check, shown, onTicked } = props
+  const focusAfter = useFocusAfterRender()
   const together = readTogether(document)
   const bound = bindings.fields.map((binding) => binding.field)
   const fields = [...bound, ...shown.fields.filter((field) => !bound.includes(field))]
+  const why = (field: string): string | null => refusal(props, together, field, labels[field] ?? field)
+  const boxOf = (index: number): string => `bulk-change-field-${String(index)}`
+  const untick = (field: string, at: number): void => {
+    const next = { ...shown, fields: fields.filter((each) => each !== field && shown.fields.includes(each)) }
+    onTicked(next)
+    if (bound.includes(field) && why(field) === null) return
+    // The boxes as the untick draws them: a field the form does not bind gone, the one after it moved up under its id.
+    const drawn = [...bound, ...next.fields.filter((each) => !bound.includes(each))]
+    const open = (each: string): boolean => next.fields.includes(each) || why(each) === null
+    const after = drawn.findIndex((each, index) => index >= at && open(each))
+    const before = drawn.findLastIndex((each, index) => index < at && open(each))
+    focusAfter(after >= 0 ? boxOf(after) : before >= 0 ? boxOf(before) : check)
+  }
   return (
     <fieldset className="nested">
       <legend>Fields they may set</legend>
       {fields.map((field, index) => {
-        const id = `bulk-change-field-${String(index)}`
+        const id = boxOf(index)
         const label = labels[field] ?? field
-        const refused = refusal(props, together, field, label)
+        const refused = why(field)
         const ticked = shown.fields.includes(field)
         return (
           <div className="choice" key={field}>
@@ -188,7 +194,9 @@ function ChangeFields(props: Omit<GrantProps, 'onPolicy'> & { shown: Ticked; onT
                 disabled={!ticked && refused !== null}
                 aria-describedby={refused === null ? 'bulk-change-note' : `${id}-refused bulk-change-note`}
                 onChange={(event) =>
-                  onTicked({ ...shown, fields: fields.filter((each) => (each === field ? event.target.checked : shown.fields.includes(each))) })
+                  event.target.checked
+                    ? onTicked({ ...shown, fields: fields.filter((each) => each === field || shown.fields.includes(each)) })
+                    : untick(field, index)
                 }
               />
               <label htmlFor={id}>{label}</label>

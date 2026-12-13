@@ -254,6 +254,10 @@ with yet, offer no box, each saying why; rows saved with their record keep an
 update of a row alone, so they offer this, never the field that names the
 record they are saved with
 ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).
+A box an untick takes away or stops offering leaves the keyboard on the
+next box offered, else the one before, else the policy check, as a
+deletion's and a create's boxes do
+([0187](../decisions/0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md)).
 
 "Who may create records from a file" holds a box for each role given
 create, none ticked: a role ticked may create records from a CSV file
