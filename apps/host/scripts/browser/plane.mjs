@@ -370,6 +370,8 @@ export async function startPlane() {
     touchActionOrder: (record) => sql`update actions."order" set version = version + 1 where id = ${record.slice('k1:'.length)}`,
     /** How many orders have exactly these notes: what the database holds, asked beside the page. */
     ordersWithNotes: async (notes) => (await sql`select count(*)::int as n from sales."order" where notes = ${notes}`)[0].n,
+    /** The orders with exactly these notes deleted beside the page, as the database's owner: a journey's own, made where no person deletes them. */
+    deleteOrdersWithNotes: (notes) => sql`delete from sales."order" where notes = ${notes}`,
     deleteCustomer: (no) => sql`delete from sales.customer where tenant_id = 1 and customer_no = ${no}`,
     /** An order's group written beside the page, as the database's owner; `null` puts it back. */
     setGroup: (record, group) => sql`update sales."order" set "group" = ${group} where id = ${record.slice('k1:'.length)}`,

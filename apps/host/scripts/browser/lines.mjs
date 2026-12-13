@@ -59,8 +59,14 @@ function orders(notes) {
   return Buffer.from(`${lines.join('\r\n')}\r\n`, 'utf8')
 }
 
-/** The states, in order; each width's pass makes two orders of its own, noted with the moment it chose the file. */
-export function linesJourney(_plane, { check }) {
+/**
+ * The states, in order; each width's pass makes two orders of its own, noted with the moment it chose the file, and deletes
+ * them at its end: every pass after it then lists the orders' Records as before 0185. Left in place, twelve orders by the
+ * last width put that pass's own order past the first page of fifty, ordered by key, and workspace.mjs's 'A row open, side
+ * by side' found no row of it (CI runs 49040882013 to 49048414830, at 1440 px, in Chromium, Firefox and WebKit).
+ */
+export function linesJourney(plane, { check }) {
+  const at = { notes: '' }
   return [
     [
       'Import CSV, its file asked for',
@@ -78,8 +84,8 @@ export function linesJourney(_plane, { check }) {
     [
       'A file’s columns given their fields, one chosen twice',
       async (page) => {
-        const notes = `lines-gate-${Date.now().toString(36)}`
-        await page.getByLabel('CSV file', { exact: true }).setInputFiles({ name: FILE, mimeType: 'text/csv', buffer: orders(notes) })
+        at.notes = `lines-gate-${Date.now().toString(36)}`
+        await page.getByLabel('CSV file', { exact: true }).setInputFiles({ name: FILE, mimeType: 'text/csv', buffer: orders(at.notes) })
         await heading(page, MAPPING).waitFor(WITHIN)
         check('the columns asked: the keyboard is on the step’s heading', await focusedOn(page, heading(page, MAPPING)))
         await column(page, CUSTOMER).selectOption({ label: 'Customer (label)' })
@@ -117,6 +123,9 @@ export function linesJourney(_plane, { check }) {
         await press(page, region(page, PREVIEW).getByRole('button', { name: 'Create them', exact: true }))
         await region(page, CREATED).getByText('Created 2 of 2 lines.', { exact: true }).waitFor(WITHIN)
         check('the records created: the keyboard is on the outcome’s heading', await focusedOn(page, heading(page, CREATED)))
+        // What the page said, as the database holds it: the file's two orders, and not the one it refused.
+        const held = await plane.ordersWithNotes(at.notes)
+        check('the records created: the database holds the two orders, and not the refused one', held === 2 ? null : `it holds ${String(held)}`)
       },
     ],
     [
@@ -125,6 +134,7 @@ export function linesJourney(_plane, { check }) {
         await press(page, region(page, CREATED).getByRole('button', { name: 'Close', exact: true }))
         await region(page, CREATED).waitFor({ state: 'detached', ...WITHIN })
         check('closed: the keyboard is back on Import CSV', await focusedOn(page, linesButton(page)))
+        await plane.deleteOrdersWithNotes(at.notes)
       },
     ],
   ]
