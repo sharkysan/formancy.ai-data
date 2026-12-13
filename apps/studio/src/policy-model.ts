@@ -256,7 +256,7 @@ function grantsNone(bulk: NonNullable<FormPolicy['bulk']>): boolean {
  * The policy with who may delete the chosen records of a page together
  * (0173) set to `roles`, and who may change them (0175) kept as the policy
  * holds it, which `withBulkUpdate` sets, as is who may create records from
- * a file (0183), which no box sets yet.
+ * a file (0183), which `withBulkCreateRoles` sets (0186).
  * `bulk.delete` is left out when it names nobody, and `bulk` when it then
  * names no grant -- absent is nobody's, and a policy that grants none stays
  * one a server older than 0173 still reads.
@@ -281,6 +281,22 @@ export function withBulkUpdate(policy: FormPolicy, roles: readonly string[], fie
   const { update: _, ...kept } = bulk ?? {}
   const next: NonNullable<FormPolicy['bulk']> =
     roles.length === 0 || fields.length === 0 ? kept : { ...kept, update: { roles: [...roles], fields: [...fields] } }
+  return grantsNone(next) ? rest : { ...rest, bulk: next }
+}
+
+/**
+ * The policy with who may create records from a file's lines (0183, 0186)
+ * set to `roles`, and who may delete or change the chosen records of a
+ * page together kept as the policy holds them. Exactly `bulk.create
+ * { roles }`: it names no fields, since each line is a create of its own
+ * under the create's own field grants. Left out when it names nobody, and
+ * `bulk` when it then names no grant, as `withBulkDeleteRoles` leaves a
+ * delete out.
+ */
+export function withBulkCreateRoles(policy: FormPolicy, roles: readonly string[]): FormPolicy {
+  const { bulk, ...rest } = policy
+  const { create: _, ...kept } = bulk ?? {}
+  const next: NonNullable<FormPolicy['bulk']> = roles.length === 0 ? kept : { ...kept, create: { roles: [...roles] } }
   return grantsNone(next) ? rest : { ...rest, bulk: next }
 }
 
