@@ -5405,7 +5405,7 @@
       ]
     },
     "0176": {
-      "reviewed": "sha256:b8fdcdf7d9b2d82fecf45545b802cefc8fc59ba121470c76398573249492aa0d",
+      "reviewed": "sha256:73651c19c57a6ef1ec2182a0e5b326a54ab15905bac2a7e7319404b8cf9a5d03",
       "limitations": [
         {
           "area": "host",
@@ -5855,7 +5855,7 @@
       ]
     },
     "0186": {
-      "reviewed": "sha256:17caa6fa24db2574c13f0ed278035aee0b881ec889577dc619076c260bb0d032",
+      "reviewed": "sha256:fc416a7a5b94e42339ccc9672ebe93f2120d395a06ab8e9a7b1beb7862e6004e",
       "limitations": [
         {
           "area": "studio",
@@ -5866,10 +5866,16 @@
           "area": "studio",
           "says": "The grant of creating records from a file names roles, never fields: a role given it may set from a file every field its create may write.",
           "heldBy": "apps/studio/src/policy-bulk.test.tsx"
-        },
+        }
+      ]
+    },
+    "0187": {
+      "reviewed": "sha256:ae3a6bfe4c043abaf1db5804d6b38568032c18604c849fa06dc13b23271037dc",
+      "limitations": [
         {
           "area": "studio",
-          "says": "In the studio's grant of who may change chosen records together, an untick that takes a box away -- a role that may no longer update, a field the form no longer binds -- leaves the keyboard at the top of the page, where a deletion's and a create's role boxes move it to the box beside or the policy check."
+          "says": "In the studio's grant of who may change chosen records together, unticking a refused field leaves the keyboard on the next box offered, past every box not offered between them, and that field's box is not reached by Tab again.",
+          "heldBy": "apps/studio/src/policy-bulk.test.tsx"
         }
       ]
     }

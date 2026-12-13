@@ -189,7 +189,7 @@ export function PolicyStep({
       </fieldset>
       <DeleteReach bindings={bindings} snapshot={snapshot} policy={policy} onPolicy={onPolicy} check={CHECK} />
       <BulkGrants bindings={bindings} policy={policy} onPolicy={onPolicy} check={CHECK} />
-      <BulkChangeGrant bindings={bindings} policy={policy} document={document} labels={labels} onPolicy={onPolicy} />
+      <BulkChangeGrant bindings={bindings} policy={policy} document={document} labels={labels} onPolicy={onPolicy} check={CHECK} />
       <BulkCreateGrant bindings={bindings} policy={policy} onPolicy={onPolicy} check={CHECK} />
       <ActionGrants bindings={bindings} snapshot={snapshot} policy={policy} onPolicy={onPolicy} check={CHECK} />
 

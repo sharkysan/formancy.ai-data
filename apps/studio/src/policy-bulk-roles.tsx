@@ -2,11 +2,12 @@ import type { ReactElement } from 'react'
 import { useFocusAfterRender } from './focus.js'
 
 /*
- * What a grant of roles alone over many records draws, the same for who
- * may delete chosen records together (0174) and who may create records
- * from a file (0186): each is `{ roles }`, every role one its operation
- * grants, as `bulk-fit.ts` checks both. Who may change chosen records
- * names fields too, and draws its own (policy-bulk-change.tsx).
+ * What a grant of roles over many records draws, the same for who may
+ * delete chosen records together (0174), who may create records from a
+ * file (0186) and who may change chosen records together (0176, 0187):
+ * every role one its operation grants, as `bulk-fit.ts` checks all three.
+ * A change names fields too, and draws its fields' boxes itself
+ * (policy-bulk-change.tsx).
  */
 
 interface RoleBoxesProps {
@@ -24,6 +25,8 @@ interface RoleBoxesProps {
   refused: (role: string) => string
   /** The policy check's id, where the keyboard goes when the last box is unticked away. */
   check: string
+  /** Where given, the boxes are a group of their own under this legend, beside another group of the same grant; while there is no box, there is no group either. */
+  legend?: string
   onRoles: (roles: string[]) => void
 }
 
@@ -41,7 +44,7 @@ interface RoleBoxesProps {
  * boxes stay drawn when the last one goes, saying why there is none, so it
  * outlives the render that took the box.
  */
-export function RoleBoxes({ holders, granted, id, note, nobody, refused, check, onRoles }: RoleBoxesProps): ReactElement {
+export function RoleBoxes({ holders, granted, id, note, nobody, refused, check, legend, onRoles }: RoleBoxesProps): ReactElement {
   const focusAfter = useFocusAfterRender()
   const roles = [...holders, ...granted.filter((role) => !holders.includes(role))]
   if (roles.length === 0) return <p className="none">{nobody}</p>
@@ -52,32 +55,36 @@ export function RoleBoxes({ holders, granted, id, note, nobody, refused, check, 
     if (holders.includes(role)) return
     focusAfter(at < roles.length - 1 ? boxOf(at) : at > 0 ? boxOf(at - 1) : check)
   }
-  return (
-    <>
-      {roles.map((role, index) => {
-        const box = boxOf(index)
-        const why = holders.includes(role) ? null : `${box}-refused`
-        return (
-          <div className="choice" key={role}>
-            <div className="check">
-              <input
-                type="checkbox"
-                id={box}
-                checked={granted.includes(role)}
-                aria-describedby={why === null ? note : `${why} ${note}`}
-                onChange={(event) => (event.target.checked ? onRoles(toggled(role, true)) : untick(role, index))}
-              />
-              <label htmlFor={box}>{role}</label>
-            </div>
-            {why === null ? null : (
-              <p className="hint" id={why}>
-                {refused(role)}
-              </p>
-            )}
-          </div>
-        )
-      })}
-    </>
+  const boxes = roles.map((role, index) => {
+    const box = boxOf(index)
+    const why = holders.includes(role) ? null : `${box}-refused`
+    return (
+      <div className="choice" key={role}>
+        <div className="check">
+          <input
+            type="checkbox"
+            id={box}
+            checked={granted.includes(role)}
+            aria-describedby={why === null ? note : `${why} ${note}`}
+            onChange={(event) => (event.target.checked ? onRoles(toggled(role, true)) : untick(role, index))}
+          />
+          <label htmlFor={box}>{role}</label>
+        </div>
+        {why === null ? null : (
+          <p className="hint" id={why}>
+            {refused(role)}
+          </p>
+        )}
+      </div>
+    )
+  })
+  return legend === undefined ? (
+    <>{boxes}</>
+  ) : (
+    <fieldset className="nested">
+      <legend>{legend}</legend>
+      {boxes}
+    </fieldset>
   )
 }
 

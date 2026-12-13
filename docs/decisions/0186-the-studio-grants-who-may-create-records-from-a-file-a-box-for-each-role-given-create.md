@@ -1,6 +1,6 @@
 # 0186 — The studio grants who may create records from a file, a box for each role given create
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0187](0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md): the change's role boxes are `RoleBoxes` too, and its boxes move the keyboard as a deletion's and a create's do, so its cost that the change's boxes keep their own keyboard holds no longer
 - **Date:** 2026-12-13
 - **Deciders:** Daniel Bacher
 - **Verified by:** the studio's grant of `bulk.create`, which needs no

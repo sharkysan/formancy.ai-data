@@ -1,6 +1,6 @@
 # 0176 — The host page changes the chosen records of a page, and the studio grants who may and in which fields
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0187](0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md): its grant's role boxes are `policy-bulk-roles.tsx`'s `RoleBoxes`, a deletion's and a create's, under a legend of their own, and a role's or a field's box an untick takes away or stops offering leaves the keyboard on the next box offered, else the one before, else the policy check
 - **Date:** 2026-11-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** the host page's Change the chosen…, its fields on

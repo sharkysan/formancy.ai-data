@@ -55,6 +55,12 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Fixed
 
+- **The studio's grant of a change of chosen records no longer drops the
+  keyboard** ([0187](docs/decisions/0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md)): unticking a role or a field
+  whose box then goes, or is no longer offered, leaves the keyboard on the
+  next box offered, as a deletion's and a create's boxes do, not at the
+  top of the page.
+
 ## 0.6.0 — 2026-12-12
 
 **The sixth release of Formancy Data.**
