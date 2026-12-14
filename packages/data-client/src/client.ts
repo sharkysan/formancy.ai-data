@@ -16,8 +16,8 @@ import type {
 } from '@formancy/data-core'
 import { actionOutcome } from './actions.js'
 import type { ActionOutcome } from './actions.js'
-import { deleteChosenOutcome, reconcileChosen, updateChosenOutcome } from './chosen.js'
-import type { DeleteChosenOutcome, UnknownChosen, UpdateChosenOutcome } from './chosen.js'
+import { chosenRoutes } from './chosen.js'
+import type { SendChosen } from './chosen.js'
 import { linesRoutes } from './lines.js'
 import type { SendLines } from './lines.js'
 import { reconcile } from './reconcile.js'
@@ -299,6 +299,20 @@ export function createDataClient(options: DataClientOptions) {
   }
   // A file's lines are checked, created and settled by lines.ts, which reads their answers, over this transport.
   const lines = linesRoutes(sendLines, read)
+  /** Chosen records to one of their routes (0173, 0175), the body as `chosen.ts` made it, with a write id of its own. */
+  const sendChosen: SendChosen = async (formId, route, body) => {
+    const answer = await exchange({
+      method: 'POST',
+      names: [formId],
+      route: ([form]) => `/v1/forms/${String(form)}/records/${route}`,
+      body,
+      // New for every call, as every write's is (0031).
+      headers: { [WRITE_ID_HEADER]: newWriteId() },
+    })
+    return 'sent' in answer ? invalidName : answer
+  }
+  // The chosen records of a page are deleted, changed and reconciled by chosen.ts, which reads their answers, over this transport.
+  const chosen = chosenRoutes(sendChosen, read)
 
   return {
     /**
@@ -426,18 +440,7 @@ export function createDataClient(options: DataClientOptions) {
      * nobody can say what became of any, which `reconcileChosen` reads.
      * Exactly the route's key is sent, with a write id of its own.
      */
-    deleteChosen: async (formId: string, chosen: { records: ReadonlyArray<{ record: string; version: string }> }): Promise<DeleteChosenOutcome> => {
-      const records = chosen.records.map(({ record, version }) => ({ record, version }))
-      const answer = await exchange({
-        method: 'POST',
-        names: [formId],
-        route: ([form]) => `/v1/forms/${String(form)}/records/delete-chosen`,
-        body: { records },
-        // New for every call, as every write's is (0031).
-        headers: { [WRITE_ID_HEADER]: newWriteId() },
-      })
-      return 'sent' in answer ? invalidName : deleteChosenOutcome(answer, { records })
-    },
+    deleteChosen: chosen.deleteChosen,
 
     /**
      * `POST …/records/update-chosen` (0175): the chosen records of a page,
@@ -451,21 +454,7 @@ export function createDataClient(options: DataClientOptions) {
      * of any, which `reconcileChosen` reads. Exactly the route's keys are
      * sent, with a write id of its own.
      */
-    updateChosen: async (
-      formId: string,
-      chosen: { records: ReadonlyArray<{ record: string; version: string }>; answers: Readonly<Record<string, unknown>> },
-    ): Promise<UpdateChosenOutcome> => {
-      const records = chosen.records.map(({ record, version }) => ({ record, version }))
-      const answer = await exchange({
-        method: 'POST',
-        names: [formId],
-        route: ([form]) => `/v1/forms/${String(form)}/records/update-chosen`,
-        body: { records, answers: chosen.answers },
-        // New for every call, as every write's is (0031).
-        headers: { [WRITE_ID_HEADER]: newWriteId() },
-      })
-      return 'sent' in answer ? invalidName : updateChosenOutcome(answer, { records })
-    },
+    updateChosen: chosen.updateChosen,
 
     /**
      * `POST …/records/save` (0155): a record -- created, or updated only if
@@ -549,7 +538,7 @@ export function createDataClient(options: DataClientOptions) {
     reconcile: (formId: string, unknown: UnknownWrite): Promise<Reconciliation> => reconcile(read, formId, unknown),
 
     /** Reads each record an unknown delete or change of chosen records addressed, one at a time, and says what each shows; never sends it again (0031, 0173, 0175). */
-    reconcileChosen: (formId: string, unknown: UnknownChosen) => reconcileChosen(read, formId, unknown),
+    reconcileChosen: chosen.reconcileChosen,
 
     checkLines: lines.checkLines,
     createLines: lines.createLines,

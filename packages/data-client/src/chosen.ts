@@ -15,7 +15,8 @@ import type { DeleteOutcome, WriteAnswer, WriteOutcome } from './writes.js'
  * rules (`heard`): a refusal of it is nothing written, and an answer lost
  * on the way is a write of every record nobody here can say happened,
  * which `reconcileChosen` reads record by record. Nothing is sent again.
- * Kept out of `client.ts`, which only sends it.
+ * The calls are made here too, by `chosenRoutes`, over the transport
+ * `client.ts` keeps and hands them, which sends each.
  */
 
 /** What a request over chosen records addressed, as the call knows it: each record with the version its person read, in the order sent. */
@@ -200,4 +201,30 @@ export async function reconcileChosen(
     found.push({ record, reconciliation: await reconcile(read, formId, one) })
   }
   return found
+}
+
+/** How the client sends chosen records to one of their two routes, with a write id of its own: its transport's answer, or the refusal of a form id that is no path segment, nothing sent. */
+export type SendChosen = (formId: string, route: 'delete-chosen' | 'update-chosen', body: Record<string, unknown>) => Promise<WriteAnswer | Refusal>
+
+/** The two routes of chosen records (0173, 0175) and their reconciliation, over the client's transport (`send`) and its `read` of a record. */
+export function chosenRoutes(send: SendChosen, read: (formId: string, record: string) => Promise<Outcome<FormRecord>>) {
+  // Each call is documented where createDataClient wires it, since only that comment reaches DataClient's published declarations.
+  return {
+    deleteChosen: async (formId: string, chosen: { records: ReadonlyArray<{ record: string; version: string }> }): Promise<DeleteChosenOutcome> => {
+      const records = chosen.records.map(({ record, version }) => ({ record, version }))
+      const sent = await send(formId, 'delete-chosen', { records })
+      return 'ok' in sent ? sent : deleteChosenOutcome(sent, { records })
+    },
+
+    updateChosen: async (
+      formId: string,
+      chosen: { records: ReadonlyArray<{ record: string; version: string }>; answers: Readonly<Record<string, unknown>> },
+    ): Promise<UpdateChosenOutcome> => {
+      const records = chosen.records.map(({ record, version }) => ({ record, version }))
+      const sent = await send(formId, 'update-chosen', { records, answers: chosen.answers })
+      return 'ok' in sent ? sent : updateChosenOutcome(sent, { records })
+    },
+
+    reconcileChosen: (formId: string, unknown: UnknownChosen) => reconcileChosen(read, formId, unknown),
+  }
 }
