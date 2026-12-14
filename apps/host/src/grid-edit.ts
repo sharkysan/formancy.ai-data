@@ -8,11 +8,12 @@ import type { SaveResult } from './session.js'
 
 /*
  * Editing a record in its row (0179), decided once here and asked by the
- * page (use-grid-edit.ts): which of a row's cells a person edits there,
- * which in the record's form and which never, and why; the open row's
- * states and its mark; when leaving a row saves it; where Tab goes in an
- * editor; and what the grid's line says of a save. Framework-neutral, so a
- * test reads the whole decision without a grid or a server.
+ * page (use-grid-edit.ts, and grid-cells.ts of a cell): which of a row's
+ * cells a person edits there, which in the record's form and which never,
+ * and why; the open row's states and its mark; when leaving a row saves
+ * it; where Tab goes in an editor; and what the grid's line says of a
+ * save. Framework-neutral, so a test reads the whole decision without a
+ * grid or a server.
  *
  * - **The copy decides, and nothing else.** A cell is edited where the copy
  *   a pane draws its record with (drawn-copies.ts) has its field enabled:
