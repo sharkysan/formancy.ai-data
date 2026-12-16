@@ -163,6 +163,15 @@ step's check names a policy that narrows the rows by anything but their
 record, and the Publish step waits on a max past one batch
 ([0155](../decisions/0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md)).
 
+A lookup's condition on the rows it offers to pick -- "active customers
+only" -- has no control on the Choose step yet: a generation request
+another client sends to the administrator plane declares it. A version
+that has one, regenerated from the Drift step and taken up, keeps it:
+Generate on the Choose step and Generate again on the Policy step ask for
+it again, though the Choose step does not show it, and the generator's
+note on the Generate step says what the lookup offers
+([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+
 An action runs a function or procedure your database keeps over the open
 record, or over the records a person chooses in the list. Tick Include routines on the Connect step before Discover, and
 the pane of what the connection can see lists its routines under its

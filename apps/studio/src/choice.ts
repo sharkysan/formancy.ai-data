@@ -269,6 +269,8 @@ export function proposalFor(connection: string, choice: Choice, rowFilters: read
       display: [...lookup.display],
       ...(lookup.section === undefined ? {} : { section: { when: lookup.section.when === null ? null : { ...lookup.section.when } } }),
       ...(lookup.together === undefined ? {} : { together: { ...lookup.together } }),
+      // Nothing here declares a condition (0189), but a regeneration taken up carries one: left out, the next version would offer every row.
+      ...(lookup.onlyWhere === undefined ? {} : { onlyWhere: lookup.onlyWhere.map((condition) => ({ ...condition })) }),
     })),
     pinned: rowFilters.map((rule) => rule.column),
     ...(choice.versionColumn === null ? {} : { versionColumn: choice.versionColumn }),

@@ -244,7 +244,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
       ...(actions.length === 0 ? {} : { actions }),
     }
     setDiscovered({ connection, snapshot })
-    // A lookup's `together` rides on its choice, as its section does.
+    // A lookup's `together` rides on its choice, as its section does, and so does its condition (0189), which nothing here declares.
     setChosen({ connection, choice: { root, formId, title, lookups, versionColumn, touchColumn, validity, stamps, actions } })
     setPolicy(withRequiredLookupPins(regeneration.policy, bindings))
     setGenerated({
