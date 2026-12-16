@@ -29,7 +29,8 @@ import { DRIVER_FACTORIES } from './drivers.js'
  * already disagrees keeps it through an update of something else. The
  * route's and the planner's own decisions -- which answer is read, what
  * an empty one offers, when a kept town is checked again -- are
- * runtime-narrowed.test.ts's, over fake ports.
+ * runtime-narrowed.test.ts's, over fake ports. No case here has been
+ * watched failing: this suite needs Docker, and first ran in CI.
  *
  * Not declared with `covers()`: this suite runs on the default images
  * alone, and a case the report holds must pass on every image of the
@@ -51,9 +52,8 @@ async function token(subject: string, claims: Record<string, unknown>): Promise<
     .sign(createSecretKey(Buffer.from(SECRET, 'utf8')))
 }
 
-/** Statements on a database's owner, around the server: a trigger a case adds, and what a case finds after it. */
+/** A database's owner, around the server: what a case finds written after it. */
 interface Owner {
-  run(statement: string): Promise<void>
   /** The count a counting statement finds. */
   count(statement: string): Promise<number>
 }
@@ -120,11 +120,9 @@ beforeAll(async () => {
   })
   owners = {
     pg: {
-      run: async (statement) => void (await pgOwner.unsafe(statement)),
       count: async (statement) => (await pgOwner.unsafe<Array<{ n: number }>>(statement.replace('count(*)', 'count(*)::int')))[0]?.n ?? -1,
     },
     ms: {
-      run: async (statement) => void (await msOwner.request().batch(statement)),
       count: async (statement) => (await msOwner.request().query<{ n: number }>(statement)).recordset[0]?.n ?? -1,
     },
   }
@@ -186,13 +184,14 @@ const SOUTHBY = tokenOf('3')
 
 const RW = { read: ['clerk'], write: ['clerk'] }
 const TENANT = [{ column: 'tenant_id', attribute: 'tenant' }]
-/** Clerks read, create and update their tenant's visits, pick any region and their tenant's towns. */
+/** Clerks read, create and update their tenant's visits, pick any region and their tenant's towns, and create visits from a file's lines. */
 const POLICY: FormPolicy = {
   version: 1,
   operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'] },
   fields: { id: { read: ['clerk'], write: [] }, tenant_id: { read: ['clerk'], write: [] }, region: RW, town: RW, note: RW },
   rowFilters: TENANT,
   lookups: { region: [], town: TENANT },
+  bulk: { create: { roles: ['clerk'] } },
 }
 
 /** What a town of another region is answered: the one sentence a town of another tenant gets, on its field. */
@@ -235,8 +234,7 @@ describe.each([
 
   // The region the form holds narrows the towns offered, within tenant 1's:
   // the north's two and not tenant 2's Norvik; the south's one. Asked with
-  // no region, nothing, rather than every town. Watched failing only in
-  // CI, as every case here: this suite needs Docker.
+  // no region, nothing, rather than every town.
   test('a search offers the tenant’s towns of the region the form holds, and nothing while it holds none', async () => {
     expect((await query({ region: NORTH })).json().rows.map((row: { label: string }) => row.label)).toEqual(['Northfield', 'Northport'])
     expect((await query({ region: SOUTH })).json().rows.map((row: { label: string }) => row.label)).toEqual(['Southby'])
@@ -253,6 +251,25 @@ describe.each([
     expect(await owners[db].count('select count(*) as n from parity.visit')).toBe(before)
     const created = await call('POST', `/v1/forms/${formId}/records/create`, clerk, { answers: { region: SOUTH, town: SOUTHBY, note: 'matched' } })
     expect(created.statusCode, created.body).toBe(201)
+  })
+
+  // A file's line of the north names Southby by its label: the label is
+  // found among the tenant's towns, then the line's town is checked under
+  // the north and refused, nothing written for it, while the same label on
+  // a line of the south is created.
+  test("a file's line naming a town of another region by its label is refused, and nothing is written for it", async () => {
+    const before = await owners[db].count('select count(*) as n from parity.visit')
+    const lines = await call('POST', `/v1/forms/${formId}/records/create-lines`, clerk, {
+      headers: ['region (key)', 'town', 'note'],
+      lines: [
+        { line: 2, cells: [NORTH, 'Southby', 'filed north'] },
+        { line: 3, cells: [SOUTH, 'Southby', 'filed south'] },
+      ],
+    })
+    expect(lines.statusCode, lines.body).toBe(200)
+    expect(lines.json().lines.map((line: { status: number }) => line.status)).toEqual([422, 201])
+    expect(await owners[db].count("select count(*) as n from parity.visit where note = 'filed north'")).toBe(0)
+    expect(await owners[db].count('select count(*) as n from parity.visit')).toBe(before + 1)
   })
 
   // Visit 1 holds the north and Northport. Moving it to the south while

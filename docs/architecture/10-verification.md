@@ -464,7 +464,8 @@ which selection is narrowed and when `record-not-read` is answered;
 `policy/narrowed-fit.test.ts`, the two grants refused, the fields no
 change of chosen records sets and a copy's; `drift/narrowing.test.ts`; over
 fake ports by `packages/data-server/src/routes/runtime-narrowed.test.ts`,
-which answer a search reads and that a save never reads one; by
+which answer a search reads, that a save never reads one, and that a
+file's town found by its label is checked under its line's region; by
 `generation.test.ts`, `bundle-narrowed.test.ts` and
 `routes/admin-evolution.test.ts`; and through the studio by
 `apps/studio/src/choose-narrowings.test.tsx`. Written on 2026-12-16 on a

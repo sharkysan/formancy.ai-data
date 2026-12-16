@@ -12,6 +12,7 @@ import {
 import type {
   ChosenOutcome,
   DescribedTable,
+  FormBindings,
   FormRecord,
   LineCheck,
   LineOutcome,
@@ -169,8 +170,8 @@ const sameTable = (left: ObjectRef, right: ObjectRef): boolean => left.schema ==
  * as a create of it alone after the lines before it would be. A check of
  * the page answers it as one it cannot refuse.
  *
- * A lookup filled from labels is not checked: each token was found by
- * its label under the very filter a check would ask, and is vouched for.
+ * A lookup in `labelVouched` is not checked: each token was found by its
+ * label under the very filter a check would ask, and is vouched for.
  *
  * Undefined where a check failed or passed its deadline, said in the log.
  */
@@ -180,13 +181,13 @@ async function pageChecked(
   open: OpenConnection,
   root: ObjectRef,
   lines: readonly Planned[],
-  labelled: ReadonlySet<string>,
+  labelVouched: ReadonlySet<string>,
 ): Promise<{ lines: Planned[]; vouched: Set<string> } | undefined> {
   const groups = new Map<string, { check: MembershipCheck; tokens: Set<string> }>()
   for (const planned of lines) {
     if (!('checks' in planned)) continue
     for (const check of planned.checks) {
-      if (labelled.has(check.field)) continue
+      if (labelVouched.has(check.field)) continue
       const group = groups.get(groupOf(check)) ?? { check, tokens: new Set<string>() }
       group.tokens.add(check.tokens[0])
       groups.set(groupOf(check), group)
@@ -208,7 +209,7 @@ async function pageChecked(
   let after = false
   const checked = lines.map((planned): Planned => {
     if (!('checks' in planned)) return planned
-    const refused = planned.checks.filter((check) => !labelled.has(check.field) && rejected.get(groupOf(check))?.has(check.tokens[0]) === true)
+    const refused = planned.checks.filter((check) => !labelVouched.has(check.field) && rejected.get(groupOf(check))?.has(check.tokens[0]) === true)
     for (const check of planned.checks) if (!refused.includes(check)) vouched.add(vouchedAs(check))
     if (refused.length > 0 && !(after && refused.some((check) => sameTable(check.config.target, root))))
       return { line: planned.line, refused: notAnOption(refused.map((check) => check.field)) }
@@ -216,6 +217,18 @@ async function pageChecked(
     return planned
   })
   return { lines: checked, vouched }
+}
+
+/**
+ * The lookups a file fills from labels whose tokens their labels vouch
+ * for: each, but one narrowed by its record (0190). Its labels were looked
+ * up under the actor's filter alone, never the values a line writes, so
+ * each line's token is checked with the page's, under that line's own
+ * narrowing -- one statement for each value of it the page holds.
+ */
+function labelVouched(bindings: FormBindings, columns: readonly LinesColumn[]): Set<string> {
+  const narrowed = new Set(bindings.fields.flatMap((binding) => (binding.kind === 'lookup' && binding.narrowedBy !== undefined ? [binding.field] : [])))
+  return new Set(labelledFields(columns).filter((field) => !narrowed.has(field)))
 }
 
 /** Steps 4 to 8, answered rather than sent: what each line of the page would do, or why the request is refused as a whole. */
@@ -257,7 +270,7 @@ async function checkedLines(steps: LinesRouteSteps, request: Request, bundle: Pu
     else if (plan.code !== 'invalid-values' && aboutTheForm('create-lines').has(plan.code)) return { ok: false, answer: steps.refusal(request, 'create', plan) }
     else lines.push({ line, refused: createRefused(steps, request, plan) })
   }
-  const checked = await pageChecked(steps, request, open, bundle.bindings.root, lines, new Set(labelledFields(read.columns)))
+  const checked = await pageChecked(steps, request, open, bundle.bindings.root, lines, labelVouched(bundle.bindings, read.columns))
   if (checked === undefined) return { ok: false, answer: UNCHECKED }
   return { ok: true, columns: read.columns, lines: checked.lines, described: root.described, vouched: checked.vouched }
 }

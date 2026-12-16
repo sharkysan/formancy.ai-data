@@ -118,13 +118,14 @@ const REQUEST: GenerationRequest = {
 }
 const RW = { read: ['clerk'], write: ['clerk'] }
 const TENANT = [{ column: 'tenant_id', attribute: 'tenant' }]
-/** Clerks read, create and update their tenant's visits, pick any region and their tenant's towns. */
+/** Clerks read, create and update their tenant's visits, pick any region and their tenant's towns, and create visits from a file's lines. */
 const POLICY: FormPolicy = {
   version: 1,
   operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'] },
   fields: { id: { read: ['clerk'], write: [] }, tenant_id: { read: ['clerk'], write: [] }, region: RW, town: RW, note: RW },
   rowFilters: TENANT,
   lookups: { region: [], town: TENANT },
+  bulk: { create: { roles: ['clerk'] } },
 }
 
 const verifyIdentity: IdentityVerifier = async (token) =>
@@ -153,6 +154,8 @@ const inRegion = (code: string): RowFilters => ({
 
 /** Which region each town is in: 7 and 8 in the north, 9 in the south. */
 const REGION_OF: Readonly<Record<string, string>> = { 7: 'N', 8: 'N', 9: 'S' }
+/** Each of tenant 1's towns by its label, in whichever region it is. */
+const TOWN_LABELLED: Readonly<Record<string, string>> = { Seven: '7', Eight: '8', Southby: '9' }
 
 const VERSION = '00000000000007d1'
 const NEXT = '00000000000007d2'
@@ -203,7 +206,14 @@ function registry(): ConnectionRegistry {
       if (region === undefined || !('value' in region)) return []
       return tokens.filter((token) => REGION_OF[token.slice(token.indexOf(':') + 1)] !== region.value)
     },
-    byLabel: async () => [],
+    // A town found by its label among the tenant's towns, whatever region the filters name.
+    byLabel: async (_config, labels, filters) => {
+      asked.push({ call: `byLabel ${labels.join(' | ')}`, filters })
+      return labels.map((label) => {
+        const id = TOWN_LABELLED[label]
+        return id === undefined ? { label, found: 'none' } : { label, found: 'one', token: tokenOf(id) }
+      })
+    },
   }
   const adapter = {
     kind: 'sqlserver',
@@ -360,5 +370,52 @@ describe('a save of a lookup narrowed by its record (0190)', () => {
       { call: `rejects ${tokenOf('9')}`, filters: TENANT_ONLY },
     ])
     expect(sent).toEqual(['update 3'])
+  })
+})
+
+describe("a file's lines naming a narrowed lookup by its label (0190)", () => {
+  /** A file of visits: each line's region by its key, its town by its label. */
+  const file = (...lines: Array<[string, string]>) => ({
+    headers: ['region (key)', 'town', 'note'],
+    lines: lines.map(([region, town], index) => ({ line: index + 2, cells: [region, town, null] })),
+  })
+  type Line = { line: number; status: number; body?: unknown }
+
+  // A file's town labels are looked up under the tenant's filter alone,
+  // as 0190 leaves them, and each line's town is then checked under the
+  // region that line writes: Southby, a town of the south, on a line of
+  // the north is refused there in the one sentence, nothing written for
+  // it, while the same label on a line of the south is created. One
+  // statement per region checks the page's towns of it. Watched failing
+  // with every labelled lookup vouched for by its label: the north's
+  // Southby was checked 200 and its visit written with a town of the
+  // south.
+  test('checks each line’s labelled town under the region that line writes', async () => {
+    const page = file([NORTH, 'Southby'], [SOUTH, 'Southby'], [NORTH, 'Seven'])
+    const checked = await post('records/check-lines', page)
+    expect(checked.statusCode, checked.body).toBe(200)
+    expect(checked.json<{ lines: Line[] }>().lines.map((line) => [line.status, line.body])).toEqual([
+      [422, NOT_AN_OPTION],
+      [200, undefined],
+      [200, undefined],
+    ])
+    expect(asked).toEqual([
+      { call: 'byLabel Southby | Seven', filters: TENANT_ONLY },
+      { call: `rejects ${NORTH} ${SOUTH}`, filters: EVERY_REGION },
+      { call: `rejects ${tokenOf('9')} ${tokenOf('7')}`, filters: inRegion('N') },
+      { call: `rejects ${tokenOf('9')}`, filters: inRegion('S') },
+    ])
+    expect(sent).toEqual([])
+    asked = []
+    const created = await post('records/create-lines', page)
+    expect(created.statusCode, created.body).toBe(200)
+    expect(created.json<{ lines: Line[] }>().lines.map((line) => line.status)).toEqual([422, 201, 201])
+    expect(asked.map((each) => each.call)).toEqual([
+      'byLabel Southby | Seven',
+      `rejects ${NORTH} ${SOUTH}`,
+      `rejects ${tokenOf('9')} ${tokenOf('7')}`,
+      `rejects ${tokenOf('9')}`,
+    ])
+    expect(sent).toEqual(['insert 9', 'insert 7'])
   })
 })

@@ -65,11 +65,15 @@
     - a create's town checked under the region it writes and never the
       one a search was told;
     - a region change rechecking the town the visit keeps;
-    - an unrelated update of an inconsistent pair kept.
+    - an unrelated update of an inconsistent pair kept;
+    - a file's town, found by its label, checked under the region its
+      line writes, and refused on a line of another region.
 
     Watched failing before the query route read `answers`, with
     data-core built so that no narrowing reached a check, and with every
-    narrowed selection narrowed.
+    narrowed selection narrowed. The file's case was watched failing with
+    every lookup filled from labels vouched for by its label: the line of
+    the north was checked 200 with a town of the south.
 
   - `packages/data-server/src/routes/admin-evolution.test.ts`: a
     regeneration that finds a narrowing's column gone keeps the lookup,
@@ -99,7 +103,9 @@
     - a create with a town of another region is refused, nothing
       written;
     - an update that moves the region and leaves the town is refused;
-    - an update of the note keeps a pair that already disagrees.
+    - an update of the note keeps a pair that already disagrees;
+    - a file's line naming a town of another region by its label is
+      refused, nothing written for it.
 
 ## Context
 
@@ -217,7 +223,10 @@ hasMore: false, omitted: 0 }`, asked of no database. It is never a
    - **A copy** carries a narrowed lookup only together with every field
      narrowing it (`copiedFields`).
    - **A file's labels** are looked up unnarrowed, as before, and each
-     line's create is then checked under its own narrowing.
+     line's town is then checked under its own line's narrowing: no label
+     vouches for a narrowed lookup's token (`runtime-lines.ts`'
+     `labelVouched`), so the page's checks ask one statement for each
+     value of the narrowing field the page holds.
    - **Drift:**
      - a target narrowing column that is gone or retyped blocks the
        lookup, as a condition's column does (0189);

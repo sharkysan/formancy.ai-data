@@ -64,8 +64,8 @@ function picked(picks: Picks, field: string, token: string): boolean {
  * reaches a row the actor could not pick. A lookup that cannot be
  * configured offers no options, so the write is refused. `narrowing` is
  * the record's terms (0190), appended after the condition's: what a check
- * of one record asks, never a file's label, whose line is checked again by
- * its own create.
+ * of one record asks, never a file's label, whose token each line's check
+ * then holds to that line's own terms.
  */
 export function selectionScope(
   snapshot: MetadataSnapshot,

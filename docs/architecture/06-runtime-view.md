@@ -705,7 +705,10 @@ from two places, and never mixes them:
    unchanged pair is checked under the policy's filter alone, so a pair
    that already disagrees survives an unrelated save. An empty narrowing
    value refuses the selection with no statement, in the one sentence a
-   foreign token gets.
+   foreign token gets. A file's line (0184) finds its town by its label
+   under the actor's filter alone, and the page's checks then hold each
+   line's town to the region that line writes (`routes/runtime-lines.ts`'
+   `labelVouched`), never a label.
 
 Held by `packages/data-server/src/routes/runtime-narrowed.test.ts`, over
 fake ports, and `packages/data-core/src/records/narrowing.test.ts`; on both
