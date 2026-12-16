@@ -19,9 +19,10 @@ FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280
 WORKDIR /repo
 
 # Node 25 and later ship no corepack, so pnpm is installed by npm, at the
-# version the root package.json pins, which the same test holds this line to,
-# and with no install script of its own (0189).
-RUN npm install --global --ignore-scripts pnpm@12.4.2
+# version the root package.json pins, which the same test holds this line to;
+# its own install script puts its native binary in place of a placeholder
+# only a shell can run (0189).
+RUN npm install --global pnpm@12.4.2
 
 # Manifests and lockfile first, so a source change does not invalidate the
 # dependency layer. Every workspace package the server depends on is listed

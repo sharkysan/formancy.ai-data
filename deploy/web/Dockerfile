@@ -31,7 +31,7 @@ WORKDIR /repo
 
 # The server image's line, for its reason: Node 26 ships no corepack, so npm
 # installs the pnpm the root package.json pins.
-RUN npm install --global --ignore-scripts pnpm@12.4.2
+RUN npm install --global pnpm@12.4.2
 
 # --ignore-scripts as in the server image: nothing the two builds need runs an
 # install script, and their native bundlers arrive as prebuilt optional

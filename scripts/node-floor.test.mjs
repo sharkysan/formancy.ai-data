@@ -9,13 +9,13 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 
 const DOCKERFILES = ['packages/data-server/Dockerfile', 'deploy/demo/Dockerfile', 'deploy/web/Dockerfile', 'deploy/cloudflare/Dockerfile']
 
-/** Every way `text` starts pnpm, in a place running Node `major`: corepack, or npm installing it at a version. */
+/** Every way `text` starts pnpm, in a place running Node `major`: corepack, or npm installing it at a version, with the flags it gives. */
 function pnpmStarts(text, major, where) {
   return text.split('\n').flatMap((line) => {
     if (/^\s*#/u.test(line)) return []
     if (/\bcorepack enable\b/u.test(line)) return [{ where, major, by: 'corepack' }]
-    const installed = /\bnpm install (?:--global|-g) --ignore-scripts pnpm@(\S+)/u.exec(line)
-    return installed === null ? [] : [{ where, major, by: 'npm', version: installed[1] }]
+    const installed = /\bnpm install (?:--global|-g)((?:\s+--[\w-]+)*)\s+pnpm@(\S+)/u.exec(line)
+    return installed === null ? [] : [{ where, major, by: 'npm', flags: installed[1].trim().split(/\s+/u).filter(Boolean), version: installed[2] }]
   })
 }
 
@@ -77,11 +77,14 @@ describe('the Node versions this repository names (0148)', () => {
   // Node 25 and later bundle no corepack, so `corepack enable` on the
   // images' Node 26 stops the build before any install; there pnpm comes
   // from npm, at the version the root's packageManager pins, which corepack
-  // read for itself, and with no install script of its own (0189). Where the
-  // Node bundles corepack it still starts pnpm (watched failing with the
-  // images on Node 26 and corepack left in their build stages; with the test
-  // job on Node 26 and corepack left; and with pnpm@12.4.1 in the server
-  // image).
+  // read for itself (0189). Its own install script puts its native binary
+  // where `pnpm` is: with `--ignore-scripts` that is a placeholder with no
+  // shebang, which a shell runs and turbo, spawning it directly, cannot
+  // ("Exec format error" in every leg of the test job). Where the Node
+  // bundles corepack it still starts pnpm (watched failing with the images
+  // on Node 26 and corepack left in their build stages; with the test job on
+  // Node 26 and corepack left; with pnpm@12.4.1 in the server image; and with
+  // --ignore-scripts in the test job).
   test('pnpm starts by the corepack its Node bundles, or by npm at the version the root pins', () => {
     const pin = /^pnpm@(\d+\.\d+\.\d+)$/u.exec(JSON.parse(read('package.json')).packageManager)
     expect(pin, 'the root package.json pins no exact pnpm').not.toBeNull()
@@ -104,7 +107,11 @@ describe('the Node versions this repository names (0148)', () => {
     expect(jobs.length, 'no workflow starts pnpm').toBeGreaterThan(0)
     expect(
       [...images, ...jobs].flatMap((start) => {
-        if (start.by === 'npm') return start.version === pin[1] ? [] : [`${start.where}: pnpm@${start.version}, where the root pins ${pin[1]}`]
+        if (start.by === 'npm')
+          return [
+            ...(start.version === pin[1] ? [] : [`${start.where}: pnpm@${start.version}, where the root pins ${pin[1]}`]),
+            ...(start.flags.includes('--ignore-scripts') ? [`${start.where}: --ignore-scripts leaves pnpm a placeholder only a shell runs`] : []),
+          ]
         return start.major < 25
           ? []
           : [`${start.where}: corepack on Node ${Number.isNaN(start.major) ? 'it names no version of' : start.major}, which bundles none`]

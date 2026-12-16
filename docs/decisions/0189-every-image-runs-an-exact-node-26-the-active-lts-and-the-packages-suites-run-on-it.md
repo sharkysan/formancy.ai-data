@@ -14,7 +14,8 @@
   legs on 22; with `test-images`' legs alone on 22; and with the `verify` job on Node 23. "pnpm
   starts by the corepack its Node bundles, or by npm at the version the root pins" -- watched
   failing with the images on Node 26 and corepack left in their build stages; with the `test`
-  job on Node 26 and corepack left; and with pnpm 12.4.1 in the server image.
+  job on Node 26 and corepack left; with pnpm 12.4.1 in the server image; and with
+  `--ignore-scripts` on each npm install, as this change's first push had them.
   `scripts/demo.test.mjs`, "Cloudflare builds the demo on the Node the gates build on and the
   release runs on", watched failing with `verify` on Node 24; and
   `scripts/release-report/workflows.test.mjs`, which holds `suiteJobs`. The `test` and
@@ -52,7 +53,9 @@ Alpine 3.25.1 too.
 **Every Node stage of every image builds on `node:26.15.0-alpine3.25` at the digest of the
 tag's multi-platform index**, `sha256:df75aada…`, read from the registry's
 `Docker-Content-Digest` on 2026-12-16, where `26-alpine` pointed too, and installs pnpm with
-npm, with no install script, at the version the root `package.json` pins. **The jobs whose
+npm at the version the root `package.json` pins, pnpm's own install script putting its native
+binary in place. The live demo's runtime stage adds `libatomic` beside `libstdc++`, the two the
+Node image itself installs. **The jobs whose
 results are a package's suite run 26 too**, the `test` job and its image legs, `test-images`,
 installing pnpm the same way, and the test holds the images' major to theirs, read from what
 each job keeps, rather than to every job's. Every other job stays on 22, whose corepack starts
@@ -73,6 +76,15 @@ is.
   in their own process on 22, but no suite runs there.
 - **An image built `FROM` the server's finds no corepack in it.** Node 25 and later ship none, so
   a Dockerfile that ran `corepack` on top of it installs it first.
+- **pnpm's install script runs.** pnpm 12's npm package is a placeholder `pnpm`, with no shebang,
+  that its install script replaces with the native binary of an optional dependency,
+  `@pnpm/exe.<platform>`. Under `--ignore-scripts` the placeholder stays: a shell runs it, handing
+  over through Node to that same binary, but turbo spawns `pnpm` directly and the kernel refuses
+  it, which stopped every leg of the first run with "Exec format error". The flag kept no code
+  of pnpm's from running, only its native binary from its place, and the test refuses it.
+- **The live demo needs one more library from its base.** Node 26 links `libatomic`, which
+  `postgres:17-alpine` does not hold and 22 did not need; the first run's `live-demo` job stopped
+  on it, so the stage installs it, as the Node image does.
 - **pnpm's version is written beside the root's pin** in each image's build stage and each job
   on 26; the test holds every one of them to the pin, so nothing builds or tests with a pnpm the
   lockfile was not written by.
