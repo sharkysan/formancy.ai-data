@@ -37,6 +37,7 @@ export {
   linesCase,
   listCase,
   MODEL_CASES,
+  pickCase,
   refusalCase,
   saveCase,
   sharedCases,
@@ -91,6 +92,8 @@ export type { ExportCase } from './exports.js'
 export { LINES_PARITY, LINES_POLICY, LINES_TABLE } from './lines.js'
 export type { LinesCase } from './lines.js'
 export { LABEL_PARITY, LABEL_ROWS, LABEL_TABLE } from './labels.js'
+export { PICK_CUSTOMERS, PICK_PARITY } from './picks.js'
+export type { PickCase, PickCustomer, PickParity } from './picks.js'
 export type { LabelAnswer, LabelCase, LabelParity, LabelRow } from './labels.js'
 export { LIST_PARITY, LIST_ROWS } from './lists.js'
 export type { ListCase } from './lists.js'
