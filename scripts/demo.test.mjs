@@ -22,6 +22,8 @@ import { contentSecurityPolicy, headerRules, headersFile, headersFor, parseHeade
 import { serveDemo } from './demo-serve.mjs'
 import { fontPackages } from './fonts.mjs'
 import { NOTICES_FILE } from './third-party-notices.mjs'
+import { setupNodeVersions } from './release-report/tested-on.mjs'
+import { readWorkflow, suiteJobs } from './release-report/workflows.mjs'
 
 /**
  * The examples page as a demo on formancy.ai (0069): the Worker's config,
@@ -304,13 +306,16 @@ describe('the demo on formancy.ai (0069)', () => {
 
   // Workers Builds picks Node from .node-version and defaults to another
   // major; without it the demo would be built on a Node no gate builds on.
-  test('Cloudflare builds the demo on the Node every gate and the release run on', () => {
+  // Every gate but the jobs that run the packages' suites, which run the
+  // images' Node (0189), builds and checks on it, the verify job's `pnpm
+  // build` among them, and so does every job of the release (watched
+  // failing with the verify job on Node 24).
+  test('Cloudflare builds the demo on the Node the gates build on and the release runs on', () => {
     const pinned = read('.node-version').trim()
-    const versions = ['gates.yml', 'release.yml'].flatMap((file) =>
-      [...read('.github', 'workflows', file).matchAll(/node-version: (\S+)/g)].map((match) => match[1]),
-    )
-    expect(versions.length).toBeGreaterThan(0)
-    for (const each of versions) expect(each).toBe(pinned)
+    const suites = suiteJobs(readWorkflow())
+    const steps = setupNodeVersions().filter((step) => step.workflow === 'release.yml' || (step.workflow === 'gates.yml' && !suites.includes(step.job)))
+    expect(steps.map((step) => step.job)).toContain('verify')
+    expect(steps.filter((step) => step.version !== pinned)).toEqual([])
   })
 
   // The record says GitHub holds no Cloudflare token and never deploys. A

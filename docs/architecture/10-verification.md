@@ -807,8 +807,14 @@ and each of these fails on the change that breaks what it holds:
   declares
   ([0148](../decisions/0148-the-workspaces-node-is-one-every-package-it-installs-accepts-and-so-is-the-server-images.md));
   and every Node stage of every image on one exact release at its digest,
-  inside that floor, of the major CI's setup-node steps ask for
-  ([0188](../decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)).
+  inside that floor
+  ([0188](../decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)),
+  of the major the jobs that keep a package's suite ask setup-node for,
+  every other job's a bare major the floor admits, and pnpm started by
+  the corepack its Node bundles or by npm at the root's pin
+  ([0189](../decisions/0189-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
+  `scripts/demo.test.mjs` holds `.node-version`, which Workers Builds
+  builds the demos on, to every other job's Node (0189).
 - **Size and look.** `scripts/source-size.test.mjs`: no source file past
   the budget `CLAUDE.md` sets. `scripts/palette.test.mjs`: every app that
   draws with the admin's palette imports `@formancy/themes/room.css`, and no

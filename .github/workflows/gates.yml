@@ -178,10 +178,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The images' major, so every package's suite runs on the line the
+      # server's image ships; the other jobs build and check on 22, whose
+      # corepack starts pnpm (0189). Node 26 bundles no corepack, so npm
+      # installs the pnpm the root's packageManager pins, with no install
+      # script of its own. scripts/node-floor.test.mjs holds both lines.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version: 26
+      - run: npm install --global --ignore-scripts pnpm@12.4.2
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -296,10 +301,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The `test` job's Node and pnpm, for its reason (0189).
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version: 26
+      - run: npm install --global --ignore-scripts pnpm@12.4.2
 
       - name: Get pnpm store directory
         id: pnpm-store

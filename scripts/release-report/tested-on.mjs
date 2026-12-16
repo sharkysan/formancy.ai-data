@@ -207,7 +207,7 @@ function browser(root) {
   return { playwright: playwright.version, pins }
 }
 
-/** The package manager corepack runs, from the root's `packageManager`: `pnpm@12.4.2` is pnpm 12.4.2, a `+sha…` suffix dropped. */
+/** The package manager corepack runs, or npm installs where Node bundles no corepack (0189), from the root's `packageManager`: `pnpm@12.4.2` is pnpm 12.4.2, a `+sha…` suffix dropped. */
 function packageManager(manifest) {
   const declared = manifest.packageManager
   const match = /^(@?[^@]+)@([^+]+)/.exec(String(declared ?? ''))

@@ -5880,19 +5880,36 @@
       ]
     },
     "0188": {
-      "reviewed": "sha256:daa4cb1b252114f8480e2c9d8137e2efb80f3535429b716f8d2625592c25c885",
+      "reviewed": "sha256:bb88de0dd37277efcfdb8dbe229981497720e9f8c876f6ad2492b9467c0cdc3d",
       "limitations": [
         {
           "area": "operations",
-          "says": "Every image, the published server image and the live demo among them, runs Node 22.24.0 on Alpine 3.25 at its digest, where it ran 22.12.0; a newer Node security release reaches no image until a change here takes it, and nothing here says one has been published."
+          "says": "Which Node the images run is 0189's: every image, the published server image and the live demo among them, runs one exact Node at its digest, and a newer Node security release reaches no image until a change here takes it, and nothing here says one has been published."
         },
         {
           "area": "operations",
-          "says": "Node 22 reaches its end of life on 2027-04-30, by Node's release schedule; the images move to a later major before then, as a change of its own."
+          "says": "The disk, size and time figures the getting-started guide, the demo image and earlier records give were measured on node:22.12-alpine and were not taken again on 0188's base or 0189's."
+        }
+      ]
+    },
+    "0189": {
+      "reviewed": "sha256:2c1b3de10ec8780c0e1a4af25903ee26ef74a4225aec09cd7839e9e96138613f",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "Every image, the published server image and the live demo among them, runs Node 26.15.0 on Alpine 3.25 at its digest, two majors after the 22.24.0 it ran; what changed in Node between them is not listed, and what a deployment reaches that no suite does meets Node 26's defaults untested here."
+        },
+        {
+          "area": "testing",
+          "says": "Every package's suite runs on Node 26 alone: a host on Node 22 or 24, which the workspace's floor admits, runs packages whose suites did not run there, though the install gate runs the packed packages and the browser gates start the server on 22."
         },
         {
           "area": "operations",
-          "says": "The disk, size and time figures the getting-started guide, the demo image and earlier records give were measured on node:22.12-alpine and were not taken again on the new base."
+          "says": "An image built FROM the server's image finds no corepack in it: Node 25 and later ship none, so a Dockerfile that ran corepack on top of it installs it first."
+        },
+        {
+          "area": "testing",
+          "says": "CI's other jobs, the release's and the Node Workers Builds builds the demos on stay on Node 22, which reaches its end of life on 2027-04-30, by Node's release schedule; moving them is a change of its own before then."
         }
       ]
     }

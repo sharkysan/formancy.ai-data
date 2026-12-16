@@ -52,19 +52,19 @@
 # deploy/web/Dockerfile's, for its reason: the install below is cached on
 # what pnpm reads alone, taken by name, so no workspace package can be
 # forgotten here.
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS manifests
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS manifests
 WORKDIR /repo
 COPY . .
 RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml ! -name .npmrc -delete \
  && find . -type d -empty -delete
 
 # ---------------------------------------------------------------- build stage
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
 WORKDIR /repo
 
-# The server image's line, for its reason: the corepack Node 22.24.0 bundles
-# starts the pinned pnpm.
-RUN corepack enable pnpm
+# The server image's line, for its reason: Node 26 ships no corepack, so npm
+# installs the pnpm the root package.json pins.
+RUN npm install --global --ignore-scripts pnpm@12.4.2
 
 # The server and the demo's own code, each with its workspace dependencies
 # from the graph, not a list here. --ignore-scripts as in the other images.

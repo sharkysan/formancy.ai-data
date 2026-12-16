@@ -133,7 +133,11 @@ export function readmeTable(facts) {
       '',
     ],
     ['Node, CI', [...new Set(facts.node.ci.map((entry) => entry.version))].join(', '), ''],
-    [facts.packageManager.name, `${facts.packageManager.version}, through corepack`, `${code(facts.packageManager.declared)}, the root's \`packageManager\``],
+    [
+      facts.packageManager.name,
+      `${facts.packageManager.version}, through corepack, or installed by npm at that version where Node bundles none`,
+      `${code(facts.packageManager.declared)}, the root's \`packageManager\``,
+    ],
     ...facts.browser.pins.map((pin) => [
       browserName(pin.browser),
       `${pin.browserVersion}, the ${pin.name} Playwright ${facts.browser.playwright} pins (revision ${pin.revision})`,

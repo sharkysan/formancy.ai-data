@@ -65,6 +65,17 @@ export function collectStep(job) {
   return (job?.steps ?? []).find((step) => step?.id === 'collect')
 }
 
+/**
+ * The jobs whose results are a package's suite: each whose collect step
+ * names its package with `--package`, the `test` job and its image legs.
+ * They run the images' Node, so every package's suite runs on the line the
+ * server's image ships; every other job builds and checks on the Node
+ * `.node-version` names (0189).
+ */
+export function suiteJobs(workflow) {
+  return gateJobs(workflow).filter((id) => argument(collectStep(workflow.jobs[id]) ?? {}, '--package') !== undefined)
+}
+
 /** `--flag "$NAME"` in a step's run, and the expression the step's env gives NAME. */
 function argument(step, flag) {
   const name = new RegExp(`${flag}\\s+"\\$([A-Z_][A-Z0-9_]*)"`).exec(String(step.run ?? ''))?.[1]

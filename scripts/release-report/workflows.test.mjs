@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { namedPackages } from './collect.mjs'
 import { BUILT_INPUTS, workspace } from './tested-on.mjs'
-import { collectStep, expectedKeys, gateJobs, imageMatrix, readWorkflow, testMatrix } from './workflows.mjs'
+import { collectStep, expectedKeys, gateJobs, imageMatrix, readWorkflow, suiteJobs, testMatrix } from './workflows.mjs'
 
 /**
  * The shape of the three workflows a release depends on (0035), parsed with
@@ -462,6 +462,25 @@ describe('gates.yml', () => {
     expect(collectStep(job).run).toBe('node scripts/release-report/collect.mjs --job test-images --package "$PACKAGE" --variant "$IMAGE"')
     expect(collectStep(job).env).toEqual({ PACKAGE: '${{ matrix.package }}', IMAGE: '${{ matrix.image }}' })
     expect(job.strategy['fail-fast']).toBe(false)
+  })
+
+  // Which jobs run on the images' Node is read from what each keeps, never
+  // from its name: a job that keeps a package's suite is one (0189), so a new
+  // job of suites is held to that Node, and a job keyed by a variant alone,
+  // a browser's leg, is not (watched failing with no such reader; and with
+  // the reader taking --variant for --package: browser named).
+  test('names as its suites’ jobs those that keep a package’s suite: the test job and its image legs', () => {
+    expect(suiteJobs(gates)).toEqual(['test', 'test-images'])
+    const collect = (run) => ({ steps: [{ id: 'collect', run, env: { X: '${{ matrix.x }}' } }] })
+    const workflow = {
+      jobs: {
+        suites: collect('node scripts/release-report/collect.mjs --job suites --package "$X"'),
+        legs: collect('node scripts/release-report/collect.mjs --job legs --variant "$X"'),
+        plain: collect('node scripts/release-report/collect.mjs --job plain'),
+        report: { steps: [] },
+      },
+    }
+    expect(suiteJobs(workflow)).toEqual(['suites'])
   })
 
   // The README's pictures are one look, Chromium's (0038): their check runs
