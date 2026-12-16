@@ -350,6 +350,16 @@ is stored. A pick outside the condition is refused in the words any token
 outside the options gets, so a probe tells an inactive customer from
 another tenant's by nothing ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 
+A lookup may also be narrowed by another field of its record, and there
+the browser speaks: a search to pick reads the answer the form holds for
+that field. What it sends is appended after the policy's filter and the
+condition and can only remove rows, so whatever a client sends it is
+offered a part of what the policy lets it see. A save never reads what a
+search was told: it checks the value the record will hold, from the write
+itself and the record as read, so a town of another region cannot be
+saved by telling the save one thing and the search another
+([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+
 **Held by** `packages/data-core/src/policy/evaluate.test.ts` and
 `validate.test.ts` beside it; `packages/data-identity/src/identity.test.ts`;
 and `packages/data-server/src/e2e.integration.test.ts`, where on both

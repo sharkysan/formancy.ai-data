@@ -15,7 +15,10 @@ import type { WriteAnswer } from './write-once.js'
  * one field after another, each bounded by the lookup deadline (0061).
  * What each label names is the port's `byLabel` answer, and what a line
  * makes of it -- the token, or its refusal -- is data-core's
- * `lineAnswers` and `lineLabelErrors`.
+ * `lineAnswers` and `lineLabelErrors`. A lookup narrowed by its record
+ * (0191) is looked up under neither line's value of what narrows it, and
+ * each line's token is then checked under that line's own
+ * (`runtime-lines.ts`' `labelVouched`).
  */
 
 /** A label the database could not look up, or not in time: the request is answered so, nothing written. */

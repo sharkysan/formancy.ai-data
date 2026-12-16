@@ -11,6 +11,7 @@ import {
   fieldsOver,
   list,
   lookups,
+  narrowingColumns,
   type Operation,
   objectIn,
   sameRef,
@@ -112,10 +113,11 @@ function onTarget(bindings: FormBindings, target: ObjectRef, column: ColumnMeta,
   const on = lookups(bindings).filter((lookup) => sameRef(lookup.target.table, target))
   const readers = on.filter((lookup) => lookup.target.columns.includes(column.name) || lookup.display.includes(column.name))
   const conditioned = on.filter((lookup) => !readers.includes(lookup) && conditionColumns(lookup).all.includes(column.name))
-  if (readers.length + conditioned.length === 0) return
+  const narrowed = on.filter((lookup) => !readers.includes(lookup) && !conditioned.includes(lookup) && narrowingColumns(lookup).includes(column.name))
+  if (readers.length + conditioned.length + narrowed.length === 0) return
   into.stops.add('create')
   into.stops.add('update')
-  for (const lookup of [...readers, ...conditioned]) into.affects.add(lookup.field)
+  for (const lookup of [...readers, ...conditioned, ...narrowed]) into.affects.add(lookup.field)
   const fields = (users: typeof on) => list(users.map((lookup) => lookup.field))
   if (readers.length > 0)
     into.reasons.push(
@@ -124,6 +126,10 @@ function onTarget(bindings: FormBindings, target: ObjectRef, column: ColumnMeta,
   if (conditioned.length > 0)
     into.reasons.push(
       `${fields(conditioned)} ${conditioned.length === 1 ? 'offers only the rows its condition admits' : 'offer only the rows their conditions admit'} by it, so a selection can be neither offered nor rechecked, and writes are blocked.`,
+    )
+  if (narrowed.length > 0)
+    into.reasons.push(
+      `${fields(narrowed)} ${narrowed.length === 1 ? 'is' : 'are'} narrowed by its record by it (0191), so a selection can be neither offered nor rechecked, and writes are blocked.`,
     )
 }
 

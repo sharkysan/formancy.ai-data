@@ -22,6 +22,7 @@ import { helpTextFor, tooLongNote } from './help.js'
 import type { HelpText } from './help.js'
 import { createKeyAllocator, fieldKeyFor, labelFor, labelOfLookup, sourceNameFor } from './names.js'
 import { deleteUnoffered } from './offers.js'
+import { narrowedFields } from './narrowed-by.js'
 import { onlyWhereFor } from './only-where.js'
 import { sectionFor } from './section.js'
 import { stampedOn, stampNote, stampsFor, unstampable } from './stamps.js'
@@ -150,7 +151,8 @@ export function generateForm(snapshot: MetadataSnapshot, request: GenerationRequ
     identity,
     concurrency,
     operations,
-    fields: planned.map((entry) => entry.binding),
+    // A narrowing names a column another field writes (0191), so it is bound once every field is planned.
+    fields: narrowedFields(root, lookups, notes, planned, stamps),
     snapshotFingerprint: snapshot.fingerprint,
     ...(validity === undefined ? {} : { validity }),
     ...(stamps.length === 0 ? {} : { stamps }),

@@ -14,6 +14,12 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **A lookup may be narrowed by another field of its record**
+  ([0191](docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)): a generation request's `narrowedBy` --
+  "towns of the region chosen" -- narrows a search by the form's answer,
+  and a save checks the value against what the record will hold, never
+  what a search was told. The host page offers such a lookup nothing until
+  it sends its answers.
 - **A lookup may offer only some rows to pick**
   ([0189](docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)): a generation request's `onlyWhere` -- "active
   customers only" -- narrows every search and save that picks, while a

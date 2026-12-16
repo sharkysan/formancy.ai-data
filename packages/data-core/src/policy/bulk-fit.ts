@@ -1,6 +1,7 @@
 import { offeredFor, offers } from '../generate/offers.js'
 import type { FieldBinding, FormBindings } from '../generate/types.js'
 import { byCodepoint, type ParsedBulkUpdate, type ParsedPolicy } from './inputs.js'
+import { narrowingsOf } from './narrowed-fit.js'
 
 /*
  * A policy's `bulk`, fitted to its form: who may delete the chosen records
@@ -127,8 +128,10 @@ export function unsettableField(
  * through (0155), written on create only; a version chain's dates and key
  * (0113), which a change from a date writes; a column a row filter pins,
  * whose value is the context's; a column the server stamps (0153); one the
- * database writes, which no write of this form gives; and one written on
- * create only (0027). The over-posting check refuses most of them for
+ * database writes, which no write of this form gives; one written on
+ * create only (0027); and a lookup narrowed by its record, or a field
+ * narrowing one (0191): each record holds its own value of the pair, which
+ * one answer for every record would recheck one by one and mostly refuse. The over-posting check refuses most of them for
  * every update anyway; a grant naming one is a policy that says it may be
  * set.
  */
@@ -145,5 +148,10 @@ function unsettable(binding: FieldBinding, bindings: FormBindings, pinned: Reado
   if (binding.kind === 'column' && (bindings.stamps ?? []).some((stamp) => stamp.column === binding.column)) return 'is stamped by the server (0153)'
   if (!binding.writes.create && !binding.writes.update) return 'is written by the database, never by this form'
   if (!binding.writes.update) return 'is written on create only (0027)'
+  if (binding.kind === 'lookup' && binding.narrowedBy !== undefined)
+    return 'is narrowed by another field of its record, whose value each record holds its own of (0191)'
+  const narrowed = bindings.fields.filter((other) => narrowingsOf(other).some((pair) => pair.by.field === binding.field))
+  if (narrowed.length > 0)
+    return `narrows ${narrowed.map((other) => other.field).join(' and ')}, which each record would be rechecked against one by one (0191)`
   return null
 }

@@ -142,6 +142,26 @@ shown in the Choose step. The tests that prove it on both engines and through
 the page were written on a machine without Docker and have run only in
 CI.
 
+**A lookup narrowed by its record, accepted rather than fixed** ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+The host page sends no answers with a search yet, so it offers a narrowed
+lookup nothing until the browser's half -- spec 7's `optionsReads` and the
+host forwarding what they name -- arrives; a form with one is published
+for a client that sends them. While the field narrowing it is empty the
+lookup offers nothing. An update that changes that field and is planned
+without the record as read, or by a role the record as read does not show
+the lookup to, is refused `record-not-read`; the policy check refuses the
+grant that would make that a misconfiguration. A change of chosen records
+sets neither half of a narrowed pair. A pair already in disagreement is
+shown as stored and nothing flags it. A regeneration that finds a
+narrowing's column gone keeps the lookup without it, which widens what the
+draft offers and is listed, not refused. Only one value equal to one
+column: no ranges, no "any of", no child row narrowed by its parent, and
+never a column a row filter pins or the server stamps, which a new
+record's form never holds -- a pinned one is the policy's lookup filter
+by its attribute instead. The
+tests that prove it on both engines were written on a machine without
+Docker and have run only in CI.
+
 **An action's route, accepted rather than fixed** ([0161](../decisions/0161-the-runtime-plane-runs-an-action-once-per-write-id-under-a-deadline-and-never-queues-it.md)).
 `GET /v1/forms/:id` decides what it offers over the root alone, so a
 routine changed since publication is offered and its run refused 409:

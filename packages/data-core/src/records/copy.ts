@@ -20,6 +20,10 @@ import { columnsOf, prepare } from './prepare.js'
  * person's to give anyway. The version is never a field, so it never
  * travels.
  *
+ * A lookup narrowed by its record (0191) is left out where a field
+ * narrowing it is: copied alone, its value would be refused at the copy's
+ * first save, which checks it under the value the copy holds there.
+ *
  * Empty when the bindings do not fit their snapshot, when this person may not
  * read the form, or when they may not create: nothing to copy, and a page
  * offers no copy.
@@ -32,6 +36,16 @@ export function copiedFields(snapshot: MetadataSnapshot, bindings: FormBindings,
   const { root } = ready.prepared
   const keyed = new Set([...(root.primaryKey === null ? [] : [root.primaryKey]), ...root.uniqueKeys].flatMap((key) => key.columns))
   const keys = new Set(bindings.fields.filter((binding) => columnsOf(binding).some((column) => keyed.has(column))).map((binding) => binding.field))
-  const copied = new Set(writableFields(policy, context, bindings, 'create').filter((field) => !keys.has(field)))
+  const copied = new Set<string>(writableFields(policy, context, bindings, 'create').filter((field) => !keys.has(field)))
+  // A narrowed lookup travels only with every field narrowing it (0191), each of which may itself be one: until nothing more is left out.
+  for (let dropped = true; dropped;) {
+    dropped = false
+    for (const binding of bindings.fields) {
+      if (binding.kind !== 'lookup' || !copied.has(binding.field)) continue
+      if ((binding.narrowedBy ?? []).every((pair) => copied.has(pair.by.field))) continue
+      copied.delete(binding.field)
+      dropped = true
+    }
+  }
   return readable.fields.filter((field) => copied.has(field))
 }

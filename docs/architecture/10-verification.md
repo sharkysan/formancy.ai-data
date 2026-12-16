@@ -455,6 +455,27 @@ the page by `apps/host/src/picks.test.tsx`: these were written to
 compile on that machine and have run only in CI, which is where the
 release report says whether they passed.
 
+A lookup narrowed by another field of its record ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md))
+is held without a database by
+`packages/data-core/src/generate/narrowed-by.test.ts`, what a narrowing
+may be and every refusal in its words; `records/narrowing.test.ts`, the
+value a create, an update and a change from a date are checked against,
+which selection is narrowed and when `record-not-read` is answered;
+`policy/narrowed-fit.test.ts`, the grants refused, the fields no
+change of chosen records sets and a copy's; `drift/narrowing.test.ts`; over
+fake ports by `packages/data-server/src/routes/runtime-narrowed.test.ts`,
+which answer a search reads, that a save never reads one, and that a
+file's town found by its label is checked under its line's region; by
+`generation.test.ts`, `bundle-narrowed.test.ts` and
+`routes/admin-evolution.test.ts`; and through the studio by
+`apps/studio/src/choose-narrowings.test.tsx`. Written on 2026-12-16 on a
+machine without Docker, each watched failing as 0191's Verified by lists.
+On both engines, by each adapter's `lookups-narrowed.integration.test.ts`
+-- the shared `NARROW_PARITY` cases, each declared with `covers()` -- and
+by `packages/data-server/src/e2e-narrowed.integration.test.ts`: written
+to compile on that machine, they have run only in CI. Nothing holds the
+host page's half, which does not exist yet.
+
 The host page's Import CSV ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)) is held on both engines,
 through the real server behind a fake `fetch`, by
 `apps/host/src/lines.test.tsx` -- a file Download CSV made read back

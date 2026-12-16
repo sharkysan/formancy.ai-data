@@ -1,5 +1,5 @@
 import { ACTION_SCOPES, boundsProblem, isParameterSource, isStampChoice } from '@formancy/data-core'
-import type { ActionChoice, ActionScope, GenerationRequest, LookupChoice, PickCondition, StampChoice } from '@formancy/data-core'
+import type { ActionChoice, ActionScope, GenerationRequest, LookupChoice, Narrowing, PickCondition, StampChoice } from '@formancy/data-core'
 import { CONFIGURATION_ID as FORM_ID } from './config-store.js'
 
 export type GenerationReading = { ok: true; generation: GenerationRequest } | { ok: false; problems: string[] }
@@ -67,6 +67,24 @@ function onlyWhereOf(value: unknown): { onlyWhere: PickCondition[] | undefined }
 }
 
 /**
+ * A lookup narrowed by its record (0191): absent, or a list of pairs, each
+ * exactly `{ column, by }`, both text; `null` for anything else. Read by
+ * shape and copied, so a hand edit carries nothing else to a statement;
+ * what a pair means -- a column the target has, a root column a field of
+ * the form writes, of one kind -- is the generator's to refuse.
+ */
+function narrowedByOf(value: unknown): { narrowedBy: Narrowing[] | undefined } | null {
+  if (value === undefined) return { narrowedBy: undefined }
+  if (!Array.isArray(value)) return null
+  const pairs: Narrowing[] = []
+  for (const entry of value as unknown[]) {
+    if (!isRecord(entry) || Object.keys(entry).length !== 2 || typeof entry['column'] !== 'string' || typeof entry['by'] !== 'string') return null
+    pairs.push({ column: entry['column'], by: entry['by'] })
+  }
+  return { narrowedBy: pairs }
+}
+
+/**
  * The actions a request names (0159, 0161): absent, or a list of choices,
  * each exactly `{ name, routine: { schema, name, signature }, scope,
  * parameters: [{ parameter, from }] }`, every source one of the five
@@ -101,10 +119,10 @@ function actionsOf(value: unknown): ActionChoice[] | undefined | null {
   return choices
 }
 
-/** The lookup choices, or the problem with them: a list of `{ foreignKey, display, section?, together?, onlyWhere? }`. */
+/** The lookup choices, or the problem with them: a list of `{ foreignKey, display, section?, together?, onlyWhere?, narrowedBy? }`. */
 function lookupChoices(value: unknown): LookupChoice[] | string {
   const shape =
-    'lookups must be a list of { foreignKey, display: [columns], section?: { when: { column, value } | null }, together?: { min, max }, onlyWhere?: [{ column, value } | { column, empty: true }] }'
+    'lookups must be a list of { foreignKey, display: [columns], section?: { when: { column, value } | null }, together?: { min, max }, onlyWhere?: [{ column, value } | { column, empty: true }], narrowedBy?: [{ column, by }] }'
   if (value === undefined) return []
   if (!Array.isArray(value)) return shape
   const choices: LookupChoice[] = []
@@ -118,12 +136,15 @@ function lookupChoices(value: unknown): LookupChoice[] | string {
     if ('problem' in together) return `lookups: ${entry['foreignKey']} is saved with its record, and ${together.problem}`
     const offered = onlyWhereOf(entry['onlyWhere'])
     if (offered === null) return shape
+    const narrowed = narrowedByOf(entry['narrowedBy'])
+    if (narrowed === null) return shape
     choices.push({
       foreignKey: entry['foreignKey'],
       display: [...display],
       ...(read.section === undefined ? {} : { section: read.section }),
       ...(together.together === undefined ? {} : { together: together.together }),
       ...(offered.onlyWhere === undefined ? {} : { onlyWhere: offered.onlyWhere }),
+      ...(narrowed.narrowedBy === undefined ? {} : { narrowedBy: narrowed.narrowedBy }),
     })
   }
   return choices
@@ -140,14 +161,15 @@ function lookupChoices(value: unknown): LookupChoice[] | string {
  * `stamps` only when it is given (0153), as given, and a lookup's
  * `together` and `touchColumn` only when they are given (0155), and
  * `actions` only when it is given (0161), and a lookup's `onlyWhere` only
- * when it is given (0189). Other properties are not
+ * when it is given (0189), and its `narrowedBy` too (0191). Other properties are not
  * carried, so a stored request that is not equal to its own reading holds
  * something this reading would not have produced -- and a server older
  * than 0153 refuses a stored request that stamps, one older than 0155 one
  * that saves rows with their record, one older than 0161 one that
  * names an action, and one older than 0189 one whose lookup offers only
- * some rows to pick -- which it would otherwise offer every row of -- as
- * it refuses every property it does not read.
+ * some rows to pick -- which it would otherwise offer every row of -- and
+ * one older than 0191 one whose lookup is narrowed by its record, as it
+ * refuses every property it does not read.
  */
 export function readGeneration(value: unknown): GenerationReading {
   if (!isRecord(value)) return { ok: false, problems: ['a generation request is an object'] }

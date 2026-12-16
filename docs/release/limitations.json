@@ -113,7 +113,7 @@
       ]
     },
     "0010": {
-      "reviewed": "sha256:3285dbc867dc09188c5090602622f29fc7cac4a0289ec2ff6d37e9c03bfc1dd9",
+      "reviewed": "sha256:e4d81dcb70214e1120238a8c570806f2cc8af9a544fe64ed5bc29b6faacd66d1",
       "limitations": [
         {
           "area": "forms",
@@ -167,7 +167,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:bf9fc413d82a810ac824e9d051749a63c77b53e6d583691bd8d9e6df542d3ec2",
+      "reviewed": "sha256:ebabf78252f8649fd75f7df5501f806cbf904e3b3c2783ffc4782fcc49c83aae",
       "limitations": [
         {
           "area": "forms",
@@ -336,7 +336,7 @@
       ]
     },
     "0018": {
-      "reviewed": "sha256:1b89470a919071a12e35145bed37854487de0f4a09322495c3c323e3ebd01d9e",
+      "reviewed": "sha256:191e3a50056d45433cef347b7b885c71a42015d54d359a3026091cd6558101c3",
       "limitations": [
         {
           "area": "access",
@@ -506,7 +506,7 @@
       ]
     },
     "0027": {
-      "reviewed": "sha256:44b6b4ba201fce4886e2dc5392ec1c8f6ece09f017e8019d39e653c674696993",
+      "reviewed": "sha256:e828ee9cad09db3f87b2619414b556531df877af20227637733abe345834319b",
       "limitations": [
         {
           "area": "databases",
@@ -624,7 +624,7 @@
       ]
     },
     "0030": {
-      "reviewed": "sha256:aafae2c3b440c1c062a8bbceafc639c49e68a8729d686e67dd1123e6e9d47de4",
+      "reviewed": "sha256:6a24a7024799a8b7b309cbeabcf8cbb8d6a9bdf728e5403d6eb139533a1f987f",
       "limitations": [
         {
           "area": "studio",
@@ -3201,7 +3201,7 @@
       ]
     },
     "0107": {
-      "reviewed": "sha256:ba909538487a2218507263977186387588b0e9e7c1a8c5b284ef01a05ebdc07c",
+      "reviewed": "sha256:fc7c9b1c7091870a34836a9eda1a8a1f03ab5efb88365ec4f5fdb8d3889d292d",
       "limitations": [
         {
           "area": "host",
@@ -5357,7 +5357,7 @@
       ]
     },
     "0175": {
-      "reviewed": "sha256:47f471179a3e3d8caa52e7df87c942b4c42c08c11b8461c9c56c152d242cc3a7",
+      "reviewed": "sha256:ef441c3a651c635a89f46e4a442f399b7e48b7ea8012291f0c2f11c19785f63d",
       "limitations": [
         {
           "area": "writes",
@@ -5893,7 +5893,7 @@
       ]
     },
     "0189": {
-      "reviewed": "sha256:b9acd7c19aa99a6ddd213ba4deab5531485fc87a6c89bb81c1333baccbd56268",
+      "reviewed": "sha256:a2dc6baa0d3da1c95421f67085e2bd594b601870685cb578d07edb2c5aa3816a",
       "limitations": [
         {
           "area": "forms",
@@ -5944,6 +5944,51 @@
         {
           "area": "testing",
           "says": "CI's other jobs, the release's and the Node Workers Builds builds the demos on stay on Node 22, which reaches its end of life on 2027-04-30, by Node's release schedule; moving them is a change of its own before then."
+        }
+      ]
+    },
+    "0191": {
+      "reviewed": "sha256:edd297cf218bbc698c4df6961686437695e0b8247a214b5ca8f1d780f50cdf62",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A lookup narrowed by another field of its record offers nothing on the host page yet: the page sends a search no answers, and the server answers a narrowed search without the answer it needs with an empty page; only a client of the deployment's own that sends the form's answers is offered its rows.",
+          "heldBy": "packages/data-server/src/routes/runtime-narrowed.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A lookup narrowed by its record offers nothing while the field narrowing it is empty, never every row, and a save refuses a value there in the words a value of another tenant's gets; a narrowing is an equality of one root column to one target column of the same kind, and no child row is narrowed by its parent's field.",
+          "heldBy": "packages/data-core/src/records/narrowing.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "An update that changes a field narrowing a lookup rechecks the value the record keeps there, and is refused record-not-read where it is planned without the record as read or by a role the record as read does not show the lookup to; a pair already in disagreement is kept by an unrelated save and refused by one that changes either half.",
+          "heldBy": "packages/data-core/src/records/narrowing.test.ts"
+        },
+        {
+          "area": "access",
+          "says": "A lookup is not narrowed by a column a row filter pins or the server stamps, which a new record's form never holds: a policy that pins the column is refused, naming the lookup filter by its attribute that says the same, and the generator refuses a stamped one; a role that may update either half of a narrowed pair must read with the form, or the policy is refused.",
+          "heldBy": "packages/data-core/src/policy/narrowed-fit.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A change of chosen records sets neither a lookup narrowed by its record nor a field that narrows one, and a copy of a record leaves such a lookup out where it leaves out a field narrowing it.",
+          "heldBy": "packages/data-core/src/policy/narrowed-fit.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A regeneration that finds a column of a lookup's narrowing gone keeps the lookup and leaves that narrowing out, so the draft offers more rows than the version it came from; it lists the narrowing under narrowingsDropped, and the studio under Narrowings left out.",
+          "heldBy": "packages/data-server/src/routes/admin-evolution.test.ts"
+        },
+        {
+          "area": "server",
+          "says": "A form whose lookup is narrowed by its record is format 2 alone: a format 1 bundle naming a narrowing is refused, and so is the stored request of one by a server older than this release.",
+          "heldBy": "packages/data-server/src/bundle-narrowed.test.ts"
+        },
+        {
+          "area": "studio",
+          "says": "The studio offers no control for narrowing a lookup by its record yet: only a generation request sent to the administrator plane by a client of the deployment's own declares one; a version that has one, regenerated in the studio, keeps it in every proposal the studio asks for.",
+          "heldBy": "apps/studio/src/choose-narrowings.test.tsx"
         }
       ]
     }

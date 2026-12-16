@@ -171,6 +171,31 @@ export function conditionColumns(lookup: Extract<FieldBinding, { kind: 'lookup' 
   }
 }
 
+/** The target's columns a lookup narrowed by its record compares with the record's values (0191), as its bindings name them. */
+export function narrowingColumns(lookup: Extract<FieldBinding, { kind: 'lookup' }>): string[] {
+  return Array.isArray(lookup.narrowedBy) ? lookup.narrowedBy.map((pair) => pair.column) : []
+}
+
+/**
+ * `affects` with every lookup a field of it narrows (0191), each once,
+ * after it: such a lookup reads that field's value on every search and
+ * every check, so whatever stops or breaks the field reaches it too.
+ * Transitive, since a narrowed lookup may narrow another.
+ */
+export function withNarrowed(bindings: FormBindings, affects: readonly string[]): string[] {
+  const reached = [...affects]
+  for (let index = 0; index < reached.length; index += 1) {
+    for (const binding of bindings.fields) {
+      if (binding.kind !== 'lookup' || reached.includes(binding.field)) continue
+      if (narrowedByField(binding, reached[index] as string)) reached.push(binding.field)
+    }
+  }
+  return reached
+}
+
+const narrowedByField = (lookup: Extract<FieldBinding, { kind: 'lookup' }>, field: string): boolean =>
+  Array.isArray(lookup.narrowedBy) && lookup.narrowedBy.some((pair) => pair.by.field === field)
+
 /*
  * What the bindings promise the base snapshot has, or a refusal naming it.
  * `diffSnapshots` calls each of these once on entry, so a later call for the

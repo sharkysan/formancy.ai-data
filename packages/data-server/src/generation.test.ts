@@ -105,3 +105,50 @@ describe('readGeneration (0189)', () => {
     }
   })
 })
+
+describe('readGeneration (0191)', () => {
+  const VISITS = {
+    connection: 'erp',
+    root: { schema: 'parity', name: 'visit' },
+    formId: 'visit',
+    title: 'Visit',
+    lookups: [
+      { foreignKey: 'fk_visit_region', display: ['name'] },
+      { foreignKey: 'fk_visit_town', display: ['name'], narrowedBy: [{ column: 'region_code', by: 'region_code' }] },
+    ],
+    pinned: [],
+  }
+
+  // The reading carries a lookup's narrowing as given, each pair a column
+  // of its target and a column of the root, and none where it is not
+  // given, so a request stored before 0191 reads back byte for byte and
+  // the bundle check compares the narrowing with the bindings. Watched
+  // failing before the reader read `narrowedBy`: the reading had none.
+  test('carries a lookup narrowed by its record exactly when it is given', () => {
+    expect(readGeneration(VISITS)).toEqual({ ok: true, generation: VISITS })
+    const { narrowedBy: _pairs, ...plain } = VISITS.lookups[1] as (typeof VISITS.lookups)[number] & { narrowedBy?: unknown }
+    const lookups = [VISITS.lookups[0], plain]
+    expect(readGeneration({ ...VISITS, lookups })).toEqual({ ok: true, generation: { ...VISITS, lookups } })
+  })
+
+  // A pair is read by shape and copied: anything else is refused with the
+  // shape, so a hand edit carries nothing a generator never checked -- a
+  // type, a field, a column that is not text -- to a statement. What a
+  // pair means is the generator's to refuse. Watched failing before the
+  // reader read `narrowedBy`: every one of these was read, and dropped,
+  // without a word.
+  test('refuses a narrowing that is not a list of a column and the root column it equals', () => {
+    for (const narrowedBy of [
+      {},
+      [{ column: 'region_code' }],
+      [{ column: 'region_code', by: 7 }],
+      [{ column: 'region_code', by: 'region_code', type: { kind: 'text' } }],
+      [{ column: 'region_code', by: { column: 'region_code', field: 'region' } }],
+      ['region_code = region_code'],
+    ]) {
+      const read = readGeneration({ ...VISITS, lookups: [{ foreignKey: 'fk_visit_town', display: ['name'], narrowedBy }] })
+      expect(read.ok, JSON.stringify(narrowedBy)).toBe(false)
+      expect(!read.ok && read.problems[0], JSON.stringify(narrowedBy)).toMatch(/narrowedBy\?: \[\{ column, by \}\]/)
+    }
+  })
+})

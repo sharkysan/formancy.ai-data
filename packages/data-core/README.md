@@ -79,6 +79,16 @@ browser.
   `generate/only-where.ts` refuses the rest, and any condition on a lookup
   saved with its record
   ([0189](../../docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+  A lookup's `narrowedBy` narrows it by another field of its record, each
+  pair `{ column, by }` a column of its target equal to a column of the
+  root that another field writes, of one kind; the binding keeps each pair
+  typed, with that field (`NarrowingBinding`), and the note says what the
+  lookup offers. `generate/narrowed-by.ts` refuses the rest -- a lookup
+  saved with its record, its own column, a column of one, a column the
+  server stamps, two kinds or two decimal scales, a loop of narrowings;
+  `validatePolicy` refuses one by a column a row filter pins, which the
+  lookup's own filter by that attribute says
+  ([0191](../../docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 - **Codecs**: `codecFor(column)` checks and canonicalises one API value for a
   column — decimals as strings, never rounded; integers past 2^53 as strings;
   formancy's date and time shapes on real days
@@ -192,7 +202,10 @@ so any change to one of those types, wider or narrower, blocks the lookup
 ([0028](../../docs/decisions/0028-filters-labels-and-refusals-mean-the-same-on-both-engines.md)),
 and so does a change to a column its condition compares with a value, and
 the loss of any column its condition names, empty ones included
-([0189](../../docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)). An apparent rename is a dropped
+([0189](../../docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)),
+and a change to a column of its target it is narrowed by, while a change
+that affects a field narrowing a lookup affects that lookup too
+([0191](../../docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)). An apparent rename is a dropped
 column, a new one and a hint, never inferred. Tables the form neither binds nor
 looks up are left out, so an empty report means nothing this form rests on
 changed. See [0010](../../docs/decisions/0010-drift-is-classified-against-the-bindings.md).
@@ -371,6 +384,18 @@ an adapter is asked, and the decisions both adapters would otherwise make twice.
   search, a list's and an export's labels and an unchanged selection are
   not, so a value already chosen outside the condition keeps its label
   and a save that does not change it keeps it.
+- **What a narrowed lookup is asked under** (0191): a search to pick
+  appends, after the condition, `answeredNarrowing(snapshot, bindings,
+lookup, answers)` -- the one answer of each field narrowing it, through
+  that field's own decoder, or `null` where one is missing, empty or
+  refused, which the server answers with an empty page and no statement. A
+  save never reads it: `records/narrowing.ts` gives each planner what the
+  record will hold (`createHeld`, `updateHeld`, `supersedeHeld`), and
+  `membershipChecks` narrows a selection that is a create's, that changed
+  or whose narrowing field changed -- the record's own token where the
+  update does not send it, `record-not-read` where only a read the
+  planner lacks could say it -- and refuses one whose narrowing value is
+  empty with no statement, in the words a foreign token gets.
 - **Labels** are spelled once, by `displayText`, from the canonical value the
   adapter's record reader returns: a boolean as `true`, a real as `0.1`, a
   time to the minute and a timestamp to the second, cut and never rounded,

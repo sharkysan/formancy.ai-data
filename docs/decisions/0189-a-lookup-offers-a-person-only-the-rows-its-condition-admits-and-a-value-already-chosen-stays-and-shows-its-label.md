@@ -1,6 +1,6 @@
 # 0189 — A lookup offers a person only the rows its condition admits, and a value already chosen stays and shows its label
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0191](0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md): a lookup may also be narrowed by another field of its record, its terms appended after the condition's for a pick, and a town the record keeps rechecked under the narrowing alone where the field narrowing it changes, never picked again; a regeneration keeps a lookup whose narrowing's column is gone and leaves the narrowing out, saying so
 - **Date:** 2026-12-16
 - **Deciders:** Daniel Bacher
 - **Verified by:** written on 2026-12-16 on a Windows machine without

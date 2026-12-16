@@ -1,6 +1,6 @@
 import type { FormSchema } from '@formancy/spec'
 import type { ActionBinding, ActionChoice } from '../actions/types.js'
-import type { PickConditionType } from '../lookup/types.js'
+import type { PickConditionType, RowFilterType } from '../lookup/types.js'
 import type { ForeignKeyTarget, NormalizedType, ObjectRef } from '../metadata.js'
 
 /** A foreign key of the root offered as a lookup, and the target columns a person recognises a row by. */
@@ -31,6 +31,32 @@ export interface LookupChoice {
    * change it; only a pick is held to them. Never inferred.
    */
   onlyWhere?: PickCondition[]
+  /**
+   * The rows a person may pick for this record (0191): each the referenced
+   * table's `column` equal to the value this record holds in its own
+   * column `by`, all of them required. While the record holds nothing
+   * there, the lookup offers nothing. The server works the value out from
+   * the record it writes, never from what a search was told. Never
+   * inferred.
+   */
+  narrowedBy?: Narrowing[]
+}
+
+/** One narrowing of a lookup by its record (0191): a column of the referenced table, and the root column whose value it must equal. */
+export interface Narrowing {
+  column: string
+  by: string
+}
+
+/**
+ * A narrowing as the bindings keep it (0191): the referenced table's column
+ * typed as it holds it, which a term is bound as, and the root column with
+ * the field that writes it, whose decoder reads its value from an answer.
+ */
+export interface NarrowingBinding {
+  column: string
+  type: RowFilterType
+  by: { column: string; field: string }
 }
 
 /** One condition on the rows a lookup offers to pick (0189): a column of its target and the value it holds there, or `empty`, NULL. */
@@ -215,6 +241,8 @@ export type FieldBinding =
       together?: TogetherBounds
       /** The choice's `onlyWhere` (0189), each value's column typed as the target holds it; absent for a lookup that offers every row. */
       onlyWhere?: PickConditionBinding[]
+      /** The choice's `narrowedBy` (0191), each pair typed and its root column's field named; absent for a lookup no field of its record narrows. */
+      narrowedBy?: NarrowingBinding[]
     }
 
 export interface ConcurrencyBinding {

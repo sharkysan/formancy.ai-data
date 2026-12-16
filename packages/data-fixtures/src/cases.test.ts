@@ -29,6 +29,7 @@ import {
   linesCase,
   listCase,
   listedCase,
+  narrowCase,
   pickCase,
   MODEL_CASES,
   refusalCase,
@@ -60,6 +61,8 @@ import type { LinesCase } from './lines.js'
 import { LIST_PARITY } from './lists.js'
 import type { ListCase } from './lists.js'
 import { FIXTURE_MODEL } from './model.js'
+import { NARROW_PARITY } from './narrowings.js'
+import type { NarrowCase } from './narrowings.js'
 import { PICK_PARITY } from './picks.js'
 import type { PickCase } from './picks.js'
 import { DISPLAY_PARITY, FILTER_PARITY, REFUSAL_PARITY, TEMPORAL_PARITY } from './parity.js'
@@ -106,6 +109,7 @@ const FAMILIES: Readonly<Record<string, readonly string[]>> = {
   LINES_PARITY: (Object.keys(LINES_PARITY) as LinesCase[]).map(linesCase),
   LABEL_PARITY: (Object.keys(LABEL_PARITY) as LabelCase[]).map(labelCase),
   PICK_PARITY: (Object.keys(PICK_PARITY) as PickCase[]).map(pickCase),
+  NARROW_PARITY: (Object.keys(NARROW_PARITY) as NarrowCase[]).map(narrowCase),
   BROWSE_PARITY: (Object.keys(BROWSE_PARITY) as BrowseCase[]).map(browseCase),
   COLUMN_FILTER_PARITY: (Object.keys(COLUMN_FILTER_PARITY) as ColumnFilterCase[]).map(columnFilterCase),
   VERSION_PARITY: (Object.keys(VERSION_PARITY) as VersionCase[]).map(versionCase),
@@ -154,6 +158,8 @@ const NOT_CASES: Readonly<Record<string, string>> = {
   LABEL_TABLE: "where the label suites create the firms a label names; what a label names among them is LABEL_PARITY's",
   LABEL_ROWS: "the firms the label suites insert; what a label names among them is LABEL_PARITY's",
   PICK_CUSTOMERS: "the customers the pick suites insert beside the fixture's own; what a lookup offers of them is PICK_PARITY's",
+  NARROWED_TOWN: "the town lookup the narrowing suites generate; what it offers is NARROW_PARITY's",
+  NARROW_TOWNS: "tenant 1's towns of parity.town, by name; what a narrowed lookup offers of them is NARROW_PARITY's",
   DELIVERIES: "the fixture's delivery keys, which UUID_PARITY's cases name",
   PARITY_CASCADES: "the keys CASCADE_PARITY's policy names; what a delete does through them is CASCADE_PARITY's",
   REACH_PRIVILEGE_LOSSES: "the grants reach-privilege takes away, each on both engines; what a delete answers then is CASCADE_PARITY's",

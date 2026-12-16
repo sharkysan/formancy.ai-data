@@ -37,6 +37,7 @@ export {
   linesCase,
   listCase,
   MODEL_CASES,
+  narrowCase,
   pickCase,
   refusalCase,
   saveCase,
@@ -94,6 +95,8 @@ export type { LinesCase } from './lines.js'
 export { LABEL_PARITY, LABEL_ROWS, LABEL_TABLE } from './labels.js'
 export { PICK_CUSTOMERS, PICK_PARITY } from './picks.js'
 export type { PickCase, PickCustomer, PickParity } from './picks.js'
+export { NARROW_PARITY, NARROW_TOWNS, NARROWED_TOWN } from './narrowings.js'
+export type { NarrowCase, NarrowParity } from './narrowings.js'
 export type { LabelAnswer, LabelCase, LabelParity, LabelRow } from './labels.js'
 export { LIST_PARITY, LIST_ROWS } from './lists.js'
 export type { ListCase } from './lists.js'

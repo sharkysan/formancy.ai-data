@@ -678,6 +678,47 @@ longer offered; every create picks every value it holds, so a duplicate
 of an order whose customer is now inactive is refused on its field at its
 first save.
 
+### What a lookup narrowed by its record offers, and what a save holds it to
+
+A lookup narrowed by another field of its record -- a visit's town among
+its region's towns ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- reads that field's value
+from two places, and never mixes them:
+
+1. **A search to pick** (`routes/runtime-lookups.ts`), for a create or an
+   update: the request's `answers`, of which data-core's
+   `answeredNarrowing` (`records/narrowing.ts`) reads the one answer of the
+   field writing each pair's root column, through that field's own
+   decoder. Each term is appended after the actor's filter and the
+   condition by `pickFilters`. A missing, empty or refused answer is a page
+   of nothing, `{ rows: [], hasMore: false, omitted: 0 }`, asked of no
+   database. A read's search, a resolve and every read path read no
+   answers and are never narrowed.
+2. **A save** (`records/selections.ts`'s `membershipChecks`, given a
+   `Holding` by each planner): the value the record will hold -- a
+   create's planned value, a pin included; an update's patch, else the
+   record as read at the version the write is guarded by; the next
+   version's in a change from a date; each row of a save planned alone. A
+   narrowed selection is checked under the narrowing where it is a
+   create's, where it changed, or where a field narrowing it changed --
+   then, if the update does not send it, the token the record holds, or
+   `record-not-read` where only a read the planner lacks could say it. An
+   unchanged pair is checked under the policy's filter alone, so a pair
+   that already disagrees survives an unrelated save. An empty narrowing
+   value refuses the selection with no statement, in the one sentence a
+   foreign token gets. A file's line (0184) finds its town by its label
+   under the actor's filter alone, and the page's checks then hold each
+   line's town to the region that line writes (`routes/runtime-lines.ts`'
+   `labelVouched`), never a label.
+
+Held by `packages/data-server/src/routes/runtime-narrowed.test.ts`, over
+fake ports, and `packages/data-core/src/records/narrowing.test.ts`; on both
+engines by each adapter's `lookups-narrowed.integration.test.ts`, the shared
+`NARROW_PARITY` cases, and by
+`packages/data-server/src/e2e-narrowed.integration.test.ts`. What it costs:
+the host page sends no answers yet, so it offers a narrowed lookup nothing;
+an update that changes a narrowing field and is planned without the record
+as read is refused `record-not-read`.
+
 ## 6.9 Reviewing drift, regenerating and restoring
 
 1. The Drift step (`apps/studio/src/drift.tsx`) sends `POST
@@ -697,7 +738,10 @@ first save.
    `records/drift.ts`), and refuses with 409 `drift` what they stop (0041).
 4. `POST /v1/forms/:id/regenerations` (`routes/admin-evolution.ts`) writes
    nothing: it generates again from the stored request, trials each lookup
-   through `buildLookupConfig`, carries the presentation by
+   through `buildLookupConfig` -- one narrowed by its record that fails is
+   tried again without its narrowing, kept with each pair that still
+   builds, and the rest listed in `narrowingsDropped`
+   ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- carries the presentation by
    `rebasePresentation` -- its list views by what their fields stand for,
    each dropped whole, `view-dropped`, where a field is gone or no longer
    offers what it asks (0105) -- and lists conflicts and reassigned keys
