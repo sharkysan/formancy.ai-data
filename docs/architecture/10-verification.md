@@ -1244,7 +1244,10 @@ over a stand-in for Cloudflare's runtime, `scripts/live-demo-gate/cloudflare.mjs
 one Durable Object per name with its storage and alarm, and containers that
 are `docker run`s of the image at the instance type's share of a CPU and
 its memory. It walks a visitor's journey over HTTP -- each person's menu,
-paging, a search, the typeahead, writes and refusals, a second visitor's
+paging, a search, the typeahead and the inactive customer it does not
+offer an order
+([0192](../decisions/0192-the-live-demos-order-offers-only-active-customers.md)),
+writes and refusals, a second visitor's
 own data, neither secret in what the container wrote, the reset -- and
 then the page in Chromium under the live headers, with axe, at 320 pixels
 and by keyboard. It is not workerd and not Cloudflare: it does not take a

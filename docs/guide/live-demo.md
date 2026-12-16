@@ -25,7 +25,10 @@ deliveries, generated from a fixed seed and dated back from a fixed day, so
 every build holds the same rows (`apps/live-demo/src/data/`). Search the
 orders and page through them, open
 one with its lines and deliveries in tabs beside it, find a customer with
-the typeahead, change an order, add one with a line and delete it again. As
+the typeahead, change an order, add one with a line and delete it again.
+An order offers only active customers, while an older order of a customer
+no longer active still names it and saves
+([0192](../decisions/0192-the-live-demos-order-offers-only-active-customers.md)). As
 Otto, tenant 1's orders are not there; as Vera, every write is refused. The
 four forms are what the generator made from the demo account's grants,
 published when the image is built through the real administrator's plane:

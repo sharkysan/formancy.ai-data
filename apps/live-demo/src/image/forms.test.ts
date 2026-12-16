@@ -83,7 +83,11 @@ describe('the demo forms', () => {
       formId: 'order',
       title: 'Order',
       lookups: [
-        { foreignKey: 'fk_order_customer', display: ['name'] },
+        // A customer no longer active is not offered to an order, as a
+        // visitor would expect of a shop's records; one an order already
+        // holds still names it (0189, 0192). Without the condition the demo shows
+        // the generator's choosing filter nowhere.
+        { foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'active', value: 'true' }] },
         { foreignKey: 'fk_order_created_by', display: ['name'] },
         { foreignKey: 'fk_order_approved_by', display: ['name'] },
       ],

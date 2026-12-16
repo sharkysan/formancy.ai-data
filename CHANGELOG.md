@@ -60,6 +60,10 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The live demo's order offers only active customers**
+  ([0192](docs/decisions/0192-the-live-demos-order-offers-only-active-customers.md)),
+  so a visitor meets a lookup's condition; an older order of a customer no
+  longer active still names it and saves.
 - **A downloaded file of records quotes a cell holding a semicolon**
   ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)), so a file of one column whose header holds
   one reads back as one column, not two; every CSV reader reads the cell

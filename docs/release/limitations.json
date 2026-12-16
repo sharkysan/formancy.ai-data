@@ -5991,6 +5991,10 @@
           "heldBy": "apps/studio/src/choose-narrowings.test.tsx"
         }
       ]
+    },
+    "0192": {
+      "reviewed": "sha256:9448dd40a6a96108aa2fb6979a86b6ece1a22497d038d840a37c3f2127979701",
+      "none": "A choice of what the live demo's order offers: nothing a user, integrator or operator of a release meets. A deployment's own form offers every row of a lookup until its generation request names a condition, as 0189 says."
     }
   }
 }

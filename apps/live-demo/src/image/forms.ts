@@ -22,6 +22,7 @@ import type {
   GeneratedForm,
   GenerationRequest,
   MetadataSnapshot,
+  PickCondition,
   PolicyOperation,
   PresentationOverrides,
   RowFilterRule,
@@ -46,6 +47,8 @@ export interface DemoLookup {
   display: readonly string[]
   /** Which rows of its target it offers, as the policy's `lookups` says it. */
   filter: readonly RowFilterRule[]
+  /** Which of those it offers to pick, as the generation request's `onlyWhere` says it; a value already held is named whatever it says (0189). */
+  onlyWhere?: readonly PickCondition[]
   /** Its target's filter also scopes the form's own records (0043). */
   through?: true
   /** The label the presentation gives it, where the generator's says less. */
@@ -83,7 +86,10 @@ export const DEMO_FORM_SPECS: readonly DemoFormSpec[] = [
     title: 'Order',
     table: 'order',
     lookups: [
-      { foreignKey: 'fk_order_customer', display: ['name'], filter: TENANT },
+      // A customer no longer active is not offered to a new order, or to an
+      // order changed to another customer; an order holding one still names
+      // it, and saves (0189, 0192). The data has such customers in both tenants.
+      { foreignKey: 'fk_order_customer', display: ['name'], filter: TENANT, onlyWhere: [{ column: 'active', value: 'true' }] },
       { foreignKey: 'fk_order_created_by', display: ['name'], filter: SHARED, label: 'Created by' },
       { foreignKey: 'fk_order_approved_by', display: ['name'], filter: SHARED, label: 'Approved by' },
     ],
@@ -127,7 +133,11 @@ export function generationRequest(spec: DemoFormSpec): GenerationRequest {
     root: { schema: SCHEMA, name: spec.table },
     formId: spec.id,
     title: spec.title,
-    lookups: spec.lookups.map(({ foreignKey, display }) => ({ foreignKey, display: [...display] })),
+    lookups: spec.lookups.map(({ foreignKey, display, onlyWhere }) => ({
+      foreignKey,
+      display: [...display],
+      ...(onlyWhere === undefined ? {} : { onlyWhere: onlyWhere.map((condition) => ({ ...condition })) }),
+    })),
     ...(spec.pinned.length === 0 ? {} : { pinned: [...spec.pinned] }),
     ...(spec.versionColumn === undefined ? {} : { versionColumn: spec.versionColumn }),
   }
