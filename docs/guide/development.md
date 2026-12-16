@@ -6,8 +6,9 @@ harness.
 
 Node and pnpm at the versions [*What it is tested on*](tested-on.md)
 names -- pnpm through corepack, which runs the one the root's
-`packageManager` pins -- and Docker for the tests, whose version each
-run's report names for every job.
+`packageManager` pins, or on Node 25 and later, which bundle no corepack,
+installed by `npm install --global pnpm@<that version>` -- and Docker for
+the tests, whose version each run's report names for every job.
 
 ```bash
 corepack enable pnpm

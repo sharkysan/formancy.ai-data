@@ -9,19 +9,20 @@
 # comments here say only where it differs.
 
 # ---------------------------------------------------------------- build stage
-# Node 22.24.0, the newest 22 and a security release, on Alpine 3.25, at the
-# digest of the tag's multi-platform index, read from the registry's
-# Docker-Content-Digest on 2026-12-13, as formancy.ai's image (formancy.ai
-# 0257). Every Node stage of every image here names this one string, which
-# scripts/node-floor.test.mjs holds inside the workspace's floor and to the
-# major CI runs (0188).
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+# Node 26.15.0, the newest 26, the active LTS line, and a security release,
+# on Alpine 3.25, at the digest of the tag's multi-platform index, read from
+# the registry's Docker-Content-Digest on 2026-12-16, the build of that day on
+# Alpine 3.25.1. Every Node stage of every image here names this one string,
+# which scripts/node-floor.test.mjs holds inside the workspace's floor and to
+# the major the CI jobs that run the packages' suites ask for (0188, 0190).
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
 WORKDIR /repo
 
-# Node 22.24.0 bundles corepack 0.37.0, which starts the pnpm the root
-# package.json pins, where 22.12's failed on npm's signing keys; so nothing is
-# installed from the network to run it.
-RUN corepack enable pnpm
+# Node 25 and later ship no corepack, so pnpm is installed by npm, at the
+# version the root package.json pins, which the same test holds this line to;
+# its own install script puts its native binary in place of a placeholder
+# only a shell can run (0190).
+RUN npm install --global pnpm@12.4.2
 
 # Manifests and lockfile first, so a source change does not invalidate the
 # dependency layer. Every workspace package the server depends on is listed
@@ -55,7 +56,7 @@ RUN pnpm --filter @formancy/data-server... build && node scripts/sync-licenses.m
 RUN pnpm --filter @formancy/data-server --prod deploy /app
 
 # -------------------------------------------------------------- runtime stage
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS runtime
 WORKDIR /app
 
 # Root's, readable by everybody and writable by nobody else: the server's

@@ -13,7 +13,7 @@
 FROM cloudflare/cloudflared:2026.10.0@sha256:9b49eed8f62806d5d45ddf59ecefb5710429598ea6d3fcccd2af938f621b2b07 AS cloudflared
 
 # The data server's own base (packages/data-server/Dockerfile).
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3
 
 # A static binary (`ldd`: "not a dynamic executable", measured 2026-10-11 on
 # 2026.10.0), so it runs on alpine as it does on the image's distroless base;

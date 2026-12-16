@@ -52,19 +52,19 @@
 # deploy/web/Dockerfile's, for its reason: the install below is cached on
 # what pnpm reads alone, taken by name, so no workspace package can be
 # forgotten here.
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS manifests
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS manifests
 WORKDIR /repo
 COPY . .
 RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml ! -name .npmrc -delete \
  && find . -type d -empty -delete
 
 # ---------------------------------------------------------------- build stage
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
 WORKDIR /repo
 
-# The server image's line, for its reason: the corepack Node 22.24.0 bundles
-# starts the pinned pnpm.
-RUN corepack enable pnpm
+# The server image's line, for its reason: Node 26 ships no corepack, so npm
+# installs the pnpm the root package.json pins.
+RUN npm install --global pnpm@12.4.2
 
 # The server and the demo's own code, each with its workspace dependencies
 # from the graph, not a list here. --ignore-scripts as in the other images.
@@ -86,10 +86,11 @@ RUN pnpm --filter @formancy/data-server --prod deploy /app \
 # -------------------------------------------------------------- runtime stage
 FROM postgres:17-alpine AS runtime
 
-# Node's C++ runtime, which it links and the base happens to hold today,
-# named so a base without it fails here; and the user the server runs as,
+# Node's C++ runtime and libatomic, which it links -- Node 26 the latter
+# too, which the base does not hold -- the two the Node image itself installs,
+# named so a base without them fails here; and the user the server runs as,
 # with the uid the other images give it.
-RUN apk add --no-cache libstdc++ \
+RUN apk add --no-cache libatomic libstdc++ \
  && addgroup -g 1000 node \
  && adduser -u 1000 -G node -s /sbin/nologin -D node
 
