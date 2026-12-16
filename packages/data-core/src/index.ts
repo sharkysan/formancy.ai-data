@@ -80,6 +80,8 @@ export type {
   GenerationRequest,
   ListedBinding,
   LookupChoice,
+  Narrowing,
+  NarrowingBinding,
   PickCondition,
   PickConditionBinding,
   SectionBinding,
@@ -257,6 +259,7 @@ export type {
 } from './records/types.js'
 export { planCreate, planRead, planUpdate } from './records/plan.js'
 export { selectionScope } from './records/selections.js'
+export { answeredNarrowing } from './records/narrowing.js'
 export { planSupersede, versionFields } from './records/supersede.js'
 export type { PlannedMove } from './records/transition.js'
 export { planDelete } from './records/delete.js'

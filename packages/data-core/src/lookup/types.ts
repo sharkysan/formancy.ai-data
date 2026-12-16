@@ -152,7 +152,10 @@ export type LabelMatch =
  * the actor's tenant, a record policy — and never from a token or a request.
  * A token names a row; these decide whether this actor may name it. For a
  * pick (0189), the lookup's condition, from its bindings, is appended to
- * them, which only ever removes rows.
+ * them, and for a lookup narrowed by its record (0190) the record's values:
+ * a search's from the answers its request carries, a save's from the record
+ * it writes. Either only ever removes rows, so what a request carries can
+ * narrow what this actor sees and never widen it.
  *
  * `restricted` holds one or more terms, all required. `unrestricted` is
  * the only way to say "every row", and somebody has to write it: an empty

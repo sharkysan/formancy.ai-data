@@ -7,6 +7,7 @@ import { authorizeOperation, checkSubmittedFields } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import { driftRefusal } from './drift.js'
 import { decodeAnswers, inCatalogValues, invalid, pinnedValues, readAnswers, readBack, versionFits } from './plan.js'
+import { holding, supersedeHeld } from './narrowing.js'
 import { membershipChecks } from './selections.js'
 import type { FormRecord, PlannedSupersede, PlanRefusal } from './plan-types.js'
 import { columnsOf, prepare, refuse, unaddressable } from './prepare.js'
@@ -135,8 +136,12 @@ export function planSupersede(
       return invalid([{ field: fromField, code: 'not-after', message: 'The next version must start after the open one starts.' }])
   }
   // The next version holds what the version it ends holds but for what the person changed: only a change is a pick (0189).
-  const picks = { every: false as const, record: recordToken, version: expectedVersion, asRead: opened.asRead }
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, picks)
+  const ended = { asRead: opened.asRead, record: recordToken, version: expectedVersion }
+  const picks = { every: false as const, ...ended }
+  // A narrowed lookup is checked against what the next version will hold (0190): its values, and the chain it keeps.
+  const next = [...pinned.values.filter((entry) => !chain.has(entry.name)), ...decoded.values, ...stamps.stamped.values]
+  const held = holding(snapshot, bindings, supersedeHeld(next, validity.key, ended))
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, picks, held)
   if (!memberships.ok) return memberships
   const move = planMove(policy, context, bindings, decoded.values, null)
   if (!move.ok) return move

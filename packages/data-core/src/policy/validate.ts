@@ -3,6 +3,7 @@ import { isKeyValue } from '../lookup/values.js'
 import type { FieldBinding, FormBindings } from '../generate/types.js'
 import { bulkFitProblems } from './bulk-fit.js'
 import { byCodepoint, type ParsedPolicy, readPolicy } from './inputs.js'
+import { narrowedFitProblems } from './narrowed-fit.js'
 import { unscopedLookups } from './through.js'
 import type { FormPolicy, PolicyValidation } from './types.js'
 
@@ -91,6 +92,8 @@ function fitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
     if (binding.kind === 'lookup') problems.push(...lookupProblems(binding, policy, pinned))
   }
   problems.push(...throughFitProblems(policy, byField))
+  // Who writes a lookup narrowed by its record, and the field narrowing it, reads the other (0190).
+  problems.push(...narrowedFitProblems(policy, bindings))
   problems.push(...transitionFitProblems(policy, byField))
   problems.push(...actionFitProblems(policy, bindings))
   // Who may delete or change chosen records together (0173, 0175): bulk-fit.ts.

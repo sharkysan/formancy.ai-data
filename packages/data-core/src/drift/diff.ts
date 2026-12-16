@@ -23,6 +23,7 @@ import {
   refKey,
   stopped,
   WRITES,
+  withNarrowed,
 } from './context.js'
 import { accountChanges, privilegeChanges } from './privileges.js'
 import { referrerChanges } from './referrers.js'
@@ -342,7 +343,8 @@ function finish(drafts: readonly Draft[], offered: Offered, policy: Pick<FormPol
     kind: draft.kind,
     severity: draft.breaksReads || draft.stops.some((operation) => blocks[operation]) || (halted[index] ?? []).length > 0 ? 'blocking' : draft.otherwise,
     subject: draft.subject,
-    affects: draft.affects,
+    // A lookup a field narrows reads that field's value (0190): what affects the field affects it.
+    affects: withNarrowed(lens.bindings, draft.affects),
     message: draft.message,
   }))
   changes.sort(

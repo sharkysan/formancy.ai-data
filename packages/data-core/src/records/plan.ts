@@ -12,6 +12,7 @@ import { checkSubmittedFields, forcedValues, readableFields } from '../policy/ev
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import { columnAnswer, lookupAnswer } from './answers.js'
 import { driftRefusal } from './drift.js'
+import { createHeld, holding, updateHeld } from './narrowing.js'
 import type { FieldError, FormRecord, InvalidValues, PlannedInsert, PlannedRead, PlannedUpdate, PlanRefusal } from './plan-types.js'
 import { columnsOf, prepare, type Prepared, refuse, unaddressable } from './prepare.js'
 import { filtersFor, readColumns, throughFields, throughFor } from './scope.js'
@@ -305,14 +306,16 @@ export function planCreate(
 
   const decoded = decodeAnswers(prepared, bindings, submitted.answers, givens.fixed, 'create', givens.scoping, givens.supplied)
   if (decoded.errors.length > 0) return invalid(decoded.errors)
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, EVERY_PICK)
+  const pins = pinned.values.filter((entry) => saved?.columns.has(entry.name) !== true)
+  const values = inCatalogValues(prepared.root, [...pins, ...decoded.values, ...stamps.stamped.values])
+  // A narrowed lookup is checked against what the insert writes (0190), a pinned or stamped value included.
+  const held = holding(snapshot, bindings, createHeld(values))
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, EVERY_PICK, held)
   if (!memberships.ok) return memberships
   const move = planMove(policy, context, bindings, decoded.values, null)
   if (!move.ok) return move
 
   const { fields, returning } = readBack(prepared, bindings, policy, context)
-  const pins = pinned.values.filter((entry) => saved?.columns.has(entry.name) !== true)
-  const values = inCatalogValues(prepared.root, [...pins, ...decoded.values, ...stamps.stamped.values])
   // A create of a chain's first version holds only where the chain has none
   // (0113), asked of the key's values it writes. A key part the database
   // fills is not compared: a part of the key alone would match other chains.
@@ -409,7 +412,11 @@ function withoutCutEchoes(
  * lookup's condition as well; one equal to it is the record's, checked
  * under the actor's filters alone (0189). `allPicked` is a change of chosen
  * records' (0175): every value it sets is a pick, on every record, as the
- * request checked it once.
+ * request checked it once. A lookup narrowed by its record (0190) is
+ * checked under the values the record will hold -- this patch's, else the
+ * record as read -- where it is picked or a field narrowing it changes, the
+ * token the record keeps where the update does not send it; that token,
+ * unread, refuses the update `record-not-read`.
  */
 export function planUpdate(
   snapshot: MetadataSnapshot,
@@ -477,7 +484,13 @@ export function planUpdate(
     : stampsOf(prepared, bindings, context, 'update')
   if (!stamps.ok) return stamps
   const picks = options.allPicked === true ? EVERY_PICK : { every: false as const, record: recordToken, version: expectedVersion, asRead }
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections, picks)
+  // A narrowed lookup is checked against what the record will hold (0190): this patch, else the record as read.
+  const held = holding(
+    snapshot,
+    bindings,
+    updateHeld([...decoded.values, ...stamps.stamped.values], fixed, { asRead, record: recordToken, version: expectedVersion }),
+  )
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections, picks, held)
   if (!memberships.ok) return memberships
   const move = planMove(policy, context, bindings, decoded.values, asRead, expectedVersion)
   if (!move.ok) return move
