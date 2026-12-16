@@ -1,5 +1,6 @@
 import type { FormSchema } from '@formancy/spec'
 import type { ActionBinding, ActionChoice } from '../actions/types.js'
+import type { PickConditionType } from '../lookup/types.js'
 import type { ForeignKeyTarget, NormalizedType, ObjectRef } from '../metadata.js'
 
 /** A foreign key of the root offered as a lookup, and the target columns a person recognises a row by. */
@@ -22,7 +23,25 @@ export interface LookupChoice {
    * `max` of them through the two forms (0155). Never inferred.
    */
   together?: TogetherBounds
+  /**
+   * The rows a person may pick (0189): each a condition on a column of the
+   * referenced table, all of them required -- the column holds `value`,
+   * spelled as it holds it, or is `empty`. A value already stored outside
+   * them is still shown by its label and kept by a save that does not
+   * change it; only a pick is held to them. Never inferred.
+   */
+  onlyWhere?: PickCondition[]
 }
+
+/** One condition on the rows a lookup offers to pick (0189): a column of its target and the value it holds there, or `empty`, NULL. */
+export type PickCondition = { column: string; value: string } | { column: string; empty: true }
+
+/**
+ * A condition as the bindings keep it (0189): a value's column typed as the
+ * target holds it, so the planner and drift read it without the snapshot.
+ * An empty one compares no value, so it carries no type.
+ */
+export type PickConditionBinding = { column: string; type: PickConditionType; value: string } | { column: string; empty: true }
 
 /** How many rows of a together child one record holds (0155): whole numbers, `0 <= min <= max`, `max` at least 1 and at most `TOGETHER_MAX_ROWS`. */
 export interface TogetherBounds {
@@ -194,6 +213,8 @@ export type FieldBinding =
        * most one lookup of a form is, and it is written on create only.
        */
       together?: TogetherBounds
+      /** The choice's `onlyWhere` (0189), each value's column typed as the target holds it; absent for a lookup that offers every row. */
+      onlyWhere?: PickConditionBinding[]
     }
 
 export interface ConcurrencyBinding {

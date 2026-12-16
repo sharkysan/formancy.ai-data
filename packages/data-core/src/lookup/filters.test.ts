@@ -86,7 +86,8 @@ describe('rowFilterTerms', () => {
     ])
     if (filters.kind !== 'restricted') throw new Error('restricted above')
     expect(terms[0]).not.toBe(filters.equal[0])
-    expect(terms[0]?.type).not.toBe(filters.equal[0].type)
+    // Both are equalities: neither is a lookup condition's empty term.
+    expect((terms[0] as { type: unknown }).type).not.toBe((filters.equal[0] as { type: unknown }).type)
 
     for (const entry of [
       { column: '', type: INT32, value: '7' },
@@ -109,7 +110,6 @@ describe('rowFilterTerms', () => {
       undefined,
       null,
       'integer',
-      { kind: 'boolean' },
       { kind: 'float', bits: 64 },
       { kind: 'timestamp', withTimeZone: true, precision: 6 },
       { kind: 'time', precision: null },
@@ -137,7 +137,7 @@ describe('rowFilterTerms', () => {
       { kind: 'text', maxLength: null, lengthUnit: 'code-page-bytes', fixedLength: false },
     ]) {
       const value = type.kind === 'uuid' ? '0f8fad5b-d9cb-469f-a165-70867728950e' : type.kind === 'date' ? '2026-10-09' : '1'
-      expect(rowFilterTerms(restricted({ column: 'c', type: { ...type, extra: true }, value }))[0]?.type, type.kind).toEqual(type)
+      expect((rowFilterTerms(restricted({ column: 'c', type: { ...type, extra: true }, value }))[0] as { type: unknown }).type, type.kind).toEqual(type)
     }
   })
 
@@ -156,6 +156,52 @@ describe('rowFilterTerms', () => {
     ] as const) {
       expect(() => rowFilterTerms(restricted({ column: 'c', type, value })), value).toThrow(/not spelled as its column holds it/)
     }
+  })
+})
+
+describe("a lookup condition's terms (0189)", () => {
+  // A lookup's condition brings two terms no policy produces: a yes/no,
+  // spelled `true` or `false` as a section's condition is, and `empty`, the
+  // column NULL, whatever its kind. Both only ever narrow what the actor's
+  // filters admit, and each reaches an adapter as a fresh object holding
+  // nothing else, so a term handed over with more than it says is read for
+  // what it says and no more.
+  test('reads a yes/no and an empty term, fresh, beside the equalities a policy makes', () => {
+    const filters = restricted(
+      { column: 'tenant_id', type: INT32, value: '1' },
+      { column: 'active', type: { kind: 'boolean', extra: true }, value: 'false' },
+      { column: 'left_on', empty: true },
+    )
+    const terms = rowFilterTerms(filters)
+    expect(terms).toEqual([
+      { column: 'tenant_id', type: INT32, value: '1' },
+      { column: 'active', type: { kind: 'boolean' }, value: 'false' },
+      { column: 'left_on', empty: true },
+    ])
+    if (filters.kind !== 'restricted') throw new Error('restricted above')
+    expect(terms[2]).not.toBe(filters.equal[2])
+  })
+
+  // `1`, `TRUE` and `yes` are each a yes to one engine's conversion and an
+  // error to the other's; only `true` and `false` are bound alike, as a
+  // section's condition is spelled (0109).
+  test('refuses a yes/no spelled otherwise than true or false', () => {
+    for (const value of ['1', 'TRUE', 'yes', 't', ''])
+      expect(() => rowFilterTerms(restricted({ column: 'active', type: { kind: 'boolean' }, value })), value).toThrow(/not spelled as its column holds it/)
+  })
+
+  // An empty term that also carried a value or a type would say two things,
+  // and one of them would be read as the other; `empty: false` would be a
+  // term that admits every row, which a filter never is.
+  test('refuses an empty term that says anything but its column and empty', () => {
+    for (const entry of [
+      { column: 'left_on', empty: false },
+      { column: 'left_on', empty: 'yes' },
+      { column: '', empty: true },
+      { column: 'left_on', empty: true, value: '2026-01-01' },
+      { column: 'left_on', empty: true, type: { kind: 'date' } },
+    ])
+      expect(() => rowFilterTerms(restricted(entry)), JSON.stringify(entry)).toThrow(/An empty term is its column and empty: true/)
   })
 })
 

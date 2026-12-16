@@ -1,7 +1,7 @@
 import type { ObjectMeta, TextLengthUnit } from '../metadata.js'
 import type { RowFilter } from '../policy/types.js'
-import type { RowFilterTerm, RowFilterType, RowFilters } from './types.js'
-import { isKeyValue, isLookupKeyType } from './values.js'
+import type { PickConditionType, RowFilterTerm, RowFilterType, RowFilters } from './types.js'
+import { isConditionValue, isKeyValue, isLookupKeyType } from './values.js'
 
 /*
  * Row filters, from a policy's rule to the equalities an adapter applies.
@@ -76,7 +76,8 @@ export function scopeRowFilters(object: ObjectMeta, filter: RowFilter, where: st
 const NOTHING_SAID =
   "Row filters are { kind: 'unrestricted' }, or { kind: 'restricted' } with at least one equality; anything else would read as every row, so it is refused."
 const UNTYPED =
-  "A row filter term carries its column's type, as the snapshot describes it: text, integer, decimal, uuid, date or a PostgreSQL enum. Any other kind, or a type no snapshot holds, is refused."
+  "A row filter term carries its column's type, as the snapshot describes it: text, integer, decimal, uuid, date or a PostgreSQL enum, or a yes/no from a lookup's condition (0189). Any other kind, or a type no snapshot holds, is refused."
+const EMPTY_SAID = 'An empty term is its column and empty: true, and nothing else (0189): anything more would say two things, and anything less nothing.'
 
 const LENGTH_UNITS: ReadonlySet<unknown> = new Set<TextLengthUnit>(['code-points', 'utf16-code-units', 'utf8-bytes', 'code-page-bytes'])
 /** As a snapshot spells an integer's bounds: no sign but a minus, no leading zero. */
@@ -138,21 +139,32 @@ function hasExactly(record: Record<string, unknown>, keys: readonly string[]): b
   return present.length === keys.length && keys.every((key) => Object.hasOwn(record, key))
 }
 
+/** A term's type: a row filter's, or a yes/no, which only a lookup's condition brings (0189); undefined for anything else. Fresh. */
+function termType(type: unknown): PickConditionType | undefined {
+  return isRecord(type) && type.kind === 'boolean' ? { kind: 'boolean' } : rowFilterType(type)
+}
+
 function term(entry: unknown): RowFilterTerm {
-  const { column, value, type } = isRecord(entry) ? entry : {}
+  const given = isRecord(entry) ? entry : {}
+  const { column, value, type } = given
+  if (Object.hasOwn(given, 'empty')) {
+    if (typeof column !== 'string' || column === '' || given.empty !== true || !hasExactly(given, ['column', 'empty'])) throw new Error(EMPTY_SAID)
+    return { column, empty: true }
+  }
   if (typeof column !== 'string' || column === '' || typeof value !== 'string') throw new Error('A row filter is a column name and a text value.')
-  const typed = rowFilterType(type)
+  const typed = termType(type)
   if (typed === undefined) throw new Error(UNTYPED)
-  if (!isKeyValue(typed, value))
+  if (!isConditionValue(typed, value))
     throw new Error(`The row filter value for ${column} is not spelled as its column holds it, so it could match nothing the column reads back.`)
   return { column, type: typed, value }
 }
 
 /**
- * The equalities an adapter adds to every query it scopes, from the actor's
+ * The terms an adapter adds to every query it scopes, from the actor's
  * row filters: none for an actor the policy leaves unrestricted, one or more
  * otherwise. Each compares the column's canonical value with `value` exactly
- * (0028), bound as `type`.
+ * (0028), bound as `type` -- or, a lookup condition's `empty` (0189), holds
+ * where the column is NULL.
  *
  * `RowFilters` already keeps an empty list from meaning "every row"; this
  * keeps it at run time too. Anything but an explicit `unrestricted`, or a

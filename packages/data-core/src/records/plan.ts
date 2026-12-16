@@ -5,19 +5,17 @@ import { readsCutToShape } from '../codecs/temporal.js'
 import { offeredFor, offers, type OfferedOperation, type WriteScope } from '../generate/offers.js'
 import { togetherOf } from '../generate/together.js'
 import type { FormBindings } from '../generate/types.js'
-import { buildLookupConfig } from '../lookup/config.js'
 import { scopeRowFilters } from '../lookup/filters.js'
-import type { LookupConfig, RowFilters } from '../lookup/types.js'
 import { isKeyValue, isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta, MetadataSnapshot, ObjectMeta } from '../metadata.js'
-import { checkSubmittedFields, forcedValues, lookupRowFilter, readableFields } from '../policy/evaluate.js'
+import { checkSubmittedFields, forcedValues, readableFields } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
-import { findObject } from '../snapshot.js'
 import { columnAnswer, lookupAnswer } from './answers.js'
 import { driftRefusal } from './drift.js'
-import type { FieldError, FormRecord, InvalidValues, MembershipCheck, PlannedInsert, PlannedRead, PlannedUpdate, PlanRefusal } from './plan-types.js'
+import type { FieldError, FormRecord, InvalidValues, PlannedInsert, PlannedRead, PlannedUpdate, PlanRefusal } from './plan-types.js'
 import { columnsOf, prepare, type Prepared, refuse, unaddressable } from './prepare.js'
 import { filtersFor, readColumns, throughFields, throughFor } from './scope.js'
+import { EVERY_PICK, membershipChecks } from './selections.js'
 import { decodeRecordKey } from './token.js'
 import { clockOf, type Stamped, stampedColumns, stampsOf } from './stamps.js'
 import { planMove } from './transition.js'
@@ -134,59 +132,6 @@ export function decodeAnswers(
     if (binding.kind === 'lookup' && typeof answer === 'string') decoded.selections.push([binding.field, answer])
   }
   return decoded
-}
-
-/**
- * A lookup's options as this actor may select them in a write: the config
- * derived from the bindings and their snapshot, and the actor's filters on
- * the lookup's target. What a selection is rechecked under, and what a
- * file's label is looked up under (0184), so a label never reaches a row
- * the actor could not select. A lookup that cannot be configured offers no
- * options, so the write is refused.
- */
-export function selectionScope(
-  snapshot: MetadataSnapshot,
-  bindings: FormBindings,
-  policy: FormPolicy,
-  context: PolicyContext,
-  operation: 'create' | 'update',
-  field: string,
-): { ok: true; config: LookupConfig; filters: RowFilters } | PlanRefusal {
-  const filter = lookupRowFilter(policy, context, bindings, operation, field)
-  if (!filter.ok) return filter
-  let config: LookupConfig
-  try {
-    config = buildLookupConfig(bindings, field, { snapshot })
-  } catch (error) {
-    // buildLookupConfig throws an Error naming what it refused, and nothing else.
-    return refuse('invalid-bindings', `${field} cannot be rechecked: ${(error as Error).message}`)
-  }
-  // buildLookupConfig found the target in this snapshot, or it would have thrown.
-  const scoped = scopeRowFilters(findObject(snapshot, config.target) as ObjectMeta, filter.filter, `lookups.${field}`)
-  if (!scoped.ok) return scoped
-  return { ok: true, config, filters: scoped.filters }
-}
-
-/**
- * What the caller asks `rejects` before writing: each selection, under
- * its lookup's `selectionScope`. A selection whose lookup cannot be scoped
- * cannot be rechecked, and the request is refused.
- */
-export function membershipChecks(
-  snapshot: MetadataSnapshot,
-  bindings: FormBindings,
-  policy: FormPolicy,
-  context: PolicyContext,
-  operation: 'create' | 'update',
-  selections: ReadonlyArray<[string, string]>,
-): { ok: true; checks: MembershipCheck[] } | PlanRefusal {
-  const checks: MembershipCheck[] = []
-  for (const [field, token] of selections) {
-    const scope = selectionScope(snapshot, bindings, policy, context, operation, field)
-    if (!scope.ok) return scope
-    checks.push({ field, config: scope.config, tokens: [token], filters: scope.filters })
-  }
-  return { ok: true, checks }
 }
 
 /**
@@ -360,7 +305,7 @@ export function planCreate(
 
   const decoded = decodeAnswers(prepared, bindings, submitted.answers, givens.fixed, 'create', givens.scoping, givens.supplied)
   if (decoded.errors.length > 0) return invalid(decoded.errors)
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections)
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, EVERY_PICK)
   if (!memberships.ok) return memberships
   const move = planMove(policy, context, bindings, decoded.values, null)
   if (!move.ok) return move
@@ -459,6 +404,12 @@ function withoutCutEchoes(
  * save. `touch` is a save's record step: answers that change no column are
  * not refused `nothing-to-update` but planned with nothing to set and no
  * stamp, which `planSave` makes the touch that moves the record's version.
+ *
+ * A selection that differs from `asRead` is a pick, checked under its
+ * lookup's condition as well; one equal to it is the record's, checked
+ * under the actor's filters alone (0189). `allPicked` is a change of chosen
+ * records' (0175): every value it sets is a pick, on every record, as the
+ * request checked it once.
  */
 export function planUpdate(
   snapshot: MetadataSnapshot,
@@ -470,7 +421,7 @@ export function planUpdate(
   answers: unknown,
   asRead: FormRecord | undefined,
   described: DescribedTable,
-  options: { scope?: WriteScope; touch?: boolean } = {},
+  options: { scope?: WriteScope; touch?: boolean; allPicked?: boolean } = {},
 ): PlannedUpdate {
   const ready = prepare(snapshot, bindings)
   if (!ready.ok) return ready
@@ -525,7 +476,8 @@ export function planUpdate(
     ? { ok: true, stamped: { values: [], clock: [] } }
     : stampsOf(prepared, bindings, context, 'update')
   if (!stamps.ok) return stamps
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections)
+  const picks = options.allPicked === true ? EVERY_PICK : { every: false as const, record: recordToken, version: expectedVersion, asRead }
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections, picks)
   if (!memberships.ok) return memberships
   const move = planMove(policy, context, bindings, decoded.values, asRead, expectedVersion)
   if (!move.ok) return move
