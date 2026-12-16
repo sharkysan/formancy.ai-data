@@ -455,7 +455,7 @@ the page by `apps/host/src/picks.test.tsx`: these were written to
 compile on that machine and have run only in CI, which is where the
 release report says whether they passed.
 
-A lookup narrowed by another field of its record ([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md))
+A lookup narrowed by another field of its record ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md))
 is held without a database by
 `packages/data-core/src/generate/narrowed-by.test.ts`, what a narrowing
 may be and every refusal in its words; `records/narrowing.test.ts`, the
@@ -469,7 +469,7 @@ file's town found by its label is checked under its line's region; by
 `generation.test.ts`, `bundle-narrowed.test.ts` and
 `routes/admin-evolution.test.ts`; and through the studio by
 `apps/studio/src/choose-narrowings.test.tsx`. Written on 2026-12-16 on a
-machine without Docker, each watched failing as 0190's Verified by lists.
+machine without Docker, each watched failing as 0191's Verified by lists.
 On both engines, by each adapter's `lookups-narrowed.integration.test.ts`
 -- the shared `NARROW_PARITY` cases, each declared with `covers()` -- and
 by `packages/data-server/src/e2e-narrowed.integration.test.ts`: written

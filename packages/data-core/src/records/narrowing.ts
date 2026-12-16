@@ -9,7 +9,7 @@ import type { FormRecord } from './plan-types.js'
 import type { RecordValue } from './types.js'
 
 /*
- * The value a lookup narrowed by its record is narrowed by (0190): the
+ * The value a lookup narrowed by its record is narrowed by (0191): the
  * value of a root column, read through the decoder of the field that
  * writes it, as a save would write it, and the term that compares the
  * lookup's own column with it. A search reads it from the answers the
@@ -54,7 +54,7 @@ function rootColumns(snapshot: MetadataSnapshot, bindings: FormBindings): Readon
 }
 
 /**
- * What a search to pick `lookup` is narrowed by (0190): for each pair, the
+ * What a search to pick `lookup` is narrowed by (0191): for each pair, the
  * answer `answers` holds for the field that writes its root column -- and
  * nothing else of them -- through that field's own decoder, as a save
  * would write it, compared with the lookup's column. `null` where an
@@ -82,7 +82,7 @@ export function answeredNarrowing(snapshot: MetadataSnapshot, bindings: FormBind
 
 /**
  * What a record will hold once a write is done, as its planner knows it
- * (0190): what the write gives the root's columns, what it holds fixed,
+ * (0191): what the write gives the root's columns, what it holds fixed,
  * which other columns keep the value the record held, and the record as
  * read for this actor, those values' only source.
  */

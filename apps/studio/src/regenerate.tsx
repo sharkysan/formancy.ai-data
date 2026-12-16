@@ -90,7 +90,7 @@ export function RegenerationView({
         items={regeneration.lookupsDropped.map((dropped) => `${dropped.foreignKey}: ${dropped.message}`)}
         none="Every lookup is still offered."
       />
-      {/* Drawn only where one was left out (0190): a draft that offers more than the version it came from is said, and a form narrowed by nothing says nothing. */}
+      {/* Drawn only where one was left out (0191): a draft that offers more than the version it came from is said, and a form narrowed by nothing says nothing. */}
       {regeneration.narrowingsDropped.length === 0 ? null : (
         <Findings id="regeneration-narrowings" heading="Narrowings left out" items={regeneration.narrowingsDropped.map((dropped) => dropped.message)} none="" />
       )}

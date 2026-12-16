@@ -159,7 +159,7 @@ function checkedBundle(document: unknown): BundleValidation {
   if (format === 1 && offersOnlySome(bindings))
     problems.push("format 1 keeps no generation request, which is where a lookup's condition on the rows it offers is declared (0189): publish format 2")
   if (format === 1 && namesNarrowing(bindings))
-    problems.push('format 1 keeps no generation request, which is where a lookup narrowed by its record is declared (0190): publish format 2')
+    problems.push('format 1 keeps no generation request, which is where a lookup narrowed by its record is declared (0191): publish format 2')
 
   // A snapshot no catalog could produce cannot be searched for filter columns.
   if (wellFormed) problems.push(...policyProblems(snapshot, bindings, policy))
@@ -178,7 +178,7 @@ function offersOnlySome(bindings: FormBindings): boolean {
   return Array.isArray(fields) && fields.some((binding) => isRecord(binding) && Object.hasOwn(binding, 'onlyWhere'))
 }
 
-/** Whether a lookup of the bindings is narrowed by its record (0190), which only a request declares. */
+/** Whether a lookup of the bindings is narrowed by its record (0191), which only a request declares. */
 function namesNarrowing(bindings: FormBindings): boolean {
   const fields: unknown = bindings.fields
   return Array.isArray(fields) && fields.some((binding) => isRecord(binding) && Object.hasOwn(binding, 'narrowedBy'))

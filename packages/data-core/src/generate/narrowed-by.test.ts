@@ -6,7 +6,7 @@ import { generateForm } from './generate.js'
 import type { FieldBinding, GenerationRequest, LookupChoice, Narrowing } from './types.js'
 
 /*
- * What the generator writes for a lookup narrowed by its record (0190),
+ * What the generator writes for a lookup narrowed by its record (0191),
  * and every narrowing it refuses rather than publish a lookup whose list
  * could never mean what it says. What a search and a save make of the
  * binding is `records/narrowing.test.ts`'s and the routes'; what each
@@ -33,7 +33,7 @@ describe('a lookup narrowed by its record', () => {
   // read the value through that field's own decoder without the snapshot.
   // Narrowed by a column another lookup writes -- the region's code -- or
   // by a plain column field, it is bound the same way. A lookup no field
-  // narrows carries nothing, so every form generated before 0190 generates
+  // narrows carries nothing, so every form generated before 0191 generates
   // byte for byte as it did. Watched failing before the generator read
   // `narrowedBy`: the town's binding carried none.
   test('is bound with each pair, the target column typed and the field that writes the record’s column named', () => {
@@ -116,7 +116,7 @@ describe('a lookup narrowed by its record', () => {
 
   // A lookup saved with its record is filled by the save, and nobody picks
   // it (0155); and a row is not narrowed by the record it is saved with,
-  // whose value the save supplies from another record (0190 leaves a
+  // whose value the save supplies from another record (0191 leaves a
   // child's narrowing by its parent for later). Watched failing before the
   // generator read `narrowedBy`: both were generated.
   test('refuses a lookup saved with its record, and a narrowing by one', () => {

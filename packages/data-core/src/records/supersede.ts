@@ -138,7 +138,7 @@ export function planSupersede(
   // The next version holds what the version it ends holds but for what the person changed: only a change is a pick (0189).
   const ended = { asRead: opened.asRead, record: recordToken, version: expectedVersion }
   const picks = { every: false as const, ...ended }
-  // A narrowed lookup is checked against what the next version will hold (0190): its values, and the chain it keeps.
+  // A narrowed lookup is checked against what the next version will hold (0191): its values, and the chain it keeps.
   const next = [...pinned.values.filter((entry) => !chain.has(entry.name)), ...decoded.values, ...stamps.stamped.values]
   const held = holding(snapshot, bindings, supersedeHeld(next, validity.key, ended))
   const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, picks, held)

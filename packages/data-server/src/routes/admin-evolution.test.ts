@@ -53,7 +53,7 @@ const col = (name: string, ordinal: number, type: NormalizedType, extra: Partial
 
 /** The employee table as it is "now"; each test changes it to make drift. */
 let columns: ColumnMeta[]
-/** The department lookup's target and foreign key, when a test turns them on, and whether the target has a team to narrow it by (0190). */
+/** The department lookup's target and foreign key, when a test turns them on, and whether the target has a team to narrow it by (0191). */
 let department: { name: NormalizedType; foreignKey: boolean; team?: boolean } | null
 let reachable: boolean
 /** The engine discovery reports; a test changes it to point the connection at another one. */
@@ -360,7 +360,7 @@ describe('regeneration', () => {
     expect(binary.policyProblems).toContainEqual('policy: lookups.dept: dept is not a lookup field of this form')
   })
 
-  // A lookup narrowed by its record (0190) whose target's column is gone
+  // A lookup narrowed by its record (0191) whose target's column is gone
   // keeps the lookup and loses the narrowing, said beside the lookups
   // dropped: the department is still there to pick, and the administrator
   // reviews a draft that offers every department, or narrows it again,

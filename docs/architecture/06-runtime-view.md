@@ -681,7 +681,7 @@ first save.
 ### What a lookup narrowed by its record offers, and what a save holds it to
 
 A lookup narrowed by another field of its record -- a visit's town among
-its region's towns ([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- reads that field's value
+its region's towns ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- reads that field's value
 from two places, and never mixes them:
 
 1. **A search to pick** (`routes/runtime-lookups.ts`), for a create or an
@@ -741,7 +741,7 @@ as read is refused `record-not-read`.
    through `buildLookupConfig` -- one narrowed by its record that fails is
    tried again without its narrowing, kept with each pair that still
    builds, and the rest listed in `narrowingsDropped`
-   ([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- carries the presentation by
+   ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- carries the presentation by
    `rebasePresentation` -- its list views by what their fields stand for,
    each dropped whole, `view-dropped`, where a field is gone or no longer
    offers what it asks (0105) -- and lists conflicts and reassigned keys

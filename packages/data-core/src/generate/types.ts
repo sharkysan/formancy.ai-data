@@ -32,7 +32,7 @@ export interface LookupChoice {
    */
   onlyWhere?: PickCondition[]
   /**
-   * The rows a person may pick for this record (0190): each the referenced
+   * The rows a person may pick for this record (0191): each the referenced
    * table's `column` equal to the value this record holds in its own
    * column `by`, all of them required. While the record holds nothing
    * there, the lookup offers nothing. The server works the value out from
@@ -42,14 +42,14 @@ export interface LookupChoice {
   narrowedBy?: Narrowing[]
 }
 
-/** One narrowing of a lookup by its record (0190): a column of the referenced table, and the root column whose value it must equal. */
+/** One narrowing of a lookup by its record (0191): a column of the referenced table, and the root column whose value it must equal. */
 export interface Narrowing {
   column: string
   by: string
 }
 
 /**
- * A narrowing as the bindings keep it (0190): the referenced table's column
+ * A narrowing as the bindings keep it (0191): the referenced table's column
  * typed as it holds it, which a term is bound as, and the root column with
  * the field that writes it, whose decoder reads its value from an answer.
  */
@@ -241,7 +241,7 @@ export type FieldBinding =
       together?: TogetherBounds
       /** The choice's `onlyWhere` (0189), each value's column typed as the target holds it; absent for a lookup that offers every row. */
       onlyWhere?: PickConditionBinding[]
-      /** The choice's `narrowedBy` (0190), each pair typed and its root column's field named; absent for a lookup no field of its record narrows. */
+      /** The choice's `narrowedBy` (0191), each pair typed and its root column's field named; absent for a lookup no field of its record narrows. */
       narrowedBy?: NarrowingBinding[]
     }
 

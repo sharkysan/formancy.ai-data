@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createPostgresLookups, discoverPostgres } from './index.js'
 
 /**
- * What a lookup narrowed by a field of its record offers (0190) against
+ * What a lookup narrowed by a field of its record offers (0191) against
  * REAL PostgreSQL: the visit's town lookup, narrowed by the region the
  * visit holds, read from a region answer as the query route reads it and
  * appended to the tenant's filter, narrows a search, `rejects` and
@@ -97,7 +97,7 @@ for (const name of Object.keys(NARROW_PARITY) as NarrowCase[]) {
 
     // No caller narrows a label yet: a file's labels are looked up under
     // the tenant's filter alone, and each line's town then checked under
-    // its own region (0190). This holds only that `byLabel` takes the
+    // its own region (0191). This holds only that `byLabel` takes the
     // narrowing's term as it takes any filter's, a padded code included.
     test('finds a label only among the region’s towns', async () => {
       const { config, narrowed } = narrowing(region)

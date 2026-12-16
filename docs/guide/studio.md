@@ -178,7 +178,7 @@ way. Where a regeneration finds a column of such a narrowing gone, it
 keeps the lookup without the narrowing, so the draft offers more rows than
 the version it came from, and lists what it left out under Narrowings left
 out, beside Lookups left out
-([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 
 An action runs a function or procedure your database keeps over the open
 record, or over the records a person chooses in the list. Tick Include routines on the Connect step before Discover, and

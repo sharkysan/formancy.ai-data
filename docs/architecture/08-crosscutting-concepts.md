@@ -358,7 +358,7 @@ offered a part of what the policy lets it see. A save never reads what a
 search was told: it checks the value the record will hold, from the write
 itself and the record as read, so a town of another region cannot be
 saved by telling the save one thing and the search another
-([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 
 **Held by** `packages/data-core/src/policy/evaluate.test.ts` and
 `validate.test.ts` beside it; `packages/data-identity/src/identity.test.ts`;

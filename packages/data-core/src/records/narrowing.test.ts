@@ -13,7 +13,7 @@ import { PRICE_POLICY, priced } from './test-versions.js'
 import { recordToken } from './token.js'
 
 /*
- * What a save checks a lookup narrowed by its record against (0190): the
+ * What a save checks a lookup narrowed by its record against (0191): the
  * value the record will hold once the write is done -- a create's, an
  * update's where it sets the column, else the record as read at the
  * version the update is guarded by -- never a value only a search was
@@ -21,7 +21,7 @@ import { recordToken } from './token.js'
  * create's, when it changed, or when a field narrowing it changed, with the
  * town the record holds where the update does not send it; an unrelated
  * save of a pair already inconsistent in the data keeps it, checked under
- * the tenant's filter alone, as before 0190.
+ * the tenant's filter alone, as before 0191.
  */
 
 const PG = atlas()

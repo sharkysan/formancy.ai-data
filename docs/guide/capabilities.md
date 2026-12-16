@@ -266,7 +266,7 @@ get*](../../README.md#what-you-get) is the short version, and
   The host page sends no answers yet, so it offers such a lookup nothing
   until the browser's half arrives; nothing in the studio declares one,
   and a regeneration that has to leave one out says so
-  ([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+  ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 - **A lookup a person can search is a box to type into.** The generator
   draws it as a typeahead when the columns it shows include text or a whole
   number, which is what a search matches; a lookup that shows neither is a

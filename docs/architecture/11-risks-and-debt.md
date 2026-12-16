@@ -142,7 +142,7 @@ shown in the Choose step. The tests that prove it on both engines and through
 the page were written on a machine without Docker and have run only in
 CI.
 
-**A lookup narrowed by its record, accepted rather than fixed** ([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+**A lookup narrowed by its record, accepted rather than fixed** ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 The host page sends no answers with a search yet, so it offers a narrowed
 lookup nothing until the browser's half -- spec 7's `optionsReads` and the
 host forwarding what they name -- arrives; a form with one is published

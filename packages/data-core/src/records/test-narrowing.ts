@@ -6,7 +6,7 @@ import type { FormPolicy } from '../policy/types.js'
 import { col, fk, INT32, INT64, sales, snapshot, table, TENANT, text } from './test-support.js'
 
 /*
- * A visit to a town of a region (0190): what the tests of a lookup narrowed
+ * A visit to a town of a region (0191): what the tests of a lookup narrowed
  * by its record share. A town belongs to a region by its char(2) code, and
  * a district to a town; a visit holds a region, a town and a district, each
  * nullable, a note, a score and an area, a code of up to five characters.

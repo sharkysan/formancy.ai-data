@@ -4,7 +4,7 @@ import type { ObjectMeta } from '../metadata.js'
 import { addColumn, col, drift, dropColumn, EMPLOYEE_REF, INT32, ORDER, only, restrict, retype, snapshot, text } from './fixture.js'
 
 /*
- * What drift review says of a lookup narrowed by its record (0190): the
+ * What drift review says of a lookup narrowed by its record (0191): the
  * order's employee lookup offers only the employees of the order's team,
  * comparing the employee's team with the order's. The employee's column is
  * read by every search and every check a person picks under, as a
@@ -33,7 +33,7 @@ const narrowedDrift = (edit: (objects: ObjectMeta[]) => void) =>
     BASE,
   )
 
-describe('diffSnapshots: a lookup narrowed by its record (0190)', () => {
+describe('diffSnapshots: a lookup narrowed by its record (0191)', () => {
   // The target's column a narrowing compares: gone, every search and every
   // check names a column that is not there; retyped, the record's value is
   // bound by the published type. Each blocks the lookup, as a condition's
@@ -67,7 +67,7 @@ describe('diffSnapshots: a lookup narrowed by its record (0190)', () => {
   })
 
   // The order's team is the field team's column, and its drift is that
-  // field's, as before 0190; the lookup it narrows reads its value too, so
+  // field's, as before 0191; the lookup it narrows reads its value too, so
   // a change that affects the field affects the lookup. Watched failing
   // before the report added a narrowed lookup to what a change affects:
   // the dropped order.team affected team alone.

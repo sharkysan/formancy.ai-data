@@ -171,13 +171,13 @@ export function conditionColumns(lookup: Extract<FieldBinding, { kind: 'lookup' 
   }
 }
 
-/** The target's columns a lookup narrowed by its record compares with the record's values (0190), as its bindings name them. */
+/** The target's columns a lookup narrowed by its record compares with the record's values (0191), as its bindings name them. */
 export function narrowingColumns(lookup: Extract<FieldBinding, { kind: 'lookup' }>): string[] {
   return Array.isArray(lookup.narrowedBy) ? lookup.narrowedBy.map((pair) => pair.column) : []
 }
 
 /**
- * `affects` with every lookup a field of it narrows (0190), each once,
+ * `affects` with every lookup a field of it narrows (0191), each once,
  * after it: such a lookup reads that field's value on every search and
  * every check, so whatever stops or breaks the field reaches it too.
  * Transitive, since a narrowed lookup may narrow another.

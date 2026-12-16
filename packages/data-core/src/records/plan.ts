@@ -308,7 +308,7 @@ export function planCreate(
   if (decoded.errors.length > 0) return invalid(decoded.errors)
   const pins = pinned.values.filter((entry) => saved?.columns.has(entry.name) !== true)
   const values = inCatalogValues(prepared.root, [...pins, ...decoded.values, ...stamps.stamped.values])
-  // A narrowed lookup is checked against what the insert writes (0190), a pinned or stamped value included.
+  // A narrowed lookup is checked against what the insert writes (0191), a pinned or stamped value included.
   const held = holding(snapshot, bindings, createHeld(values))
   const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, EVERY_PICK, held)
   if (!memberships.ok) return memberships
@@ -412,7 +412,7 @@ function withoutCutEchoes(
  * lookup's condition as well; one equal to it is the record's, checked
  * under the actor's filters alone (0189). `allPicked` is a change of chosen
  * records' (0175): every value it sets is a pick, on every record, as the
- * request checked it once. A lookup narrowed by its record (0190) is
+ * request checked it once. A lookup narrowed by its record (0191) is
  * checked under the values the record will hold -- this patch's, else the
  * record as read -- where it is picked or a field narrowing it changes, the
  * token the record keeps where the update does not send it; that token,
@@ -484,7 +484,7 @@ export function planUpdate(
     : stampsOf(prepared, bindings, context, 'update')
   if (!stamps.ok) return stamps
   const picks = options.allPicked === true ? EVERY_PICK : { every: false as const, record: recordToken, version: expectedVersion, asRead }
-  // A narrowed lookup is checked against what the record will hold (0190): this patch, else the record as read.
+  // A narrowed lookup is checked against what the record will hold (0191): this patch, else the record as read.
   const held = holding(
     snapshot,
     bindings,

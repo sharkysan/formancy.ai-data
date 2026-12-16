@@ -381,7 +381,7 @@ chosen -- offers nothing on this page yet: the page does not send the
 form's answers with its search, and the server offers a narrowed lookup
 nothing without them. A record that already holds a town still shows its
 name, and a save that changes neither the town nor the region keeps it
-([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 
 A lookup the record's form searches is edited in its cell, in the open
 record's row and in the new record's

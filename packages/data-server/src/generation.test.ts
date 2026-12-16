@@ -106,7 +106,7 @@ describe('readGeneration (0189)', () => {
   })
 })
 
-describe('readGeneration (0190)', () => {
+describe('readGeneration (0191)', () => {
   const VISITS = {
     connection: 'erp',
     root: { schema: 'parity', name: 'visit' },
@@ -121,7 +121,7 @@ describe('readGeneration (0190)', () => {
 
   // The reading carries a lookup's narrowing as given, each pair a column
   // of its target and a column of the root, and none where it is not
-  // given, so a request stored before 0190 reads back byte for byte and
+  // given, so a request stored before 0191 reads back byte for byte and
   // the bundle check compares the narrowing with the bindings. Watched
   // failing before the reader read `narrowedBy`: the reading had none.
   test('carries a lookup narrowed by its record exactly when it is given', () => {

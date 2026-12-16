@@ -386,7 +386,7 @@ begin
 end
 GO
 
--- A lookup narrowed by a field of its record (0190), as postgres.parity.sql
+-- A lookup narrowed by a field of its record (0191), as postgres.parity.sql
 -- has it.
 create table parity.region (
   code char(2) not null constraint pk_region primary key,

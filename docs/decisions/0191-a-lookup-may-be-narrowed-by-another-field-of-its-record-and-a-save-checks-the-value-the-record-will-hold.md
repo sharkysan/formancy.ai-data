@@ -1,4 +1,4 @@
-# 0190 — A lookup may be narrowed by another field of its record, and a save checks the value the record will hold
+# 0191 — A lookup may be narrowed by another field of its record, and a save checks the value the record will hold
 
 - **Status:** accepted
 - **Date:** 2026-12-16

@@ -16,7 +16,7 @@ import type { WriteAnswer } from './write-once.js'
  * What each label names is the port's `byLabel` answer, and what a line
  * makes of it -- the token, or its refusal -- is data-core's
  * `lineAnswers` and `lineLabelErrors`. A lookup narrowed by its record
- * (0190) is looked up under neither line's value of what narrows it, and
+ * (0191) is looked up under neither line's value of what narrows it, and
  * each line's token is then checked under that line's own
  * (`runtime-lines.ts`' `labelVouched`).
  */

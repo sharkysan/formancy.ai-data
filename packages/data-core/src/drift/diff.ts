@@ -343,7 +343,7 @@ function finish(drafts: readonly Draft[], offered: Offered, policy: Pick<FormPol
     kind: draft.kind,
     severity: draft.breaksReads || draft.stops.some((operation) => blocks[operation]) || (halted[index] ?? []).length > 0 ? 'blocking' : draft.otherwise,
     subject: draft.subject,
-    // A lookup a field narrows reads that field's value (0190): what affects the field affects it.
+    // A lookup a field narrows reads that field's value (0191): what affects the field affects it.
     affects: withNarrowed(lens.bindings, draft.affects),
     message: draft.message,
   }))

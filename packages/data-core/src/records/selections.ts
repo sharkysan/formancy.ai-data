@@ -21,7 +21,7 @@ type LookupBinding = Extract<FieldBinding, { kind: 'lookup' }>
  * as well (0189); a value the record already holds is held to the actor's
  * filters alone, so a customer since made inactive is kept by a save that
  * does not change it, and still shows its label. A lookup narrowed by its
- * record (0190) is held to the value the record will hold where it is
+ * record (0191) is held to the value the record will hold where it is
  * picked or what narrows it changed, and the town an update keeps is
  * rechecked where only the region changed.
  */
@@ -63,7 +63,7 @@ function picked(picks: Picks, field: string, token: string): boolean {
  * what a file's label is looked up under (0184), a pick, so a label never
  * reaches a row the actor could not pick. A lookup that cannot be
  * configured offers no options, so the write is refused. `narrowing` is
- * the record's terms (0190), appended after the condition's: what a check
+ * the record's terms (0191), appended after the condition's: what a check
  * of one record asks, never a file's label, whose token each line's check
  * then holds to that line's own terms.
  */
@@ -94,7 +94,7 @@ export function selectionScope(
   return { ok: true, config, filters: pickFilters(scoped.filters, [...(picked ? pickTerms(binding) : []), ...narrowing]) }
 }
 
-/** A selection no value of the record admits (0190): refused as a token outside the lookup is, on its field, in the one sentence. */
+/** A selection no value of the record admits (0191): refused as a token outside the lookup is, on its field, in the one sentence. */
 function notAnOption(fields: readonly string[]): InvalidValues {
   return { ok: false, code: 'invalid-values', message: 'A selection is not one of the options.', fieldErrors: fields.map(rejectedSelection) }
 }
@@ -109,7 +109,7 @@ function unread(field: string): PlanRefusal {
 
 /**
  * The terms `binding`'s narrowing compares, for the values the record will
- * hold (0190); `null` where one of them is empty or no value the target
+ * hold (0191); `null` where one of them is empty or no value the target
  * holds, which no row is offered for; unread where only a read the
  * planner lacks could say.
  */
@@ -128,7 +128,7 @@ function narrowed(holding: Holding, binding: LookupBinding): RowFilterTerm[] | n
 /**
  * What the caller asks `rejects` before writing: each selection, under
  * its lookup's `selectionScope`, a pick or not as `picks` says -- and
- * where the lookup is narrowed by its record (0190), under the values the
+ * where the lookup is narrowed by its record (0191), under the values the
  * record will hold (`holding`), when the selection is picked or a field
  * narrowing it changes. A narrowed lookup the write does not send, whose
  * narrowing changes under it, is checked with the token the record keeps.

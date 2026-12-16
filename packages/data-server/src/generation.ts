@@ -67,7 +67,7 @@ function onlyWhereOf(value: unknown): { onlyWhere: PickCondition[] | undefined }
 }
 
 /**
- * A lookup narrowed by its record (0190): absent, or a list of pairs, each
+ * A lookup narrowed by its record (0191): absent, or a list of pairs, each
  * exactly `{ column, by }`, both text; `null` for anything else. Read by
  * shape and copied, so a hand edit carries nothing else to a statement;
  * what a pair means -- a column the target has, a root column a field of
@@ -161,14 +161,14 @@ function lookupChoices(value: unknown): LookupChoice[] | string {
  * `stamps` only when it is given (0153), as given, and a lookup's
  * `together` and `touchColumn` only when they are given (0155), and
  * `actions` only when it is given (0161), and a lookup's `onlyWhere` only
- * when it is given (0189), and its `narrowedBy` too (0190). Other properties are not
+ * when it is given (0189), and its `narrowedBy` too (0191). Other properties are not
  * carried, so a stored request that is not equal to its own reading holds
  * something this reading would not have produced -- and a server older
  * than 0153 refuses a stored request that stamps, one older than 0155 one
  * that saves rows with their record, one older than 0161 one that
  * names an action, and one older than 0189 one whose lookup offers only
  * some rows to pick -- which it would otherwise offer every row of -- and
- * one older than 0190 one whose lookup is narrowed by its record, as it
+ * one older than 0191 one whose lookup is narrowed by its record, as it
  * refuses every property it does not read.
  */
 export function readGeneration(value: unknown): GenerationReading {

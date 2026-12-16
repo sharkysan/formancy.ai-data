@@ -6,7 +6,7 @@ import { validateBundle } from './bundle.js'
 import { storable } from './publishing.js'
 
 /*
- * A lookup narrowed by its record (0190), as the bundle check holds it:
+ * A lookup narrowed by its record (0191), as the bundle check holds it:
  * the request alone declares which of the target's columns equals which
  * of the root's, the bindings carry each pair typed from the snapshot and
  * with the field that writes the root's column, and the two agree on every
@@ -134,7 +134,7 @@ const problemsOf = (document: unknown): string[] => {
 const townOf = (document: BundleV2) => document.bindings.fields.find((binding) => binding.field === 'town') as { narrowedBy: unknown }
 const NARROWED = "fk_visit_town showing name, narrowed by its record where its region_code equals the record's region_code"
 
-describe('a lookup narrowed by its record (0190)', () => {
+describe('a lookup narrowed by its record (0191)', () => {
   // The baseline: what the generator writes validates and is stored. A
   // check that refused it would refuse every publish of such a lookup.
   test('as generated, validates and is stored', () => {
@@ -193,7 +193,7 @@ describe('a lookup narrowed by its record (0190)', () => {
   test('a narrowing in format 1 is refused', () => {
     const { generation: _generation, base: _base, presentation: _presentation, ...parts } = bundle()
     expect(problemsOf({ ...parts, format: 1 })).toContainEqual(
-      'format 1 keeps no generation request, which is where a lookup narrowed by its record is declared (0190): publish format 2',
+      'format 1 keeps no generation request, which is where a lookup narrowed by its record is declared (0191): publish format 2',
     )
   })
 })

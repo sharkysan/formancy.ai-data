@@ -52,7 +52,7 @@ export interface Regeneration {
   /** Lookups the runtime would refuse now, each with the sentence that refuses it. */
   lookupsDropped: Array<{ foreignKey: string; message: string }>
   /**
-   * Pairs of a lookup narrowed by its record (0190) that the database no
+   * Pairs of a lookup narrowed by its record (0191) that the database no
    * longer allows -- a column gone, retyped, no longer readable -- each
    * with the sentence that refuses it. The lookup is kept without them,
    * and offers more than the published version did until the
@@ -119,7 +119,7 @@ type Regenerated =
  * hold exactly, a float one for one. (A display column with no text form,
  * which it refuses too, the generator has refused since 0066.) A lookup
  * either refuses is left out with the sentence that refused it, which names
- * only approved metadata. A lookup narrowed by its record (0190) that is
+ * only approved metadata. A lookup narrowed by its record (0191) that is
  * refused is tried again without its narrowing: where it builds so, it is
  * kept with each pair that still builds, and every other pair is left out
  * with its sentence, rather than the field taken off the form for a column

@@ -92,7 +92,7 @@ function fitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
     if (binding.kind === 'lookup') problems.push(...lookupProblems(binding, policy, pinned))
   }
   problems.push(...throughFitProblems(policy, byField))
-  // Who writes a lookup narrowed by its record, and the field narrowing it, reads the other (0190).
+  // Who writes a lookup narrowed by its record, and the field narrowing it, reads the other (0191).
   problems.push(...narrowedFitProblems(policy, bindings))
   problems.push(...transitionFitProblems(policy, byField))
   problems.push(...actionFitProblems(policy, bindings))

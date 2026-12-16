@@ -129,7 +129,7 @@ function onTarget(bindings: FormBindings, target: ObjectRef, column: ColumnMeta,
     )
   if (narrowed.length > 0)
     into.reasons.push(
-      `${fields(narrowed)} ${narrowed.length === 1 ? 'is' : 'are'} narrowed by its record by it (0190), so a selection can be neither offered nor rechecked, and writes are blocked.`,
+      `${fields(narrowed)} ${narrowed.length === 1 ? 'is' : 'are'} narrowed by its record by it (0191), so a selection can be neither offered nor rechecked, and writes are blocked.`,
     )
 }
 

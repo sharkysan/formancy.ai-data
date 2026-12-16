@@ -15,7 +15,7 @@ which are kept unchanged under a heading of their own below it (0171).
 ### Added
 
 - **A lookup may be narrowed by another field of its record**
-  ([0190](docs/decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)): a generation request's `narrowedBy` --
+  ([0191](docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)): a generation request's `narrowedBy` --
   "towns of the region chosen" -- narrows a search by the form's answer,
   and a save checks the value against what the record will hold, never
   what a search was told. The host page offers such a lookup nothing until

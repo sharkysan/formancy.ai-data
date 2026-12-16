@@ -128,7 +128,7 @@ describe('the fixture files', () => {
   // Derived from the statements, as for the sales files; SQL Server names its
   // defaults (df_) where PostgreSQL leaves them unnamed. The tables are
   // compared file with file and never with a list typed here, which every
-  // table a shared case adds -- region, town and visit for 0190 -- would
+  // table a shared case adds -- region, town and visit for 0191 -- would
   // make stale.
   test('both parity editions create the same tables and name the same constraints', () => {
     const strip = (text: string) => text.replaceAll(/--.*$/gm, '')

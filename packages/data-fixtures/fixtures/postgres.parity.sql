@@ -444,7 +444,7 @@ create table parity.saved_entry (
   constraint uq_saved_entry_no unique (account_code, entry_no)
 );
 
--- A lookup narrowed by a field of its record (0190): a visit's town is
+-- A lookup narrowed by a field of its record (0191): a visit's town is
 -- offered among its region's towns. A region is keyed by a char(2) code
 -- each of the three holds one letter of, so a narrowing's value 'N' is
 -- compared with a stored 'N ' on both engines; East has no town. Tenant

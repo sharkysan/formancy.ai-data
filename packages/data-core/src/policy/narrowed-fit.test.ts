@@ -8,7 +8,7 @@ import { validatePolicy } from './validate.js'
 
 /*
  * What a policy and the other paths a record is written by are held to
- * for a lookup narrowed by its record (0190): who writes the town reads
+ * for a lookup narrowed by its record (0191): who writes the town reads
  * the region, or the town's list is told nothing and offers nothing; who
  * updates the region reads the town, or no update of it can recheck the
  * town it keeps; a change of chosen records sets neither, since each
@@ -23,7 +23,7 @@ const problems = (policy: FormPolicy, bindings = VISITS) => {
 }
 const reads = (roles: string[], write: string[] = []) => ({ read: roles, write })
 
-describe('a policy over a lookup narrowed by its record (0190)', () => {
+describe('a policy over a lookup narrowed by its record (0191)', () => {
   // Each says something untrue: a role that may pick a town the region's
   // answer never reaches -- its form does not hold it -- is offered no
   // town; a role that may change the region and not read the town has
@@ -99,11 +99,11 @@ describe('a change of chosen records (0175)', () => {
   // Watched failing before `unsettable` read the narrowing: both were
   // offered.
   test('sets neither a narrowed lookup nor a field that narrows one', () => {
-    expect(unsettableField(VISIT_POLICY, VISITS, 'town')).toBe('is narrowed by another field of its record, whose value each record holds its own of (0190)')
-    expect(unsettableField(VISIT_POLICY, VISITS, 'region')).toBe('narrows town, which each record would be rechecked against one by one (0190)')
+    expect(unsettableField(VISIT_POLICY, VISITS, 'town')).toBe('is narrowed by another field of its record, whose value each record holds its own of (0191)')
+    expect(unsettableField(VISIT_POLICY, VISITS, 'region')).toBe('narrows town, which each record would be rechecked against one by one (0191)')
     expect(unsettableField(VISIT_POLICY, VISITS, 'note')).toBeNull()
     expect(problems({ ...VISIT_POLICY, bulk: { update: { roles: ['clerk'], fields: ['note', 'town'] } } })).toContain(
-      'bulk.update.fields: town is narrowed by another field of its record, whose value each record holds its own of (0190)',
+      'bulk.update.fields: town is narrowed by another field of its record, whose value each record holds its own of (0191)',
     )
   })
 })

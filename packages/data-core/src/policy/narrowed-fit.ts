@@ -3,7 +3,7 @@ import { byCodepoint, type ParsedPolicy } from './inputs.js'
 
 /*
  * Who may write a lookup narrowed by its record, and the field that
- * narrows it (0190), fitted to the form: the two are one pair, so a role
+ * narrows it (0191), fitted to the form: the two are one pair, so a role
  * that may write either must see the other, and one that may update
  * either must read with the form. Asked by `validatePolicy`, on
  * publish and on every read, in words the studio shows beside the grant.
@@ -17,7 +17,7 @@ function writesOn(policy: ParsedPolicy, binding: FieldBinding, role: string, ope
 const reads = (policy: ParsedPolicy, field: string, role: string): boolean => policy.fields.get(field)?.read.has(role) === true
 
 /**
- * The pairs that narrow `binding` by its record (0190), as a policy is
+ * The pairs that narrow `binding` by its record (0191), as a policy is
  * fitted to them: a policy is fitted on every read, before the bundle
  * check compares the bindings with their request, so a pair a hand left
  * in another shape is passed over here -- the bundle check refuses it --

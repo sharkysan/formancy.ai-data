@@ -128,7 +128,7 @@ export const labelCase = (name: LabelCase): string => `labels: ${name}`
 /** What a lookup offers to pick under its condition on each engine (0189), by the name of its entry in PICK_PARITY. */
 export const pickCase = (name: PickCase): string => `picks: ${name}`
 
-/** What a lookup narrowed by a field of its record offers on each engine (0190), by the name of its entry in NARROW_PARITY. */
+/** What a lookup narrowed by a field of its record offers on each engine (0191), by the name of its entry in NARROW_PARITY. */
 export const narrowCase = (name: NarrowCase): string => `narrowings: ${name}`
 
 /** What a browse of a table or view shows on each engine (0099), by the name of its entry in BROWSE_PARITY. */
@@ -168,7 +168,7 @@ export const ACTION_ON_NULL_CASE = 'actions: whether the engine calls each routi
  * file of a form's records holds (0079), then what one read back writes
  * (0182), then what a lookup's labels name (0184), then what a lookup
  * offers to pick under its condition (0189), then what a lookup narrowed
- * by a field of its record offers (0190), then what a browse shows
+ * by a field of its record offers (0191), then what a browse shows
  * (0099),
  * then what a person's conditions on its columns narrow a list to (0104),
  * then what a form over versions does (0113), then what a new record

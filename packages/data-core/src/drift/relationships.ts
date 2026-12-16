@@ -195,7 +195,7 @@ function lookupKeyChanges(comparison: Comparison, lookup: Lookup): Draft[] {
   ]
 }
 
-/** The far side of an unchanged foreign key: the target table, the key it points at, and the display, filter, condition (0189) and narrowing (0190) columns. */
+/** The far side of an unchanged foreign key: the target table, the key it points at, and the display, filter, condition (0189) and narrowing (0191) columns. */
 function targetChanges(comparison: Comparison, lookup: Lookup, blocked: Pick<Draft, 'affects' | 'stops' | 'breaksReads' | 'otherwise'>): Draft[] {
   const ref = lookup.target.table
   const where = describe(ref)
@@ -297,7 +297,7 @@ function filterColumns(comparison: Comparison, lookup: Lookup): string[] {
 /**
  * A lookup reads its target's key, display, row filter, condition and
  * narrowing columns by the types the published snapshot gives them (0028,
- * 0189, 0190): a key is encoded and checked, a label decoded and spelled, a
+ * 0189, 0191): a key is encoded and checked, a label decoded and spelled, a
  * filter, a condition's or the record's value checked and bound, each by
  * that type. A column whose type is now another — in any direction —
  * is read by the wrong reader: a display column that became a bit labelled

@@ -130,7 +130,7 @@ export function unsettableField(
  * whose value is the context's; a column the server stamps (0153); one the
  * database writes, which no write of this form gives; one written on
  * create only (0027); and a lookup narrowed by its record, or a field
- * narrowing one (0190): each record holds its own value of the pair, which
+ * narrowing one (0191): each record holds its own value of the pair, which
  * one answer for every record would recheck one by one and mostly refuse. The over-posting check refuses most of them for
  * every update anyway; a grant naming one is a policy that says it may be
  * set.
@@ -149,9 +149,9 @@ function unsettable(binding: FieldBinding, bindings: FormBindings, pinned: Reado
   if (!binding.writes.create && !binding.writes.update) return 'is written by the database, never by this form'
   if (!binding.writes.update) return 'is written on create only (0027)'
   if (binding.kind === 'lookup' && binding.narrowedBy !== undefined)
-    return 'is narrowed by another field of its record, whose value each record holds its own of (0190)'
+    return 'is narrowed by another field of its record, whose value each record holds its own of (0191)'
   const narrowed = bindings.fields.filter((other) => narrowingsOf(other).some((pair) => pair.by.field === binding.field))
   if (narrowed.length > 0)
-    return `narrows ${narrowed.map((other) => other.field).join(' and ')}, which each record would be rechecked against one by one (0190)`
+    return `narrows ${narrowed.map((other) => other.field).join(' and ')}, which each record would be rechecked against one by one (0191)`
   return null
 }

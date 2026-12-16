@@ -86,7 +86,7 @@ export function lookupScope(bundle: PublishedBundle, context: PolicyContext, ope
  * filter for it — or a reply already sent. A search for a create or an
  * update is made to pick, so it is asked with the lookup's condition
  * appended (0189), and, for a lookup narrowed by its record, the values
- * `answers` gives the fields narrowing it (0190); a read's search and
+ * `answers` gives the fields narrowing it (0191); a read's search and
  * every resolve are not, and offer or name what the actor's filter
  * admits, a value already chosen outside the condition included. The
  * filters are `null` where a narrowing has no value to compare -- an
@@ -128,7 +128,7 @@ async function lookupFor(
   return { open, config: scope.config, filters: narrowing === null ? null : pickFilters(scope.filters, [...pickTerms(binding), ...narrowing]) }
 }
 
-/** What a search narrowed by a value the form does not hold offers: nothing, asked of no database (0190). */
+/** What a search narrowed by a value the form does not hold offers: nothing, asked of no database (0191). */
 const NOTHING: LookupResult = { rows: [], hasMore: false, omitted: 0 }
 
 /** What each lookup says when it fails, or its resolve passes its deadline: `unavailable`, which invites another try. */
@@ -213,7 +213,7 @@ function stopped(steps: LookupRouteSteps, request: LookupRequest, reply: Fastify
  * the form is open for and under the actor's filter for that lookup (0012)
  * -- a page for a create or an update with the lookup's condition appended
  * (0189), and narrowed by the values the request's `answers` give the
- * fields of its record narrowing it (0190): only those answers are read,
+ * fields of its record narrowing it (0191): only those answers are read,
  * each through its field's own decoder, and one missing, empty or refused
  * is a page of nothing, asked of no database, never a 400, since a person
  * part-way through a form sends one. A resolve never reads `answers`.

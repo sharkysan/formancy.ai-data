@@ -25,7 +25,7 @@ import { createFileConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
 
 /*
- * What a lookup narrowed by its record (0190) is asked under on each path
+ * What a lookup narrowed by its record (0191) is asked under on each path
  * of the runtime plane, over fake ports that keep the filters each call
  * was handed. A visit's town lookup offers the tenant's towns of the
  * visit's region. A search to pick is told the region the form holds now,
@@ -270,7 +270,7 @@ const NOT_AN_OPTION = {
   fieldErrors: [{ field: 'town', code: 'not-an-option', message: 'This is not one of the options this form offers.' }],
 }
 
-describe('a search of a lookup narrowed by its record (0190)', () => {
+describe('a search of a lookup narrowed by its record (0191)', () => {
   // A search to pick, for a create or an update, offers the tenant's towns
   // of the region the form holds now -- the term appended after the
   // tenant's, never in its place -- while a read's search picks nothing
@@ -322,7 +322,7 @@ describe('a search of a lookup narrowed by its record (0190)', () => {
   })
 })
 
-describe('a save of a lookup narrowed by its record (0190)', () => {
+describe('a save of a lookup narrowed by its record (0191)', () => {
   // A search told the north offers its towns; the create that follows
   // writes the south, and its town is checked under the south, which it
   // is not in: refused, nothing written. What a search was told never
@@ -358,7 +358,7 @@ describe('a save of a lookup narrowed by its record (0190)', () => {
   // A visit whose stored pair is already inconsistent -- the north, and
   // town 9 of the south -- is saved by an update of its note that sends
   // both back as read, as a renderer does: neither changed, so the town is
-  // checked under the tenant alone, as before 0190. Watched failing with
+  // checked under the tenant alone, as before 0191. Watched failing with
   // every narrowed selection checked under the narrowing: the unrelated
   // save was refused.
   test('keeps an inconsistent pair an unrelated update does not touch', async () => {
@@ -373,7 +373,7 @@ describe('a save of a lookup narrowed by its record (0190)', () => {
   })
 })
 
-describe("a file's lines naming a narrowed lookup by its label (0190)", () => {
+describe("a file's lines naming a narrowed lookup by its label (0191)", () => {
   /** A file of visits: each line's region by its key, its town by its label. */
   const file = (...lines: Array<[string, string]>) => ({
     headers: ['region (key)', 'town', 'note'],
@@ -382,7 +382,7 @@ describe("a file's lines naming a narrowed lookup by its label (0190)", () => {
   type Line = { line: number; status: number; body?: unknown }
 
   // A file's town labels are looked up under the tenant's filter alone,
-  // as 0190 leaves them, and each line's town is then checked under the
+  // as 0191 leaves them, and each line's town is then checked under the
   // region that line writes: Southby, a town of the south, on a line of
   // the north is refused there in the one sentence, nothing written for
   // it, while the same label on a line of the south is created. One

@@ -1,7 +1,7 @@
 import type { LookupChoice } from '@formancy/data-core'
 
 /*
- * What a lookup narrowed by a field of its record offers (0190), written
+ * What a lookup narrowed by a field of its record offers (0191), written
  * once for both adapters' `lookups-narrowed.integration.test.ts`.
  *
  * Each suite discovers PARITY_SCOPE and generates a form over parity.visit

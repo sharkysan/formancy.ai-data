@@ -152,7 +152,7 @@ function requestProblems(generation: GenerationRequest, base: FormSchema, bindin
 
   // Compared as foreign key, display columns, section (0109), together
   // (0155), the condition on the rows it offers (0189) and what of its
-  // record narrows it (0190), the whole of a lookup choice.
+  // record narrows it (0191), the whole of a lookup choice.
   type Choice = {
     foreignKey: string
     display: readonly string[]
@@ -208,7 +208,7 @@ function conditionsOf(onlyWhere: unknown): unknown {
 }
 
 /**
- * What of its record narrows a lookup (0190), as the bindings hold it and
+ * What of its record narrows a lookup (0191), as the bindings hold it and
  * the request is compared with: each pair its target's column and the
  * root's column, in order, as the request spells them. A binding's type
  * and the field writing the root's column are the snapshot's and the

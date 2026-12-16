@@ -3,7 +3,7 @@ import type { ColumnMeta, ObjectMeta } from '../metadata.js'
 import type { FieldBinding, GenerationNote, LookupChoice, NarrowingBinding, StampBinding } from './types.js'
 
 /*
- * A lookup narrowed by its record (0190): a lookup the request gives
+ * A lookup narrowed by its record (0191): a lookup the request gives
  * `narrowedBy` offers only the rows of its table whose column equals the
  * value the record holds in a column of its own. Each pair is checked
  * against the snapshot and the form's other fields before anything is
@@ -118,7 +118,7 @@ function cycleOf(narrowed: ReadonlyMap<string, readonly NarrowingBinding[]>): st
  * The form's fields, as `planned`, with each lookup the request narrows
  * bound with its narrowing, and a note on it saying what it offers; every
  * other field as it is, so a form that narrows nothing generates byte for
- * byte as it did before 0190. Asked once every field is planned, since a
+ * byte as it did before 0191. Asked once every field is planned, since a
  * narrowing names a column another field writes, with the columns the
  * server stamps. It throws, as the generator does on any request it
  * cannot honour (`bound`), and on a loop of narrowings (`cycleOf`).
