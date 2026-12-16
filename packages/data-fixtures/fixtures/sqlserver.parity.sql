@@ -386,4 +386,35 @@ begin
 end
 GO
 
+-- A lookup narrowed by a field of its record (0190), as postgres.parity.sql
+-- has it.
+create table parity.region (
+  code char(2) not null constraint pk_region primary key,
+  name nvarchar(50) not null
+);
+create table parity.town (
+  id int not null constraint pk_town primary key,
+  tenant_id int not null,
+  region_code char(2) not null constraint fk_town_region references parity.region (code),
+  name nvarchar(50) not null
+);
+create table parity.visit (
+  id int identity(1, 1) not null constraint pk_visit primary key,
+  tenant_id int not null,
+  region_code char(2) null constraint fk_visit_region references parity.region (code),
+  town_id int null constraint fk_visit_town references parity.town (id),
+  note nvarchar(50) null,
+  version int not null constraint df_visit_version default 1
+);
+insert into parity.region (code, name) values ('N', N'North'), ('S', N'South'), ('E', N'East');
+insert into parity.town (id, tenant_id, region_code, name) values
+  (1, 1, 'N', N'Northport'),
+  (2, 1, 'N', N'Northfield'),
+  (3, 1, 'S', N'Southby'),
+  (4, 2, 'N', N'Norvik');
+insert into parity.visit (tenant_id, region_code, town_id, note) values
+  (1, 'N', 1, N'Agrees'),
+  (1, 'N', 3, N'Disagrees'),
+  (1, null, null, N'Neither');
+
 update statistics parity.tenant_item with fullscan;

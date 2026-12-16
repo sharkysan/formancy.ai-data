@@ -444,4 +444,41 @@ create table parity.saved_entry (
   constraint uq_saved_entry_no unique (account_code, entry_no)
 );
 
+-- A lookup narrowed by a field of its record (0190): a visit's town is
+-- offered among its region's towns. A region is keyed by a char(2) code
+-- each of the three holds one letter of, so a narrowing's value 'N' is
+-- compared with a stored 'N ' on both engines; East has no town. Tenant
+-- 2's Norvik is in the north, which only the tenant's filter keeps from
+-- tenant 1. The first visit's pair agrees, the second's does not -- a
+-- town of the south in the north, as a row written before the narrowing
+-- may hold -- and the third holds neither.
+create table parity.region (
+  code char(2) not null constraint pk_region primary key,
+  name varchar(50) not null
+);
+create table parity.town (
+  id int not null constraint pk_town primary key,
+  tenant_id int not null,
+  region_code char(2) not null constraint fk_town_region references parity.region (code),
+  name varchar(50) not null
+);
+create table parity.visit (
+  id int generated always as identity constraint pk_visit primary key,
+  tenant_id int not null,
+  region_code char(2) null constraint fk_visit_region references parity.region (code),
+  town_id int null constraint fk_visit_town references parity.town (id),
+  note varchar(50) null,
+  version int not null default 1
+);
+insert into parity.region (code, name) values ('N', 'North'), ('S', 'South'), ('E', 'East');
+insert into parity.town (id, tenant_id, region_code, name) values
+  (1, 1, 'N', 'Northport'),
+  (2, 1, 'N', 'Northfield'),
+  (3, 1, 'S', 'Southby'),
+  (4, 2, 'N', 'Norvik');
+insert into parity.visit (tenant_id, region_code, town_id, note) values
+  (1, 'N', 1, 'Agrees'),
+  (1, 'N', 3, 'Disagrees'),
+  (1, null, null, 'Neither');
+
 analyze parity.tenant_item;
