@@ -52,6 +52,14 @@ export interface Regeneration {
   /** Lookups the runtime would refuse now, each with the sentence that refuses it. */
   lookupsDropped: Array<{ foreignKey: string; message: string }>
   /**
+   * Pairs of a lookup narrowed by its record (0190) that the database no
+   * longer allows -- a column gone, retyped, no longer readable -- each
+   * with the sentence that refuses it. The lookup is kept without them,
+   * and offers more than the published version did until the
+   * administrator narrows it again or publishes it so.
+   */
+  narrowingsDropped: Array<{ foreignKey: string; column: string; by: string; message: string }>
+  /**
    * Keys that now stand for another column or lookup: the grants written for
    * them need confirming. A publish whose policy grants on one is refused,
    * 422 `keys-reassigned`, unless its body lists it, as given here, in
@@ -91,7 +99,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 type Regenerated =
-  { ok: true; generated: GeneratedForm; generation: GenerationRequest; dropped: Regeneration['lookupsDropped'] } | { ok: false; message: string }
+  | {
+      ok: true
+      generated: GeneratedForm
+      generation: GenerationRequest
+      dropped: Regeneration['lookupsDropped']
+      narrowingsDropped: Regeneration['narrowingsDropped']
+    }
+  | { ok: false; message: string }
 
 /**
  * The form generated again from the stored request against the database as
@@ -104,7 +119,11 @@ type Regenerated =
  * hold exactly, a float one for one. (A display column with no text form,
  * which it refuses too, the generator has refused since 0066.) A lookup
  * either refuses is left out with the sentence that refused it, which names
- * only approved metadata.
+ * only approved metadata. A lookup narrowed by its record (0190) that is
+ * refused is tried again without its narrowing: where it builds so, it is
+ * kept with each pair that still builds, and every other pair is left out
+ * with its sentence, rather than the field taken off the form for a column
+ * of its filter.
  */
 function regenerate(bundle: BundleV2, current: MetadataSnapshot): Regenerated {
   const attempt = (lookups: LookupChoice[]) => generateForm(current, { ...bundle.generation, lookups })
@@ -113,22 +132,46 @@ function regenerate(bundle: BundleV2, current: MetadataSnapshot): Regenerated {
   } catch (error) {
     return { ok: false, message: (error as Error).message }
   }
-  const kept: LookupChoice[] = []
-  const dropped: Regeneration['lookupsDropped'] = []
-  for (const choice of bundle.generation.lookups) {
+  /** The sentence refusing `choice` alone, or `null` where the runtime would build it. */
+  const refusal = (choice: LookupChoice): string | null => {
     try {
       const trial = attempt([choice])
       const field = trial.bindings.fields.find((binding) => binding.kind === 'lookup' && binding.foreignKey === choice.foreignKey)
       if (field === undefined) throw new Error(`${choice.foreignKey} was not generated as a lookup`)
       buildLookupConfig(trial.bindings, field.field, { snapshot: current })
-      kept.push(choice)
+      return null
     } catch (error) {
-      dropped.push({ foreignKey: choice.foreignKey, message: (error as Error).message })
+      return (error as Error).message
     }
+  }
+  const kept: LookupChoice[] = []
+  const dropped: Regeneration['lookupsDropped'] = []
+  const narrowingsDropped: Regeneration['narrowingsDropped'] = []
+  for (const choice of bundle.generation.lookups) {
+    const refused = refusal(choice)
+    if (refused === null) {
+      kept.push(choice)
+      continue
+    }
+    const { narrowedBy, ...plain } = choice
+    if (narrowedBy === undefined || refusal(plain) !== null) {
+      dropped.push({ foreignKey: choice.foreignKey, message: refused })
+      continue
+    }
+    const pairs = narrowedBy.filter((pair) => {
+      const message = refusal({ ...plain, narrowedBy: [pair] })
+      if (message !== null) narrowingsDropped.push({ foreignKey: choice.foreignKey, column: pair.column, by: pair.by, message })
+      return message === null
+    })
+    // Pairs that build alone and not together -- none a database change makes -- are left out together, with the sentence refusing them.
+    const together = pairs.length === 0 ? null : refusal({ ...plain, narrowedBy: pairs })
+    if (together !== null)
+      narrowingsDropped.push(...pairs.map((pair) => ({ foreignKey: choice.foreignKey, column: pair.column, by: pair.by, message: together })))
+    kept.push(pairs.length === 0 || together !== null ? plain : { ...plain, narrowedBy: pairs })
   }
   const generation = { ...bundle.generation, lookups: kept }
   try {
-    return { ok: true, generated: generateForm(current, generation), generation, dropped }
+    return { ok: true, generated: generateForm(current, generation), generation, dropped, narrowingsDropped }
   } catch (error) {
     return { ok: false, message: (error as Error).message }
   }
@@ -192,7 +235,7 @@ export function evolutionRoutes(app: FastifyInstance, { store, discover, refuse 
     }
     const outcome = regenerate(bundle, current)
     if (!outcome.ok) return refuse(reply, 422, 'cannot-generate', outcome.message, { drift })
-    const { generated, generation, dropped } = outcome
+    const { generated, generation, dropped, narrowingsDropped } = outcome
 
     let carried
     try {
@@ -221,6 +264,7 @@ export function evolutionRoutes(app: FastifyInstance, { store, discover, refuse 
       form: carried.form,
       conflicts: carried.conflicts,
       lookupsDropped: dropped,
+      narrowingsDropped,
       keysReassigned: reassignedKeys(bundle.bindings, generated.bindings),
     }
     return regeneration

@@ -271,6 +271,8 @@ export function proposalFor(connection: string, choice: Choice, rowFilters: read
       ...(lookup.together === undefined ? {} : { together: { ...lookup.together } }),
       // Nothing here declares a condition (0189), but a regeneration taken up carries one: left out, the next version would offer every row.
       ...(lookup.onlyWhere === undefined ? {} : { onlyWhere: lookup.onlyWhere.map((condition) => ({ ...condition })) }),
+      // Nor a narrowing by its record (0190): left out, the next version would offer every row whatever the record holds.
+      ...(lookup.narrowedBy === undefined ? {} : { narrowedBy: lookup.narrowedBy.map((pair) => ({ ...pair })) }),
     })),
     pinned: rowFilters.map((rule) => rule.column),
     ...(choice.versionColumn === null ? {} : { versionColumn: choice.versionColumn }),

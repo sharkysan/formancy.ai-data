@@ -53,8 +53,8 @@ const col = (name: string, ordinal: number, type: NormalizedType, extra: Partial
 
 /** The employee table as it is "now"; each test changes it to make drift. */
 let columns: ColumnMeta[]
-/** The department lookup's target and foreign key, when a test turns them on. */
-let department: { name: NormalizedType; foreignKey: boolean } | null
+/** The department lookup's target and foreign key, when a test turns them on, and whether the target has a team to narrow it by (0190). */
+let department: { name: NormalizedType; foreignKey: boolean; team?: boolean } | null
 let reachable: boolean
 /** The engine discovery reports; a test changes it to point the connection at another one. */
 let engine: 'sqlserver' | 'postgres'
@@ -68,7 +68,7 @@ function snapshot(): MetadataSnapshot {
             ref: { schema: 'sales', name: 'dept' },
             kind: 'table',
             comment: null,
-            columns: [col('id', 1, INT32), col('name', 2, department.name)],
+            columns: [col('id', 1, INT32), col('name', 2, department.name), ...(department.team === true ? [col('team', 3, INT32)] : [])],
             primaryKey: { name: 'pk_dept', columns: ['id'] },
             uniqueKeys: [],
             foreignKeys: [],
@@ -87,7 +87,14 @@ function snapshot(): MetadataSnapshot {
         ref: { schema: 'sales', name: 'employee' },
         kind: 'table',
         comment: null,
-        columns: department === null ? columns : [...columns, col('dept_id', 9, INT32, { nullable: true })],
+        columns:
+          department === null
+            ? columns
+            : [
+                ...columns,
+                col('dept_id', 9, INT32, { nullable: true }),
+                ...(department.team === undefined ? [] : [col('team', 10, INT32, { nullable: true })]),
+              ],
         primaryKey: { name: 'pk_employee', columns: ['id'] },
         uniqueKeys: [],
         foreignKeys:
@@ -237,6 +244,7 @@ describe('regeneration', () => {
       version: 1,
       conflicts: [],
       lookupsDropped: [],
+      narrowingsDropped: [],
       keysReassigned: [],
       policyProblems: [],
       drift: { changes: [], blocking: false },
@@ -350,6 +358,33 @@ describe('regeneration', () => {
       { foreignKey: 'fk_employee_dept', message: expect.stringMatching(/display column name is varbinary\(200\), which has no text form for a label/) },
     ])
     expect(binary.policyProblems).toContainEqual('policy: lookups.dept: dept is not a lookup field of this form')
+  })
+
+  // A lookup narrowed by its record (0190) whose target's column is gone
+  // keeps the lookup and loses the narrowing, said beside the lookups
+  // dropped: the department is still there to pick, and the administrator
+  // reviews a draft that offers every department, or narrows it again,
+  // before publishing. Dropping the whole lookup would take the field off
+  // the form for a column of its filter. Watched failing before the
+  // regeneration tried a lookup without its narrowing: the department was
+  // dropped whole.
+  test('a narrowing whose column is gone is dropped and the lookup kept', async () => {
+    department = { name: TEXT, foreignKey: true, team: true }
+    const narrowed = { foreignKey: 'fk_employee_dept', display: ['name'], narrowedBy: [{ column: 'team', by: 'team' }] }
+    await publish(null, { lookups: [narrowed] })
+    department = { name: TEXT, foreignKey: true, team: false }
+    const regeneration = (await regenerate()).json()
+    expect(regeneration.lookupsDropped).toEqual([])
+    expect(regeneration.narrowingsDropped).toEqual([
+      { foreignKey: 'fk_employee_dept', column: 'team', by: 'team', message: 'fk_employee_dept: dept has no column team to narrow it by' },
+    ])
+    expect(regeneration.generation.lookups).toEqual([{ foreignKey: 'fk_employee_dept', display: ['name'] }])
+    const dept = (regeneration.bindings as FormBindings).fields.find((binding) => binding.field === 'dept')
+    expect(dept).toMatchObject({ kind: 'lookup' })
+    expect(dept).not.toHaveProperty('narrowedBy')
+
+    department = { name: TEXT, foreignKey: true, team: true }
+    expect((await regenerate()).json()).toMatchObject({ lookupsDropped: [], narrowingsDropped: [], generation: { lookups: [narrowed] } })
   })
 
   // A pinned column gone is not a lookup the runtime refuses: the form

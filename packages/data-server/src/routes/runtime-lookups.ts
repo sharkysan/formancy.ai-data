@@ -1,5 +1,24 @@
-import { buildLookupConfig, findObject, lookupRowFilter, pickFilters, pickTerms, scopeRowFilters, validateLookupQuery } from '@formancy/data-core'
-import type { FieldBinding, LookupConfig, ObjectMeta, PolicyContext, PolicyOperation, ResolvedLookup, RowFilters, RuntimeRefusal } from '@formancy/data-core'
+import {
+  answeredNarrowing,
+  buildLookupConfig,
+  findObject,
+  lookupRowFilter,
+  pickFilters,
+  pickTerms,
+  scopeRowFilters,
+  validateLookupQuery,
+} from '@formancy/data-core'
+import type {
+  FieldBinding,
+  LookupConfig,
+  LookupResult,
+  ObjectMeta,
+  PolicyContext,
+  PolicyOperation,
+  ResolvedLookup,
+  RowFilters,
+  RuntimeRefusal,
+} from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
@@ -66,9 +85,13 @@ export function lookupScope(bundle: PublishedBundle, context: PolicyContext, ope
  * The lookup field a source name stands for, its config and the actor's
  * filter for it — or a reply already sent. A search for a create or an
  * update is made to pick, so it is asked with the lookup's condition
- * appended (0189); a read's search and every resolve are not, and offer
- * or name what the actor's filter admits, a value already chosen outside
- * the condition included.
+ * appended (0189), and, for a lookup narrowed by its record, the values
+ * `answers` gives the fields narrowing it (0190); a read's search and
+ * every resolve are not, and offer or name what the actor's filter
+ * admits, a value already chosen outside the condition included. The
+ * filters are `null` where a narrowing has no value to compare -- an
+ * answer left out, empty or one its field refuses -- and the search
+ * offers nothing.
  */
 async function lookupFor(
   steps: LookupRouteSteps,
@@ -76,7 +99,8 @@ async function lookupFor(
   reply: FastifyReply,
   kind: 'search' | 'resolve',
   operation: unknown,
-): Promise<{ open: OpenConnection; config: LookupConfig; filters: RowFilters } | undefined> {
+  answers: unknown,
+): Promise<{ open: OpenConnection; config: LookupConfig; filters: RowFilters | null } | undefined> {
   if (typeof operation !== 'string' || !OPERATIONS.has(operation as PolicyOperation)) {
     await reply.code(400).send({ code: 'invalid-request', message: 'Say which operation the form is open for: read, create or update.' })
     return undefined
@@ -98,9 +122,14 @@ async function lookupFor(
   }
   const open = await steps.connection(bundle, reply)
   if (open === undefined) return undefined
-  const picking = kind === 'search' && operation !== 'read'
-  return { open, config: scope.config, filters: picking ? pickFilters(scope.filters, pickTerms(binding)) : scope.filters }
+  if (kind === 'resolve' || operation === 'read') return { open, config: scope.config, filters: scope.filters }
+  // Only appended, after the policy's filter and the condition: what the answers say narrows what this person sees, never widens it.
+  const narrowing = answeredNarrowing(bundle.snapshot, bundle.bindings, binding, answers)
+  return { open, config: scope.config, filters: narrowing === null ? null : pickFilters(scope.filters, [...pickTerms(binding), ...narrowing]) }
 }
+
+/** What a search narrowed by a value the form does not hold offers: nothing, asked of no database (0190). */
+const NOTHING: LookupResult = { rows: [], hasMore: false, omitted: 0 }
 
 /** What each lookup says when it fails, or its resolve passes its deadline: `unavailable`, which invites another try. */
 const UNAVAILABLE: Record<'search' | 'resolve', string> = {
@@ -136,12 +165,13 @@ async function answer<T>(
   request: LookupRequest,
   reply: FastifyReply,
   kind: 'search' | 'resolve',
-  run: (open: OpenConnection, config: LookupConfig, filters: RowFilters, signal: AbortSignal) => Promise<T>,
+  run: (open: OpenConnection, config: LookupConfig, filters: RowFilters | null, signal: AbortSignal) => Promise<T>,
   operation: unknown,
+  answers?: unknown,
 ): Promise<T | FastifyReply> {
   const abandoned = abandonment(request, reply)
   try {
-    const found = await lookupFor(steps, request, reply, kind, operation)
+    const found = await lookupFor(steps, request, reply, kind, operation, answers)
     if (found === undefined) return reply
     const deadline = lookupDeadline(steps.lookupDeadlineMs, abandoned.signal)
     const { signal } = deadline
@@ -182,7 +212,12 @@ function stopped(steps: LookupRouteSteps, request: LookupRequest, reply: Fastify
  * lookup's options, or the labels of tokens a form holds, for the operation
  * the form is open for and under the actor's filter for that lookup (0012)
  * -- a page for a create or an update with the lookup's condition appended
- * (0189). Each runs one statement that stops when its request is abandoned or its
+ * (0189), and narrowed by the values the request's `answers` give the
+ * fields of its record narrowing it (0190): only those answers are read,
+ * each through its field's own decoder, and one missing, empty or refused
+ * is a page of nothing, asked of no database, never a 400, since a person
+ * part-way through a form sends one. A resolve never reads `answers`.
+ * Each runs one statement that stops when its request is abandoned or its
  * deadline passes (0061); one that completes is answered exactly as before.
  */
 export function registerLookupRoutes(app: FastifyInstance, steps: LookupRouteSteps): void {
@@ -196,9 +231,11 @@ export function registerLookupRoutes(app: FastifyInstance, steps: LookupRouteSte
       async (open, config, filters, signal) => {
         const query = validateLookupQuery(config, { search: body['search'] ?? '', offset: body['offset'] ?? 0, limit: body['limit'] ?? config.maxPageSize })
         if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
+        if (filters === null) return NOTHING
         return open.lookups.search(config, query.query, filters, signal)
       },
       body['operation'],
+      body['answers'],
     )
   })
 
@@ -213,7 +250,8 @@ export function registerLookupRoutes(app: FastifyInstance, steps: LookupRouteSte
       request,
       reply,
       'resolve',
-      async (open, config, filters, signal) => ({ rows: await open.lookups.resolve(config, tokens, filters, signal) }) satisfies ResolvedLookup,
+      // A resolve names what a record holds, under the actor's filter alone: never narrowed, so never `null`.
+      async (open, config, filters, signal) => ({ rows: await open.lookups.resolve(config, tokens, filters as RowFilters, signal) }) satisfies ResolvedLookup,
       body['operation'],
     )
   })

@@ -1013,7 +1013,7 @@ describe('a format-2 bundle (0030)', () => {
         const bundle = ordered() as unknown as { generation: { lookups: Array<Record<string, unknown>> } }
         ;(bundle.generation.lookups[0] as Record<string, unknown>)['section'] = section
         expect(refused(bundle as unknown as BundleV2), JSON.stringify(section)).toEqual([
-          'generation: lookups must be a list of { foreignKey, display: [columns], section?: { when: { column, value } | null }, together?: { min, max }, onlyWhere?: [{ column, value } | { column, empty: true }] }',
+          'generation: lookups must be a list of { foreignKey, display: [columns], section?: { when: { column, value } | null }, together?: { min, max }, onlyWhere?: [{ column, value } | { column, empty: true }], narrowedBy?: [{ column, by }] }',
         ])
       }
     })

@@ -151,37 +151,40 @@ function requestProblems(generation: GenerationRequest, base: FormSchema, bindin
   }
 
   // Compared as foreign key, display columns, section (0109), together
-  // (0155) and the condition on the rows it offers (0189), the whole of a
-  // lookup choice.
+  // (0155), the condition on the rows it offers (0189) and what of its
+  // record narrows it (0190), the whole of a lookup choice.
   type Choice = {
     foreignKey: string
     display: readonly string[]
     section?: { when: { column: string; value: string } | null } | undefined
     together?: { min: unknown; max: unknown } | undefined
     onlyWhere?: unknown
+    narrowedBy?: unknown
   }
   const sectionOf = (lookup: Choice) =>
     lookup.section === undefined
       ? null
       : { when: lookup.section.when === null ? null : { column: lookup.section.when.column, value: lookup.section.when.value } }
   const togetherOf = (lookup: Choice) => (isRecord(lookup.together) ? { min: lookup.together.min, max: lookup.together.max } : null)
-  const same = (left: Choice) => (right: Choice) =>
-    left.foreignKey === right.foreignKey &&
-    canonicalize(left.display) === canonicalize(right.display) &&
-    canonicalize(sectionOf(left)) === canonicalize(sectionOf(right)) &&
-    canonicalize(togetherOf(left)) === canonicalize(togetherOf(right)) &&
-    canonicalize(conditionsOf(left.onlyWhere)) === canonicalize(conditionsOf(right.onlyWhere))
+  const same = (request: Choice, bound: Choice) =>
+    request.foreignKey === bound.foreignKey &&
+    canonicalize(request.display) === canonicalize(bound.display) &&
+    canonicalize(sectionOf(request)) === canonicalize(sectionOf(bound)) &&
+    canonicalize(togetherOf(request)) === canonicalize(togetherOf(bound)) &&
+    canonicalize(conditionsOf(request.onlyWhere)) === canonicalize(conditionsOf(bound.onlyWhere)) &&
+    canonicalize(request.narrowedBy ?? null) === canonicalize(boundNarrowings(bound.narrowedBy))
   const saved = (lookup: Choice) => {
     const together = togetherOf(lookup)
     return together === null ? '' : ` saved with its record, ${String(together.min)} to ${String(together.max)}`
   }
   const shown = (lookup: Choice) =>
-    `${lookup.foreignKey} showing ${lookup.display.join(', ')}${lookup.section === undefined ? '' : ' as a section'}${saved(lookup)}${offered(lookup.onlyWhere)}`
+    `${lookup.foreignKey} showing ${lookup.display.join(', ')}${lookup.section === undefined ? '' : ' as a section'}${saved(lookup)}${offered(lookup.onlyWhere)}${narrowedOf(lookup.narrowedBy)}`
   const bound = bindings.fields.flatMap((binding) => (binding.kind === 'lookup' ? [binding] : []))
   for (const lookup of generation.lookups)
-    if (!bound.some(same(lookup))) problems.push(`generation: chooses a lookup over ${shown(lookup)}, which the bindings do not have`)
+    if (!bound.some((binding) => same(lookup, binding))) problems.push(`generation: chooses a lookup over ${shown(lookup)}, which the bindings do not have`)
   for (const lookup of bound)
-    if (!generation.lookups.some(same(lookup))) problems.push(`generation: the bindings have a lookup over ${shown(lookup)}, which it does not choose`)
+    if (!generation.lookups.some((request) => same(request, lookup)))
+      problems.push(`generation: the bindings have a lookup over ${shown(lookup)}, which it does not choose`)
   problems.push(...actionProblems(generation, bindings))
   return problems
 }
@@ -202,6 +205,36 @@ function conditionsOf(onlyWhere: unknown): unknown {
     if (!Object.hasOwn(entry, 'empty')) return { column: entry['column'], value: entry['value'] }
     return entry
   })
+}
+
+/**
+ * What of its record narrows a lookup (0190), as the bindings hold it and
+ * the request is compared with: each pair its target's column and the
+ * root's column, in order, as the request spells them. A binding's type
+ * and the field writing the root's column are the snapshot's and the
+ * form's, held at every write by the generator, and not compared here.
+ * Anything a hand left that is not -- not a list, a pair whose root
+ * column is not a bound pair's, the request's bare name among them -- is
+ * wrapped as unread, so it equals no request's reading and is refused.
+ */
+function boundNarrowings(narrowedBy: unknown): unknown {
+  if (narrowedBy === undefined) return null
+  if (!Array.isArray(narrowedBy)) return { unread: narrowedBy }
+  return (narrowedBy as unknown[]).map((pair) =>
+    isRecord(pair) && isRecord(pair['by']) && typeof pair['by']['field'] === 'string' ? { column: pair['column'], by: pair['by']['column'] } : { unread: pair },
+  )
+}
+
+/** What narrows a lookup by its record, as a problem names it: nothing when nothing does. */
+function narrowedOf(narrowedBy: unknown): string {
+  if (narrowedBy === undefined) return ''
+  const each = Array.isArray(narrowedBy) ? (narrowedBy as unknown[]) : [narrowedBy]
+  const said = each.map((pair) => {
+    if (!isRecord(pair)) return JSON.stringify(pair)
+    const by = isRecord(pair['by']) ? pair['by']['column'] : pair['by']
+    return `its ${String(pair['column'])} equals the record's ${String(by)}`
+  })
+  return `, narrowed by its record where ${said.join(' and ')}`
 }
 
 /** The condition on the rows a lookup offers, as a problem names it: nothing when it has none. */
