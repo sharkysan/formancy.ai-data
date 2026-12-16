@@ -113,7 +113,7 @@
       ]
     },
     "0010": {
-      "reviewed": "sha256:67465d13a7e9f2d9f37b4453cfbab7d7ab1d560596f3a84c1caeb6d3e61d57da",
+      "reviewed": "sha256:75d3fc85f087a537107b4fa97cdb09f18d3169e263ff5f4989010bf6a7051a77",
       "limitations": [
         {
           "area": "forms",
@@ -167,7 +167,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:f62618310cc5814dc1c99f9847aaa901854821f9f9ddd820960e78a9c7b7bcd2",
+      "reviewed": "sha256:bf9fc413d82a810ac824e9d051749a63c77b53e6d583691bd8d9e6df542d3ec2",
       "limitations": [
         {
           "area": "forms",
@@ -336,7 +336,7 @@
       ]
     },
     "0018": {
-      "reviewed": "sha256:d35af364b03685a4a394a534c78d8e041b1431757637fd93ba1006e6df1e4f32",
+      "reviewed": "sha256:1b89470a919071a12e35145bed37854487de0f4a09322495c3c323e3ebd01d9e",
       "limitations": [
         {
           "area": "access",
@@ -551,7 +551,7 @@
       ]
     },
     "0028": {
-      "reviewed": "sha256:04873041ee23176b37200217a35c862b729ba9cf956ee518a0493510f90fa7d0",
+      "reviewed": "sha256:5342b2096669181149683acaa68e5c341b6006c7023ad7a073146f99fcffbd12",
       "limitations": [
         {
           "area": "databases",
@@ -5762,7 +5762,7 @@
       ]
     },
     "0184": {
-      "reviewed": "sha256:b41fccfe5dd9054bc94c76e43d5bffd3fe54a033f54f1f686f2c398a5e5ae963",
+      "reviewed": "sha256:c13bcd08f1218f5a2549d2fac09ba052f1f53edc5b6ab243edca86821b582d90",
       "limitations": [
         {
           "area": "writes",
@@ -5893,6 +5893,39 @@
         {
           "area": "operations",
           "says": "The disk, size and time figures the getting-started guide, the demo image and earlier records give were measured on node:22.12-alpine and were not taken again on the new base."
+        }
+      ]
+    },
+    "0189": {
+      "reviewed": "sha256:3039db78064685a6a9c859df75850f2675291f1e40a50b49499ff2dbc6f06bc8",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A lookup's condition on the rows it offers is the same for every person, and is an equality of text, a whole number, a decimal, a uuid, a date or an enum, a yes/no, or an empty column: no role is exempt from it, and no range, no “today” and no other field of the record can be a condition.",
+          "heldBy": "packages/data-core/src/generate/only-where.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "A value already chosen outside a lookup's condition is shown and kept as stored, and nothing says it is no longer offered; a save that changes it, or a create that holds it -- a duplicate of the record or a file's line among them -- is refused on its field, in the words a value of another tenant's gets.",
+          "heldBy": "packages/data-server/src/routes/runtime-picks.test.ts"
+        },
+        {
+          "area": "writes",
+          "says": "An update or a change from a date over a record that changed since it was read checks every selection under its lookup's condition, so a value outside it may be refused on its field where the write would otherwise have been answered stale.",
+          "heldBy": "packages/data-core/src/records/selections.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A regeneration that finds a column of a lookup's condition gone drops the whole lookup, as it drops any lookup the generator refuses, rather than the condition alone."
+        },
+        {
+          "area": "server",
+          "says": "A form whose lookup offers only the rows its condition admits is format 2 alone: a format 1 bundle naming a condition is refused, and so is the stored request of one by a server older than this release.",
+          "heldBy": "packages/data-server/src/bundle-picks.test.ts"
+        },
+        {
+          "area": "studio",
+          "says": "The studio offers no control for a lookup's condition yet: only a generation request sent to the administrator plane by a client of the deployment's own declares one."
         }
       ]
     }

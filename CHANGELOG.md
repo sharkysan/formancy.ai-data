@@ -14,6 +14,12 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **A lookup may offer only some rows to pick**
+  ([0189](docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)): a generation request's `onlyWhere` -- "active
+  customers only" -- narrows every search and save that picks, while a
+  value already chosen outside it keeps its label and survives a save
+  that does not change it, so a customer made inactive never blanks an
+  order or blocks its unrelated edits.
 - **The host page creates a form's records from a CSV file**
   ([0185](docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)): Import CSV, where a policy grants `bulk.create`,
   gives each column of any CSV file its field, checks every line, shows

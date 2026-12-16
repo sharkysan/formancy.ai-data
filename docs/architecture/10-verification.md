@@ -428,6 +428,29 @@ figures. Nothing here holds that a label statement under way stops in the
 database when its deadline passes: it runs through the path 0061's suite
 holds for a search.
 
+A lookup that offers only the rows its condition admits ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)) is
+held without a database by `packages/data-core/src/generate/only-where.test.ts`,
+what a condition may be and every refusal in its words;
+`lookup/filters.test.ts` and `lookup/pick.test.ts`, the yes/no and the
+empty term and a condition that only appends;
+`records/selections.test.ts`, each selection a pick or not -- a create's,
+an update's changed and unchanged, one the planner cannot compare, a
+change of chosen records' and a change from a date's against the version
+it ends; `drift/relationships.test.ts`, a condition's column gone or
+retyped; over fake ports by `packages/data-server/src/routes/runtime-picks.test.ts`,
+which filters each path hands the port, `resolve` and a read's search
+never the condition; and by `generation.test.ts` and
+`bundle-picks.test.ts`, the request read and compared with the bindings
+on every read. Written on 2026-12-16 on a machine without Docker, each
+watched failing before its code or with its rule taken out, as 0189's
+Verified by lists. On both engines, by each adapter's
+`lookups-picks.integration.test.ts` -- the shared `PICK_PARITY` cases, a
+yes/no each way, an empty column and both, each declared with `covers()`
+-- by `packages/data-client/src/lookups.integration.test.ts` and through
+the page by `apps/host/src/picks.test.tsx`: these were written to
+compile on that machine and have run only in CI, which is where the
+release report says whether they passed.
+
 The host page's Import CSV ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)) is held on both engines,
 through the real server behind a fake `fetch`, by
 `apps/host/src/lines.test.tsx` -- a file Download CSV made read back

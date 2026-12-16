@@ -243,6 +243,16 @@ get*](../../README.md#what-you-get) is the short version, and
   deadline, is stopped in the database rather than left to finish for
   nobody; a search still reads every row the filter admits
   ([0061](../decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)).
+- **A lookup may offer only some rows to pick.** A generation request
+  gives a lookup a condition on its target's columns -- "active customers
+  only", an equality, a yes/no or an empty column, the same for every
+  person -- and the server holds every pick to it: a search for a new or
+  an open record, a create's choice, a changed one, a change of chosen
+  records and a file's label. A value already chosen outside it keeps its
+  name everywhere it is shown, and a save that does not change it is
+  stored; one picked outside it is refused in the words any value that is
+  not an option gets. Nothing in the studio declares a condition yet
+  ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 - **A lookup a person can search is a box to type into.** The generator
   draws it as a typeahead when the columns it shows include text or a whole
   number, which is what a search matches; a lookup that shows neither is a
