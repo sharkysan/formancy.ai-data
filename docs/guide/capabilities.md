@@ -254,6 +254,19 @@ get*](../../README.md#what-you-get) is the short version, and
   not an option gets. Nothing in the studio declares a condition yet,
   and a form generated again there keeps the one its request names
   ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+- **A lookup may be narrowed by another field of its record.** A
+  generation request says which of the lookup's columns equals which
+  column of the form's own table -- a town of the region chosen -- and
+  the server narrows a search for a new or an open record by the answer
+  the form holds, after the person's own filter and never in its place,
+  offering nothing while that answer is empty. Every save checks the
+  value against the one the record will hold: a create's, a changed
+  town's, and the town a record keeps when its region changes. A pair
+  that already disagrees is kept by a save that changes neither half.
+  The host page sends no answers yet, so it offers such a lookup nothing
+  until the browser's half arrives; nothing in the studio declares one,
+  and a regeneration that has to leave one out says so
+  ([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 - **A lookup a person can search is a box to type into.** The generator
   draws it as a typeahead when the columns it shows include text or a whole
   number, which is what a search matches; a lookup that shows neither is a

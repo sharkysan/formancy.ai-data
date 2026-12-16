@@ -376,6 +376,13 @@ offered and no longer offered by the time you save is refused on
 Customer, as one deleted meanwhile is
 ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 
+A lookup narrowed by another field of its record -- a town of the region
+chosen -- offers nothing on this page yet: the page does not send the
+form's answers with its search, and the server offers a narrowed lookup
+nothing without them. A record that already holds a town still shows its
+name, and a save that changes neither the town nor the region keeps it
+([0190](../decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+
 A lookup the record's form searches is edited in its cell, in the open
 record's row and in the new record's
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)). F2 or a double click opens a combobox named for the field and
