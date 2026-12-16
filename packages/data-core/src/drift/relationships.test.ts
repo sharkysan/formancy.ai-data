@@ -303,6 +303,37 @@ describe("diffSnapshots: a lookup's condition (0189)", () => {
     // A lookup with no condition rests on neither column.
     expect(drift((objects) => dropColumn(objects, 'customer', 'active')).changes).toEqual([])
   })
+
+  // An empty condition is generated only on a column that may be empty: on
+  // one that never is, the lookup offers nothing and every pick is refused.
+  // A column made NOT NULL after publication does that to the published
+  // form, so it blocks the lookup as the generator would refuse it now; a
+  // column that may now be empty where it could not offers more, which
+  // nobody published. Watched failing with nullability read by nothing:
+  // the NOT NULL left_on was no change at all.
+  test("an empty condition's column made NOT NULL blocks the lookup", () => {
+    const left = col('left_on', 'date', { kind: 'date' }, { nullable: true })
+    const offering: GenerationRequest = {
+      ...ORDER,
+      lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'left_on', empty: true }] }],
+    }
+    const base = snapshot((objects) => addColumn(objects, 'customer', left))
+    const tightened = drift((objects) => addColumn(objects, 'customer', { ...left, nullable: false }), {}, offering, base)
+    expect(only(tightened)).toMatchObject({
+      kind: 'lookup-changed',
+      severity: 'blocking',
+      subject: { kind: 'column', object: CUSTOMER_REF, name: 'left_on' },
+      affects: ['customer'],
+      message: expect.stringMatching(/^left_on of crm\.customer is never empty now, and the lookup offers only the rows where it is empty\. /),
+    })
+    expect(tightened.writable).toEqual({ create: false, update: false, delete: false })
+    // A column compared with a value holds that value whether or not it may be empty.
+    const valued: GenerationRequest = {
+      ...ORDER,
+      lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'left_on', value: '2026-01-31' }] }],
+    }
+    expect(drift((objects) => addColumn(objects, 'customer', { ...left, nullable: false }), {}, valued, base).changes).toEqual([])
+  })
 })
 
 describe('diffSnapshots: the identity', () => {
