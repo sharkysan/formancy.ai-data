@@ -6,7 +6,8 @@ import type { ColumnMeta, MetadataSnapshot } from '../metadata.js'
 import { authorizeOperation, checkSubmittedFields } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import { driftRefusal } from './drift.js'
-import { decodeAnswers, inCatalogValues, invalid, membershipChecks, pinnedValues, readAnswers, readBack, versionFits } from './plan.js'
+import { decodeAnswers, inCatalogValues, invalid, pinnedValues, readAnswers, readBack, versionFits } from './plan.js'
+import { membershipChecks } from './selections.js'
 import type { FormRecord, PlannedSupersede, PlanRefusal } from './plan-types.js'
 import { columnsOf, prepare, refuse, unaddressable } from './prepare.js'
 import { filtersFor, throughFields, throughFor } from './scope.js'
@@ -133,7 +134,9 @@ export function planSupersede(
     if (start.value <= String(asRead.answers[fromField]))
       return invalid([{ field: fromField, code: 'not-after', message: 'The next version must start after the open one starts.' }])
   }
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections)
+  // The next version holds what the version it ends holds but for what the person changed: only a change is a pick (0189).
+  const picks = { every: false as const, record: recordToken, version: expectedVersion, asRead: opened.asRead }
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'create', decoded.selections, picks)
   if (!memberships.ok) return memberships
   const move = planMove(policy, context, bindings, decoded.values, null)
   if (!move.ok) return move

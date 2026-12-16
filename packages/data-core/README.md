@@ -71,6 +71,14 @@ browser.
   -- is refused, as `buildLookupConfig` refuses it; `isDisplayType` is
   that rule
   ([0066](../../docs/decisions/0066-a-lookup-a-person-can-search-is-generated-as-a-typeahead.md)).
+  A lookup's `onlyWhere` is the rows it offers to pick, each condition a
+  column of its target and a value spelled as the column holds it -- text,
+  a whole number, a decimal, a uuid, a date, an enum or a yes/no -- or the
+  column and `empty: true`, on a column that may be empty; the binding
+  keeps each typed from the snapshot, and the note says what it offers.
+  `generate/only-where.ts` refuses the rest, and any condition on a lookup
+  saved with its record
+  ([0189](../../docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 - **Codecs**: `codecFor(column)` checks and canonicalises one API value for a
   column — decimals as strings, never rounded; integers past 2^53 as strings;
   formancy's date and time shapes on real days
@@ -181,7 +189,10 @@ security that changed is for review; a snapshot taken as another user is
 `account-changed`, blocking while row security is in play. A lookup reads its
 target's key, display and filter columns by the types it was published with,
 so any change to one of those types, wider or narrower, blocks the lookup
-([0028](../../docs/decisions/0028-filters-labels-and-refusals-mean-the-same-on-both-engines.md)). An apparent rename is a dropped
+([0028](../../docs/decisions/0028-filters-labels-and-refusals-mean-the-same-on-both-engines.md)),
+and so does a change to a column its condition compares with a value, and
+the loss of any column its condition names, empty ones included
+([0189](../../docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)). An apparent rename is a dropped
 column, a new one and a hint, never inferred. Tables the form neither binds nor
 looks up are left out, so an empty report means nothing this form rests on
 changed. See [0010](../../docs/decisions/0010-drift-is-classified-against-the-bindings.md).
@@ -347,6 +358,19 @@ an adapter is asked, and the decisions both adapters would otherwise make twice.
   upper-case uuid), or text with an unpaired surrogate — which one driver
   sends as U+FFFD and the other as itself — is `invalid-context`. `rowFilterTerms` refuses an untyped
   or misspelled term at run time too.
+- **What a person picks** (0189): `pickFilters(actor, pickTerms(binding))`
+  is the actor's filters with the lookup's condition appended -- it only
+  ever appends, so `unrestricted` becomes the condition alone, never every
+  row. Two terms come with it, neither of which a policy writes: a yes/no
+  (`{ kind: 'boolean' }`, `true` or `false`) and `{ column, empty: true }`,
+  which each adapter spells `is null`. A search made to pick, a create's
+  selections, an update's selections that differ from the record as read
+  at the version it is guarded by, a change of chosen records', a file's
+  labels and a change from a date's against the version it ends are asked
+  under it (`records/selections.ts`'s `Picks`); `resolve`, a read's
+  search, a list's and an export's labels and an unchanged selection are
+  not, so a value already chosen outside the condition keeps its label
+  and a save that does not change it keeps it.
 - **Labels** are spelled once, by `displayText`, from the canonical value the
   adapter's record reader returns: a boolean as `true`, a real as `0.1`, a
   time to the minute and a timestamp to the second, cut and never rounded,
@@ -698,8 +722,9 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   left out where it found none or several -- which `planCreate` plans as
   a single create, each line alone. `linesLabels(columns, lines)` is
   each labelled field's labels on a page, each once, for `byLabel`
-  under `selectionScope(…, 'create', field)`, the filters a create's
-  check of that field is asked under; `lineLabelErrors` is a line's
+  under `selectionScope(…, 'create', field, true)`, the filters a create's
+  check of that field is asked under, its lookup's condition among them
+  (0189); `lineLabelErrors` is a line's
   label that named none (`not-an-option`), several
   (`several-options`) or more than the statement read
   (`too-many-options`), and `withLabelErrors` puts them in the line's

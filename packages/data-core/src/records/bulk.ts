@@ -8,7 +8,8 @@ import { byCodepoint, readPolicy } from '../policy/inputs.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import type { RecordDeleted, RuntimeRefusal, UnknownOutcome } from '../runtime.js'
 import { LIST_PAGE_SIZE } from '../runtime.js'
-import { decodeAnswers, invalid, membershipChecks } from './plan.js'
+import { decodeAnswers, invalid } from './plan.js'
+import { EVERY_PICK, membershipChecks } from './selections.js'
 import type { FormRecord, InvalidValues, MembershipCheck, PlanRefusal } from './plan-types.js'
 import { prepare, refuse } from './prepare.js'
 import { filtersFor, throughFields } from './scope.js'
@@ -185,6 +186,7 @@ export function bulkAnswers(
   // Who a change stamps is the signed-in person's, as each record's plan finds it again: one that cannot be stamped is the request's refusal.
   const stamps = stampsOf(prepared, bindings, context, 'update')
   if (!stamps.ok) return stamps
-  const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections)
+  // Every value a change of chosen records sets is a pick (0189), the same for every record.
+  const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections, EVERY_PICK)
   return memberships.ok ? { ok: true, memberships: memberships.checks } : memberships
 }

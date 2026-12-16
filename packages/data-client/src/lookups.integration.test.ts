@@ -19,7 +19,7 @@ import type { Plane } from './test-plane.js'
 let plane: Plane
 
 beforeAll(async () => {
-  plane = await startPlane({ countries: true })
+  plane = await startPlane({ countries: true, picks: true })
 })
 
 afterAll(async () => {
@@ -297,5 +297,33 @@ describe.each(ENGINES)('lookups on $engine', ({ connection }) => {
       await expect(lookupSources(plane.client(), formId, dotted, 'create')[name]?.resolve(request('search'))).rejects.toThrow(/cannot address/)
     }
     expect(plane.sent).toEqual([])
+  })
+})
+
+describe.each(ENGINES)('a lookup that offers only active customers on $engine (0189)', ({ connection }) => {
+  const formId = `${connection}-active-order`
+
+  // Tenant 2's one customer, Other Tenant GmbH, is inactive in the
+  // fixture. A search to pick, for a create or an update, offers it
+  // nothing; a read's search lists it; and the label of the value an
+  // order already holds is named under every operation, so the host
+  // shows the name it was saved with rather than an unnamed value. Each
+  // asked through the client as a renderer asks it, over real HTTP to
+  // both engines.
+  test('offers no inactive customer to pick, and names one already chosen', async () => {
+    const { form } = expectOk(await plane.client(plane.tokens.otherClerk).form(formId))
+    const [source] = sourceNames(form)
+    if (source === undefined) throw new Error('the generated order form names no source')
+    const read = expectOk(await plane.client(plane.tokens.otherClerk).query(formId, source, { operation: 'read', search: '' }))
+    expect(read.rows.map((row) => row.label)).toEqual(['Other Tenant GmbH'])
+    const held = read.rows[0]?.token ?? ''
+    for (const operation of ['create', 'update'] as const) {
+      const sources = lookupSources(plane.client(plane.tokens.otherClerk), formId, form, operation)
+      expect(labelsOf(await sources[source]?.resolve(request('search'))), operation).toEqual([])
+    }
+    for (const operation of ['read', 'create', 'update'] as const) {
+      const sources = lookupSources(plane.client(plane.tokens.otherClerk), formId, form, operation)
+      expect(await sources[source]?.resolve(request('labels', { values: [held], limit: 1 })), operation).toEqual([{ value: held, label: 'Other Tenant GmbH' }])
+    }
   })
 })

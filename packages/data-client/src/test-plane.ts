@@ -156,10 +156,11 @@ function headersOf(init: RequestInit | undefined): Record<string, string> {
  * Server; and with `actions`, `pg-action-order` and `ms-action-order`
  * over the actions schema every fixture loads (0160), whose `close` a
  * clerk may run over an order of their tenant, through its customer
- * (0161).
+ * (0161); and with `picks`, `pg-active-order` and `ms-active-order`,
+ * whose customer lookup offers only active customers to pick (0189).
  */
 export async function startPlane(
-  options: { hops?: boolean; lines?: boolean; removable?: boolean; countries?: boolean; saves?: boolean; actions?: boolean } = {},
+  options: { hops?: boolean; lines?: boolean; removable?: boolean; countries?: boolean; saves?: boolean; actions?: boolean; picks?: boolean } = {},
 ): Promise<Plane> {
   const { pg, ms } = inject('databases')
   const connections: ConnectionConfig[] = [
@@ -228,6 +229,24 @@ export async function startPlane(
       formId,
       title: 'Order',
       lookups: [{ foreignKey: 'fk_order_customer', display: ['name'] }],
+      ...(versionColumn === undefined ? {} : { versionColumn }),
+    })
+    const policy = clerkPolicy((bindings as { fields: FieldBinding[] }).fields)
+    await admin(`/v1/forms/${formId}/versions`, {
+      expectedBase: null,
+      bundle: { format: 2, connection, generation, base: form, presentation: EMPTY_PRESENTATION, form, bindings, policy, snapshot },
+    })
+  }
+  // An order form whose customer lookup offers only active customers to
+  // pick (0189): tenant 2's one customer is inactive in the fixture.
+  for (const { connection, versionColumn } of options.picks === true ? ENGINES : []) {
+    const formId = `${connection}-active-order`
+    const { form, bindings, snapshot, generation } = await admin('/v1/form-proposals', {
+      connection,
+      root: { schema: 'sales', name: 'order' },
+      formId,
+      title: 'Order',
+      lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'active', value: 'true' }] }],
       ...(versionColumn === undefined ? {} : { versionColumn }),
     })
     const policy = clerkPolicy((bindings as { fields: FieldBinding[] }).fields)

@@ -50,3 +50,58 @@ describe('readGeneration (0155)', () => {
     ).toContainEqual('generation: is not in its normalised form (lookups and pinned as lists, versionColumn only when given, nothing else)')
   })
 })
+
+describe('readGeneration (0189)', () => {
+  const ORDERS = {
+    connection: 'erp',
+    root: { schema: 'sales', name: 'order' },
+    formId: 'order',
+    title: 'Order',
+    lookups: [
+      {
+        foreignKey: 'fk_order_customer',
+        display: ['name'],
+        onlyWhere: [
+          { column: 'active', value: 'true' },
+          { column: 'left_on', empty: true },
+        ],
+      },
+    ],
+    pinned: [],
+  }
+
+  // The reading carries what a lookup offers to pick as given, each
+  // condition a column and a value or a column and `empty: true`, and none
+  // where it is not given, so a request stored before 0189 reads back byte
+  // for byte, and the bundle check compares the conditions with the
+  // bindings. Watched failing before the reader read `onlyWhere`: the
+  // reading had none.
+  test('carries what a lookup offers to pick exactly when it is given', () => {
+    expect(readGeneration(ORDERS)).toEqual({ ok: true, generation: ORDERS })
+    const { onlyWhere: _conditions, ...plain } = ORDERS.lookups[0] as (typeof ORDERS.lookups)[number]
+    expect(readGeneration({ ...ORDERS, lookups: [plain] })).toEqual({ ok: true, generation: { ...ORDERS, lookups: [plain] } })
+  })
+
+  // A condition is read by shape and copied: anything else is refused with
+  // the shape, so a hand edit carries nothing a generator never checked --
+  // a value that is not text, an `empty` that is not true, a key beside
+  // them -- to a statement. What a condition means is the generator's to
+  // refuse. Watched failing before the reader read `onlyWhere`: every one
+  // of these was read, and dropped, without a word.
+  test('refuses a condition that is not a column and a value, or a column and empty', () => {
+    for (const onlyWhere of [
+      {},
+      [{ column: 'active' }],
+      [{ column: 'active', value: true }],
+      [{ column: 'left_on', empty: false }],
+      [{ column: 'left_on', empty: true, value: 'x' }],
+      [{ column: 'active', value: 'true', type: { kind: 'boolean' } }],
+      [{ column: 7, value: 'true' }],
+      ['active = true'],
+    ]) {
+      const read = readGeneration({ ...ORDERS, lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere }] })
+      expect(read.ok, JSON.stringify(onlyWhere)).toBe(false)
+      expect(!read.ok && read.problems[0], JSON.stringify(onlyWhere)).toMatch(/onlyWhere\?: \[\{ column, value \} \| \{ column, empty: true \}\]/)
+    }
+  })
+})

@@ -499,18 +499,22 @@ describe('reading', () => {
 
   // The boolean serializer of postgres.js turns every value that is not the
   // JavaScript `true` into 'f', so an untyped filter of 'true' once selected
-  // the FALSE rows. A boolean has no spelling both engines compare alike,
-  // so a boolean filter is refused (0028), and one that reaches the adapter
-  // by hand is thrown before anything is sent, for a read and an update.
-  test('a boolean filter throws before anything is sent', async () => {
+  // the FALSE rows. A policy still never pins a boolean (0028), but since a
+  // lookup's condition may (0189) the port reads a yes/no term, and the
+  // statement builder every read and write shares casts it to the column's
+  // type: 'true' admits the row that is true, for a read and an update, and
+  // not the one that is false.
+  test('a yes/no filter admits the rows its value names, for a read and an update', async () => {
+    await owner.unsafe(`insert into rec.kinds (id, t, b) values (60, 'on', true), (61, 'off', false)`)
     const records = defined(createPostgresRecords(owner))
-    const on = { kind: 'restricted', equal: [{ column: 'b', type: col('kinds', 'b').type, value: 'true' }] } as unknown as RowFilters
-    await expect(records.read({ target: KINDS, key: idKey('6'), columns: [col('kinds', 't')], filters: on, through: [] })).rejects.toThrow(
-      /carries its column's type/,
-    )
-    await expect(
-      records.update({ target: KINDS, key: idKey('6'), set: [val('kinds', 't', 'x')], expectedVersion: '1', filters: on, through: [], returning: [] }),
-    ).rejects.toThrow(/carries its column's type/)
+    const on: RowFilters = { kind: 'restricted', equal: [{ column: 'b', type: { kind: 'boolean' }, value: 'true' }] } as unknown as RowFilters
+    const read = (id: string) => records.read({ target: KINDS, key: idKey(id), columns: [col('kinds', 't')], filters: on, through: [] })
+    expect(succeeded(await read('60')).values).toEqual({ t: 'on' })
+    expect(failed(await read('61')).code).toBe('not-found')
+    const update = (id: string) =>
+      records.update({ target: KINDS, key: idKey(id), set: [val('kinds', 't', 'x')], expectedVersion: '1', filters: on, through: [], returning: [] })
+    expect(failed(await update('61')).code).toBe('not-found')
+    succeeded(await update('60'))
   })
 
   // A filter term parsed by building a row of the table's type from NULL

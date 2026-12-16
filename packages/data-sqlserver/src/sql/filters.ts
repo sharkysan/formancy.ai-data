@@ -51,9 +51,18 @@ export function exactText(left: string, right: string): string {
  *
  * The parameter is nvarchar(max), never the column's length, which the
  * server would truncate it to without a word.
+ *
+ * A lookup's condition (0189) brings two terms more: a yes/no, bound as a
+ * bit from its `true` or `false` -- `bindValue` takes a boolean for a
+ * boolean column, never text, which SQL Server would convert its own way
+ * -- as a person's `equals` on a boolean is (`records/filter.ts`); and
+ * `empty`, `is null`, which needs no value and no type, and which
+ * PostgreSQL spells alike.
  */
 export function filterPredicate(parameters: Parameters, column: string, term: RowFilterTerm): string {
+  if ('empty' in term) return `${column} is null`
   const { type } = term
+  if (type.kind === 'boolean') return `${column} = ${bindValue(parameters, type, term.value === 'true')}`
   if (type.kind !== 'text') return `${column} = ${bindValue(parameters, type, term.value)}`
   const value = parameters.add(mssql.NVarChar(mssql.MAX), term.value)
   const exact = `${column} = ${value} and ${column} = ${value} collate ${EXACT_COLLATION}`

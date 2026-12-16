@@ -269,7 +269,8 @@ function registry(): ConnectionRegistry {
           })
         })
       if (labelThrows) throw new Error('the fake lookup could not answer')
-      const tenant = filters.kind === 'restricted' ? filters.equal.find((term) => term.column === 'tenant_id')?.value : undefined
+      const term = filters.kind === 'restricted' ? filters.equal.find((each) => each.column === 'tenant_id') : undefined
+      const tenant = term !== undefined && 'value' in term ? term.value : undefined
       return labels.map((label): LabelMatch => {
         const bearers = ASSIGNEES.filter((assignee) => assignee.label === label && (tenant === undefined || assignee.tenant === tenant))
         if (bearers.length === 1) return { label, found: 'one', token: (bearers[0] as { token: string }).token }

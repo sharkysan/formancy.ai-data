@@ -335,10 +335,28 @@ Administration is a separate plane held by a role in the same token, and a
 form's policy never grants it
 ([0020](../decisions/0020-administration-is-a-separate-plane.md)).
 
+**A reference and a pick are two things.** A lookup may offer only the
+rows its condition admits -- "active customers only", the same for every
+person, declared in the generation request and kept in the bindings, not
+the policy, which says who and not what is still in use. The condition is
+appended to the policy's filter, never in its place, wherever a person
+picks: a search for a create or an update, a create's selections, an
+update's that differ from the record as read, a change of chosen records',
+and a file's labels. Where a value already chosen is shown or kept --
+`resolve`, a list's and an export's labels, a read's search, an update
+that sends back what it read -- the policy's filter alone is asked, so an
+order keeps naming a customer made inactive since, and a save of its note
+is stored. A pick outside the condition is refused in the words any token
+outside the options gets, so a probe tells an inactive customer from
+another tenant's by nothing ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+
 **Held by** `packages/data-core/src/policy/evaluate.test.ts` and
 `validate.test.ts` beside it; `packages/data-identity/src/identity.test.ts`;
 and `packages/data-server/src/e2e.integration.test.ts`, where on both
 engines another tenant can neither read the order nor pick its customer.
+What a pick is asked under, by
+`packages/data-server/src/routes/runtime-picks.test.ts` and
+`packages/data-core/src/records/selections.test.ts`.
 
 **What it costs.** Equality is all a row filter can say: "a manager sees
 their team's orders" is not expressible. A host that builds the context from

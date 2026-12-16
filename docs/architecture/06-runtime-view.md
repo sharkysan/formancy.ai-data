@@ -595,7 +595,9 @@ Delete is as old as its page, stale for a record changed since (0053).
    on a client of its own (`drivers.ts`), and an abort sends a cancel
    (`packages/data-postgres/src/lookups/cancel.ts`); SQL Server's asks
    mssql's `request.cancel()`. It matches displayed text and whole-number
-   columns, under the actor's filters (0028).
+   columns, under the actor's filters (0028) -- for a create or an update,
+   with the lookup's condition appended after them, so the page offers
+   only the rows a person may pick ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 4. A page answers with whether more follow; a search past the deadline is
    503 `lookup-timeout`, since the same search reads as much again; a
    client that left is 499 `abandoned`, which only the audit trail reads.
@@ -641,6 +643,40 @@ in both renderers; where the sentence is drawn, by the host's browser gate
 (`apps/host/scripts/browser/more.mjs`). What it costs: no total, and a
 typeahead's sentence is under its own open list, so the eye does not read
 it (0085).
+
+### What a person picks, and what keeps its label
+
+A lookup's condition (0189) is asked wherever a person picks, and nowhere
+else, through `pickFilters` (`packages/data-core/src/lookup/pick.ts`),
+which only appends:
+
+1. A search for a create or an update: the route above, with the
+   condition. A read's search, the grid's filter box among them, without.
+2. A save's membership check (`records/selections.ts`): every selection of
+   a create, a duplicate and a file's line, the value a change of chosen
+   records sets, checked once for all of them, and an update's or a
+   change from a date's selection that differs from the record as read at
+   the version the write is guarded by -- or that the planner cannot
+   compare with it -- with the condition; one sent back as it was read
+   without, so a save of the order's note keeps a customer made inactive
+   since. One outside the condition is refused 422 `invalid-values`, in
+   the words a token of another tenant's gets.
+3. A file's labels (`routes/lines-labels.ts`), with the condition, as its
+   lines' creates are checked.
+4. `resolve`, a list's and an export's labels, and every read path: never,
+   so a value already chosen outside the condition keeps its label in the
+   form, its cell and its file.
+
+Held by `packages/data-server/src/routes/runtime-picks.test.ts`, over fake
+ports, which hands each path's filters to the port and compares them;
+`packages/data-core/src/records/selections.test.ts`; on both engines by
+each adapter's `lookups-picks.integration.test.ts`, the shared
+`PICK_PARITY` cases, and by `packages/data-client/src/lookups.integration.test.ts`;
+and through the page by `apps/host/src/picks.test.tsx`. What it costs: a
+value outside the condition is shown as stored and nothing says it is no
+longer offered; every create picks every value it holds, so a duplicate
+of an order whose customer is now inactive is refused on its field at its
+first save.
 
 ## 6.9 Reviewing drift, regenerating and restoring
 

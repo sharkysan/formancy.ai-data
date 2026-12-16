@@ -15,6 +15,8 @@ export interface OrderDb {
   /** A customer of tenant 1, written through the database's owner, as another application would. */
   insertCustomer(connection: Engine['connection'], no: number, name: string): Promise<void>
   deleteCustomer(connection: Engine['connection'], no: number): Promise<void>
+  /** A customer of tenant 1 made inactive by the owner, as another application would: no longer one a lookup offering active customers offers (0189). */
+  deactivateCustomer(connection: Engine['connection'], no: number): Promise<void>
   /** How many orders have exactly these notes, asked of the database's owner. */
   countOrders(connection: Engine['connection'], notes: string): Promise<number>
   /** `count` orders of tenant 1's, for Muster AG, noted `<notes> <n>`, written by the owner in one statement: more than a page. */
@@ -46,6 +48,10 @@ export function orderDb(pgAdmin: postgres.Sql, msAdmin: mssql.ConnectionPool): O
     deleteCustomer: async (connection, no) => {
       if (connection === 'pg') await pgAdmin`delete from sales.customer where tenant_id = 1 and customer_no = ${no}`
       else await msAdmin.request().input('no', mssql.Int, no).query('delete from sales.customer where tenant_id = 1 and customer_no = @no')
+    },
+    deactivateCustomer: async (connection, no) => {
+      if (connection === 'pg') await pgAdmin`update sales.customer set active = false where tenant_id = 1 and customer_no = ${no}`
+      else await msAdmin.request().input('no', mssql.Int, no).query('update sales.customer set active = 0 where tenant_id = 1 and customer_no = @no')
     },
     insertOrders: async (connection, count, notes) => {
       if (connection === 'pg') {

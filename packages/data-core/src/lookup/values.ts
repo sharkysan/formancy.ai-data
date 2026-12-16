@@ -102,3 +102,14 @@ export function isKeyValue(type: LookupKeyType, value: string): boolean {
       return type.labels.includes(value)
   }
 }
+
+/**
+ * Whether `value` is spelled as a column of `type` holds it where a
+ * condition compares it -- a section's (0109) and a lookup's (0189): a
+ * key's kinds as a token spells them, a yes/no as `true` or `false`. Any
+ * other kind has no spelling both engines read alike, and is refused.
+ */
+export function isConditionValue(type: NormalizedType, value: string): boolean {
+  if (type.kind === 'boolean') return value === 'true' || value === 'false'
+  return isLookupKeyType(type) && isKeyValue(type, value)
+}

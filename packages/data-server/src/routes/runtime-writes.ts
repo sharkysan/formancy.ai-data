@@ -316,7 +316,10 @@ export function vouchedAs(check: MembershipCheck): string {
  * Every selection is checked before the update is sent -- but one in
  * `vouched` (`vouchedAs`), which the request it belongs to has checked
  * already, under the same filter, and which a request over chosen records
- * checks once for all of them.
+ * checks once for all of them. A selection that differs from the record as
+ * read is a pick, checked under its lookup's condition too (0189); with
+ * `allPicked` every one is, as a request over chosen records sets one
+ * value on each of them and has checked it so, once.
  */
 export async function updateOne(
   steps: UpdateSteps,
@@ -324,7 +327,7 @@ export async function updateOne(
   bundle: PublishedBundle,
   open: OpenConnection,
   change: { record: string; version: string; answers: Record<string, unknown> },
-  { vouched = new Set(), planned }: { vouched?: ReadonlySet<string>; planned?: (moved: boolean | null) => void } = {},
+  { vouched = new Set(), planned, allPicked = false }: { vouched?: ReadonlySet<string>; planned?: (moved: boolean | null) => void; allPicked?: boolean } = {},
 ): Promise<WriteAnswer> {
   const { record, version, answers } = change
   const actor = steps.context(request)
@@ -346,6 +349,7 @@ export async function updateOne(
     withoutEchoes(bundle, actor, 'update', answers, current?.answers, behind),
     current,
     described,
+    { allPicked },
   )
   if (!plan.ok) {
     if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }

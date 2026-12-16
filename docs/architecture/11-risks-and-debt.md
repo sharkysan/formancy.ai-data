@@ -125,6 +125,23 @@ permission on the procedure is answered as the procedure gone,
 procedure is out of the account's sight, and nothing it can ask tells
 that from a procedure dropped.
 
+**A lookup's condition, accepted rather than fixed** ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+A value already chosen outside the condition is shown and kept as
+stored, and nothing says it is no longer offered: `resolve` would have
+to answer whether each row meets the condition, a change to the port.
+Every create picks every value it holds, so a duplicate of an order whose
+customer is now inactive, or a file's line naming one, is refused on its
+field; an update over a record that moved since it was read picks every
+selection, and may be refused on a lookup where it would have been
+answered stale. The condition is the same for every person, and only an
+equality, a yes/no or an empty column. A regeneration that finds a
+condition's column gone drops the whole lookup, which fails closed and
+loses the lookup until the draft is fixed. Nothing in the studio declares
+a condition yet: one a regeneration carries is asked for again but not
+shown in the Choose step. The tests that prove it on both engines and through
+the page were written on a machine without Docker and have run only in
+CI.
+
 **An action's route, accepted rather than fixed** ([0161](../decisions/0161-the-runtime-plane-runs-an-action-once-per-write-id-under-a-deadline-and-never-queues-it.md)).
 `GET /v1/forms/:id` decides what it offers over the root alone, so a
 routine changed since publication is offered and its run refused 409:

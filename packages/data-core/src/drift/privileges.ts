@@ -5,6 +5,7 @@ import { findObject, recordsDeleteFacts } from '../snapshot.js'
 import {
   allFields,
   type Comparison,
+  conditionColumns,
   describe,
   type Draft,
   fieldsOver,
@@ -101,19 +102,29 @@ function onRoot(bindings: FormBindings, column: ColumnMeta, lost: ReadonlySet<ke
   }
 }
 
-/** What losing SELECT on a lookup target's column does: every search reads its key and its display columns. */
+/**
+ * What losing SELECT on a lookup target's column does: every search reads
+ * its key and its display columns, and every search made to pick and every
+ * check of a pick the columns of its condition (0189).
+ */
 function onTarget(bindings: FormBindings, target: ObjectRef, column: ColumnMeta, lost: ReadonlySet<keyof ColumnAccess>, into: Consequence): void {
   if (!lost.has('select')) return
-  const users = lookups(bindings).filter(
-    (lookup) => sameRef(lookup.target.table, target) && (lookup.target.columns.includes(column.name) || lookup.display.includes(column.name)),
-  )
-  if (users.length === 0) return
+  const on = lookups(bindings).filter((lookup) => sameRef(lookup.target.table, target))
+  const readers = on.filter((lookup) => lookup.target.columns.includes(column.name) || lookup.display.includes(column.name))
+  const conditioned = on.filter((lookup) => !readers.includes(lookup) && conditionColumns(lookup).all.includes(column.name))
+  if (readers.length + conditioned.length === 0) return
   into.stops.add('create')
   into.stops.add('update')
-  for (const lookup of users) into.affects.add(lookup.field)
-  into.reasons.push(
-    `${list(users.map((lookup) => lookup.field))} ${users.length === 1 ? 'reads' : 'read'} it on every search, so a selection can be neither offered nor rechecked, and writes are blocked.`,
-  )
+  for (const lookup of [...readers, ...conditioned]) into.affects.add(lookup.field)
+  const fields = (users: typeof on) => list(users.map((lookup) => lookup.field))
+  if (readers.length > 0)
+    into.reasons.push(
+      `${fields(readers)} ${readers.length === 1 ? 'reads' : 'read'} it on every search, so a selection can be neither offered nor rechecked, and writes are blocked.`,
+    )
+  if (conditioned.length > 0)
+    into.reasons.push(
+      `${fields(conditioned)} ${conditioned.length === 1 ? 'offers only the rows its condition admits' : 'offer only the rows their conditions admit'} by it, so a selection can be neither offered nor rechecked, and writes are blocked.`,
+    )
 }
 
 /** The root, then each lookup's target once, as they were and as they are; a target no longer there is the relationship suites' business. */

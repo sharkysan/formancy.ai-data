@@ -12,6 +12,13 @@ export type LookupKeyType = Extract<NormalizedType, { kind: 'text' | 'integer' |
 /** The kinds a row filter compares: those with one settled spelling (0012). A boolean, float, time or timestamp filter is refused (0028). */
 export type RowFilterType = LookupKeyType
 
+/**
+ * The kinds a lookup's condition compares with a value (0189): a row
+ * filter's, and a yes/no, spelled `true` or `false` as a section's
+ * condition is (0109). A policy still cannot pin a yes/no.
+ */
+export type PickConditionType = RowFilterType | { kind: 'boolean' }
+
 /** What a label can show: every kind with a canonical value. Binary, rowversion and unsupported columns have none. */
 export type LookupDisplayType = Exclude<NormalizedType, { kind: 'binary' | 'rowversion' | 'unsupported' }>
 
@@ -121,12 +128,14 @@ export interface LookupResult {
  * so a value ending in one is refused. `type` is the column's, from the
  * snapshot, so an adapter binds the value as that type and no engine converts
  * it (0028). Made by `scopeRowFilters`.
+ *
+ * Or a term of a lookup's condition (0189), which only `pickFilters`
+ * appends and no policy makes: an equality whose `type` may also be a
+ * yes/no, `value` `true` or `false`; or `empty`, true where the column is
+ * NULL, whatever its kind, which both engines compare alike.
  */
-export interface RowFilterTerm {
-  readonly column: string
-  readonly type: RowFilterType
-  readonly value: string
-}
+export type RowFilterTerm =
+  { readonly column: string; readonly type: PickConditionType; readonly value: string } | { readonly column: string; readonly empty: true }
 
 /**
  * What a label names among a lookup's options, under the actor's filters
@@ -141,9 +150,11 @@ export type LabelMatch =
 /**
  * Which rows of the target table this actor may see, from trusted context —
  * the actor's tenant, a record policy — and never from a token or a request.
- * A token names a row; these decide whether this actor may name it.
+ * A token names a row; these decide whether this actor may name it. For a
+ * pick (0189), the lookup's condition, from its bindings, is appended to
+ * them, which only ever removes rows.
  *
- * `restricted` holds one or more equalities, all required. `unrestricted` is
+ * `restricted` holds one or more terms, all required. `unrestricted` is
  * the only way to say "every row", and somebody has to write it: an empty
  * list is what `policy?.filters ?? []` produces when there is no policy, so
  * it cannot also be the spelling of "no restriction". An adapter reads these

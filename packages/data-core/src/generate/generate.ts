@@ -22,6 +22,7 @@ import { helpTextFor, tooLongNote } from './help.js'
 import type { HelpText } from './help.js'
 import { createKeyAllocator, fieldKeyFor, labelFor, labelOfLookup, sourceNameFor } from './names.js'
 import { deleteUnoffered } from './offers.js'
+import { onlyWhereFor } from './only-where.js'
 import { sectionFor } from './section.js'
 import { stampedOn, stampNote, stampsFor, unstampable } from './stamps.js'
 import { togetherLookup, togetherProblem, touchedConcurrency } from './together.js'
@@ -236,6 +237,7 @@ function planLookup(
   const possible = !isView && columns.every((column) => column.generated === 'none')
   const { writes, together } = togetherLookup(choice, writesFor(columns, possible, key, notes), { field: key, target: target.table.name }, notes)
   const required = writes.create && together === undefined && columns.every((column) => !column.nullable && !column.hasDefault)
+  const onlyWhere = onlyWhereFor(choice, lookup.target, key, notes)
 
   return {
     ordinal: columns[0]?.ordinal ?? 0,
@@ -262,6 +264,7 @@ function planLookup(
       writes,
       ...(section === undefined ? {} : { section }),
       ...(together === undefined ? {} : { together }),
+      ...(onlyWhere === undefined ? {} : { onlyWhere }),
     },
     system: false,
     multiline: false,

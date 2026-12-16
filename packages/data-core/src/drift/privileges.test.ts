@@ -191,6 +191,28 @@ describe('diffSnapshots: privileges of a lookup target', () => {
     })
     expect(only(drift((objects) => restrict(objects, 'customer', 'name', { update: false })))).toMatchObject({ severity: 'info' })
   })
+
+  // A lookup that offers only the rows its condition admits (0189) names
+  // the condition's columns in every search made to pick and every check
+  // of a pick, which is why the generator refuses a condition on a column
+  // the account may not read. Revoked after publication, every create and
+  // every changed selection would fail with permission-denied while drift
+  // said nothing. Watched failing with onTarget asking the key and the
+  // display alone: the lost SELECT on active was information.
+  test("a lookup condition's column that lost SELECT stops both writes and affects the lookup", () => {
+    const offering = { ...ORDER, lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'active', value: 'true' }] }] }
+    const report = drift((objects) => restrict(objects, 'customer', 'active', { select: false }), {}, offering)
+    expect(only(report)).toMatchObject({
+      kind: 'privilege-narrowed',
+      severity: 'blocking',
+      subject: { kind: 'column', object: CUSTOMER_REF, name: 'active' },
+      affects: ['customer'],
+      message: expect.stringMatching(/customer offers only the rows its condition admits by it, so a selection can be neither offered nor rechecked/),
+    })
+    expect(report.writable).toEqual({ create: false, update: false, delete: false })
+    // Only SELECT is read: the condition never writes its column.
+    expect(only(drift((objects) => restrict(objects, 'customer', 'active', { update: false }), {}, offering))).toMatchObject({ severity: 'info' })
+  })
 })
 
 describe('diffSnapshots: row security and the account', () => {

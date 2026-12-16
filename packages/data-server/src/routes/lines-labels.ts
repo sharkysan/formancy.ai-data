@@ -70,7 +70,8 @@ export async function pageLabelled(
       labelled.set(field, [])
       continue
     }
-    const scope = selectionScope(bundle.snapshot, bundle.bindings, bundle.policy, actor, 'create', field)
+    // A file's label picks, as its line's create does: under the lookup's condition (0189).
+    const scope = selectionScope(bundle.snapshot, bundle.bindings, bundle.policy, actor, 'create', field, true)
     if (!scope.ok) return { ok: false, answer: steps.refusal(request, 'create', scope) }
     const found = await labelsOf(field, (signal) => open.lookups.byLabel(scope.config, labels, scope.filters, signal), request.log, steps.lookupDeadlineMs)
     if (found === undefined) return { ok: false, answer: UNLABELLED }

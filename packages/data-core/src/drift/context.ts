@@ -154,6 +154,23 @@ export function lookups(bindings: FormBindings): Array<Extract<FieldBinding, { k
   return bindings.fields.filter((binding) => binding.kind === 'lookup')
 }
 
+/**
+ * The target columns a lookup's condition names (0189), as the bindings
+ * keep them: every one, read by every search made to pick and every check
+ * of a pick; those compared with a value, which is bound by the type it was
+ * published with; and those that must be empty, which match no row once
+ * the column may no longer be empty. Read here once, so the privilege and
+ * the relationship families cannot disagree about which columns those are.
+ */
+export function conditionColumns(lookup: Extract<FieldBinding, { kind: 'lookup' }>): { all: string[]; valued: string[]; empty: string[] } {
+  const conditions = Array.isArray(lookup.onlyWhere) ? lookup.onlyWhere : []
+  return {
+    all: conditions.map((condition) => condition.column),
+    valued: conditions.flatMap((condition) => ('empty' in condition ? [] : [condition.column])),
+    empty: conditions.flatMap((condition) => ('empty' in condition ? [condition.column] : [])),
+  }
+}
+
 /*
  * What the bindings promise the base snapshot has, or a refusal naming it.
  * `diffSnapshots` calls each of these once on entry, so a later call for the

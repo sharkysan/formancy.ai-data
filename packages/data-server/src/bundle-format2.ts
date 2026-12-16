@@ -92,7 +92,8 @@ function dialogProblems(bindings: FormBindings, presentation: PresentationOverri
  * What the stored request alone decides, against the base and bindings it is
  * said to have produced (0030): the title, the root, a confirmed version
  * column and touch column (0155), the pins, the lookups with their
- * sections and whether each is saved with its record (0155), a chain of
+ * sections, whether each is saved with its record (0155) and the condition
+ * on the rows each offers to pick (0189), a chain of
  * versions, the stamps (0153) and the actions (0161). A regeneration generates from this
  * request and its draft is checked at publish against the same request, so
  * an edit to it alone would reach the next version unannounced. None of
@@ -149,12 +150,15 @@ function requestProblems(generation: GenerationRequest, base: FormSchema, bindin
       problems.push(`generation: pins ${column}, and its field ${field.field} is written by the form`)
   }
 
-  // Compared as foreign key, display columns, section (0109) and together (0155), the whole of a lookup choice.
+  // Compared as foreign key, display columns, section (0109), together
+  // (0155) and the condition on the rows it offers (0189), the whole of a
+  // lookup choice.
   type Choice = {
     foreignKey: string
     display: readonly string[]
     section?: { when: { column: string; value: string } | null } | undefined
     together?: { min: unknown; max: unknown } | undefined
+    onlyWhere?: unknown
   }
   const sectionOf = (lookup: Choice) =>
     lookup.section === undefined
@@ -165,13 +169,14 @@ function requestProblems(generation: GenerationRequest, base: FormSchema, bindin
     left.foreignKey === right.foreignKey &&
     canonicalize(left.display) === canonicalize(right.display) &&
     canonicalize(sectionOf(left)) === canonicalize(sectionOf(right)) &&
-    canonicalize(togetherOf(left)) === canonicalize(togetherOf(right))
+    canonicalize(togetherOf(left)) === canonicalize(togetherOf(right)) &&
+    canonicalize(conditionsOf(left.onlyWhere)) === canonicalize(conditionsOf(right.onlyWhere))
   const saved = (lookup: Choice) => {
     const together = togetherOf(lookup)
     return together === null ? '' : ` saved with its record, ${String(together.min)} to ${String(together.max)}`
   }
   const shown = (lookup: Choice) =>
-    `${lookup.foreignKey} showing ${lookup.display.join(', ')}${lookup.section === undefined ? '' : ' as a section'}${saved(lookup)}`
+    `${lookup.foreignKey} showing ${lookup.display.join(', ')}${lookup.section === undefined ? '' : ' as a section'}${saved(lookup)}${offered(lookup.onlyWhere)}`
   const bound = bindings.fields.flatMap((binding) => (binding.kind === 'lookup' ? [binding] : []))
   for (const lookup of generation.lookups)
     if (!bound.some(same(lookup))) problems.push(`generation: chooses a lookup over ${shown(lookup)}, which the bindings do not have`)
@@ -179,6 +184,36 @@ function requestProblems(generation: GenerationRequest, base: FormSchema, bindin
     if (!generation.lookups.some(same(lookup))) problems.push(`generation: the bindings have a lookup over ${shown(lookup)}, which it does not choose`)
   problems.push(...actionProblems(generation, bindings))
   return problems
+}
+
+/**
+ * A lookup's condition on the rows it offers (0189) as the request and the
+ * bindings are compared on it: each condition its column and its value, or
+ * its column and `empty`, in order. A binding's type is the snapshot's,
+ * held at every write by the generator, and not compared here. Anything a
+ * hand left that is neither -- not a list, an entry with both or neither --
+ * is kept as it is, so it equals no request's reading and is refused.
+ */
+function conditionsOf(onlyWhere: unknown): unknown {
+  if (!Array.isArray(onlyWhere)) return onlyWhere ?? null
+  return (onlyWhere as unknown[]).map((entry) => {
+    if (!isRecord(entry)) return entry
+    if (entry['empty'] === true && !Object.hasOwn(entry, 'value')) return { column: entry['column'], empty: true }
+    if (!Object.hasOwn(entry, 'empty')) return { column: entry['column'], value: entry['value'] }
+    return entry
+  })
+}
+
+/** The condition on the rows a lookup offers, as a problem names it: nothing when it has none. */
+function offered(onlyWhere: unknown): string {
+  if (onlyWhere === undefined) return ''
+  const each = Array.isArray(onlyWhere) ? (onlyWhere as unknown[]) : [onlyWhere]
+  const said = each.map((entry) => {
+    if (!isRecord(entry)) return `whose ${JSON.stringify(entry)}`
+    const named = String(entry['column'])
+    return entry['empty'] === true && !Object.hasOwn(entry, 'value') ? `whose ${named} is empty` : `whose ${named} is “${String(entry['value'])}”`
+  })
+  return `, offering only the rows ${said.join(' and ')}`
 }
 
 /** A choice as one string, its parameters in their names' order: a request may list them in any order, and the bindings keep the routine's. */
