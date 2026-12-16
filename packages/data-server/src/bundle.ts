@@ -170,13 +170,13 @@ function checkedBundle(document: unknown): BundleValidation {
   return problems.length === 0 ? { ok: true, bundle: document as unknown as PublishedBundle } : { ok: false, problems }
 }
 
-/** Whether the bindings save a lookup's rows with their record or name a touch column (0155), whatever shape a hand edit left them in. */
 /** Whether a lookup of the bindings offers only the rows a condition admits (0189), which only a request declares. */
 function offersOnlySome(bindings: FormBindings): boolean {
   const fields: unknown = bindings.fields
   return Array.isArray(fields) && fields.some((binding) => isRecord(binding) && Object.hasOwn(binding, 'onlyWhere'))
 }
 
+/** Whether the bindings save a lookup's rows with their record or name a touch column (0155), whatever shape a hand edit left them in. */
 function savesRows(bindings: FormBindings): boolean {
   const fields: unknown = bindings.fields
   const together = Array.isArray(fields) && fields.some((binding) => isRecord(binding) && Object.hasOwn(binding, 'together'))

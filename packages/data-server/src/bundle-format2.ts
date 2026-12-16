@@ -186,7 +186,6 @@ function requestProblems(generation: GenerationRequest, base: FormSchema, bindin
   return problems
 }
 
-/** A choice as one string, its parameters in their names' order: a request may list them in any order, and the bindings keep the routine's. */
 /**
  * A lookup's condition on the rows it offers (0189) as the request and the
  * bindings are compared on it: each condition its column and its value, or
@@ -217,6 +216,7 @@ function offered(onlyWhere: unknown): string {
   return `, offering only the rows ${said.join(' and ')}`
 }
 
+/** A choice as one string, its parameters in their names' order: a request may list them in any order, and the bindings keep the routine's. */
 function choiceKey(choice: ActionChoice): string {
   const parameters = [...choice.parameters].sort((left, right) => (left.parameter < right.parameter ? -1 : left.parameter > right.parameter ? 1 : 0))
   return canonicalize({ ...choice, parameters })
