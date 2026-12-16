@@ -31,9 +31,9 @@ says.
 | `@formancy/spec` | 0.14.0 | `0.14.0` |
 | `@formancy/themes` | 0.14.0 | `0.14.0` |
 | Node, the workspace |  | `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
-| Node, the server image | `node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498`, every stage |  |
-| Node, CI | 22 |  |
-| pnpm | 12.4.2, through corepack | `pnpm@12.4.2`, the root's `packageManager` |
+| Node, the server image | `node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3`, every stage |  |
+| Node, CI | 22, 26 |  |
+| pnpm | 12.4.2, through corepack, or installed by npm at that version where Node bundles none | `pnpm@12.4.2`, the root's `packageManager` |
 | Chromium | 153.0.8010.12, the chromium-headless-shell Playwright 1.63.0 pins (revision 1243) |  |
 | Firefox | 155.0, the firefox Playwright 1.63.0 pins (revision 1543) |  |
 | WebKit | 26.6, the webkit Playwright 1.63.0 pins (revision 2359) |  |

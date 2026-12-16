@@ -1,6 +1,7 @@
 # 0188 — Every image runs one exact Node 22 at its digest, the newest when it was pinned
 
-- **Status:** accepted
+- **Status:** accepted; the Node, 22, and its tie to every CI job's major superseded by
+  [0190](0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)
 - **Date:** 2026-12-13
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/node-floor.test.mjs`, in `pnpm test:repo`, "every image builds and

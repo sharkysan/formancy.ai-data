@@ -1,9 +1,23 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import YAML from 'yaml'
 import { admitted, deployRefusing, floorRefusals, productionClosure, satisfies, stageNodes } from './node-floor.mjs'
 import { setupNodeVersions } from './release-report/tested-on.mjs'
+import { readWorkflow, suiteJobs } from './release-report/workflows.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+
+const DOCKERFILES = ['packages/data-server/Dockerfile', 'deploy/demo/Dockerfile', 'deploy/web/Dockerfile', 'deploy/cloudflare/Dockerfile']
+
+/** Every way `text` starts pnpm, in a place running Node `major`: corepack, or npm installing it at a version, with the flags it gives. */
+function pnpmStarts(text, major, where) {
+  return text.split('\n').flatMap((line) => {
+    if (/^\s*#/u.test(line)) return []
+    if (/\bcorepack enable\b/u.test(line)) return [{ where, major, by: 'corepack' }]
+    const installed = /\bnpm install (?:--global|-g)((?:\s+--[\w-]+)*)\s+pnpm@(\S+)/u.exec(line)
+    return installed === null ? [] : [{ where, major, by: 'npm', flags: installed[1].trim().split(/\s+/u).filter(Boolean), version: installed[2] }]
+  })
+}
 
 describe('the Node versions this repository names (0148)', () => {
   // The workspace's floor said 22.12.0 while Angular 22 and jsdom's selector
@@ -30,20 +44,79 @@ describe('the Node versions this repository names (0148)', () => {
   // security releases of Node 22, and built with tools that ask for 22.22.
   // One exact release at its index's digest, in every Node stage of every
   // image, is the base CI built and a bump of one string; inside the
-  // workspace's floor, so the build stages' tools accept it; of the major
-  // CI's setup-node steps ask for, so the suites run on its line (0188). A
-  // newer release than the pin is not seen here: that needs the network.
-  test('every image builds and runs on one exact Node at its digest, inside the floor, of the major CI runs', () => {
-    const dockerfiles = ['packages/data-server/Dockerfile', 'deploy/demo/Dockerfile', 'deploy/web/Dockerfile', 'deploy/cloudflare/Dockerfile']
-    const bases = dockerfiles.flatMap((path) => [...read(path).matchAll(/^FROM\s+(?:--\S+\s+)*(node:\S+)/gimu)].map((match) => match[1]))
-    expect(bases.length).toBeGreaterThanOrEqual(dockerfiles.length)
+  // workspace's floor, so the build stages' tools accept it (0188). The jobs
+  // whose results are a package's suite run the image's major, so the
+  // server's suites run on the line it ships on; every other job asks for a
+  // major the floor admits, as a bare major (0190). A newer release than the
+  // pin is not seen here: that needs the network (watched failing with the
+  // images on Node 26 and the test job's legs on 22; with test-images' legs
+  // alone on 22; and with the verify job on Node 23).
+  test("every image builds and runs on one exact Node at its digest, inside the floor, of the major the suites' jobs run", () => {
+    const bases = DOCKERFILES.flatMap((path) => [...read(path).matchAll(/^FROM\s+(?:--\S+\s+)*(node:\S+)/gimu)].map((match) => match[1]))
+    expect(bases.length).toBeGreaterThanOrEqual(DOCKERFILES.length)
     expect(new Set(bases).size, 'every Node stage builds on one image').toBe(1)
     const pinned = /^node:(\d+)\.\d+\.\d+-alpine\d+\.\d+@sha256:[0-9a-f]{64}$/u.exec(bases[0])
     expect(pinned, `${bases[0]} is not an exact Node on an exact Alpine at its digest`).not.toBeNull()
 
+    const floor = JSON.parse(read('package.json')).engines.node
     const node = stageNodes(`FROM ${bases[0]}`)[0].node
-    expect(satisfies(node, JSON.parse(read('package.json')).engines.node), `Node ${node} is outside the workspace's floor`).toBe(true)
-    expect(new Set(setupNodeVersions().map((step) => step.version))).toEqual(new Set([pinned[1]]))
+    expect(satisfies(node, floor), `Node ${node} is outside the workspace's floor`).toBe(true)
+
+    const suites = suiteJobs(readWorkflow())
+    expect(suites, "no job of the gates keeps a package's suite").not.toEqual([])
+    const steps = setupNodeVersions()
+    const suiteSteps = steps.filter((step) => step.workflow === 'gates.yml' && suites.includes(step.job))
+    expect(suiteSteps.map((step) => step.job).sort(), "a job that runs a package's suite names no Node of its own").toEqual([...suites].sort())
+    expect(new Set(suiteSteps.map((step) => step.version)), "the suites' jobs run another major than the images").toEqual(new Set([pinned[1]]))
+    const majors = admitted(floor, Math.max(...steps.map((step) => Number.parseInt(step.version, 10)).filter(Number.isFinite), 0)).map(
+      (release) => release.split('.')[0],
+    )
+    expect(steps.filter((step) => !majors.includes(step.version))).toEqual([])
+  })
+
+  // Node 25 and later bundle no corepack, so `corepack enable` on the
+  // images' Node 26 stops the build before any install; there pnpm comes
+  // from npm, at the version the root's packageManager pins, which corepack
+  // read for itself (0190). Its own install script puts its native binary
+  // where `pnpm` is: with `--ignore-scripts` that is a placeholder with no
+  // shebang, which a shell runs and turbo, spawning it directly, cannot
+  // ("Exec format error" in every leg of the test job). Where the Node
+  // bundles corepack it still starts pnpm (watched failing with the images
+  // on Node 26 and corepack left in their build stages; with the test job on
+  // Node 26 and corepack left; with pnpm@12.4.1 in the server image; and with
+  // --ignore-scripts in the test job).
+  test('pnpm starts by the corepack its Node bundles, or by npm at the version the root pins', () => {
+    const pin = /^pnpm@(\d+\.\d+\.\d+)$/u.exec(JSON.parse(read('package.json')).packageManager)
+    expect(pin, 'the root package.json pins no exact pnpm').not.toBeNull()
+
+    const images = DOCKERFILES.flatMap((path) => {
+      const text = read(path)
+      return pnpmStarts(text, Number.parseInt(/^FROM\s+(?:--\S+\s+)*node:(\d+)/imu.exec(text)?.[1] ?? '', 10), path)
+    })
+    const jobs = readdirSync(new URL('../.github/workflows/', import.meta.url))
+      .filter((name) => /\.ya?ml$/u.test(name))
+      .sort()
+      .flatMap((file) =>
+        Object.entries(YAML.parse(read(`.github/workflows/${file}`))?.jobs ?? {}).flatMap(([id, job]) => {
+          const setup = (job?.steps ?? []).find((step) => String(step?.uses ?? '').startsWith('actions/setup-node'))
+          const major = Number.parseInt(String(setup?.with?.['node-version'] ?? ''), 10)
+          return (job?.steps ?? []).flatMap((step) => pnpmStarts(String(step?.run ?? ''), major, `${file} ${id}`))
+        }),
+      )
+    expect(images.length, 'no image starts pnpm').toBeGreaterThan(0)
+    expect(jobs.length, 'no workflow starts pnpm').toBeGreaterThan(0)
+    expect(
+      [...images, ...jobs].flatMap((start) => {
+        if (start.by === 'npm')
+          return [
+            ...(start.version === pin[1] ? [] : [`${start.where}: pnpm@${start.version}, where the root pins ${pin[1]}`]),
+            ...(start.flags.includes('--ignore-scripts') ? [`${start.where}: --ignore-scripts leaves pnpm a placeholder only a shell runs`] : []),
+          ]
+        return start.major < 25
+          ? []
+          : [`${start.where}: corepack on Node ${Number.isNaN(start.major) ? 'it names no version of' : start.major}, which bundles none`]
+      }),
+    ).toEqual([])
   })
 })
 

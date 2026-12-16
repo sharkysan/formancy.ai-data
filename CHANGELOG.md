@@ -64,6 +64,13 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0182](docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)), so a file of one column whose header holds
   one reads back as one column, not two; every CSV reader reads the cell
   as before.
+- **Every image runs Node 26.15.0, the active LTS, where it ran 22.12.0
+  without ten security releases of Node 22**
+  ([0188](docs/decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md),
+  [0190](docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)):
+  each stage at its digest, so a release pulls the base CI built. Every
+  package's suite runs on 26, no longer on 22, and the images hold no
+  corepack.
 
 ### Fixed
 
@@ -72,13 +79,6 @@ which are kept unchanged under a heading of their own below it (0171).
   whose box then goes, or is no longer offered, leaves the keyboard on the
   next box offered, as a deletion's and a create's boxes do, not at the
   top of the page.
-- **Every image runs Node 22.24.0, where it ran 22.12.0 without ten
-  security releases of Node 22**
-  ([0188](docs/decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)):
-  the server's published image, the live demo's, the web front's and the
-  Cloudflare tools', on Alpine 3.25, each stage at the digest of the
-  tag's index, so a release pulls the base CI built. A newer Node is
-  still a change made by hand.
 
 ## 0.6.0 — 2026-12-12
 

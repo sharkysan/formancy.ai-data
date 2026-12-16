@@ -19,19 +19,19 @@
 # 2026-10-09, Docker Sandbox VM on Windows 11, where four of them helped fill
 # a 9.8 GB Docker disk). Taken by name from the checkout rather than listed by
 # package, so a new workspace package cannot be forgotten here.
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS manifests
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS manifests
 WORKDIR /repo
 COPY . .
 RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml ! -name .npmrc -delete \
  && find . -type d -empty -delete
 
 # ---------------------------------------------------------------- build stage
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
 WORKDIR /repo
 
-# The server image's line, for its reason: the corepack Node 22.24.0 bundles
-# starts the pinned pnpm.
-RUN corepack enable pnpm
+# The server image's line, for its reason: Node 26 ships no corepack, so npm
+# installs the pnpm the root package.json pins.
+RUN npm install --global pnpm@12.4.2
 
 # --ignore-scripts as in the server image: nothing the two builds need runs an
 # install script, and their native bundlers arrive as prebuilt optional
