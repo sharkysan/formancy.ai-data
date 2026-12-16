@@ -375,16 +375,27 @@ describe('membership', () => {
 })
 
 describe('what the composition root configured', () => {
-  // A boolean has no spelling both engines compare alike, and postgres.js
-  // once bound a filter of 'true' through its boolean serializer, which
-  // writes 'f' for anything but the JavaScript `true`, so the filter selected
-  // the FALSE rows. A boolean filter is refused (0028): `scopeRowFilters`
-  // never makes one, and one that reaches the adapter by hand is thrown
-  // before anything is sent — on a driver pointed at nothing, so a statement
-  // that was sent would fail as unreachable instead.
-  test('a boolean filter throws before anything is sent', async () => {
+  // postgres.js once bound a filter of 'true' through its boolean
+  // serializer, which writes 'f' for anything but the JavaScript `true`, so
+  // the filter selected the FALSE rows. A yes/no term reaches the adapter
+  // only from a lookup's condition (0189) -- `scopeRowFilters` still never
+  // makes one from a policy (0028) -- and is cast to the column's type, so
+  // 'true' selects the rows that are true and 'false' the rows that are not.
+  test('a yes/no term selects the rows its value names and no others', async () => {
     const config = lookupOver(lk, { schema: 'lk', name: 'flagged_use' }, 'fk_flagged_use_flagged', ['name'])
-    const on = { kind: 'restricted', equal: [{ column: 'active', type: { kind: 'boolean' }, value: 'true' }] } as unknown as RowFilters
+    const where = (value: string): RowFilters =>
+      ({ kind: 'restricted', equal: [{ column: 'active', type: { kind: 'boolean' }, value }] }) as unknown as RowFilters
+    const lookups = createPostgresLookups(owner)
+    expect((await lookups.search(config, FIRST_PAGE, where('true'), NEVER)).rows.map((row) => row.label)).toEqual(['Switched on'])
+    expect((await lookups.search(config, FIRST_PAGE, where('false'), NEVER)).rows.map((row) => row.label)).toEqual(['Switched off'])
+  })
+
+  // A term of a kind no filter compares is thrown before anything is sent --
+  // on a driver pointed at nothing, so a statement that was sent would fail
+  // as unreachable instead. A boolean was such a kind until 0189.
+  test('a term of a kind no filter compares throws before anything is sent', async () => {
+    const config = lookupOver(lk, { schema: 'lk', name: 'flagged_use' }, 'fk_flagged_use_flagged', ['name'])
+    const on = { kind: 'restricted', equal: [{ column: 'name', type: { kind: 'binary' }, value: 'x' }] } as unknown as RowFilters
     const nowhere = postgres({ host: '127.0.0.1', port: 1, connect_timeout: 1, onnotice: () => {} })
     try {
       const lookups = createPostgresLookups(nowhere)

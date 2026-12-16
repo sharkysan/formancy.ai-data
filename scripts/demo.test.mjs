@@ -307,7 +307,7 @@ describe('the demo on formancy.ai (0069)', () => {
   // Workers Builds picks Node from .node-version and defaults to another
   // major; without it the demo would be built on a Node no gate builds on.
   // Every gate but the jobs that run the packages' suites, which run the
-  // images' Node (0189), builds and checks on it, the verify job's `pnpm
+  // images' Node (0190), builds and checks on it, the verify job's `pnpm
   // build` among them, and so does every job of the release (watched
   // failing with the verify job on Node 24).
   test('Cloudflare builds the demo on the Node the gates build on and the release runs on', () => {

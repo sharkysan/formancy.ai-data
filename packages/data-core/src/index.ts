@@ -80,6 +80,8 @@ export type {
   GenerationRequest,
   ListedBinding,
   LookupChoice,
+  PickCondition,
+  PickConditionBinding,
   SectionBinding,
   SectionCondition,
   StampBinding,
@@ -137,6 +139,7 @@ export type { FoundRow } from './lookup/rows.js'
 export { LABEL_IGNORED, labelMatches, labelQuery, labelSkeleton } from './lookup/labels.js'
 export type { LabelQuery } from './lookup/labels.js'
 export { rowFilterColumnProblem, rowFilterTerms, scopeRowFilters } from './lookup/filters.js'
+export { pickFilters, pickTerms } from './lookup/pick.js'
 export type { FilterScoping } from './lookup/filters.js'
 export { displayText, isDisplayType } from './lookup/display.js'
 export { DEFAULT_LOOKUP_DEADLINE_MS } from './lookup/default-deadline.js'
@@ -160,6 +163,7 @@ export type {
   LookupSearchType,
   LookupSignal,
   LookupSort,
+  PickConditionType,
   RowFilterTerm,
   RowFilters,
   RowFilterType,
@@ -251,7 +255,8 @@ export type {
   Through,
   UpdateRequest,
 } from './records/types.js'
-export { planCreate, planRead, planUpdate, selectionScope } from './records/plan.js'
+export { planCreate, planRead, planUpdate } from './records/plan.js'
+export { selectionScope } from './records/selections.js'
 export { planSupersede, versionFields } from './records/supersede.js'
 export type { PlannedMove } from './records/transition.js'
 export { planDelete } from './records/delete.js'

@@ -228,6 +228,114 @@ describe('diffSnapshots: lookups', () => {
   })
 })
 
+describe("diffSnapshots: a lookup's condition (0189)", () => {
+  // A lookup offers only the rows its condition admits, by columns of its
+  // target the bindings name: gone, every search a person makes to pick
+  // names a column that is not there; retyped, a value is bound by the
+  // published type, as a policy's filter value is. Each blocks the lookup
+  // as a filter column's change does. An empty condition compares no value,
+  // so its column's type does not matter, and only its loss is said.
+  // Watched failing with the condition's columns left out of
+  // `filterColumns`: a dropped `active` was no change at all.
+  test("a condition's column gone, or a value's column retyped, blocks the lookup", () => {
+    const left = col('left_on', 'date', { kind: 'date' }, { nullable: true })
+    const offering: GenerationRequest = {
+      ...ORDER,
+      lookups: [
+        {
+          foreignKey: 'fk_order_customer',
+          display: ['name'],
+          onlyWhere: [
+            { column: 'active', value: 'true' },
+            { column: 'left_on', empty: true },
+          ],
+        },
+      ],
+    }
+    const base = snapshot((objects) => addColumn(objects, 'customer', left))
+    const dropped = drift(
+      (objects) => {
+        addColumn(objects, 'customer', left)
+        dropColumn(objects, 'customer', 'active')
+      },
+      {},
+      offering,
+      base,
+    )
+    expect(only(dropped)).toMatchObject({
+      kind: 'lookup-changed',
+      severity: 'blocking',
+      subject: { kind: 'column', object: CUSTOMER_REF, name: 'active' },
+      affects: ['customer'],
+      message: expect.stringMatching(/^active of crm\.customer is gone, and the lookup offers only the rows its condition admits by it\. /),
+    })
+    expect(dropped.writable).toEqual({ create: false, update: false, delete: false })
+    expect(only(drift((objects) => objects, {}, offering, base))).toMatchObject({ kind: 'lookup-changed', subject: { name: 'left_on' } })
+    expect(
+      only(
+        drift(
+          (objects) => {
+            addColumn(objects, 'customer', left)
+            retype(objects, 'customer', 'active', 'int', INT32)
+          },
+          {},
+          offering,
+          base,
+        ),
+      ),
+    ).toMatchObject({
+      kind: 'lookup-changed',
+      subject: { kind: 'column', object: CUSTOMER_REF, name: 'active' },
+      message: expect.stringMatching(/reads it as its condition /),
+    })
+    // An empty condition's column retyped still holds NULL where it did.
+    expect(
+      drift(
+        (objects) => {
+          addColumn(objects, 'customer', left)
+          retype(objects, 'customer', 'left_on', 'datetime2', { kind: 'timestamp', withTimeZone: false, precision: 7 })
+        },
+        {},
+        offering,
+        base,
+      ).changes,
+    ).toEqual([])
+    // A lookup with no condition rests on neither column.
+    expect(drift((objects) => dropColumn(objects, 'customer', 'active')).changes).toEqual([])
+  })
+
+  // An empty condition is generated only on a column that may be empty: on
+  // one that never is, the lookup offers nothing and every pick is refused.
+  // A column made NOT NULL after publication does that to the published
+  // form, so it blocks the lookup as the generator would refuse it now; a
+  // column that may now be empty where it could not offers more, which
+  // nobody published. Watched failing with nullability read by nothing:
+  // the NOT NULL left_on was no change at all.
+  test("an empty condition's column made NOT NULL blocks the lookup", () => {
+    const left = col('left_on', 'date', { kind: 'date' }, { nullable: true })
+    const offering: GenerationRequest = {
+      ...ORDER,
+      lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'left_on', empty: true }] }],
+    }
+    const base = snapshot((objects) => addColumn(objects, 'customer', left))
+    const tightened = drift((objects) => addColumn(objects, 'customer', { ...left, nullable: false }), {}, offering, base)
+    expect(only(tightened)).toMatchObject({
+      kind: 'lookup-changed',
+      severity: 'blocking',
+      subject: { kind: 'column', object: CUSTOMER_REF, name: 'left_on' },
+      affects: ['customer'],
+      message: expect.stringMatching(/^left_on of crm\.customer is never empty now, and the lookup offers only the rows where it is empty\. /),
+    })
+    expect(tightened.writable).toEqual({ create: false, update: false, delete: false })
+    // A column compared with a value holds that value whether or not it may be empty.
+    const valued: GenerationRequest = {
+      ...ORDER,
+      lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], onlyWhere: [{ column: 'left_on', value: '2026-01-31' }] }],
+    }
+    expect(drift((objects) => addColumn(objects, 'customer', { ...left, nullable: false }), {}, valued, base).changes).toEqual([])
+  })
+})
+
 describe('diffSnapshots: the identity', () => {
   // Plan section 14: a changed candidate key behind the identity requires
   // review. Update finds "this record" by those columns; with no key over

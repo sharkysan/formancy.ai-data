@@ -465,7 +465,7 @@ describe('gates.yml', () => {
   })
 
   // Which jobs run on the images' Node is read from what each keeps, never
-  // from its name: a job that keeps a package's suite is one (0189), so a new
+  // from its name: a job that keeps a package's suite is one (0190), so a new
   // job of suites is held to that Node, and a job keyed by a variant alone,
   // a browser's leg, is not (watched failing with no such reader; and with
   // the reader taking --variant for --package: browser named).

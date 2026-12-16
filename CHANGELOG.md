@@ -14,6 +14,12 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **A lookup may offer only some rows to pick**
+  ([0189](docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)): a generation request's `onlyWhere` -- "active
+  customers only" -- narrows every search and save that picks, while a
+  value already chosen outside it keeps its label and survives a save
+  that does not change it, so a customer made inactive never blanks an
+  order or blocks its unrelated edits.
 - **The host page creates a form's records from a CSV file**
   ([0185](docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)): Import CSV, where a policy grants `bulk.create`,
   gives each column of any CSV file its field, checks every line, shows
@@ -55,7 +61,7 @@ which are kept unchanged under a heading of their own below it (0171).
 - **Every image runs Node 26.15.0, the active LTS, where it ran 22.12.0
   without ten security releases of Node 22**
   ([0188](docs/decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md),
-  [0189](docs/decisions/0189-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)):
+  [0190](docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)):
   each stage at its digest, so a release pulls the base CI built. Every
   package's suite runs on 26, no longer on 22, and the images hold no
   corepack.

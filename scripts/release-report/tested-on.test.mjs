@@ -279,7 +279,7 @@ describe('testedOn()', () => {
     expect(facts.node.ci.length).toBeGreaterThan(0)
     // The Development page sends a reader to the table for pnpm's
     // version: corepack runs the one the root's packageManager pins, and
-    // npm installs it where Node bundles no corepack (0189).
+    // npm installs it where Node bundles no corepack (0190).
     expect(facts.packageManager).toEqual({ name: 'pnpm', version: expect.stringMatching(version), declared: expect.stringMatching(/^pnpm@/) })
     expect(facts.engines).toEqual(Object.keys(facts.images))
   })

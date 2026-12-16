@@ -171,8 +171,10 @@ async function changedEach(
   const unoffered = await memberships(open, decided.memberships, request.log, steps.lookupDeadlineMs)
   if (unoffered !== undefined) return unoffered
   const vouched = new Set(decided.memberships.map(vouchedAs))
+  // Every record's selection is the request's pick, so each is planned as
+  // one (0189) and asks under the filters checked above, vouched.
   return eachChosen(steps, request, 'update-chosen', body.records, until, (record, version) =>
-    updateOne(steps, request, bundle, open, { record, version, answers: body.answers }, { vouched }),
+    updateOne(steps, request, bundle, open, { record, version, answers: body.answers }, { vouched, allPicked: true }),
   )
 }
 

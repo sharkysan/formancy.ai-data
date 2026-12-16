@@ -14,14 +14,14 @@
 # the registry's Docker-Content-Digest on 2026-12-16, the build of that day on
 # Alpine 3.25.1. Every Node stage of every image here names this one string,
 # which scripts/node-floor.test.mjs holds inside the workspace's floor and to
-# the major the CI jobs that run the packages' suites ask for (0188, 0189).
+# the major the CI jobs that run the packages' suites ask for (0188, 0190).
 FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
 WORKDIR /repo
 
 # Node 25 and later ship no corepack, so pnpm is installed by npm, at the
 # version the root package.json pins, which the same test holds this line to;
 # its own install script puts its native binary in place of a placeholder
-# only a shell can run (0189).
+# only a shell can run (0190).
 RUN npm install --global pnpm@12.4.2
 
 # Manifests and lockfile first, so a source change does not invalidate the

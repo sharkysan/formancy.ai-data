@@ -70,7 +70,7 @@ export function collectStep(job) {
  * names its package with `--package`, the `test` job and its image legs.
  * They run the images' Node, so every package's suite runs on the line the
  * server's image ships; every other job builds and checks on the Node
- * `.node-version` names (0189).
+ * `.node-version` names (0190).
  */
 export function suiteJobs(workflow) {
   return gateJobs(workflow).filter((id) => argument(collectStep(workflow.jobs[id]) ?? {}, '--package') !== undefined)

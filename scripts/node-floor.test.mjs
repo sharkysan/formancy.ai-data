@@ -47,7 +47,7 @@ describe('the Node versions this repository names (0148)', () => {
   // workspace's floor, so the build stages' tools accept it (0188). The jobs
   // whose results are a package's suite run the image's major, so the
   // server's suites run on the line it ships on; every other job asks for a
-  // major the floor admits, as a bare major (0189). A newer release than the
+  // major the floor admits, as a bare major (0190). A newer release than the
   // pin is not seen here: that needs the network (watched failing with the
   // images on Node 26 and the test job's legs on 22; with test-images' legs
   // alone on 22; and with the verify job on Node 23).
@@ -77,7 +77,7 @@ describe('the Node versions this repository names (0148)', () => {
   // Node 25 and later bundle no corepack, so `corepack enable` on the
   // images' Node 26 stops the build before any install; there pnpm comes
   // from npm, at the version the root's packageManager pins, which corepack
-  // read for itself (0189). Its own install script puts its native binary
+  // read for itself (0190). Its own install script puts its native binary
   // where `pnpm` is: with `--ignore-scripts` that is a placeholder with no
   // shebang, which a shell runs and turbo, spawning it directly, cannot
   // ("Exec format error" in every leg of the test job). Where the Node

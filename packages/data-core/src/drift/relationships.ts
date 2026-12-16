@@ -7,6 +7,7 @@ import { typeDifference } from './compare.js'
 import {
   candidateKeys,
   type Comparison,
+  conditionColumns,
   describe,
   type Draft,
   fieldsOver,
@@ -50,7 +51,7 @@ export function rootRelationshipChanges(comparison: Comparison): Draft[] {
   ]
 }
 
-/** The far side of every lookup whose own foreign key is unchanged: its target, the key it points at, its display and filter columns. */
+/** The far side of every lookup whose own foreign key is unchanged: its target, the key it points at, its display, filter and condition columns (0189). */
 export function lookupTargetChanges(comparison: Comparison): Draft[] {
   return lookups(comparison.bindings)
     .filter((lookup) => ownKeyUnchanged(comparison, lookup))
@@ -193,7 +194,7 @@ function lookupKeyChanges(comparison: Comparison, lookup: Lookup): Draft[] {
   ]
 }
 
-/** The far side of an unchanged foreign key: the target table, the key it points at, and the display columns. */
+/** The far side of an unchanged foreign key: the target table, the key it points at, and the display, filter and condition columns (0189). */
 function targetChanges(comparison: Comparison, lookup: Lookup, blocked: Pick<Draft, 'affects' | 'stops' | 'breaksReads' | 'otherwise'>): Draft[] {
   const ref = lookup.target.table
   const where = describe(ref)
@@ -256,17 +257,30 @@ function targetChanges(comparison: Comparison, lookup: Lookup, blocked: Pick<Dra
     }
   }
   const filtered = filterColumns(comparison, lookup)
-  for (const name of filtered) {
-    if (!target.columns.some((column) => column.name === name)) {
-      lost(
-        { kind: 'column', object: ref, name },
-        'columns',
-        `Column ${name} of ${where}`,
-        `${name} of ${where} is gone, and the lookup's row filter compares it.`,
-      )
+  const conditioned = conditionColumns(lookup)
+  for (const [names, how] of [
+    [filtered, "the lookup's row filter compares it"],
+    [conditioned.all, 'the lookup offers only the rows its condition admits by it'],
+  ] as const) {
+    for (const name of names) {
+      if (!target.columns.some((column) => column.name === name))
+        lost({ kind: 'column', object: ref, name }, 'columns', `Column ${name} of ${where}`, `${name} of ${where} is gone, and ${how}.`)
     }
   }
-  return [...drafts, ...retypedColumns(comparison, lookup, target, filtered, blocked)]
+  // An empty condition is generated only on a column that may be empty (0189); one that may not now matches no row, and every pick is refused.
+  const before = objectIn(comparison.base, ref)
+  for (const name of conditioned.empty) {
+    const was = before.columns.find((column) => column.name === name)
+    const now = target.columns.find((column) => column.name === name)
+    if (was?.nullable !== true || now?.nullable !== false) continue
+    drafts.push({
+      ...blocked,
+      kind: 'lookup-changed',
+      subject: { kind: 'column', object: ref, name },
+      message: `${name} of ${where} is never empty now, and the lookup offers only the rows where it is empty. The ${lookup.field} lookup offers no row, so it is blocked until the form is reviewed.`,
+    })
+  }
+  return [...drafts, ...retypedColumns(comparison, lookup, target, filtered, conditioned.valued, blocked)]
 }
 
 /** The target columns the policy's filter on this lookup compares, as the published policy names them. */
@@ -278,10 +292,10 @@ function filterColumns(comparison: Comparison, lookup: Lookup): string[] {
 }
 
 /**
- * A lookup reads its target's key, display and row filter columns by the
- * types the published snapshot gives them (0028): a key is encoded and
- * checked, a label decoded and spelled, a filter value checked and bound,
- * each by that type. A column whose type is now another — in any direction —
+ * A lookup reads its target's key, display, row filter and condition
+ * columns by the types the published snapshot gives them (0028, 0189): a
+ * key is encoded and checked, a label decoded and spelled, a filter or a
+ * condition's value checked and bound, each by that type. A column whose type is now another — in any direction —
  * is read by the wrong reader: a display column that became a bit labelled
  * every row through its old reader, and a filter column that became varchar
  * failed every search. Each blocks the lookup until the form is reviewed and
@@ -292,6 +306,7 @@ function retypedColumns(
   lookup: Lookup,
   target: ObjectMeta,
   filtered: readonly string[],
+  conditioned: readonly string[],
   blocked: Pick<Draft, 'affects' | 'stops' | 'breaksReads' | 'otherwise'>,
 ): Draft[] {
   const before = objectIn(comparison.base, lookup.target.table)
@@ -302,6 +317,7 @@ function retypedColumns(
   use(lookup.target.columns, 'key')
   use(lookup.display, 'label')
   use(filtered, 'row filter')
+  use(conditioned, 'condition')
 
   const drafts: Draft[] = []
   for (const [name, roles] of uses) {

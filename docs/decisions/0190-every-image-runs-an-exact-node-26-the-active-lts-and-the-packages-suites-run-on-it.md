@@ -1,4 +1,4 @@
-# 0189 — Every image runs an exact Node 26, the active LTS, and the packages' suites run on it
+# 0190 — Every image runs an exact Node 26, the active LTS, and the packages' suites run on it
 
 - **Status:** accepted
 - **Date:** 2026-12-16

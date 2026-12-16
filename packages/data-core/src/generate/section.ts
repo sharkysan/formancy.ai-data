@@ -1,5 +1,5 @@
-import { isKeyValue, isLookupKeyType } from '../lookup/values.js'
-import type { ForeignKeyMeta, NormalizedType, ObjectMeta } from '../metadata.js'
+import { isConditionValue, isLookupKeyType } from '../lookup/values.js'
+import type { ForeignKeyMeta, ObjectMeta } from '../metadata.js'
 import type { LookupChoice, SectionBinding } from './types.js'
 
 /*
@@ -10,12 +10,6 @@ import type { LookupChoice, SectionBinding } from './types.js'
  */
 
 const sameSet = (left: readonly string[], right: readonly string[]): boolean => left.length === right.length && left.every((name) => right.includes(name))
-
-/** Whether `value` is spelled as a column of `type` holds it: a key's kinds as a token spells them (0012), a yes/no as `true` or `false`. */
-function spelled(type: NormalizedType, value: string): boolean {
-  if (type.kind === 'boolean') return value === 'true' || value === 'false'
-  return isLookupKeyType(type) && isKeyValue(type, value)
-}
 
 /**
  * The binding of `choice`'s section, or `undefined` when it marks none. It
@@ -55,7 +49,7 @@ export function sectionFor(
       `${choice.foreignKey}: ${column.name} is ${column.databaseType}; a section is shown by text, a whole number, a decimal, a uuid, a date or a yes/no`,
     )
   }
-  if (!spelled(column.type, when.value))
+  if (!isConditionValue(column.type, when.value))
     throw new Error(`${choice.foreignKey}: the value that shows the section is not spelled as ${target.ref.name}.${column.name} holds it`)
   return { when: { column: column.name, type: column.type, value: when.value } }
 }

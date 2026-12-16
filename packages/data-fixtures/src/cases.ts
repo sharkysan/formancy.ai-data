@@ -28,6 +28,8 @@ import type { LinesCase } from './lines.js'
 import { LIST_PARITY } from './lists.js'
 import type { ListCase } from './lists.js'
 import type { FilterParityCase, RefusalParityCase } from './parity.js'
+import { PICK_PARITY } from './picks.js'
+import type { PickCase } from './picks.js'
 import { DISPLAY_PARITY, FILTER_PARITY, REFUSAL_PARITY, TEMPORAL_PARITY } from './parity.js'
 import { SAVE_PARITY } from './saves.js'
 import type { SaveCase } from './saves.js'
@@ -121,6 +123,9 @@ export const linesCase = (name: LinesCase): string => `lines: ${name}`
 /** What a lookup's labels name on each engine (0184), by the name of its entry in LABEL_PARITY. */
 export const labelCase = (name: LabelCase): string => `labels: ${name}`
 
+/** What a lookup offers to pick under its condition on each engine (0189), by the name of its entry in PICK_PARITY. */
+export const pickCase = (name: PickCase): string => `picks: ${name}`
+
 /** What a browse of a table or view shows on each engine (0099), by the name of its entry in BROWSE_PARITY. */
 export const browseCase = (name: BrowseCase): string => `browse: ${name}`
 
@@ -156,8 +161,9 @@ export const ACTION_ON_NULL_CASE = 'actions: whether the engine calls each routi
  * a form's records shows (0044), then what a delete does (0050) and what it
  * does past its record (0051), then what a uuid key does (0056), then what a
  * file of a form's records holds (0079), then what one read back writes
- * (0182), then what a lookup's labels name (0184), then what a browse
- * shows (0099),
+ * (0182), then what a lookup's labels name (0184), then what a lookup
+ * offers to pick under its condition (0189), then what a browse shows
+ * (0099),
  * then what a person's conditions on its columns narrow a list to (0104),
  * then what a form over versions does (0113), then what a new record
  * starts with (0149), then what the server stamps (0153), then what a check
@@ -189,6 +195,7 @@ export function sharedCases(): string[] {
     ...(Object.keys(EXPORT_PARITY) as ExportCase[]).map(exportCase),
     ...(Object.keys(LINES_PARITY) as LinesCase[]).map(linesCase),
     ...(Object.keys(LABEL_PARITY) as LabelCase[]).map(labelCase),
+    ...(Object.keys(PICK_PARITY) as PickCase[]).map(pickCase),
     ...(Object.keys(BROWSE_PARITY) as BrowseCase[]).map(browseCase),
     ...(Object.keys(COLUMN_FILTER_PARITY) as ColumnFilterCase[]).map(columnFilterCase),
     ...(Object.keys(VERSION_PARITY) as VersionCase[]).map(versionCase),

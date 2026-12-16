@@ -43,10 +43,17 @@ import { sqlTypeOf } from './types.js'
  *
  * One equality per term, so two terms on one column are both applied and
  * contradict each other, as they should, rather than one replacing the other.
+ *
+ * A lookup's condition (0189) brings two terms more: a yes/no, its `true`
+ * or `false` cast to `bool` as every non-text value is cast to its type, so
+ * the column's own equality compares it, as a person's `equals` on a
+ * boolean does (`records/filter.ts`); and `empty`, `is null`, which needs
+ * no value and no type, and which SQL Server spells alike.
  */
 export function filterSql(statement: Statement, row: string, terms: readonly RowFilterTerm[]): string[] {
   return terms.map((term) => {
     const column = `${row}.${quoteIdentifier(term.column)}`
+    if ('empty' in term) return `${column} is null`
     if (term.type.kind === 'decimal' && term.type.scale === null) {
       const value = statement.text(term.value)
       return `${column} ${op('=')} ${value}::${sqlTypeOf(term.type)} and (${column}::pg_catalog.text collate pg_catalog."C") ${op('=')} (${value} collate pg_catalog."C")`

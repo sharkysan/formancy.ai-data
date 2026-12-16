@@ -368,6 +368,14 @@ has no box and no Delete, and `=` keeps none of its values. Where you may
 not create, or where a together child requires rows of a new record, there
 is no new row: New record empties the form, as before.
 
+A lookup whose form offers only some rows to pick -- "active customers
+only" -- offers only those in its search, in the form and in its cell,
+and still names the customer a record already holds outside them, which
+a save that changes something else keeps; a customer picked while
+offered and no longer offered by the time you save is refused on
+Customer, as one deleted meanwhile is
+([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+
 A lookup the record's form searches is edited in its cell, in the open
 record's row and in the new record's
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)). F2 or a double click opens a combobox named for the field and

@@ -180,7 +180,7 @@ jobs:
 
       # The images' major, so every package's suite runs on the line the
       # server's image ships; the other jobs build and check on 22, whose
-      # corepack starts pnpm (0189). Node 26 bundles no corepack, so npm
+      # corepack starts pnpm (0190). Node 26 bundles no corepack, so npm
       # installs the pnpm the root's packageManager pins, and its own install
       # script puts its native binary where turbo spawns it: the placeholder
       # --ignore-scripts leaves has no shebang. scripts/node-floor.test.mjs
@@ -303,7 +303,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The `test` job's Node and pnpm, for its reason (0189).
+      # The `test` job's Node and pnpm, for its reason (0190).
       - uses: actions/setup-node@v4
         with:
           node-version: 26
