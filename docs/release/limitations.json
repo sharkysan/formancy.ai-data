@@ -113,7 +113,7 @@
       ]
     },
     "0010": {
-      "reviewed": "sha256:75d3fc85f087a537107b4fa97cdb09f18d3169e263ff5f4989010bf6a7051a77",
+      "reviewed": "sha256:3285dbc867dc09188c5090602622f29fc7cac4a0289ec2ff6d37e9c03bfc1dd9",
       "limitations": [
         {
           "area": "forms",
@@ -506,7 +506,7 @@
       ]
     },
     "0027": {
-      "reviewed": "sha256:bed2e99a6f41171f9162fdd38ecb79669196e7b4d5735fb2bd9f846865cd868d",
+      "reviewed": "sha256:44b6b4ba201fce4886e2dc5392ec1c8f6ece09f017e8019d39e653c674696993",
       "limitations": [
         {
           "area": "databases",
@@ -5897,7 +5897,7 @@
       ]
     },
     "0189": {
-      "reviewed": "sha256:3039db78064685a6a9c859df75850f2675291f1e40a50b49499ff2dbc6f06bc8",
+      "reviewed": "sha256:b9acd7c19aa99a6ddd213ba4deab5531485fc87a6c89bb81c1333baccbd56268",
       "limitations": [
         {
           "area": "forms",
@@ -5925,7 +5925,8 @@
         },
         {
           "area": "studio",
-          "says": "The studio offers no control for a lookup's condition yet: only a generation request sent to the administrator plane by a client of the deployment's own declares one."
+          "says": "The studio offers no control for a lookup's condition yet: only a generation request sent to the administrator plane by a client of the deployment's own declares one. A version that has one, regenerated in the studio, keeps it in every proposal the studio asks for, but the Choose step does not show it; only the generator's note in the Generate step says what the lookup offers.",
+          "heldBy": "apps/studio/src/choose-conditions.test.tsx"
         }
       ]
     }

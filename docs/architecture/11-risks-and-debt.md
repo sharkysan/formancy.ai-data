@@ -137,7 +137,8 @@ answered stale. The condition is the same for every person, and only an
 equality, a yes/no or an empty column. A regeneration that finds a
 condition's column gone drops the whole lookup, which fails closed and
 loses the lookup until the draft is fixed. Nothing in the studio declares
-a condition yet, and the tests that prove it on both engines and through
+a condition yet: one a regeneration carries is asked for again but not
+shown in the Choose step. The tests that prove it on both engines and through
 the page were written on a machine without Docker and have run only in
 CI.
 

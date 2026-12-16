@@ -251,7 +251,8 @@ get*](../../README.md#what-you-get) is the short version, and
   records and a file's label. A value already chosen outside it keeps its
   name everywhere it is shown, and a save that does not change it is
   stored; one picked outside it is refused in the words any value that is
-  not an option gets. Nothing in the studio declares a condition yet
+  not an option gets. Nothing in the studio declares a condition yet,
+  and a form generated again there keeps the one its request names
   ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 - **A lookup a person can search is a box to type into.** The generator
   draws it as a typeahead when the columns it shows include text or a whole

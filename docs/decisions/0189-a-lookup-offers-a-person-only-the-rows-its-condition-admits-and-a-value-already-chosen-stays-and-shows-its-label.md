@@ -35,7 +35,13 @@
   `packages/data-core/src/drift/relationships.test.ts` -- a condition's
   column dropped blocks the lookup, empty or not, one compared with a
   value retyped blocks it, and an empty one's retyping does not (watched
-  failing before the condition was read: no change);
+  failing before the condition was read: no change), and an empty
+  condition's column made NOT NULL blocks it while a valued one's does
+  not (watched failing with nullability read by nothing: no change);
+  `packages/data-core/src/drift/privileges.test.ts` -- a condition's
+  column the account may no longer SELECT stops create and update
+  (watched failing with the key and the display alone asked: the lost
+  grant was information);
   `packages/data-fixtures/src/cases.test.ts` -- `PICK_PARITY` a family
   of shared cases (watched failing with its entry taken out);
   `packages/data-server/src/generation.test.ts` -- the request's
@@ -59,7 +65,13 @@
   change of chosen records' selection checked once, under the condition
   (watched failing without `allPicked`: a record already holding the
   value checked again); and a file's labels asked under the condition
-  (watched failing before `pageLabelled` passed it).
+  (watched failing before `pageLabelled` passed it);
+  `apps/studio/src/choose-conditions.test.tsx`, against the real server
+  behind a fake `fetch` -- a version published with a condition,
+  regenerated from the Drift step and taken up, asks for the condition
+  again from Generate in the Choose step and from Generate again in the
+  Policy step (watched failing with `proposalFor` rebuilding a lookup
+  choice without it: the proposal named none).
   Ran only in CI, where Docker runs, and never on the machine that wrote
   them: `packages/data-postgres/src/lookups-picks.integration.test.ts`
   and `packages/data-sqlserver/src/lookups-picks.integration.test.ts` --
@@ -134,7 +146,11 @@ every person.
    `column is null` on both, which compare NULL alike.
 7. **Drift.** A condition's column gone blocks the lookup, empty or not;
    a column compared with a value retyped blocks it, as a filter column's
-   does (0028); an empty condition reads no type.
+   does (0028); an empty condition reads no type, but its column made NOT
+   NULL blocks the lookup, which would offer no row. A condition's column
+   the account may no longer read stops create and update, as a display
+   column's does (0027): every search made to pick and every check of a
+   pick names it.
 
 ## Consequences
 
@@ -166,7 +182,10 @@ What it costs:
 - **Only equality, yes/no and "is empty".** No ranges, no "today", no
   condition on another field of the record (a later decision).
 - **Nothing in the studio declares one yet.** A request names it; the
-  studio's control is a later change.
+  studio's control is a later change. A version that has one and is
+  regenerated in the studio keeps it in every proposal the studio asks
+  for after, but the Choose step does not show it: only the generator's
+  note in the Generate step says what the lookup offers.
 
 ## Alternatives considered
 
@@ -183,4 +202,5 @@ What it costs:
 - **Narrow `resolve` too.** A stored customer would show as an unnamed
   value, the label lost on every record that holds it.
 - **A refusal of its own, "no longer offered".** Tells a probe an
-  inactive customer from another tenant's, which 0184's rule forbids.
+  inactive customer from another tenant's, which 0018 forbids: one
+  answer for every selection that is not this actor's to make.

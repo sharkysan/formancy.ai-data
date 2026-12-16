@@ -437,11 +437,15 @@ empty term and a condition that only appends;
 an update's changed and unchanged, one the planner cannot compare, a
 change of chosen records' and a change from a date's against the version
 it ends; `drift/relationships.test.ts`, a condition's column gone or
-retyped; over fake ports by `packages/data-server/src/routes/runtime-picks.test.ts`,
+retyped and an empty one's made NOT NULL; `drift/privileges.test.ts`, a
+condition's column the account may no longer read; over fake ports by `packages/data-server/src/routes/runtime-picks.test.ts`,
 which filters each path hands the port, `resolve` and a read's search
 never the condition; and by `generation.test.ts` and
 `bundle-picks.test.ts`, the request read and compared with the bindings
-on every read. Written on 2026-12-16 on a machine without Docker, each
+on every read; and through the studio by
+`apps/studio/src/choose-conditions.test.tsx`, a condition a regeneration
+taken up carries asked for again by every proposal after it. Written on
+2026-12-16 on a machine without Docker, each
 watched failing before its code or with its rule taken out, as 0189's
 Verified by lists. On both engines, by each adapter's
 `lookups-picks.integration.test.ts` -- the shared `PICK_PARITY` cases, a
