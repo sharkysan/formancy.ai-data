@@ -1,5 +1,5 @@
-import { buildLookupConfig, findObject, lookupRowFilter, scopeRowFilters, validateLookupQuery } from '@formancy/data-core'
-import type { LookupConfig, ObjectMeta, PolicyContext, PolicyOperation, ResolvedLookup, RowFilters, RuntimeRefusal } from '@formancy/data-core'
+import { buildLookupConfig, findObject, lookupRowFilter, pickFilters, pickTerms, scopeRowFilters, validateLookupQuery } from '@formancy/data-core'
+import type { FieldBinding, LookupConfig, ObjectMeta, PolicyContext, PolicyOperation, ResolvedLookup, RowFilters, RuntimeRefusal } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
@@ -46,6 +46,11 @@ export type LookupScope = { ok: true; config: LookupConfig; filters: RowFilters 
  * Scoped as a record request's filter is (0028): a trusted value the column
  * does not hold in that spelling is refused here, never left to the engine
  * to convert.
+ *
+ * Never narrowed by the lookup's condition (0189): what a person may pick
+ * is the search route's to append, and only for a search made to pick, so
+ * a resolve, a list's labels and an export's name a value already chosen
+ * outside the condition as they always did.
  */
 export function lookupScope(bundle: PublishedBundle, context: PolicyContext, operation: PolicyOperation, field: string): LookupScope {
   const filter = lookupRowFilter(bundle.policy, context, bundle.bindings, operation, field)
@@ -57,11 +62,19 @@ export function lookupScope(bundle: PublishedBundle, context: PolicyContext, ope
   return { ok: true, config, filters: scoped.filters }
 }
 
-/** The lookup field a source name stands for, its config and the actor's filter for it — or a reply already sent. */
+/**
+ * The lookup field a source name stands for, its config and the actor's
+ * filter for it — or a reply already sent. A search for a create or an
+ * update is made to pick, so it is asked with the lookup's condition
+ * appended (0189); a read's search and every resolve are not, and offer
+ * or name what the actor's filter admits, a value already chosen outside
+ * the condition included.
+ */
 async function lookupFor(
   steps: LookupRouteSteps,
   request: LookupRequest,
   reply: FastifyReply,
+  kind: 'search' | 'resolve',
   operation: unknown,
 ): Promise<{ open: OpenConnection; config: LookupConfig; filters: RowFilters } | undefined> {
   if (typeof operation !== 'string' || !OPERATIONS.has(operation as PolicyOperation)) {
@@ -70,7 +83,9 @@ async function lookupFor(
   }
   const bundle = await steps.published(request.params.id, reply)
   if (bundle === undefined) return undefined
-  const binding = bundle.bindings.fields.find((entry) => entry.kind === 'lookup' && entry.source === request.params.source)
+  const binding = bundle.bindings.fields.find(
+    (entry): entry is Extract<FieldBinding, { kind: 'lookup' }> => entry.kind === 'lookup' && entry.source === request.params.source,
+  )
   if (binding === undefined) {
     await reply.code(404).send({ code: 'unknown-lookup', message: `This form has no lookup called ${request.params.source}.` })
     return undefined
@@ -83,7 +98,8 @@ async function lookupFor(
   }
   const open = await steps.connection(bundle, reply)
   if (open === undefined) return undefined
-  return { open, config: scope.config, filters: scope.filters }
+  const picking = kind === 'search' && operation !== 'read'
+  return { open, config: scope.config, filters: picking ? pickFilters(scope.filters, pickTerms(binding)) : scope.filters }
 }
 
 /** What each lookup says when it fails, or its resolve passes its deadline: `unavailable`, which invites another try. */
@@ -125,7 +141,7 @@ async function answer<T>(
 ): Promise<T | FastifyReply> {
   const abandoned = abandonment(request, reply)
   try {
-    const found = await lookupFor(steps, request, reply, operation)
+    const found = await lookupFor(steps, request, reply, kind, operation)
     if (found === undefined) return reply
     const deadline = lookupDeadline(steps.lookupDeadlineMs, abandoned.signal)
     const { signal } = deadline
@@ -164,8 +180,9 @@ function stopped(steps: LookupRouteSteps, request: LookupRequest, reply: Fastify
 /**
  * `POST /v1/forms/:id/lookups/:source/query` and `…/resolve`: one page of a
  * lookup's options, or the labels of tokens a form holds, for the operation
- * the form is open for and under the actor's filter for that lookup (0012).
- * Each runs one statement that stops when its request is abandoned or its
+ * the form is open for and under the actor's filter for that lookup (0012)
+ * -- a page for a create or an update with the lookup's condition appended
+ * (0189). Each runs one statement that stops when its request is abandoned or its
  * deadline passes (0061); one that completes is answered exactly as before.
  */
 export function registerLookupRoutes(app: FastifyInstance, steps: LookupRouteSteps): void {

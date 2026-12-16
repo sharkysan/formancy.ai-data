@@ -156,6 +156,8 @@ function checkedBundle(document: unknown): BundleValidation {
     )
   if (format === 1 && Object.hasOwn(bindings, 'actions'))
     problems.push('format 1 keeps no generation request, which is where an action is named (0161): publish format 2')
+  if (format === 1 && offersOnlySome(bindings))
+    problems.push("format 1 keeps no generation request, which is where a lookup's condition on the rows it offers is declared (0189): publish format 2")
 
   // A snapshot no catalog could produce cannot be searched for filter columns.
   if (wellFormed) problems.push(...policyProblems(snapshot, bindings, policy))
@@ -169,6 +171,12 @@ function checkedBundle(document: unknown): BundleValidation {
 }
 
 /** Whether the bindings save a lookup's rows with their record or name a touch column (0155), whatever shape a hand edit left them in. */
+/** Whether a lookup of the bindings offers only the rows a condition admits (0189), which only a request declares. */
+function offersOnlySome(bindings: FormBindings): boolean {
+  const fields: unknown = bindings.fields
+  return Array.isArray(fields) && fields.some((binding) => isRecord(binding) && Object.hasOwn(binding, 'onlyWhere'))
+}
+
 function savesRows(bindings: FormBindings): boolean {
   const fields: unknown = bindings.fields
   const together = Array.isArray(fields) && fields.some((binding) => isRecord(binding) && Object.hasOwn(binding, 'together'))
