@@ -246,3 +246,4 @@ only enforcement is "we remember" says so plainly.
 | [0189](0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md) | A lookup offers a person only the rows its condition admits, and a value already chosen stays and shows its label | accepted; extended by 0191 |
 | [0190](0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md) | Every image runs an exact Node 26, the active LTS, and the packages' suites run on it | accepted |
 | [0191](0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md) | A lookup may be narrowed by another field of its record, and a save checks the value the record will hold | accepted |
+| [0192](0192-the-live-demos-order-offers-only-active-customers.md) | The live demo's order offers only active customers | accepted |

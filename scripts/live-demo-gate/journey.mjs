@@ -297,22 +297,36 @@ export async function apiJourney({ origin, stand, check, timed }) {
       : `"dock" found ${String(searched.rows.length)} rows`,
   )
 
-  // The customer typeahead keeps to the tenant.
-  // A name of tenant 1's that no name of tenant 2's contains: what otto
-  // finds for it, he could only have found in tenant 1.
-  const customers = new Set((await allRows(a, tokens.clara, 'customer')).rows.map((row) => row.answers.name))
+  // The customer typeahead keeps to the tenant, and to its active customers.
+  // An active name of tenant 1's that no name of tenant 2's contains: what
+  // otto finds for it, he could only have found in tenant 1.
+  const clarasCustomers = (await allRows(a, tokens.clara, 'customer')).rows
+  const active = new Set(clarasCustomers.filter((row) => row.answers.active === true).map((row) => row.answers.name))
   const ottos = (await allRows(a, tokens.otto, 'customer')).rows.map((row) => String(row.answers.name).toLowerCase())
-  const only = [...customers].find((name) => !ottos.some((other) => other.includes(String(name).toLowerCase())))
+  const only = [...active].find((name) => !ottos.some((other) => other.includes(String(name).toLowerCase())))
   const clarasOffer = await offered(a, tokens.clara, 'order', 'customer', '')
   const clarasFind = only === undefined ? [] : await offered(a, tokens.clara, 'order', 'customer', only)
   const ottosFind = only === undefined ? [] : await offered(a, tokens.otto, 'order', 'customer', only)
   check(
     "the customer typeahead offers a clerk their own tenant's customers and none of the other's",
     only === undefined
-      ? "every name of tenant 1's is found among tenant 2's: nothing here can show the search keeps to a tenant"
-      : clarasOffer.length > 0 && clarasOffer.every((row) => customers.has(row.label)) && clarasFind.some((row) => row.label === only) && ottosFind.length === 0
+      ? "every active name of tenant 1's is found among tenant 2's: nothing here can show the search keeps to a tenant"
+      : clarasOffer.length > 0 && clarasOffer.every((row) => active.has(row.label)) && clarasFind.some((row) => row.label === only) && ottosFind.length === 0
         ? null
         : `clara was offered ${JSON.stringify(clarasOffer.slice(0, 3))} and found ${String(clarasFind.length)} for "${only}"; otto found ${String(ottosFind.length)}`,
+  )
+  // An order offers only active customers (0192): a customer of clara's no
+  // longer active, whose name no active one of hers has, is not found by
+  // that name, as the active one above is by its own. Names are not unique.
+  const inactive = clarasCustomers.find((row) => row.answers.active === false && !active.has(row.answers.name))
+  const inactiveFind = inactive === undefined ? [] : await offered(a, tokens.clara, 'order', 'customer', String(inactive.answers.name))
+  check(
+    'the customer typeahead offers an order no customer who is no longer active',
+    inactive === undefined
+      ? 'tenant 1 has no inactive customer named apart from the active ones: nothing here can show an order offers active customers only'
+      : inactiveFind.some((row) => row.label === inactive.answers.name)
+        ? `"${String(inactive.answers.name)}" was offered`
+        : null,
   )
 
   // The data's invariants, as the product reads them.
