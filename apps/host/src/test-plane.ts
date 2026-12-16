@@ -115,7 +115,8 @@ export const PAGED = inject('paged')
  * column's draft and its group at Online (0150); `savedOrder` and
  * `savedLines`, which `startPlane({ saves: true })` publishes over the
  * parity schema's order and its lines, saved with it, one to three of them
- * (0155).
+ * (0155); `active` the order form again, which `startPlane({ picks: true })`
+ * publishes with a customer lookup that offers only active customers (0189).
  */
 export const ENGINES = [
   {
@@ -139,6 +140,7 @@ export const ENGINES = [
     price: 'pg-price',
     savedOrder: 'pg-saved-order',
     savedLines: 'pg-saved-line',
+    active: 'pg-active-order',
   },
   {
     engine: 'SQL Server',
@@ -161,6 +163,7 @@ export const ENGINES = [
     price: 'ms-price',
     savedOrder: 'ms-saved-order',
     savedLines: 'ms-saved-line',
+    active: 'ms-active-order',
   },
 ] as const
 
@@ -237,6 +240,7 @@ export interface Plane {
  * reads nor writes. With `starting` (0150), the order form is published
  * again as `starting` of `ENGINES`, with `STARTING` chosen over its base.
  * With `actions` (0162), each engine's action order (test-actions.ts).
+ * With `picks` (0189), `active` of `ENGINES`, offering active customers.
  * With `deletes` and `bulk` (0174), the clerk may delete the chosen records
  * of the forms `bulk` names together; with `changes` (0176), change them,
  * in the fields `CHANGES` names; with `lines` (0185), create records of
@@ -260,6 +264,8 @@ export async function startPlane(
     starting?: boolean
     /** An order and its lines saved with it, one to three of them, over the parity schema (0155). */
     saves?: boolean
+    /** An order form whose customer lookup offers only active customers to pick (0189). */
+    picks?: boolean
     actions?: boolean
     /**
      * With `deletes`, the forms whose chosen records the clerk may delete
@@ -357,7 +363,7 @@ export async function startPlane(
     return reply.json<Record<string, unknown>>()
   }
   const views = options.views === true
-  for (const { connection, formId: order, versionColumn, read, withheld, moves, unread, starting } of ENGINES) {
+  for (const { connection, formId: order, versionColumn, read, withheld, moves, unread, starting, active } of ENGINES) {
     for (const formId of [
       order,
       ...(options.paged === true ? [read] : []),
@@ -365,13 +371,15 @@ export async function startPlane(
       ...(options.moves === true ? [moves] : []),
       ...(options.unread === true ? [unread] : []),
       ...(options.starting === true ? [starting] : []),
+      ...(options.picks === true ? [active] : []),
     ]) {
+      const offering = formId === active ? { onlyWhere: [{ column: 'active', value: 'true' }] } : {}
       const { form, bindings, snapshot, generation } = await admin('/v1/form-proposals', {
         connection,
         root: { schema: 'sales', name: 'order' },
         formId,
         title: 'Order',
-        lookups: [{ foreignKey: 'fk_order_customer', display: ['name'] }],
+        lookups: [{ foreignKey: 'fk_order_customer', display: ['name'], ...offering }],
         ...(versionColumn === undefined ? {} : { versionColumn }),
       })
       const base = clerkPolicy((bindings as { fields: FieldBinding[] }).fields)
