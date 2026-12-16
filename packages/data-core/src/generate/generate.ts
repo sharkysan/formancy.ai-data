@@ -152,7 +152,7 @@ export function generateForm(snapshot: MetadataSnapshot, request: GenerationRequ
     concurrency,
     operations,
     // A narrowing names a column another field writes (0190), so it is bound once every field is planned.
-    fields: narrowedFields(root, lookups, notes, planned),
+    fields: narrowedFields(root, lookups, notes, planned, stamps),
     snapshotFingerprint: snapshot.fingerprint,
     ...(validity === undefined ? {} : { validity }),
     ...(stamps.length === 0 ? {} : { stamps }),

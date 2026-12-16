@@ -84,8 +84,10 @@ browser.
   root that another field writes, of one kind; the binding keeps each pair
   typed, with that field (`NarrowingBinding`), and the note says what the
   lookup offers. `generate/narrowed-by.ts` refuses the rest -- a lookup
-  saved with its record, its own column, a column of one, two kinds or two
-  decimal scales, a loop of narrowings
+  saved with its record, its own column, a column of one, a column the
+  server stamps, two kinds or two decimal scales, a loop of narrowings;
+  `validatePolicy` refuses one by a column a row filter pins, which the
+  lookup's own filter by that attribute says
   ([0190](../../docs/decisions/0190-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
 - **Codecs**: `codecFor(column)` checks and canonicalises one API value for a
   column — decimals as strings, never rounded; integers past 2^53 as strings;

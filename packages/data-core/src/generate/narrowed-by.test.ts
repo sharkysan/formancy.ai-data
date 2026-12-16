@@ -142,6 +142,20 @@ describe('a lookup narrowed by its record', () => {
     )
   })
 
+  // A stamped column is the server's (0153), never the form's: a new
+  // record's list would be told nothing, while its save is checked against
+  // the stamp. Watched failing before the generator read the stamps: the
+  // narrowing by the stamped area was bound.
+  test('refuses a narrowing by a column the server stamps', () => {
+    const stamped: GenerationRequest = {
+      ...visitRequest([{ column: 'region_code', by: 'area' }]),
+      stamps: [{ column: 'area', value: { kind: 'attribute', attribute: 'region' }, on: 'create' }],
+    }
+    expect(() => generateForm(atlas(), stamped)).toThrow(
+      "fk_visit_town: the server stamps area, which the form never writes, so a new record's list is told nothing while its save is checked against the stamp",
+    )
+  })
+
   // City narrowed by District, narrowed by City: neither list could be
   // offered first. Refused in this repository's words before formancy's
   // own engine would refuse the loop in the browser. Watched failing before

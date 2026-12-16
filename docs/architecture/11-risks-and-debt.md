@@ -155,7 +155,10 @@ sets neither half of a narrowed pair. A pair already in disagreement is
 shown as stored and nothing flags it. A regeneration that finds a
 narrowing's column gone keeps the lookup without it, which widens what the
 draft offers and is listed, not refused. Only one value equal to one
-column: no ranges, no "any of", no child row narrowed by its parent. The
+column: no ranges, no "any of", no child row narrowed by its parent, and
+never a column a row filter pins or the server stamps, which a new
+record's form never holds -- a pinned one is the policy's lookup filter
+by its attribute instead. The
 tests that prove it on both engines were written on a machine without
 Docker and have run only in CI.
 

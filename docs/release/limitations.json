@@ -5949,6 +5949,11 @@
           "heldBy": "packages/data-core/src/records/narrowing.test.ts"
         },
         {
+          "area": "access",
+          "says": "A lookup is not narrowed by a column a row filter pins or the server stamps, which a new record's form never holds: a policy that pins the column is refused, naming the lookup filter by its attribute that says the same, and the generator refuses a stamped one; a role that may update either half of a narrowed pair must read with the form, or the policy is refused.",
+          "heldBy": "packages/data-core/src/policy/narrowed-fit.test.ts"
+        },
+        {
           "area": "writes",
           "says": "A change of chosen records sets neither a lookup narrowed by its record nor a field that narrows one, and a copy of a record leaves such a lookup out where it leaves out a field narrowing it.",
           "heldBy": "packages/data-core/src/policy/narrowed-fit.test.ts"

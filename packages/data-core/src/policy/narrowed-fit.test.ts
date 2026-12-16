@@ -65,6 +65,19 @@ describe('a policy over a lookup narrowed by its record (0190)', () => {
     ])
   })
 
+  // A column a row filter pins is written from the context, which a new
+  // record's form never holds, so its list would be told nothing while
+  // its save is checked against the context's value. What it would say,
+  // the policy's lookup filter by the same attribute already says, alike
+  // for a search and a save. Watched failing before the fit read the row
+  // filters: the narrowing by the pinned tenant was fitted.
+  test('refuses a narrowing by a column a row filter pins, naming the lookup filter that says it', () => {
+    const byTenant = visitForm(atlas(), visitRequest([{ column: 'tenant_id', by: 'tenant_id' }])).bindings
+    expect(problems(VISIT_POLICY, byTenant)).toEqual([
+      "lookups.town: town is narrowed by tenant_id, which a row filter pins to tenant, so a new record's list is told nothing while its save is checked against the context's value: pin sales.town.tenant_id to tenant in lookups.town instead",
+    ])
+  })
+
   // A grant nobody could use is not one: a role that may not create or
   // update writes the town on neither, and one that writes the region
   // only on create never changes it under a town the record keeps.

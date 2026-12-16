@@ -38,7 +38,10 @@ export function narrowingsOf(binding: FieldBinding): NarrowingBinding[] {
  * the token the record keeps to recheck it (`record-not-read`); and a role
  * that may update either and may not read with this form at all, whose
  * update the planner is given no record as read for, so one of either
- * field without the other is refused the same way.
+ * field without the other is refused the same way. And a narrowing by a
+ * column a row filter pins, which the create writes from the context and
+ * its form never holds: the lookup's own filter by that attribute says
+ * the same, alike for a search and a save.
  */
 export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
   const problems = new Set<string>()
@@ -46,6 +49,11 @@ export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings
   for (const lookup of bindings.fields) {
     if (lookup.kind !== 'lookup') continue
     for (const pair of narrowingsOf(lookup)) {
+      const pin = policy.rowFilters.find((rule) => rule.column === pair.by.column)
+      if (pin !== undefined)
+        problems.add(
+          `lookups.${lookup.field}: ${lookup.field} is narrowed by ${pair.by.column}, which a row filter pins to ${pin.attribute}, so a new record's list is told nothing while its save is checked against the context's value: pin ${lookup.target.table.schema}.${lookup.target.table.name}.${pair.column} to ${pin.attribute} in lookups.${lookup.field} instead`,
+        )
       const by = byField.get(pair.by.field)
       if (by === undefined) continue
       const writers = [...(policy.fields.get(lookup.field)?.write ?? [])].sort(byCodepoint)

@@ -12,8 +12,9 @@
     bound typed from the snapshot, with the field that writes the
     record's column, on both engines; the note saying what the lookup
     offers; and every refusal in its own words, a loop of narrowings
-    among them. Watched failing before `narrowed-by.ts`: no binding, no
-    note, nothing refused.
+    and a stamped column among them. Watched failing before
+    `narrowed-by.ts`: no binding, no note, nothing refused; the stamped
+    column watched bound before the generator read the stamps.
   - `packages/data-core/src/records/narrowing.test.ts`:
     - a create's town checked under the region it writes, a plain
       column's value among them, and refused with no statement where
@@ -35,11 +36,13 @@
   - `packages/data-core/src/policy/narrowed-fit.test.ts`: a writer of the
     town who may not read the region, an updater of the region who may
     not read the town, and an updater of either who may not read with
-    the form, refused; neither field set by a change of chosen records;
-    and a copy carrying the town only with its region. Watched failing
-    before `validatePolicy`, `unsettable` and `copiedFields` read the
-    narrowing, and the updater who may not read with the form watched
-    fitted while the fields' read alone was asked.
+    the form, refused; a narrowing by a column a row filter pins refused;
+    neither field set by a change of chosen records; and a copy carrying
+    the town only with its region. Watched failing before
+    `validatePolicy`, `unsettable` and `copiedFields` read the
+    narrowing, the updater who may not read with the form watched fitted
+    while the fields' read alone was asked, and the narrowing by the
+    pinned tenant watched fitted before the fit read the row filters.
   - `packages/data-core/src/drift/narrowing.test.ts`: the target's
     narrowing column gone or retyped blocks the lookup; its SELECT lost
     stops create and update; and a change affecting the field that
@@ -165,6 +168,9 @@ On 2026-12-16 the owner decided five things:
      - a root column that no field of the form writes;
      - the lookup's own column;
      - a column of a lookup saved with its record;
+     - a column the server stamps (0153), whose value a form never
+       holds, so a new record's list would be told nothing while its save
+       was checked against the stamp;
      - two columns of different kinds, or decimals of different scales;
      - a loop of narrowings.
    - **What the binding keeps.** The binding keeps each pair with the
@@ -222,6 +228,12 @@ hasMore: false, omitted: 0 }`, asked of no database. It is never a
      not read with the form, whose update is planned with no record as
      read, so one of either field without the other would be refused
      `record-not-read` too.
+   - **A narrowing by a column a row filter pins** is refused by
+     `validatePolicy` as well. A create writes that column from the
+     context, which a new record's form never holds, so its list would be
+     told nothing while its save was checked against the context's value.
+     The lookup's own filter by that attribute (`lookups`, 0011) says the
+     same, alike for a search and a save, and the refusal names it.
    - **A change of chosen records** sets neither a narrowed lookup nor a
      field that narrows one (`unsettable`), since each record holds its
      own pair.
@@ -306,6 +318,12 @@ hasMore: false, omitted: 0 }`, asked of no database. It is never a
   lookup the generator refuses. It would take a field off the form
   because a column of its filter went away. Keeping the lookup widens
   what it offers instead, which is why that widening is listed.
+- **Read a pinned or stamped column's value from the context in a
+  search.** The search and the save would then agree, but a pinned
+  column's narrowing would be a second way to say what the policy's
+  lookup filter by the same attribute already says, decided in two
+  places; and a stamp is the server's, which a person never sees before
+  the save.
 - **A policy rule per role.** A policy's terms are equalities to the
   verified context (0011), and a role exempt from the pair is not what
   was asked.
