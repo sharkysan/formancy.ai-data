@@ -4,7 +4,8 @@ import { byCodepoint, type ParsedPolicy } from './inputs.js'
 /*
  * Who may write a lookup narrowed by its record, and the field that
  * narrows it (0190), fitted to the form: the two are one pair, so a role
- * that may write either must see the other. Asked by `validatePolicy`, on
+ * that may write either must see the other, and one that may update
+ * either must read with the form. Asked by `validatePolicy`, on
  * publish and on every read, in words the studio shows beside the grant.
  */
 
@@ -31,10 +32,13 @@ export function narrowingsOf(binding: FieldBinding): NarrowingBinding[] {
  * Everything the policy grants over a narrowed lookup that nobody could
  * use as granted: a role that may write the lookup, on create or update,
  * and may not read a field narrowing it, whose form does not hold that
- * answer, so the lookup's list is told nothing and offers nothing; and a
- * role that may update a field narrowing it and may not read the lookup,
- * whose every update of that field is refused, since the planner cannot
- * read the token the record keeps to recheck it (`record-not-read`).
+ * answer, so the lookup's list is told nothing and offers nothing; a role
+ * that may update a field narrowing it and may not read the lookup, whose
+ * every update of that field is refused, since the planner cannot read
+ * the token the record keeps to recheck it (`record-not-read`); and a role
+ * that may update either and may not read with this form at all, whose
+ * update the planner is given no record as read for, so one of either
+ * field without the other is refused the same way.
  */
 export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
   const problems = new Set<string>()
@@ -45,17 +49,29 @@ export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings
       const by = byField.get(pair.by.field)
       if (by === undefined) continue
       const writers = [...(policy.fields.get(lookup.field)?.write ?? [])].sort(byCodepoint)
-      for (const role of writers)
-        if ((writesOn(policy, lookup, role, 'create') || writesOn(policy, lookup, role, 'update')) && !reads(policy, by.field, role))
+      for (const role of writers) {
+        const updates = writesOn(policy, lookup, role, 'update')
+        if ((writesOn(policy, lookup, role, 'create') || updates) && !reads(policy, by.field, role))
           problems.add(
             `fields.${by.field}: ${role} may write ${lookup.field}, which ${by.field} narrows, and may not read ${by.field}, so the list of ${lookup.field} is told nothing and offers nothing`,
           )
+        else if (updates && !policy.operations.read.has(role))
+          problems.add(
+            `operations.read: ${role} may update ${lookup.field}, which ${by.field} narrows, and may not read with this form, so an update of ${lookup.field} without ${by.field} cannot know the ${by.field} the record holds`,
+          )
+      }
       const updaters = [...(policy.fields.get(by.field)?.write ?? [])].sort(byCodepoint)
-      for (const role of updaters)
-        if (writesOn(policy, by, role, 'update') && !reads(policy, lookup.field, role))
+      for (const role of updaters) {
+        if (!writesOn(policy, by, role, 'update')) continue
+        if (!reads(policy, lookup.field, role))
           problems.add(
             `fields.${lookup.field}: ${role} may update ${by.field}, which narrows ${lookup.field}, and may not read ${lookup.field}, so no update of ${by.field} can recheck the ${lookup.field} the record keeps`,
           )
+        else if (!policy.operations.read.has(role))
+          problems.add(
+            `operations.read: ${role} may update ${by.field}, which narrows ${lookup.field}, and may not read with this form, so an update of ${by.field} without ${lookup.field} cannot recheck the ${lookup.field} the record keeps`,
+          )
+      }
     }
   }
   return [...problems]

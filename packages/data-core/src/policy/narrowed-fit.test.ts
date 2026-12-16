@@ -42,6 +42,29 @@ describe('a policy over a lookup narrowed by its record (0190)', () => {
     expect(problems(VISIT_POLICY)).toEqual([])
   })
 
+  // A role that may update and not read with this form is planned with no
+  // record as read: an update of the region without the town cannot
+  // recheck the town the record keeps, and one of the town without the
+  // region cannot know the region it is checked under -- each refused
+  // `record-not-read` whatever the fields grant. The courier reads both
+  // fields and writes both, and is refused on each half. Watched failing
+  // with the fields' read alone asked: both were fitted.
+  test('refuses an updater of either half who may not read with this form', () => {
+    const courier: FormPolicy = {
+      ...VISIT_POLICY,
+      operations: { read: ['clerk'], create: ['clerk'], update: ['clerk', 'courier'] },
+      fields: {
+        ...VISIT_POLICY.fields,
+        region: reads(['clerk', 'courier'], ['clerk', 'courier']),
+        town: reads(['clerk', 'courier'], ['clerk', 'courier']),
+      },
+    }
+    expect(problems(courier)).toEqual([
+      'operations.read: courier may update town, which region narrows, and may not read with this form, so an update of town without region cannot know the region the record holds',
+      'operations.read: courier may update region, which narrows town, and may not read with this form, so an update of region without town cannot recheck the town the record keeps',
+    ])
+  })
+
   // A grant nobody could use is not one: a role that may not create or
   // update writes the town on neither, and one that writes the region
   // only on create never changes it under a town the record keeps.

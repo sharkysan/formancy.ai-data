@@ -461,7 +461,7 @@ is held without a database by
 may be and every refusal in its words; `records/narrowing.test.ts`, the
 value a create, an update and a change from a date are checked against,
 which selection is narrowed and when `record-not-read` is answered;
-`policy/narrowed-fit.test.ts`, the two grants refused, the fields no
+`policy/narrowed-fit.test.ts`, the grants refused, the fields no
 change of chosen records sets and a copy's; `drift/narrowing.test.ts`; over
 fake ports by `packages/data-server/src/routes/runtime-narrowed.test.ts`,
 which answer a search reads, that a save never reads one, and that a

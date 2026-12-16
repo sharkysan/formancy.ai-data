@@ -33,11 +33,13 @@
     change from a date judged as a create's.
 
   - `packages/data-core/src/policy/narrowed-fit.test.ts`: a writer of the
-    town who may not read the region, and an updater of the region who
-    may not read the town, refused; neither field set by a change of
-    chosen records; and a copy carrying the town only with its region.
-    Watched failing before `validatePolicy`, `unsettable` and
-    `copiedFields` read the narrowing.
+    town who may not read the region, an updater of the region who may
+    not read the town, and an updater of either who may not read with
+    the form, refused; neither field set by a change of chosen records;
+    and a copy carrying the town only with its region. Watched failing
+    before `validatePolicy`, `unsettable` and `copiedFields` read the
+    narrowing, and the updater who may not read with the form watched
+    fitted while the fields' read alone was asked.
   - `packages/data-core/src/drift/narrowing.test.ts`: the target's
     narrowing column gone or retyped blocks the lookup; its SELECT lost
     stops create and update; and a change affecting the field that
@@ -212,11 +214,14 @@ hasMore: false, omitted: 0 }`, asked of no database. It is never a
    the one sentence a foreign token gets: 422 `invalid-values`, "A
    selection is not one of the options.", `not-an-option` on the field.
 5. **The policy, the other writes and drift.**
-   - **`validatePolicy` refuses two grants:** a role that may write the
+   - **`validatePolicy` refuses three grants:** a role that may write the
      lookup without reading every field narrowing it, since its list is
-     told nothing; and a role that may update a narrowing field without
+     told nothing; a role that may update a narrowing field without
      reading the lookup, since every such update would be refused
-     `record-not-read`.
+     `record-not-read`; and a role that may update either field and may
+     not read with the form, whose update is planned with no record as
+     read, so one of either field without the other would be refused
+     `record-not-read` too.
    - **A change of chosen records** sets neither a narrowed lookup nor a
      field that narrows one (`unsettable`), since each record holds its
      own pair.
