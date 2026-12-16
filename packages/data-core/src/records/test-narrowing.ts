@@ -11,9 +11,10 @@ import { col, fk, INT32, INT64, sales, snapshot, table, TENANT, text } from './t
  * a district to a town; a visit holds a region, a town and a district, each
  * nullable, a note, a score and an area, a code of up to five characters.
  * Its town lookup is narrowed by the visit's region:
- * it offers the towns whose region_code is the visit's. The same tables, in
- * both engines' SQL, are the parity schema's region, town and visit, which
- * the adapters' and the server's suites run against.
+ * it offers the towns whose region_code is the visit's. The parity
+ * schema's region, town and visit are a smaller edition of these tables,
+ * in both engines' SQL, which the adapters' and the server's suites run
+ * against.
  */
 
 export const CODE: NormalizedType = text(2, true)

@@ -83,9 +83,9 @@ describe('a create', () => {
 
   // The value the record will hold is the create's, whichever field writes
   // it: narrowed by a plain column, the town is checked under that
-  // column's value as its codec reads it. Watched failing as the case above.
-  // A char(2) answer's padding is the codec's to drop (0028), as it is
-  // written. Watched failing as the case above.
+  // column's value as its codec reads it, a char(2) answer's padding the
+  // codec's to drop (0028), as it is written. Watched failing as the case
+  // above.
   test('reads the value from a plain column field as its codec writes it', () => {
     const plain = generateForm(PG, visitRequest(undefined, {}, [])).bindings
     expect(checks(create({ region_code: 'S ', town: TOWN }, plain, PLAIN_VISIT_POLICY))).toEqual([{ field: 'town', tokens: [TOWN], filters: inRegion('S') }])

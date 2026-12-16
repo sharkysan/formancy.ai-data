@@ -98,9 +98,10 @@
   - `packages/data-postgres/src/lookups-narrowed.integration.test.ts` and
     `packages/data-sqlserver/src/lookups-narrowed.integration.test.ts`:
     the shared `NARROW_PARITY` cases, each declared with `covers()`. A
-    search, `rejects` and `byLabel` under a region with two towns, one
-    and none, its one-letter code compared with a char(2) column; and
-    `resolve` under the tenant's filter naming every town.
+    search, `rejects`, `byLabel` -- which no caller narrows yet -- and
+    `resolve` under a region with two towns, one and none, its one-letter
+    code compared with a char(2) column; and `resolve` under the tenant's
+    filter naming every town.
   - `packages/data-server/src/e2e-narrowed.integration.test.ts` on both
     engines:
     - a search offers a region's towns, and nothing while no region is

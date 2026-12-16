@@ -9,9 +9,10 @@ import type { LookupChoice } from '@formancy/data-core'
  * asks its adapter under tenant 1's filter with the term the query route
  * appends, read from each case's region answer through data-core's
  * `answeredNarrowing`: a search's page, `rejects` of every tenant 1 town's
- * token, and `byLabel` of every name, each answering the case's `offered`
- * alone. Then `resolve`, under tenant 1's filter alone, as every read asks
- * it: each town still named, whatever the region. A region's code is a
+ * token, `byLabel` of every name -- which no caller narrows yet -- and
+ * `resolve`, each answering the case's `offered` alone; then `resolve`
+ * under tenant 1's filter alone, as the route and every read ask it: each
+ * town still named, whatever the region. A region's code is a
  * char(2) each holds one letter of, so the answer 'N' is compared with a
  * stored 'N ' on both engines -- PostgreSQL's bpchar and SQL Server's
  * padded comparison each ignore the trailing space.

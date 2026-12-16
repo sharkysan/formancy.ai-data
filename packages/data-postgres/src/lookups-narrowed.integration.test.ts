@@ -13,9 +13,9 @@ import { createPostgresLookups, discoverPostgres } from './index.js'
  * visit holds, read from a region answer as the query route reads it and
  * appended to the tenant's filter, narrows a search, `rejects` and
  * `byLabel` alike -- a one-letter code compared with a char(2) column
- * that holds it padded -- while `resolve` under the tenant's filter alone
- * still names every town, so a visit whose town is not in its region
- * keeps its label. What each case offers is NARROW_PARITY's, which SQL
+ * that holds it padded -- and `resolve` too, which is why the route asks
+ * a resolve under the tenant's filter alone: there it still names every
+ * town, so a visit whose town is not in its region keeps its label. What each case offers is NARROW_PARITY's, which SQL
  * Server's suite answers to as well.
  */
 let fixture: PostgresFixture
@@ -95,8 +95,10 @@ for (const name of Object.keys(NARROW_PARITY) as NarrowCase[]) {
       expect(await createPostgresLookups(owner).rejects(config, tokens, narrowed, NEVER)).toEqual(others.map((each) => TOKENS[each]))
     })
 
-    // The same filter finds a label only among the region's towns, as a
-    // narrowed search would offer them.
+    // No caller narrows a label yet: a file's labels are looked up under
+    // the tenant's filter alone, and each line's town then checked under
+    // its own region (0190). This holds only that `byLabel` takes the
+    // narrowing's term as it takes any filter's, a padded code included.
     test('finds a label only among the region’s towns', async () => {
       const { config, narrowed } = narrowing(region)
       const found = await createPostgresLookups(owner).byLabel(config, NAMES, narrowed, NEVER)
@@ -105,12 +107,16 @@ for (const name of Object.keys(NARROW_PARITY) as NarrowCase[]) {
       )
     })
 
-    // Resolve is asked under the tenant's filter alone, as every read asks
-    // it: each town keeps its label, whatever the region.
-    test("resolves every town's label under the tenant's filter alone", async () => {
-      const { config } = narrowing(region)
-      const rows = await createPostgresLookups(owner).resolve(config, Object.values(TOKENS), tenant(), NEVER)
-      expect(rows.map((row) => row.label).sort()).toEqual(NAMES)
+    // Under the narrowing a resolve names only the region's towns, so a
+    // visit whose town is not in its region would lose its label; under
+    // the tenant's filter alone, as the route and every read ask it, each
+    // town keeps its label, whatever the region.
+    test("resolves only the region's towns under the narrowing, and every town under the tenant's filter alone", async () => {
+      const { config, narrowed } = narrowing(region)
+      const lookups = createPostgresLookups(owner)
+      const tokens = NAMES.map((each) => TOKENS[each] as string)
+      expect((await lookups.resolve(config, tokens, narrowed, NEVER)).map((row) => row.label).sort()).toEqual([...offered].sort())
+      expect((await lookups.resolve(config, tokens, tenant(), NEVER)).map((row) => row.label).sort()).toEqual(NAMES)
     })
   })
 }
