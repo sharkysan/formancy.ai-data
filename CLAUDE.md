@@ -72,7 +72,13 @@ One path runs through the packages, and most changes touch one step of it.
    never retries it (0015). A lookup statement carries the request's signal
    and stops in the database when the browser abandons the request or the
    lookup deadline passes (`routes/runtime-lookups.ts`, each adapter's
-   lookups; 0061). The menu, `GET /v1/forms`
+   lookups; 0061). A lookup narrowed by another field of its record is
+   bound by `generate/narrowed-by.ts`; its search is narrowed by the
+   answers the form holds now, read in the lookup route through
+   `records/narrowing.ts`'s `answeredNarrowing`, and a save rechecks a
+   pick under the value the record will hold (`records/selections.ts`),
+   the policy fitted to the pair by `policy/narrowed-fit.ts` (0191).
+   The menu, `GET /v1/forms`
    (`routes/runtime-menu.ts`), names the forms a person may read and their
    children, each bundle read alone by `menuForm` and compared by `formMenu`
    (`records/menu.ts`, `records/children.ts`), asking no database (0045).
