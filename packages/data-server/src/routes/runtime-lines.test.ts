@@ -907,6 +907,9 @@ describe("checking a file's lines", () => {
   })
 })
 
+/** The fields of a log line the clock and the process write, not the request. */
+const PROCESS_OWN = new Set(['time', 'pid', 'hostname', 'responseTime'])
+
 describe("the trail of a file's lines", () => {
   // One event per request: how many lines it carried; for a create, each
   // record created by its keyed hash in the order of its lines and what
@@ -958,7 +961,11 @@ describe("the trail of a file's lines", () => {
       { operation: 'create-lines-answer', status: 200, outcome: 'repeated', rows: 4, record: null, records: undefined, each: undefined, moved: null },
       { operation: 'create-lines', status: 403, outcome: 'operation-denied', rows: 1, record: null, records: [], each: null, moved: null },
     ])
-    const said = JSON.stringify([events, logged])
+    // What the clock and the process write into every log line -- its time,
+    // the pid, the host, how long the answer took -- is left out of the
+    // search: any of them may hold a line's digits, as a time of
+    // 1797474670013 held 7001 in CI on 2026-12-17.
+    const said = JSON.stringify([events, logged.map((line) => Object.fromEntries(Object.entries(line).filter(([key]) => !PROCESS_OWN.has(key))))])
     for (const secret of ['a secret note', 'says no', 't8001', 'title', 'assignee (key)', '7001', '7002', '7003', '7004']) expect(said).not.toContain(secret)
     // The declined line said in the log by its code once, as a declined create alone is (0156).
     expect(logged.filter((line) => line['code'] === 'declined')).toHaveLength(1)
