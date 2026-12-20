@@ -865,10 +865,11 @@ and each of these fails on the change that breaks what it holds:
   ([0002](../decisions/0002-depend-on-upstream-never-copy-it.md),
   [0055](../decisions/0055-an-upstream-release-is-adopted-the-day-it-is-published.md)).
   `scripts/licence-status.test.mjs`: every licence block is what
-  `LICENSE.md` says, and gate 10 has no evidence while no lawyer has
-  reviewed it
+  `LICENSE.md` says, `README.md` names no address but its, and gate 10
+  has no evidence while no lawyer has reviewed it
   ([0048](../decisions/0048-the-licence-is-in-force-before-a-lawyer-has-read-it.md),
-  [0054](../decisions/0054-version-1-1-names-the-address-for-a-redistribution-agreement-too.md)).
+  [0054](../decisions/0054-version-1-1-names-the-address-for-a-redistribution-agreement-too.md),
+  [0194](../decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).
   `scripts/third-party-notices.test.mjs`: a built app carries the licence
   and notice texts of what it bundles
   ([0046](../decisions/0046-a-built-app-carries-the-licence-and-notice-texts-of-everything-it-bundles.md)).
@@ -1206,6 +1207,10 @@ box, when its `<desc>` or the README's alt leaves out a name it draws, when
 it would load anything, and when it draws with a colour room.css does not
 declare. That its arrows and layout are true of the code is review's
 ([0172](../decisions/0172-the-readme-is-a-short-pitch-page-and-how-it-works-opens-with-a-sketch-drawn-by-hand.md)).
+That each example under its *Who it is for* is something `main` does, and
+says what the product page on formancy.ai says of the same reader, is
+review's too
+([0194](../decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).
 
 ## 10.7 The install gate
 

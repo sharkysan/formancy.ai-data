@@ -65,6 +65,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The README says who the module is for, and where to write for a
+  production licence, before How it works**
+  ([0194](docs/decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).
+  Why: a buyer met neither until the licence's table near the end. A guard
+  holds every address the README names to the licence's.
 - **Every `@formancy/*` dependency moves from 0.14.0 to 0.15.0**
   ([0193](docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)), the release that freezes spec 7; a
   TypeScript host whose renderer is older casts the published form, whose

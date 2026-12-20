@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { readBlock } from './generated-block.mjs'
-import { GENERATOR, gateProblems, linkFrom, readLicence, render, stale } from './licence-status.mjs'
+import { GENERATOR, gateProblems, linkFrom, readLicence, render, stale, strayAddresses } from './licence-status.mjs'
 import { readGates } from './release-report/gates.mjs'
 
 /**
@@ -101,6 +101,20 @@ describe('what a document says', () => {
   })
 })
 
+describe('an address outside the block', () => {
+  // README.md asks a buyer to write for a production licence above its
+  // licence section, outside the block (0194). Only the block is rendered,
+  // so an address typed there would stay put when section 9's changed and
+  // send a buyer to an address nobody reads. Each address is named once,
+  // however often it is written, and the licence's own is never one.
+  test("names each address a text writes that is not the licence's, once", () => {
+    const named = readLicence(licence(VERSION_1_1, VERSION_1_1_SECTION))
+    expect(strayAddresses('Write to [info@formancy.ai](mailto:info@formancy.ai).', named)).toEqual([])
+    expect(strayAddresses('Write to [sales@formancy.ai](mailto:sales@formancy.ai), or info@formancy.ai.', named)).toEqual(['sales@formancy.ai'])
+    expect(strayAddresses('Draw it with `@formancy/react`; pin `@formancy/data-client@0.6.0`.', named)).toEqual([])
+  })
+})
+
 describe('the repository', () => {
   // The README naming another version, date or address than the licence's,
   // or LICENSE.md going back to a draft, is the drift this exists to stop.
@@ -116,6 +130,13 @@ describe('the repository', () => {
       stale(repo).map(({ file }) => file),
       'run node scripts/licence-status.mjs --write',
     ).toEqual([])
+  })
+
+  // The line under Try it names the address a production licence is asked
+  // for at, outside the block (0194).
+  test("README.md names no address but the one the licence's section names", () => {
+    const named = readLicence(readFileSync(join(repo, 'LICENSE.md'), 'utf8'))
+    expect(strayAddresses(readFileSync(join(repo, 'README.md'), 'utf8'), named)).toEqual([])
   })
 
   // Gate 10 needs a lawyer's review of LICENSE.md. The only version line

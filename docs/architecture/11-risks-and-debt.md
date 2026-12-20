@@ -1125,6 +1125,12 @@ arrow goes -- and it is a third drawing of the architecture beside the
 building blocks' and the context's, which nothing compares; in a column
 narrower than its 600 CSS px it is scaled down, to two thirds at 400
 ([0172](../decisions/0172-the-readme-is-a-short-pitch-page-and-how-it-works-opens-with-a-sketch-drawn-by-hand.md)).
+Accepted for who the module is for: the README's *Who it is for* and the
+product page on formancy.ai say it in two repositories, and nothing
+compares them, so a job the module stops doing is taken out of both by
+hand; and the hero's caption calls its rows sample data, leaving which of
+them the capture script invented to `docs/images/README.md`
+([0194](../decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).
 
 [The status page](../guide/status.md) names what is not there yet, and the
 README's *What it does not do yet* most of it: figures for a page of
