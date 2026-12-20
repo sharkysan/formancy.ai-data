@@ -380,7 +380,7 @@ neither text nor `null`: upgrade the server before the client.
   narrow.", under a plain select "Showing the first 50; there are more
   than this list can show.", how many matches cannot be chosen here only
   when the list is complete, and nothing under a closed typeahead or a
-  field a rule disables. The Blueprint theme of formancy 0.6.0 to 0.14.0 draws a
+  field a rule disables. The Blueprint theme of formancy 0.6.0 to 0.15.0 draws a
   typeahead's open list over the line its sentence is on, as the other
   three reference themes' stylesheets place it too, so a sighted person
   does not read the sentence while the list is open; a screen reader hears
@@ -419,7 +419,7 @@ neither text nor `null`: upgrade the server before the client.
   it is, beside the field and in the error summary, as observed at 0.3.0 on
   2026-10-09, at 0.4.0 on 2026-10-10 and at 0.5.0 on 2026-10-11, and read
   in 0.6.0's code on 2026-10-18, 0.7.0's on 2026-10-22, 0.11.0's on
-  2026-10-30, 0.13.0's on 2026-11-05 and 0.14.0's on 2026-11-27, where
+  2026-10-30, 0.13.0's on 2026-11-05, 0.14.0's on 2026-11-27 and 0.15.0's on 2026-12-20, where
   an entry passes through
   `errorSentence`, which words
   the engine's own codes and says any other entry as it is, so
