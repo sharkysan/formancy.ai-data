@@ -78,6 +78,11 @@ One path runs through the packages, and most changes touch one step of it.
    `records/narrowing.ts`'s `answeredNarrowing`, and a save rechecks a
    pick under the value the record will hold (`records/selections.ts`),
    the policy fitted to the pair by `policy/narrowed-fit.ts` (0191).
+   Its form is generated in spec 7, the lookup's select told the fields
+   that narrow it by `generate/reads.ts`, whose `readsProblems` the bundle
+   check asks of every stored form, base and dialog; data-client's
+   `lookupSources` sends those answers with a search, and the host page's
+   grid cell works them out in `lookup-editor.tsx` (0193).
    The menu, `GET /v1/forms`
    (`routes/runtime-menu.ts`), names the forms a person may read and their
    children, each bundle read alone by `menuForm` and compared by `formMenu`
