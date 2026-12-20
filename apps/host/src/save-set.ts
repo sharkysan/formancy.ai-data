@@ -146,16 +146,11 @@ function mirror(sessions: readonly Session[]): void {
         for (const to of engines) {
           if (to === from) continue
           const have = to.value() as Record<string, unknown>
-          for (const [key, value] of Object.entries(want)) {
-            // A field a rule computes is the rule's: the other form computes it too.
-            if (!same(value, have[key])) {
-              try {
-                to.setValue([key], value)
-              } catch {
-                // Not settable there: the rule's own, as here.
-              }
-            }
-          }
+          const differing = Object.entries(want).filter(([key, value]) => !same(value, have[key]))
+          // In one write, holding every answer, as a save settles (session.ts): copied answer by answer, a
+          // changed region clears the other form's town, and the town, the same in both before the copy, is
+          // never written back (formancy.ai 0253, 0193). A field a rule computes the engine leaves to the rule.
+          if (differing.length > 0) to.setValue([], { ...have, ...Object.fromEntries(differing) })
         }
       } finally {
         copying = false

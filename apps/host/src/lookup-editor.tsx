@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
-import { parsePath } from '@formancy/core'
-import type { FormEngine } from '@formancy/core'
+import { getAt, parsePath } from '@formancy/core'
+import type { FormEngine, Path } from '@formancy/core'
 import { createFormText, errorSentence } from '@formancy/core/words'
 import { fieldHeading } from '@formancy/data-client'
 import type { LookupSource } from '@formancy/data-client'
-import { acceptRemoteAnswer, capRemoteAnswer, resolvedLocale } from '@formancy/spec'
-import type { RemoteCompleteness, RemoteOption } from '@formancy/spec'
+import { acceptRemoteAnswer, capRemoteAnswer, optionsAnswers, optionsReadPath, resolvedLocale, sameOptionsAnswers } from '@formancy/spec'
+import type { OptionsAnswers, RemoteCompleteness, RemoteOption } from '@formancy/spec'
 import type { CellEditing } from './cell-editors.js'
 import { AT_REST, failedSaid, keyed, leavingWith, refusedSaid, shownOptions, sideOf, statusOf, typed } from './lookup-cell.js'
 import type { Leaving, Typing } from './lookup-cell.js'
@@ -22,7 +22,11 @@ import type { Leaving, Typing } from './lookup-cell.js'
  *
  * - **Asked as the form's typeahead asks**: 250 ms after the typing stops,
  *   a page of `maxRows`, the stored answer's label asked for once where the
- *   row does not draw it. Every request carries its own signal, aborted by
+ *   row does not draw it, each told the answers the field's `optionsReads`
+ *   names, read from the open record's engine as the form's select reads
+ *   them (`useAnswers`): a lookup narrowed by another field of its record
+ *   offers the rows of the value the row holds now, and asks again when it
+ *   changes (0191, 0193). Every request carries its own signal, aborted by
  *   the editor closing however its edit ends, and a search's by more typing
  *   too, so a search out when the cell is left stops in the database (0061).
  * - **A pick is the engine's at once** -- the form's typeahead shows it,
@@ -41,7 +45,7 @@ import type { Leaving, Typing } from './lookup-cell.js'
  *   the well -- and is never taller than that room; it scrolls inside.
  */
 
-/** How long a search waits for the typing to stop: the renderers' (`DEBOUNCE_MS` in @formancy/react and @formancy/angular 0.14.0). */
+/** How long a search waits for the typing to stop: the renderers' (`DEBOUNCE_MS` in @formancy/react and @formancy/angular 0.15.0). */
 const DEBOUNCE_MS = 250
 
 /** The tallest a list hangs, in CSS pixels, whatever the browser's font size. */
@@ -150,6 +154,39 @@ function keepInView(list: HTMLElement, index: number): void {
     list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight
 }
 
+/**
+ * The answers `field`'s list is told (formancy.ai 0252), worked out as the
+ * React renderer's own select works them out: each field `reads` names,
+ * read from `engine` at the path the entry names from `field`, the same
+ * object until one of them changes, so a search is asked again only then.
+ * `{}` for a lookup that reads nothing.
+ */
+function useAnswers(engine: FormEngine, reads: readonly string[] | undefined, field: string): OptionsAnswers {
+  const store = useMemo(() => {
+    const paths = new Map<string, Path>()
+    for (const entry of reads ?? []) {
+      const at = optionsReadPath(entry, field)
+      if (at !== undefined) paths.set(at, parsePath(at))
+    }
+    const read = (at: string): unknown => getAt(engine.value(), paths.get(at) ?? parsePath(at))
+    let last: OptionsAnswers | undefined
+    return {
+      snapshot: (): OptionsAnswers => {
+        const next = optionsAnswers(reads, field, read)
+        if (last === undefined || !sameOptionsAnswers(last, next)) last = next
+        return last
+      },
+      subscribe: (listener: () => void): (() => void) => {
+        const stops = [...paths.values()].map((path) => engine.subscribeField(path, listener))
+        return () => {
+          for (const stop of stops) stop()
+        }
+      },
+    }
+  }, [engine, reads, field])
+  return useSyncExternalStore(store.subscribe, store.snapshot)
+}
+
 /** The combobox a lookup's cell is edited in, over the open record's engine and the source its form searches. */
 export function LookupEditor({
   edit,
@@ -184,6 +221,15 @@ export function LookupEditor({
   const [failed, setFailed] = useState(false)
   const [completeness, setCompleteness] = useState<RemoteCompleteness>(COMPLETE)
   const query = typing.query ?? ''
+  const answers = useAnswers(engine, snapshot.def.optionsReads, field)
+
+  // Rows asked for with other answers are no rows of this list: off it at once, as the form's select takes them (formancy.ai 0252).
+  const [toldRows, setToldRows] = useState(answers)
+  if (toldRows !== answers) {
+    setToldRows(answers)
+    setRows([])
+    setCompleteness(COMPLETE)
+  }
 
   // A search, as the form's typeahead asks one: after the typing stops, under its own signal.
   useEffect(() => {
@@ -192,7 +238,7 @@ export function LookupEditor({
       setBusy(true)
       setFailed(false)
       source
-        .resolve({ kind: 'search', query, values: [], limit: source.maxRows, signal: controller.signal })
+        .resolve({ kind: 'search', query, values: [], answers, limit: source.maxRows, signal: controller.signal })
         .then((answer) => {
           if (controller.signal.aborted) return
           const accepted = acceptRemoteAnswer(answer)
@@ -217,21 +263,21 @@ export function LookupEditor({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [source, query, edit, label, text])
+  }, [source, query, answers, edit, label, text])
 
   // The stored answer's label, asked for once where the row draws none.
   useEffect(() => {
     if (stored === null || named.has(stored)) return undefined
     const controller = new AbortController()
     source
-      .resolve({ kind: 'labels', query: '', values: [stored], limit: 1, signal: controller.signal })
+      .resolve({ kind: 'labels', query: '', values: [stored], answers, limit: 1, signal: controller.signal })
       .then((answer) => {
         const row = acceptRemoteAnswer(answer)?.options.find((option) => option.value === stored)
         if (row !== undefined && !controller.signal.aborted) setNamed((was) => new Map(was).set(row.value, row.label))
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [source, stored, named])
+  }, [source, stored, named, answers])
 
   const options = shownOptions(stored === null ? null : { value: stored, label: named.get(stored) ?? stored }, rows)
   const expanded = typing.open && options.length > 0

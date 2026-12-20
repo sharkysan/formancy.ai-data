@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
 import { userEvent } from '@testing-library/user-event'
 import { createFormText } from '@formancy/core/words'
@@ -142,6 +142,26 @@ describe('a lookup’s cell in edit, without a server (0181)', () => {
     expect(lookups.searches.map((each) => each.query)).toEqual(['', 'Customer 5'])
     expect(lookups.searches[1]?.signal?.aborted).toBe(false)
     lookups.release()
+  })
+
+  // A lookup whose list reads another field of its record (0193): its
+  // cell's search is told that field's answer as the open record's engine
+  // holds it, as the form's own typeahead is, and is asked again when the
+  // answer changes; one whose list reads nothing is told `{}`, as both
+  // renderers tell it. A cell that sent no answers was answered an empty
+  // page by a lookup narrowed by its record (0191), whatever its row held.
+  test('a search is told the answers its list reads, and asked again when one changes', async () => {
+    const { lookups, session } = mountLookupGrid(['group'])
+    await opened()
+    await waitFor(() => expect(lookups.searches.map((each) => each.answers)).toEqual([{ group: 'Online' }]))
+    act(() => session.opened().engine.setValue(['group'], 'Shop'))
+    await waitFor(() => expect(lookups.searches.map((each) => each.answers)).toEqual([{ group: 'Online' }, { group: 'Shop' }]))
+    // The person's change of what the list reads cleared the choice in the same write (formancy.ai 0253).
+    expect(customerOf(session)).not.toBe('c1')
+    cleanup()
+    const plain = mountLookupGrid()
+    await opened()
+    await waitFor(() => expect(plain.lookups.searches.map((each) => each.answers)).toEqual([{}]))
   })
 
   // A lookup the form draws as a list of its first page has no search a

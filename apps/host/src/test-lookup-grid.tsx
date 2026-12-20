@@ -31,8 +31,8 @@ import { useGridEdit } from './use-grid-edit.js'
 
 /** A client of no server: its lookups answered here, its every write lost by the network (0031). */
 export interface Lookups {
-  /** Every search sent, in order: its query, and the signal it was sent with. */
-  searches: { query: string; signal: AbortSignal | undefined }[]
+  /** Every search sent, in order: its query, the answers it was told (0193), and the signal it was sent with. */
+  searches: { query: string; answers: unknown; signal: AbortSignal | undefined }[]
   /** Every label request sent, by the tokens asked. */
   labels: string[][]
   /** Hold every search until `release`: a search out. */
@@ -78,6 +78,14 @@ export const DEFINITION = {
   bulk: { delete: false, update: null, create: false },
 } as unknown as PublishedForm
 
+/** `DEFINITION`, its Customer's list told `reads` (formancy.ai 0252), in spec 7 as the server serves such a form (0193); itself where it reads nothing. */
+function definitionOf(reads: readonly string[] | undefined): PublishedForm {
+  if (reads === undefined) return DEFINITION
+  const { form } = DEFINITION
+  const fields = form.model.fields.map((field) => (field.key === 'customer' ? { ...field, optionsReads: [...reads] } : field))
+  return { ...DEFINITION, form: { ...form, specVersion: '7', model: { ...form.model, fields } } }
+}
+
 const COLUMNS: ArrangedColumn[] = FIELDS.map((field) => ({
   key: field.key,
   label: field.label,
@@ -115,10 +123,10 @@ function lookupsOf(): { lookups: Lookups; fetch: typeof fetch } {
   }
   const fetch: typeof globalThis.fetch = async (input, init) => {
     const path = new URL(input instanceof Request ? input.url : String(input), 'http://host.test').pathname
-    const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { search?: string; limit?: number; tokens?: string[] }
+    const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { search?: string; limit?: number; tokens?: string[]; answers?: unknown }
     const signal = init?.signal ?? undefined
     if (path.endsWith('/lookups/customers/query')) {
-      lookups.searches.push({ query: body.search ?? '', signal })
+      lookups.searches.push({ query: body.search ?? '', answers: body.answers, signal })
       if (lookups.hold) await new Promise<void>((resolve) => held.push(resolve))
       signal?.throwIfAborted()
       if (lookups.fail) return Response.json({ code: 'unavailable', message: 'The database did not answer.' }, { status: 503 })
@@ -141,7 +149,17 @@ export interface Told {
   toRecord: number
 }
 
-function Grid({ told, session, client }: { told: Told; session: ReturnType<typeof createSession>; client: DataClient }): ReactElement {
+function Grid({
+  told,
+  session,
+  client,
+  definition,
+}: {
+  told: Told
+  session: ReturnType<typeof createSession>
+  client: DataClient
+  definition: PublishedForm
+}): ReactElement {
   const openRef = useRef<MasterOpen>({ kind: 'record', token: 'k1:1' })
   const handle = useRef<RecordGridHandle | null>({ tell: (said: Said) => void told.line.push(words(said)) } as unknown as RecordGridHandle)
   const well = useRef<HTMLDivElement>(null)
@@ -149,7 +167,7 @@ function Grid({ told, session, client }: { told: Told; session: ReturnType<typeo
   const edit = useGridEdit({
     client,
     formId: 'orders',
-    definition: DEFINITION,
+    definition,
     title: 'Order',
     columns: COLUMNS,
     renderer: 'react',
@@ -209,16 +227,17 @@ function Grid({ told, session, client }: { told: Told; session: ReturnType<typeo
   )
 }
 
-/** The grid, the first order open in a real session whose lookups `lookups` answers. */
-export function mountLookupGrid(): { told: Told; session: ReturnType<typeof createSession>; lookups: Lookups } {
+/** The grid, the first order open in a real session whose lookups `lookups` answers, its Customer's list told `reads` where any are given. */
+export function mountLookupGrid(reads?: readonly string[]): { told: Told; session: ReturnType<typeof createSession>; lookups: Lookups } {
   document.title = 'Records'
   document.documentElement.lang = 'en'
   const told: Told = { line: [], toRecord: 0 }
   const { lookups, fetch } = lookupsOf()
   const client = createDataClient({ token: () => 'unused', fetch })
-  const session = createSession({ client, formId: 'orders', definition: DEFINITION, renderer: 'react' })
+  const definition = definitionOf(reads)
+  const session = createSession({ client, formId: 'orders', definition, renderer: 'react' })
   session.open(RECORDS[0])
-  render(<Grid told={told} session={session} client={client} />)
+  render(<Grid told={told} session={session} client={client} definition={definition} />)
   return { told, session, lookups }
 }
 

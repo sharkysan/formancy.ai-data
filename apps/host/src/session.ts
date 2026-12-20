@@ -316,12 +316,18 @@ export function createSession({ client, formId, definition, renderer, namespace,
     // What the record now holds, as the form would show it: what was
     // submitted, in the stored spelling where the server says one.
     const held: Record<string, unknown> = { ...submitted }
+    const stored: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(outcome.value.answers)) {
       if (!keys.has(key)) continue
       held[key] = value
-      if (same(now[key], submitted[key])) engine.setValue([key], value)
+      if (same(now[key], submitted[key])) stored[key] = value
       else newer = true
     }
+    // In one write, holding every answer: a write of an answer a lookup's
+    // list reads clears the choice it narrows unless the same write holds
+    // that choice too (formancy.ai 0253), so the region in its stored
+    // spelling written alone would clear the town the record holds (0193).
+    if (Object.entries(stored).some(([key, value]) => !same(now[key], value))) engine.setValue([], { ...now, ...stored })
     baseline = held
     const record = outcome.value.record ?? undefined
     state = { record, version: outcome.value.version ?? undefined, operation: operationFor(record) }
