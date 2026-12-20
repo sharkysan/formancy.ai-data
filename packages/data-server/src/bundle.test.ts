@@ -506,8 +506,9 @@ describe('validateBundle', () => {
   })
 
   // A stored version is held to a spec version this server serves (0118):
-  // spec 5, which the generator writes, and spec 3, which every release
-  // before 0118 wrote. @formancy/spec's validator accepts a spec 4 document
+  // spec 5 and spec 7, which the generator writes -- 7 for a form that
+  // narrows a lookup, bundle-narrowed.test.ts's (0193) -- and spec 3, which
+  // every release before 0118 wrote. @formancy/spec's validator accepts a spec 4 document
   // too, which no release generated, so a version edited on the volume to
   // spec 4 -- its base and form alike, which every other read check
   // compares -- is refused as one nobody generated. A construct of a later
@@ -517,7 +518,7 @@ describe('validateBundle', () => {
   // refused only as a form that is not its base, and the last two carried
   // upstream's advice.
   test('a form or base in a spec version this server does not serve is refused', () => {
-    const only = 'and this server serves only spec "5", the version it generates, and spec "3", which it generated before (0118)'
+    const only = 'and this server serves only spec "5" and spec "7", the versions it generates, and spec "3", which it generated before (0118, 0193)'
     const stepped = (form: FormSchema) => {
       const id = form.model.fields.find((field) => field.key === 'id')
       if (id !== undefined) id.step = 1
@@ -564,7 +565,7 @@ describe('validateBundle', () => {
   // versions served, when the edited version was served, and with the
   // validator's sentence passed through, which said to change it to "6".
   test('a form or base edited to spec 6, or given a precision, is refused', () => {
-    const only = 'and this server serves only spec "5", the version it generates, and spec "3", which it generated before (0118)'
+    const only = 'and this server serves only spec "5" and spec "7", the versions it generates, and spec "3", which it generated before (0118, 0193)'
     const timed = () =>
       good(
         snapshot((columns) => {
@@ -609,7 +610,7 @@ describe('validateBundle', () => {
     expect(validateBundle(backdated)).toEqual({
       ok: false,
       problems: [
-        'form: /model/fields/2/description needs spec "5", and this server serves only spec "5", the version it generates, and spec "3", which it generated before (0118)',
+        'form: /model/fields/2/description needs spec "5", and this server serves only spec "5" and spec "7", the versions it generates, and spec "3", which it generated before (0118, 0193)',
       ],
     })
   })

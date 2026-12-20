@@ -197,3 +197,73 @@ describe('a lookup narrowed by its record (0191)', () => {
     )
   })
 })
+
+describe('the form of a lookup narrowed by its record, in spec 7 (0193)', () => {
+  /** The town's field in a form of a copy, to edit as a hand on the store would. */
+  const townField = (form: BundleV2['form']) => form.model.fields.find((field) => field.key === 'town') as { optionsReads?: string[] }
+  const PLAIN: GenerationRequest = {
+    ...REQUEST,
+    lookups: [REQUEST.lookups[0] as GenerationRequest['lookups'][number], { foreignKey: 'fk_visit_town', display: ['name'] }],
+  }
+
+  // What the generator writes is served: a spec 7 form, the town told the
+  // region. A server that served spec 3 and 5 alone would refuse every
+  // narrowing form at publish and every one stored on read, as corrupt.
+  // Watched failing with data-core's served versions left at 3 and 5: the
+  // form was refused as spec "7", and so was every narrowing case above.
+  test('as generated, is spec 7, its town told the region, and is served and stored', () => {
+    const document = bundle()
+    expect([document.form.specVersion, townField(document.form).optionsReads]).toEqual(['7', ['region']])
+    expect(problemsOf(document)).toEqual([])
+    expect(storable(document, 'visit', () => true)).toMatchObject({ ok: true })
+  })
+
+  // A hand that drops the town's reads from the base and the form serves
+  // a lookup whose search is told no region, and so offers nothing, while
+  // its save still checks; one that moves a narrowing form to spec 5 has
+  // nowhere to tell the list, and spec 5 cannot hold the reads; one that
+  // moves a plain form to spec 7 puts before a renderer at 0.14.0 a form
+  // it refuses for nothing the form uses. Each refused on every read, the
+  // form and the base each named. Watched failing before the bundle check
+  // asked readsProblems: each edit was served.
+  test('a form or base whose version or reads its narrowings do not say is refused', () => {
+    const dropped = copy(bundle())
+    for (const form of [dropped.base, dropped.form]) delete townField(form).optionsReads
+    expect(problemsOf(dropped)).toEqual([
+      'form: field town tells its list nothing, where its bindings narrow it by "region" (0193)',
+      'base: field town tells its list nothing, where its bindings narrow it by "region" (0193)',
+    ])
+
+    const five = copy(bundle())
+    for (const form of [five.base, five.form]) {
+      form.specVersion = '5'
+      delete townField(form).optionsReads
+    }
+    const narrowsInSeven =
+      'is spec "5", and this server generates a form that narrows a lookup by its record in spec "7", whose optionsReads tells the lookup\'s list the answers that narrow it (0193)'
+    expect(problemsOf(five)).toEqual([
+      `form: ${narrowsInSeven}`,
+      'form: field town tells its list nothing, where its bindings narrow it by "region" (0193)',
+      `base: ${narrowsInSeven}`,
+      'base: field town tells its list nothing, where its bindings narrow it by "region" (0193)',
+    ])
+
+    const seven = copy(bundle(PLAIN))
+    expect(problemsOf(bundle(PLAIN))).toEqual([])
+    for (const form of [seven.base, seven.form]) form.specVersion = '7'
+    const onlyNarrowing = 'is spec "7", which this server generates only for a form that narrows a lookup by its record, and this one narrows none (0193)'
+    expect(problemsOf(seven)).toEqual([`form: ${onlyNarrowing}`, `base: ${onlyNarrowing}`])
+  })
+
+  // Spec 5 cannot say what a list reads at all: the validator refuses the
+  // property there, with this server's reason rather than its advice to
+  // move the document, as any later construct in an earlier version is.
+  test('reads in a spec 5 form are a later version’s construct', () => {
+    const early = copy(bundle())
+    for (const form of [early.base, early.form]) form.specVersion = '5'
+    const at = early.form.model.fields.findIndex((field) => field.key === 'town')
+    expect(problemsOf(early)).toEqual([
+      `form: /model/fields/${String(at)}/optionsReads needs spec "7", and this server serves only spec "5" and spec "7", the versions it generates, and spec "3", which it generated before (0118, 0193)`,
+    ])
+  })
+})

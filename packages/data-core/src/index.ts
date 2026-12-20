@@ -68,7 +68,8 @@ export type {
 export type { OfferedOperation, WriteScope } from './generate/offers.js'
 export { boundsProblem, TOGETHER_MAX_ROWS, togetherOf, togetherProblem, touchColumnProblem } from './generate/together.js'
 export type { Together } from './generate/together.js'
-export { BINDINGS_VERSION, bindingsVersionProblem, GENERATED_SPEC_VERSION, SERVED_SPEC_VERSIONS } from './generate/version.js'
+export { BINDINGS_VERSION, bindingsVersionProblem, NARROWING_SPEC_VERSION, PLAIN_SPEC_VERSION, SERVED_SPEC_VERSIONS } from './generate/version.js'
+export { generatedSpecVersion, readsOf, readsProblems } from './generate/reads.js'
 export { isStampChoice, stampedOn, stampProblem } from './generate/stamps.js'
 export type {
   ConcurrencyBinding,

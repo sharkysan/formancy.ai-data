@@ -1,4 +1,4 @@
-import { actionChoiceOf, applyPresentation, findObject, generateForm, presentationShapeProblems, presentedActions } from '@formancy/data-core'
+import { actionChoiceOf, applyPresentation, findObject, generateForm, presentationShapeProblems, presentedActions, readsProblems } from '@formancy/data-core'
 import type { ActionChoice, FormBindings, GenerationRequest, MetadataSnapshot, ObjectRef, PresentationOverrides, StampChoice } from '@formancy/data-core'
 import type { FormSchema } from '@formancy/spec'
 import { canonicalize } from '@formancy/spec'
@@ -28,8 +28,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * What format 2 adds (0030): a generation request in the form the proposal
  * route reads one, for this bundle's connection and form; a base formancy
- * accepts, in the generator's spec version (`servedSchema`); and a
- * presentation that applies to that base and gives exactly the stored form.
+ * accepts, in a spec version the generator writes (`servedSchema`) and the
+ * one its bindings say, each narrowed lookup told what narrows it
+ * (`readsProblems`, 0193); and a presentation that applies to that base
+ * and gives exactly the stored form.
  * Not whether the generator would write that base — that is
  * `generatedProblems`, at every write but a restore, and never on read.
  */
@@ -48,6 +50,7 @@ export function format2Problems(document: Record<string, unknown>, form: FormSch
     if (base.valid) problems.push(...requestProblems(read.generation, base.schema, bindings, snapshot))
   }
   if (!base.valid) problems.push(...base.problems)
+  else problems.push(...readsProblems(base.schema, bindings.fields).map((problem) => `base: ${problem}`))
 
   const shape = presentationShapeProblems(document['presentation'])
   if (shape.length > 0) return [...problems, ...shape.map((problem) => `presentation: ${problem}`)]
@@ -76,6 +79,9 @@ export function format2Problems(document: Record<string, unknown>, form: FormSch
  * come after 0118, and a read compares none with the generator, so one
  * edited to a version the validator accepts and no release generated --
  * spec 6, from `@formancy/spec` 0.14.0 on -- would reach a host as stored.
+ * A dialog holds no lookup, so spec 7, which this server generates only for
+ * a form that narrows one, is refused in a dialog as in such a form
+ * (`readsProblems`, 0193).
  */
 function dialogProblems(bindings: FormBindings, presentation: PresentationOverrides): string[] {
   return presentedActions(bindings, presentation.actions).flatMap((action) => {
@@ -83,6 +89,9 @@ function dialogProblems(bindings: FormBindings, presentation: PresentationOverri
     const unserved = unservedVersion(action.dialog)
     if (unserved !== null) return [`presentation: the dialog of ${action.name}: ${unserved}`]
     const checked = validateSchema(action.dialog)
+    // Asked of a dialog the validator accepted, which is one whose fields can be read.
+    const [unread] = checked.valid ? readsProblems(checked.schema, []) : []
+    if (unread !== undefined) return [`presentation: the dialog of ${action.name}: ${unread}`]
     const [first] = checked.valid ? [] : checked.errors
     return first === undefined ? [] : [`presentation: the dialog of ${action.name}, at ${first.path}: ${laterConstruct(first) ?? first.message}`]
   })
