@@ -1,6 +1,8 @@
 import { EMPTY_PRESENTATION } from '@formancy/data-core'
 import type { FormPolicy } from '@formancy/data-core'
-import { NARROWED_TOWN } from '@formancy/data-fixtures'
+// From its own entry, never the package's index, which starts containers and
+// fails to load in the jsdom this file runs in (packages/data-fixtures/tsdown.config.ts).
+import { NARROWED_TOWN } from '@formancy/data-fixtures/narrowings'
 import mssql from 'mssql'
 import type postgres from 'postgres'
 import { ENGINES } from './test-plane.js'
