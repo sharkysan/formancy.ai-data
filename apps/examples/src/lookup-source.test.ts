@@ -53,9 +53,11 @@ function customersOf(count: number): CapturedRow[] {
   }))
 }
 
+/** What every request carries: the customer reads no other answer, so it is told none (formancy.ai 0252). */
 const request = {
   source: customerLookup().source,
   path: 'customer',
+  answers: {},
   locale: 'en',
   limit: 50,
   signal: new AbortController().signal,
