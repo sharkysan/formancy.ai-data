@@ -69,7 +69,10 @@ get*](../../README.md#what-you-get) is the short version, and
   ([0119](../decisions/0119-a-fields-help-text-is-presentation-the-studio-edits.md));
   the form is formancy's spec 5, which a host's renderer reads from
   `@formancy/*` 0.8.0 on
-  ([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)).
+  ([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)),
+  or spec 7 where a lookup is narrowed by another field of its record,
+  which it reads from 0.15.0 on
+  ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
   A field a create writes starts at its column's constant default -- text,
   a whole or exact number, or yes or no, read from each engine's spelling
   of it and through the column's codec, so the fixture's order starts at

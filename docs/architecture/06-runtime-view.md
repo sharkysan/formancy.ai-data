@@ -497,7 +497,10 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    and the session keeps the person's draft, merging nothing (0029). A save
    answered sets the stored answers back into the engine in one write, so a
    lookup narrowed by its record keeps its choice with the answer narrowing
-   it ([formancy.ai 0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 0193). A
+   it ([formancy.ai 0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 0193); a choice the engine cleared
+   when that answer changed has left the form, and an update sends it as
+   null, which a column the update is sent nothing for would not be
+   (`apps/host/src/cleared.ts`). A
    trigger that refuses the write with a message starting
    `formancy: refused: ` is 422 `declined` with the rest of it, which the
    host page says as the database's own words and the log and the audit
@@ -727,8 +730,10 @@ engines by each adapter's `lookups-narrowed.integration.test.ts`, the shared
 `NARROW_PARITY` cases, and by
 `packages/data-server/src/e2e-narrowed.integration.test.ts`; the version
 and the reads by `packages/data-core/src/generate/reads.test.ts` and
-`packages/data-server/src/bundle-narrowed.test.ts`; and through the page,
-both renderers and the grid's cell, by `apps/host/src/narrowed.test.tsx`
+`packages/data-server/src/bundle-narrowed.test.ts`; what the host page
+writes of the pair, without a server, by
+`apps/host/src/narrowed-writes.test.ts`; and through the page, both
+renderers and the grid's cell, by `apps/host/src/narrowed.test.tsx`
 (0193). What it costs: a renderer older than 0.15.0 refuses the whole form;
 while the narrowing field is empty the lookup offers nothing and says no
 more than that nothing matches; an update that changes a narrowing field

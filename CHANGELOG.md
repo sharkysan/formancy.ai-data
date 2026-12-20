@@ -68,7 +68,8 @@ which are kept unchanged under a heading of their own below it (0171).
 - **Every `@formancy/*` dependency moves from 0.14.0 to 0.15.0**
   ([0193](docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)), the release that freezes spec 7; a
   TypeScript host whose renderer is older casts the published form, whose
-  type admits `"7"`. Upstream `@formancy/*` 0.14.0 → 0.15.0.
+  type admits `"7"`, and data-client's `LookupRequest` requires `answers`,
+  `{}` for a list that reads nothing. Upstream `@formancy/*` 0.14.0 → 0.15.0.
 - **The live demo's order offers only active customers**
   ([0192](docs/decisions/0192-the-live-demos-order-offers-only-active-customers.md)),
   so a visitor meets a lookup's condition; an older order of a customer no

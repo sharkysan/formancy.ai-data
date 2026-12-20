@@ -495,16 +495,21 @@ to update asks under update's filter without a new application.
   was a list of `{ value, label }`, so a list of exactly one page looked
   complete. Past the page a typeahead narrows as the person types; a plain
   select cannot, and says so.
-- **Its types are `@formancy/spec` 0.14.0's.** `PublishedForm.form` is the
+- **Its types are `@formancy/spec` 0.15.0's.** `PublishedForm.form` is the
   `FormSchema` of the `@formancy/spec` this package pins exactly (0002), and
   there `specVersion` may be `"6"`, which `@formancy/core` before 0.14.0
-  does not declare, though every form this module generates says `"5"`. A
-  host whose engine is at 0.8.0 to 0.13.0 meets TS2322 on `specVersion` at
-  `createFormEngine` in the React snippet above, measured against
-  `@formancy/core` 0.13.0 with TypeScript 6.0.3 and `skipLibCheck` off on
-  2026-11-27, and casts the form to its own `@formancy/spec`'s
-  `FormSchema`, since a spec 5 document is one such an engine reads, or
-  moves to 0.14.0. One older than 0.8.0 met the same when the types admitted `"5"`,
+  does not declare, or `"7"`, which none before 0.15.0 does. A form this
+  module generates says `"5"`, or `"7"` where a lookup is narrowed by
+  another field of its record
+  ([0193](../../docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). A
+  host whose engine is at 0.8.0 to 0.14.0 meets TS2322 on `specVersion` at
+  `createFormEngine` in the React snippet above -- measured for `"6"`
+  against `@formancy/core` 0.13.0 with TypeScript 6.0.3 and `skipLibCheck`
+  off on 2026-11-27, and not measured again for `"7"` -- and casts the form
+  to its own `@formancy/spec`'s `FormSchema`, since a spec 5 document is
+  one such an engine reads, or moves to 0.15.0. A spec 7 form such an
+  engine refuses at runtime, so a host that draws a form narrowing a
+  lookup moves its renderer to 0.15.0 first. One older than 0.8.0 met the same when the types admitted `"5"`,
   and a form published since 0118 is spec 5 itself, which such a renderer
   refuses at runtime, so the host moves its renderer to 0.8.0 or later; a
   form published before is spec 3, which it may cast as well

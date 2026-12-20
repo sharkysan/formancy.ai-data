@@ -380,8 +380,9 @@ A lookup narrowed by another field of its record -- a town of the region
 chosen -- offers the towns of the region the form holds now, in either
 renderer and in its cell of the Records grid, which send the region with
 every search; with no region it offers nothing, and says only that
-nothing matches. Choosing another region clears the town in the same
-change, in both panes, and the town then offers the new region's. A
+nothing matches. Choosing another region in either pane clears that
+pane's town in the same change, and the town then offers the new
+region's; saved so, the record holds no town. A
 record that already holds a town shows its name whatever its region, a
 save keeps the pair it holds, and a save that changes neither the town
 nor the region keeps a pair that already disagrees

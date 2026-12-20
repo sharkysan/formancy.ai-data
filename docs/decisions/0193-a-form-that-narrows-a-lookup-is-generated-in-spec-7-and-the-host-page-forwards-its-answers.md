@@ -47,6 +47,22 @@
   - `packages/data-server/src/routes/runtime-actions.test.ts`: a dialog
     edited on the volume to `"7"` is refused. Watched failing with
     dialogs held to the served versions alone: it was `{ ok: true }`.
+  - `apps/host/src/narrowed-writes.test.ts`, over real sessions and their
+    engines and a fake `fetch`, run alone without the host suite's
+    databases, which it never asks:
+    - an update after the region's change sends `town: null`;
+    - a copy of a visit, created after the same change, sends no town;
+    - a save answered with the region in another spelling, the town
+      listed first, keeps the town;
+    - a together row's region changed in either renderer's form leaves
+      neither form a town, and the row's update sends `town: null`.
+
+    Watched failing before the fixes: the update sent no town, and the
+    row's other form kept Northport, in both directions. Watched failing
+    with each rule taken out alone: with a create sending the cleared town
+    too, the copy's create carried `town: null`; with the stored answers
+    set back answer by answer, the town was gone; and with a row's update
+    leaving the cleared town out, both row cases sent none.
 
   Written to typecheck but never run on the machine that wrote them;
   they run only in CI, where Docker runs:
@@ -60,12 +76,13 @@
     visit form published and served in spec 7, its town told the region.
   - `apps/host/src/narrowed.test.tsx`, through the page on both engines:
     a visit opened keeps its region and town in both renderers, and keeps
-    them after a save of its note; a region chosen makes the town offer
-    its towns, and another region clears the town in both panes and makes
-    it offer the new region's alone; a town moved to another region
-    between the pick and the save is refused on Town; and the Records
-    grid's Town cell offers the towns of its row's region and sends that
-    region with every search.
+    them after a save of its note; a region chosen in either renderer's
+    form makes its town offer the region's towns, and another region
+    clears that form's town and makes it offer the new region's alone; a
+    visit moved to another region and saved with its town cleared holds
+    no town; a town moved to another region between the pick and the save
+    is refused on Town; and the Records grid's Town cell offers the towns
+    of its row's region and sends that region with every search.
   - `apps/host/src/lookup-editor.test.tsx`, without a server: the grid's
     cell tells its search the answer its list reads, asks again when the
     answer changes, and tells a list that reads nothing `{}`.
@@ -127,12 +144,20 @@ decided two things:
    formancy's React select does, from the open record's engine with
    `optionsAnswers`, the same object until a read field changes; it asks
    again when one does and takes the old rows off its list at once.
-5. **The host page writes a pair in one write.** A save's stored answers
-   are set back into the engine in one write at the root, and the two
-   forms under Both copy each other's answers in one write: answer by
-   answer, the region in its stored spelling would clear the town the
-   same answer carries (0253). A record opened is the engine's initial
-   value, which clears nothing.
+5. **The host page writes a pair in one write, and an update says a
+   choice was cleared.** A save's stored answers are set back into the
+   engine in one write at the root: answer by answer, the region in its
+   stored spelling would clear the town the same answer carries (0253).
+   A together row's two forms, one per renderer, copy each other whole in
+   one write at the root, so a choice one form's change cleared leaves
+   the other too. A record opened is the engine's initial value, which
+   clears nothing; a record's two panes under Both are drafts of their
+   own (0029) and copy nothing. A choice the engine clears leaves the
+   form, and an update leaves a column it is sent no answer for as it is
+   (0117), so an update, a record's or a row's, sends null for each
+   answer the record held that the form no longer holds (`cleared.ts`);
+   a create and a next version send nothing for it, which a column's
+   default fills.
 
 ## Consequences
 
@@ -166,6 +191,9 @@ decided two things:
   would stay after that field was answered unless each renderer watched
   it, which the Angular half's template cannot without plumbing of its
   own.
+- **data-client's `LookupRequest` requires `answers`**, as 0.15.0's
+  `OptionsRequest` does: an integrator who calls a source's `resolve` by
+  hand passes `{}` for a list that reads nothing.
 - **`GENERATED_SPEC_VERSION` is gone from data-core.** An integrator who
   compared a form's version with it compares with
   `generatedSpecVersion` of its bindings, or with both
@@ -173,8 +201,9 @@ decided two things:
 - **A source of a deployment's own** that drops a request's `answers`
   gets an empty page for a narrowed lookup, as 0191 says.
 - **The browser's half has been proved only in CI.** Every test of the
-  client and the host page needs Docker, and none ran where it was
-  written.
+  client and the host page that goes through the server needs Docker,
+  and none ran where it was written; only what the host page writes,
+  `narrowed-writes.test.ts`, needs no server and ran there.
 
 ## Alternatives considered
 
@@ -196,6 +225,11 @@ decided two things:
   would keep the pair where the region comes before the town in the
   answer, and lose it where it does not; one write at the root holds it
   whatever the order.
+- **Leave a cleared choice out of an update, as the form holds it.** The
+  body would be what the renderer submitted, but the update would keep
+  the old town, which the server checks under the new region and refuses
+  on a Town the person sees empty, and the person could clear it only by
+  picking a town and clearing it again.
 - **Refuse to edit a narrowed lookup in its grid cell.** The cell is the
   page's own combobox, so it can be told the answers as the form's select
   is, and a person entering rows in the grid would otherwise have to

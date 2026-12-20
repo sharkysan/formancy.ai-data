@@ -5992,7 +5992,7 @@
       "none": "A choice of what the live demo's order offers: nothing a user, integrator or operator of a release meets. A deployment's own form offers every row of a lookup until its generation request names a condition, as 0189 says."
     },
     "0193": {
-      "reviewed": "sha256:63c277a7c5f92761eabd14049942d7d4beb9a03067656fccf1dd9d537c322728",
+      "reviewed": "sha256:ca3a252d670005905be350ed805b50796f91c40960a8cd6e5c4a340b8e3ea76f",
       "limitations": [
         {
           "area": "host",
@@ -6006,6 +6006,10 @@
         {
           "area": "host",
           "says": "A host of the deployment's own that hands a renderer option sources of its own, not @formancy/data-client's lookupSources, sends a narrowed lookup's search the request's answers itself, or is answered an empty page."
+        },
+        {
+          "area": "host",
+          "says": "@formancy/data-client's LookupRequest requires answers, as @formancy/* 0.15.0's OptionsRequest does, so a host that calls a lookup source's resolve by hand passes {} for a list that reads nothing."
         },
         {
           "area": "forms",

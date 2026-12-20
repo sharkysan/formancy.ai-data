@@ -564,7 +564,9 @@ outside the plane.
 else ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
 `src/session.ts` is one pane's session — engine, record, version, what a
 save's answer does, its stored answers written back in one write that keeps
-a narrowed lookup's choice with the answer narrowing it (0193) —
+a narrowed lookup's choice with the answer narrowing it, and a choice the
+engine cleared sent as null in an update, the one decision `src/cleared.ts`
+makes for a record and a together row alike (0193) —
 framework-neutral, so both renderers show one decision
 (0029); through `src/drawn-copies.ts`, the copies of a form a record is
 drawn with, it draws disabled, and sends in no save, a field its person may
