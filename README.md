@@ -26,11 +26,31 @@ Apache-2.0 [formancy](https://github.com/sharkysan/formancy.ai) engine.
 
 <img src="./docs/images/readme/host-workspace.webp" width="1425" alt="The host page's workspace: Forms listing Delivery and Order under Sales, and Delivery linked to Order; the Records grid of Order on the view “Online orders”, filtered by group Online, saying “Rows 1–6.” and listing orders 10418 to 10423 for “Café Entwurf GmbH”, “Beispiel Logistik KG”, “Muster AG” and “Vorlage &amp; Partner GmbH”, draft, placed and shipped, with amounts from “157.3500” to “12800.0000”; below it order k1:10422 open on its Delivery tab, saying “Delivery rows 1–2.”: “Express”, shipped on 18 November, and “Freight”, not yet shipped.">
 
-*The host page, an example of your application's own page, as clara, a clerk of tenant 1, sees it: the orders on “Online orders”, a list view an administrator named, and the open order's deliveries in a tab beside it, each row what the server answered her under the form's policy ([0047](./docs/decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)). The orders, the deliveries and three of the customers are invented, inserted by the capture script; Muster AG is the test fixture's.*
+*The host page, standing in for your application's own, as a clerk sees it: the orders on “Online orders”, a view an administrator named, and the open order's deliveries in a tab beside it, each row one the form's policy lets the clerk read ([0047](./docs/decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)). The orders and customers are sample data.*
 
 The screenshots in this README are taken by `pnpm pictures` from the built pages and the real data server, and the pictures job fails when one of them shows text the page no longer shows; the sketch in *How it works* is drawn by hand ([how, and what nothing checks](./docs/images/README.md)).
 
 <!-- end generated -->
+
+## Who it is for
+
+Teams and software vendors whose data already lives in PostgreSQL or
+Microsoft SQL Server, and whose people list, search, enter and change it
+in their own React or Angular application, without a form, an endpoint
+and a permission check written by hand for every table. For example:
+
+- order entry and order lists over the database an ERP or a shop already
+  writes;
+- customer master data kept by clerks, each tenant seeing only its own
+  rows;
+- an order with its lines and deliveries, saved together in one
+  transaction;
+- status moves such as draft, placed and shipped, each allowed only to the
+  roles you name;
+- an "approve" or "ship" button that runs a routine your database already
+  keeps;
+- a supplier's CSV file turned into records, each line checked first;
+- a visit whose town is picked only from the towns of its region.
 
 ## Try it
 
@@ -40,6 +60,11 @@ The screenshots in this README are taken by `pnpm pictures` from the built pages
 - **[The examples page](https://formancy.ai/data/examples/)**: forms
   generated in your browser and drawn by both renderers, with no server
   ([what it shows](./docs/guide/examples.md)).
+
+**To run it in production**, write to
+[info@formancy.ai](mailto:info@formancy.ai) for a licence. Evaluating,
+developing and testing it are free, in companies too, as
+[the licence in one table](#licence-in-one-table) shows.
 
 ## How it works
 
@@ -112,10 +137,11 @@ and [host page's](./docs/guide/host.md) pages picture them.
   views an administrator names and views a person keeps, the open
   record edited in its row, saved as its form saves it, and new records
   typed in row after row under the page.
-- **Lookups** offering only the rows a person may choose -- and only those
-  still in use, "active customers only", where the form says so, one
-  already chosen keeping its name -- searched in the record's form or in
-  its row's cell, and checked again on save.
+- **Lookups** offering only the rows a person may choose: only those
+  still in use, "active customers only", where the form says so, and only
+  the towns of the region chosen where another field narrows them. One
+  already chosen keeps its name; each is searched in the record's form or
+  in its row's cell, and checked again on save.
 - **Child records** in tabs beside their parent, as a tree, or a level at
   a time.
 - **Saves that overwrite nobody**: exact values digit for digit, a record
@@ -135,6 +161,8 @@ and [host page's](./docs/guide/host.md) pages picture them.
 ## What it does not do yet
 
 - No undo, and no file or copy of a record with its children.
+- A lookup narrowed by another field is declared in a generation request;
+  the studio has no control for it yet.
 - An action, or a change or a deletion of chosen records, covers at most
   one page of them at a time.
 - A SQL Server older than 2019 cannot be discovered; no test runs on Azure

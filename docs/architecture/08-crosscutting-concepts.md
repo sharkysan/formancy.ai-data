@@ -960,7 +960,10 @@ upstream. What a document says of the licence's version, its date and its
 address is rendered from `LICENSE.md` by `scripts/licence-status.mjs`, and
 `scripts/licence-status.test.mjs` fails until every generated block says it
 ([0048](../decisions/0048-the-licence-is-in-force-before-a-lawyer-has-read-it.md),
-[0054](../decisions/0054-version-1-1-names-the-address-for-a-redistribution-agreement-too.md)).
+[0054](../decisions/0054-version-1-1-names-the-address-for-a-redistribution-agreement-too.md)),
+and when `README.md` names any other address, in its line under *Try it*
+or anywhere else
+([0194](../decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).
 That nothing calls the module open source is held by review.
 
 **A built app carries the licence and notice texts of everything it bundles**

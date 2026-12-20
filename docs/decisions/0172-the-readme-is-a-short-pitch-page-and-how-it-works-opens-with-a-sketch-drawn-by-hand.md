@@ -10,7 +10,10 @@
   screenshot; extends
   [0168](0168-the-readme-pictures-the-workspace-a-buyer-meets-and-each-step-of-how-it-works.md):
   its six captions are shorter, three quotes dropped, and the hero's no
-  longer points at Run, whose caption says it is the hero's order
+  longer points at Run, whose caption says it is the hero's order;
+  extended by [0194](0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md): *Who it is for* follows the hero, a line under
+  *Try it* names where a production licence is asked for, and the hero's
+  caption calls its rows sample data
 - **Date:** 2026-11-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/architecture-sketch.test.mjs`, in
