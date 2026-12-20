@@ -37,8 +37,10 @@ another part of it
 `text` field whose pattern encodes its precision and scale, which formancy's
 engine checks identically in the browser and in its server replay
 ([0009](../decisions/0009-generation-is-deterministic-and-says-what-it-chose.md));
-spec 5, which generated forms are in, brought no exact-decimal type either
-([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)). A whole number is a bounded `number` with `step: 1`, so a
+spec 5 and spec 7, which generated forms are in, brought no exact-decimal
+type either
+([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md),
+[0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). A whole number is a bounded `number` with `step: 1`, so a
 fraction is refused in the browser as the server's codec refuses it
 ([0120](../decisions/0120-a-whole-number-field-refuses-a-fraction-in-the-browser.md)).
 The adapters bind values from the text a codec returned and read them as
@@ -359,6 +361,10 @@ search was told: it checks the value the record will hold, from the write
 itself and the record as read, so a town of another region cannot be
 saved by telling the save one thing and the search another
 ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+The form says which answers its list is told, spec 7's `optionsReads`,
+derived from the bindings and held to them on every read, so a host page's
+renderer sends exactly the answers the server reads and a presentation
+cannot change them ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
 
 **Held by** `packages/data-core/src/policy/evaluate.test.ts` and
 `validate.test.ts` beside it; `packages/data-identity/src/identity.test.ts`;

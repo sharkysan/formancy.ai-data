@@ -644,9 +644,12 @@ describe('a form published with actions', () => {
   // precision, so its due field is edited to an instant first, as a hand
   // edit could. Watched failing with the dialog held to the validator
   // alone: the dialog at "6" was served, 200, and the precision refused in
-  // the validator's sentence.
+  // the validator's sentence. Spec 7, which the server serves since 0193,
+  // is generated only for a form that narrows a lookup, and a dialog holds
+  // none: a dialog edited to "7" is refused as such a form is. Watched
+  // failing before the dialog's reads were asked: it validated.
   test('is served only where every dialog is in a spec version this server serves', async () => {
-    const only = 'and this server serves only spec "5", the version it generates, and spec "3", which it generated before (0118)'
+    const only = 'and this server serves only spec "5" and spec "7", the versions it generates, and spec "3", which it generated before (0118, 0193)'
     const edited = (edit: (dialog: FormSchema) => void): BundleV2 => {
       const stored = structuredClone(bundle())
       const dialog = stored.bindings.actions?.find((action) => action.name === 'close')?.dialog
@@ -658,6 +661,15 @@ describe('a form published with actions', () => {
       dialog.specVersion = '6'
     })
     expect(validateBundle(six)).toEqual({ ok: false, problems: [`presentation: the dialog of close: is spec "6", ${only}`] })
+    const seven = edited((dialog) => {
+      dialog.specVersion = '7'
+    })
+    expect(validateBundle(seven)).toEqual({
+      ok: false,
+      problems: [
+        'presentation: the dialog of close: is spec "7", which this server generates only for a form that narrows a lookup by its record, and this one narrows none (0193)',
+      ],
+    })
     await store.publish('six', null, six)
     const response = await app.inject({ method: 'GET', url: '/v1/forms/six', headers: as('clerk') })
     expect([response.statusCode, response.json().code]).toEqual([500, 'corrupt-bundle'])

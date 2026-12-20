@@ -4,6 +4,7 @@ import {
   deleteProblems,
   findObject,
   readTogetherProblems,
+  readsProblems,
   rowFilterColumnProblem,
   throughProblems,
   togetherPolicyProblems,
@@ -69,9 +70,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * files on a volume and a file can be edited by hand (0013). Each check is one
  * a hand edit could break silently:
  *
- * - the form must be one formancy's own validator accepts, in the spec
+ * - the form must be one formancy's own validator accepts, in a spec
  *   version the generator writes (`servedSchema`, 0042) -- the validator
- *   alone accepts every version its release speaks;
+ *   alone accepts every version its release speaks -- and the one its
+ *   bindings say: spec 7, each narrowed lookup told the answers that narrow
+ *   it, exactly where a lookup is narrowed by its record (`readsProblems`,
+ *   0193);
  * - the snapshot must still hash to its own fingerprint — an edited column
  *   type would otherwise reach the planner, which trusts it;
  * - the bindings must have been generated from that snapshot;
@@ -149,6 +153,7 @@ function checkedBundle(document: unknown): BundleValidation {
     for (const binding of bindings.fields) {
       if (!keys.has(binding.field)) problems.push(`the bindings name ${binding.field}, which the form does not have`)
     }
+    problems.push(...readsProblems(form.schema, bindings.fields).map((problem) => `form: ${problem}`))
   }
   if (format === 1 && savesRows(bindings))
     problems.push(

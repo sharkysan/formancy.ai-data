@@ -69,7 +69,10 @@ get*](../../README.md#what-you-get) is the short version, and
   ([0119](../decisions/0119-a-fields-help-text-is-presentation-the-studio-edits.md));
   the form is formancy's spec 5, which a host's renderer reads from
   `@formancy/*` 0.8.0 on
-  ([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)).
+  ([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)),
+  or spec 7 where a lookup is narrowed by another field of its record,
+  which it reads from 0.15.0 on
+  ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
   A field a create writes starts at its column's constant default -- text,
   a whole or exact number, or yes or no, read from each engine's spelling
   of it and through the column's codec, so the fixture's order starts at
@@ -263,10 +266,15 @@ get*](../../README.md#what-you-get) is the short version, and
   value against the one the record will hold: a create's, a changed
   town's, and the town a record keeps when its region changes. A pair
   that already disagrees is kept by a save that changes neither half.
-  The host page sends no answers yet, so it offers such a lookup nothing
-  until the browser's half arrives; nothing in the studio declares one,
-  and a regeneration that has to leave one out says so
+  Nothing in the studio declares one, and a regeneration that has to
+  leave one out says so
   ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+  The form is generated in spec 7, the lookup told the fields that narrow
+  it, so the host page's form and its Records grid send the answers with a
+  search and offer the rows of the value the record holds, and a change
+  of that value clears the choice; every other form stays spec 5, and a
+  renderer older than `@formancy/*` 0.15.0 refuses a spec 7 form
+  ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
 - **A lookup a person can search is a box to type into.** The generator
   draws it as a typeahead when the columns it shows include text or a whole
   number, which is what a search matches; a lookup that shows neither is a
@@ -276,7 +284,7 @@ get*](../../README.md#what-you-get) is the short version, and
   ([0066](../decisions/0066-a-lookup-a-person-can-search-is-generated-as-a-typeahead.md)).
   It says when its list goes on, never how long it is, and when matching
   rows cannot be chosen here: under a plain select, where it is seen, and
-  from an open typeahead's status line, which the themes of formancy 0.6.0 to 0.14.0
+  from an open typeahead's status line, which the themes of formancy 0.6.0 to 0.15.0
   draw the open list over, so a screen reader hears it and the eye does not
   ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
 - **Every write is one guarded statement.** A stale save is refused instead

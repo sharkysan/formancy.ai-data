@@ -1,6 +1,6 @@
 # 0163 — The studio binds a routine as an action, offering each parameter only what the generator binds, and says what it does before it is granted
 
-- **Status:** accepted; extended by [0166](0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md): the Choose step offers each action over the open record or over the records a person chooses in the list, and the Policy and Presentation steps say which
+- **Status:** accepted; extended by [0166](0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md): the Choose step offers each action over the open record or over the records a person chooses in the list, and the Policy and Presentation steps say which; extended by [0193](0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md): a dialog narrows nothing, so one stored in spec 7 is refused on read
 - **Date:** 2026-11-17
 - **Deciders:** Daniel Bacher
 - **Verified by:** the studio's side of an action over the open record --

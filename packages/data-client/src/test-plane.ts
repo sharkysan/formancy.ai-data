@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { EMPTY_PRESENTATION, recordToken } from '@formancy/data-core'
 import type { FieldBinding, FormBindings, FormPolicy } from '@formancy/data-core'
-import { startTcpHop } from '@formancy/data-fixtures'
+import { NARROWED_TOWN, startTcpHop } from '@formancy/data-fixtures'
 import type { TcpHop } from '@formancy/data-fixtures'
 import { createConnectionRegistry, createDataServer, createFileConfigurationStore, createIdentityVerifier, DRIVER_FACTORIES } from '@formancy/data-server'
 import type { ConnectionConfig } from '@formancy/data-server'
@@ -156,11 +156,23 @@ function headersOf(init: RequestInit | undefined): Record<string, string> {
  * Server; and with `actions`, `pg-action-order` and `ms-action-order`
  * over the actions schema every fixture loads (0160), whose `close` a
  * clerk may run over an order of their tenant, through its customer
- * (0161); and with `picks`, `pg-active-order` and `ms-active-order`,
- * whose customer lookup offers only active customers to pick (0189).
+ * (0161); with `picks`, `pg-active-order` and `ms-active-order`,
+ * whose customer lookup offers only active customers to pick (0189); and
+ * with `narrowed`, `pg-visit` and `ms-visit` over the parity schema,
+ * whose town is narrowed by the visit's region (0191), generated in spec
+ * 7 with the town told the region (0193).
  */
 export async function startPlane(
-  options: { hops?: boolean; lines?: boolean; removable?: boolean; countries?: boolean; saves?: boolean; actions?: boolean; picks?: boolean } = {},
+  options: {
+    hops?: boolean
+    lines?: boolean
+    removable?: boolean
+    countries?: boolean
+    saves?: boolean
+    actions?: boolean
+    picks?: boolean
+    narrowed?: boolean
+  } = {},
 ): Promise<Plane> {
   const { pg, ms } = inject('databases')
   const connections: ConnectionConfig[] = [
@@ -253,6 +265,27 @@ export async function startPlane(
     await admin(`/v1/forms/${formId}/versions`, {
       expectedBase: null,
       bundle: { format: 2, connection, generation, base: form, presentation: EMPTY_PRESENTATION, form, bindings, policy, snapshot },
+    })
+  }
+  // A visit whose town is narrowed by its region (0191), the clerk's towns their tenant's and every region theirs to pick.
+  for (const { connection } of options.narrowed === true ? ENGINES : []) {
+    const [formId, parity] = [`${connection}-visit`, `${connection}-parity`]
+    const { form, bindings, snapshot, generation } = await admin('/v1/form-proposals', {
+      connection: parity,
+      root: { schema: 'parity', name: 'visit' },
+      formId,
+      title: 'Visit',
+      lookups: [{ foreignKey: 'fk_visit_region', display: ['name'] }, NARROWED_TOWN],
+      pinned: ['tenant_id'],
+      versionColumn: 'version',
+    })
+    const policy: FormPolicy = {
+      ...clerkPolicy((bindings as { fields: FieldBinding[] }).fields),
+      lookups: { region: [], town: [{ column: 'tenant_id', attribute: 'tenant' }] },
+    }
+    await admin(`/v1/forms/${formId}/versions`, {
+      expectedBase: null,
+      bundle: { format: 2, connection: parity, generation, base: form, presentation: EMPTY_PRESENTATION, form, bindings, policy, snapshot },
     })
   }
   for (const { connection, versionColumn } of options.lines === true ? ENGINES : []) {

@@ -14,12 +14,17 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **The host page offers a lookup narrowed by its record the rows of the
+  value the record holds** ([0193](docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)): such a form is
+  spec 7, its lookup told the fields narrowing it, which both renderers and
+  the grid's cell send with a search. Every other form stays spec 5, so only
+  such a form needs a 0.15.0 renderer; data-core's
+  `GENERATED_SPEC_VERSION` gives way to `generatedSpecVersion`.
 - **A lookup may be narrowed by another field of its record**
   ([0191](docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)): a generation request's `narrowedBy` --
   "towns of the region chosen" -- narrows a search by the form's answer,
   and a save checks the value against what the record will hold, never
-  what a search was told. The host page offers such a lookup nothing until
-  it sends its answers.
+  what a search was told.
 - **A lookup may offer only some rows to pick**
   ([0189](docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)): a generation request's `onlyWhere` -- "active
   customers only" -- narrows every search and save that picks, while a
@@ -60,6 +65,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **Every `@formancy/*` dependency moves from 0.14.0 to 0.15.0**
+  ([0193](docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)), the release that freezes spec 7; a
+  TypeScript host whose renderer is older casts the published form, whose
+  type admits `"7"`, and data-client's `LookupRequest` requires `answers`,
+  `{}` for a list that reads nothing. Upstream `@formancy/*` 0.14.0 → 0.15.0.
 - **The live demo's order offers only active customers**
   ([0192](docs/decisions/0192-the-live-demos-order-offers-only-active-customers.md)),
   so a visitor meets a lookup's condition; an older order of a customer no

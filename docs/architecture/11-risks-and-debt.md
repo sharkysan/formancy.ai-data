@@ -143,11 +143,13 @@ the page were written on a machine without Docker and have run only in
 CI.
 
 **A lookup narrowed by its record, accepted rather than fixed** ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
-The host page sends no answers with a search yet, so it offers a narrowed
-lookup nothing until the browser's half -- spec 7's `optionsReads` and the
-host forwarding what they name -- arrives; a form with one is published
-for a client that sends them. While the field narrowing it is empty the
-lookup offers nothing. An update that changes that field and is planned
+A form with one is spec 7, its narrowed lookup told the fields narrowing
+it, so a renderer older than `@formancy/*` 0.15.0 refuses the whole form
+([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). While the field narrowing it is empty the lookup offers
+nothing, and the host page says only that nothing matches: no words beside
+the field ask for the narrowing field first, since a renderer's place
+beside a field is drawn on that field's own changes and not on another's
+(0193). An update that changes that field and is planned
 without the record as read, or by a role the record as read does not show
 the lookup to, is refused `record-not-read`; the policy check refuses the
 grant that would make that a misconfiguration. A change of chosen records
@@ -159,8 +161,8 @@ column: no ranges, no "any of", no child row narrowed by its parent, and
 never a column a row filter pins or the server stamps, which a new
 record's form never holds -- a pinned one is the policy's lookup filter
 by its attribute instead. The
-tests that prove it on both engines were written on a machine without
-Docker and have run only in CI.
+tests that prove it on both engines and through the host page were written
+on a machine without Docker and have run only in CI.
 
 **An action's route, accepted rather than fixed** ([0161](../decisions/0161-the-runtime-plane-runs-an-action-once-per-write-id-under-a-deadline-and-never-queues-it.md)).
 `GET /v1/forms/:id` decides what it offers over the root alone, so a
@@ -709,7 +711,7 @@ saved record" discards the draft
 ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
 A lookup's list says that more rows match, never how many, and in a
 typeahead it says so only while the list is open, on a line every
-reference theme of formancy 0.6.0 to 0.14.0 draws the open list over: a screen
+reference theme of formancy 0.6.0 to 0.15.0 draws the open list over: a screen
 reader hears it, the eye does not
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
 A form the person may only read, chosen with no record open, holds each
@@ -1180,7 +1182,8 @@ and a fast database-free suite is foreclosed.
 here may patch formancy, so a generic improvement the module needs waits
 for upstream's contribution rules and its next release.
 
-**Forms on spec 5.** The cost of
+**Forms on spec 5, and on spec 7 where a lookup is narrowed by its
+record.** The cost of
 [0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md),
 bought for a field's help text from
 its column's comment: a host whose renderer is older than `@formancy/*`
@@ -1196,7 +1199,10 @@ is at 0.8.0 to 0.13.0, which draws every such form, fails to compile with
 TS2322 on `specVersion` at `createFormEngine` until it casts the published
 form to its own `FormSchema` or moves its renderer, measured against
 `@formancy/core` 0.13.0 with TypeScript 6.0.3 and `skipLibCheck` off on
-2026-11-27.
+2026-11-27. From 0.15.0 on it admits `"7"` too, and a form that narrows
+a lookup by its record says it ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)): a renderer older than
+0.15.0 refuses that form outright, and still draws every other, which
+stays on spec 5, as does every action's dialog.
 
 **Published configuration is files.** The cost of 0013 and 0062, bought
 for no lock, no daemon and no second database: one instance, and a version

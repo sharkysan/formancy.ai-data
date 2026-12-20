@@ -24,12 +24,13 @@ import { createKeyAllocator, fieldKeyFor, labelFor, labelOfLookup, sourceNameFor
 import { deleteUnoffered } from './offers.js'
 import { narrowedFields } from './narrowed-by.js'
 import { onlyWhereFor } from './only-where.js'
+import { generatedSpecVersion, readingFields } from './reads.js'
 import { sectionFor } from './section.js'
 import { stampedOn, stampNote, stampsFor, unstampable } from './stamps.js'
 import { togetherLookup, togetherProblem, touchedConcurrency } from './together.js'
 import { narrowForValidity, validityFor, validityOperations } from './validity.js'
 import type { ConcurrencyBinding, FieldBinding, FormBindings, GeneratedForm, GenerationNote, GenerationRequest, LookupChoice, StampBinding } from './types.js'
-import { BINDINGS_VERSION, GENERATED_SPEC_VERSION } from './version.js'
+import { BINDINGS_VERSION } from './version.js'
 
 /** formancy's form id rule. */
 const FORM_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -134,15 +135,18 @@ export function generateForm(snapshot: MetadataSnapshot, request: GenerationRequ
     .filter((entry) => !entry.binding.writes.create && !entry.binding.writes.update)
     .map((entry) => ({ target: entry.field.key, kind: 'disabled', cel: 'true' }))
 
+  const actions = actionsFor(snapshot, root, request, { identity, concurrency, fields: planned.map((entry) => entry.binding) }, notes)
+  // A narrowing names a column another field writes (0191), so it is bound once every field is planned.
+  const fields = narrowedFields(root, lookups, notes, planned, stamps)
+  // Spec 7 where a lookup is narrowed by its record, its list told the answers that narrow it; spec 5 otherwise (0193).
   const form: FormSchema = {
-    specVersion: GENERATED_SPEC_VERSION,
+    specVersion: generatedSpecVersion(fields),
     id: request.formId,
     title: request.title,
-    model: { fields: planned.map((entry) => entry.field) },
+    model: { fields: readingFields(planned, fields) },
     ...(rules.length === 0 ? {} : { logic: { rules } }),
     layouts: [{ name: 'default', nodes: layoutFor(root, planned) }],
   }
-  const actions = actionsFor(snapshot, root, request, { identity, concurrency, fields: planned.map((entry) => entry.binding) }, notes)
 
   const bindings: FormBindings = {
     version: BINDINGS_VERSION,
@@ -151,8 +155,7 @@ export function generateForm(snapshot: MetadataSnapshot, request: GenerationRequ
     identity,
     concurrency,
     operations,
-    // A narrowing names a column another field writes (0191), so it is bound once every field is planned.
-    fields: narrowedFields(root, lookups, notes, planned, stamps),
+    fields,
     snapshotFingerprint: snapshot.fingerprint,
     ...(validity === undefined ? {} : { validity }),
     ...(stamps.length === 0 ? {} : { stamps }),

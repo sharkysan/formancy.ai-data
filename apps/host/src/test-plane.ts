@@ -22,6 +22,8 @@ import type { OrderDb } from './test-orders.js'
 import { injectingFetch } from './test-fetch.js'
 import { losingSaves, publishSaved, savedDb } from './test-saves.js'
 import type { SavedDb } from './test-saves.js'
+import { publishNarrowed, visitDb } from './test-visits.js'
+import type { VisitDb } from './test-visits.js'
 import type { Sent } from './test-fetch.js'
 
 /*
@@ -116,7 +118,8 @@ export const PAGED = inject('paged')
  * `savedLines`, which `startPlane({ saves: true })` publishes over the
  * parity schema's order and its lines, saved with it, one to three of them
  * (0155); `active` the order form again, which `startPlane({ picks: true })`
- * publishes with a customer lookup that offers only active customers (0189).
+ * publishes with a customer lookup that offers only active customers (0189);
+ * `visit`, which `startPlane({ narrowed: true })` publishes (test-visits.ts).
  */
 export const ENGINES = [
   {
@@ -141,6 +144,7 @@ export const ENGINES = [
     savedOrder: 'pg-saved-order',
     savedLines: 'pg-saved-line',
     active: 'pg-active-order',
+    visit: 'pg-visit',
   },
   {
     engine: 'SQL Server',
@@ -164,6 +168,7 @@ export const ENGINES = [
     savedOrder: 'ms-saved-order',
     savedLines: 'ms-saved-line',
     active: 'ms-active-order',
+    visit: 'ms-visit',
   },
 ] as const
 
@@ -211,7 +216,7 @@ export interface Plane {
    * for each start (0070). Undefined otherwise, and no demo token is accepted.
    */
   demoKey: string | undefined
-  db: SavedDb & ActionDb & OrderDb
+  db: SavedDb & ActionDb & OrderDb & VisitDb
   close(): Promise<void>
 }
 
@@ -241,6 +246,7 @@ export interface Plane {
  * again as `starting` of `ENGINES`, with `STARTING` chosen over its base.
  * With `actions` (0162), each engine's action order (test-actions.ts).
  * With `picks` (0189), `active` of `ENGINES`, offering active customers.
+ * With `narrowed` (0191, 0193), `visit` of `ENGINES`, its town narrowed by its region.
  * With `deletes` and `bulk` (0174), the clerk may delete the chosen records
  * of the forms `bulk` names together; with `changes` (0176), change them,
  * in the fields `CHANGES` names; with `lines` (0185), create records of
@@ -266,6 +272,8 @@ export async function startPlane(
     saves?: boolean
     /** An order form whose customer lookup offers only active customers to pick (0189). */
     picks?: boolean
+    /** A visit whose town is narrowed by its region, in spec 7 (0191, 0193). */
+    narrowed?: boolean
     actions?: boolean
     /**
      * With `deletes`, the forms whose chosen records the clerk may delete
@@ -510,6 +518,7 @@ export async function startPlane(
   }
   if (options.saves === true) await publishSaved(admin)
   if (options.actions === true) await publishActions(admin, ENGINES)
+  if (options.narrowed === true) await publishNarrowed(admin)
   for (const engine of options.children === true ? ENGINES : []) {
     for (const child of childForms(engine, { deletes, deliveries: options.deliveries === true, views, lines: options.lines?.includes('employees') === true })) {
       const { form, bindings, snapshot, generation } = await admin('/v1/form-proposals', {
@@ -567,6 +576,7 @@ export async function startPlane(
       ...savedDb(pgAdmin, msAdmin),
       ...actionDb(pgAdmin, msAdmin),
       ...orderDb(pgAdmin, msAdmin),
+      ...visitDb(pgAdmin, msAdmin),
     },
     close: async () => {
       await Promise.allSettled([...pending])

@@ -1,7 +1,12 @@
 import { defineConfig } from 'tsdown'
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // narrowings.ts is an entry of its own, imported by the host page's suites,
+  // which run in jsdom: the package's index starts containers through
+  // testcontainers, whose undici needs Node's ReadableStream, which jsdom's
+  // environment does not hold, so a jsdom file importing the index fails to
+  // load (0193). It imports a type alone, so nothing else comes with it.
+  entry: ['src/index.ts', 'src/narrowings.ts'],
   format: ['esm'],
   dts: true,
   clean: true,

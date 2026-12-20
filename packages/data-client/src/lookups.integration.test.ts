@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_PAGE_SIZE } from '@formancy/data-core'
+import { DEFAULT_MAX_PAGE_SIZE, encodeKeyToken } from '@formancy/data-core'
 import { blockTable, pagedCustomers } from '@formancy/data-fixtures'
 import type { BlockedTable } from '@formancy/data-fixtures'
 import type { FormSchema, RemoteOptionsAnswer, RemoteOptionsPage } from '@formancy/spec'
@@ -19,7 +19,7 @@ import type { Plane } from './test-plane.js'
 let plane: Plane
 
 beforeAll(async () => {
-  plane = await startPlane({ countries: true, picks: true })
+  plane = await startPlane({ countries: true, picks: true, narrowed: true })
 })
 
 afterAll(async () => {
@@ -35,12 +35,19 @@ function expectOk<T>(outcome: { ok: true; value: T } | Refusal): T {
   return outcome.value
 }
 
-/** A request as a renderer makes one: the fields the source reads, and a live signal. */
+/** A request as a renderer makes one: the fields the source reads, the answers its list is told -- none, for a field that reads nothing -- and a live signal. */
 function request(
   kind: LookupRequest['kind'],
-  options: { query?: string; values?: readonly string[]; limit?: number; signal?: AbortSignal } = {},
+  options: { query?: string; values?: readonly string[]; answers?: Readonly<Record<string, unknown>>; limit?: number; signal?: AbortSignal } = {},
 ): LookupRequest {
-  return { kind, query: options.query ?? '', values: options.values ?? [], limit: options.limit ?? 50, signal: options.signal ?? new AbortController().signal }
+  return {
+    kind,
+    query: options.query ?? '',
+    values: options.values ?? [],
+    answers: options.answers ?? {},
+    limit: options.limit ?? 50,
+    signal: options.signal ?? new AbortController().signal,
+  }
 }
 
 /**
@@ -132,7 +139,8 @@ describe.each(ENGINES)('lookups on $engine', ({ connection }) => {
     expect(plane.sent.map((sent) => `${sent.method} ${sent.url}`)).toEqual([
       `POST ${plane.base}/v1/forms/${formId}/lookups/${encodeURIComponent(source)}/query`,
     ])
-    expect(body(0)).toEqual({ operation: 'create', search: 'Muster', limit: 20 })
+    // The answers it is told go with it, `{}` from a field that reads nothing (0193).
+    expect(body(0)).toEqual({ operation: 'create', search: 'Muster', limit: 20, answers: {} })
     expect(plane.sent[0]?.headers['authorization']).toBe(`Bearer ${plane.tokens.clerk}`)
   })
 
@@ -142,7 +150,7 @@ describe.each(ENGINES)('lookups on $engine', ({ connection }) => {
   test('an empty search lists the tenant’s customers', async () => {
     const { form, source } = await published()
     expect(labelsOf(await lookupSources(plane.client(), formId, form, 'create')[source]?.resolve(request('search')))).toEqual(['Muster AG'])
-    expect(body(0)).toEqual({ operation: 'create', search: '', limit: 50 })
+    expect(body(0)).toEqual({ operation: 'create', search: '', limit: 50, answers: {} })
   })
 
   // A search says whether its list goes on, never how long it is
@@ -165,7 +173,7 @@ describe.each(ENGINES)('lookups on $engine', ({ connection }) => {
       .map((customer) => customer.name)
     const empty = await lookup.resolve(request('search', { limit: lookup.maxRows }))
     expect({ labels: labelsOf(empty), more: pageOf(empty).more, withheld: pageOf(empty).withheld }).toEqual({ labels: first, more: true, withheld: 0 })
-    expect(body(0)).toEqual({ operation: 'create', search: '', limit: DEFAULT_MAX_PAGE_SIZE })
+    expect(body(0)).toEqual({ operation: 'create', search: '', limit: DEFAULT_MAX_PAGE_SIZE, answers: {} })
     const page = await lookup.resolve(request('search', { query: 'First', limit: lookup.maxRows }))
     expect({ labels: labelsOf(page), more: pageOf(page).more }).toEqual({ labels: first, more: false })
     const later = await lookup.resolve(request('search', { query: 'Later 07', limit: lookup.maxRows }))
@@ -325,5 +333,46 @@ describe.each(ENGINES)('a lookup that offers only active customers on $engine (0
       const sources = lookupSources(plane.client(plane.tokens.otherClerk), formId, form, operation)
       expect(await sources[source]?.resolve(request('labels', { values: [held], limit: 1 })), operation).toEqual([{ value: held, label: 'Other Tenant GmbH' }])
     }
+  })
+})
+
+describe.each(ENGINES)('a lookup narrowed by its record on $engine (0191, 0193)', ({ connection }) => {
+  const formId = `${connection}-visit`
+
+  /** A key's token, as a lookup and a record spell it. */
+  function tokenOf(value: string): string {
+    const encoded = encodeKeyToken([value])
+    if (!encoded.ok) throw new Error(encoded.message)
+    return encoded.token
+  }
+
+  // The visit's town is told the region (0193), and a renderer hands its
+  // source the region the form holds as `answers`: the search sends them,
+  // and is answered the tenant's towns of that region, never every town;
+  // told no region, nothing. A source that dropped the answers would send
+  // a search the server answers an empty page whatever the form holds --
+  // the host page's town offering nothing, as it did before 0193. A
+  // label request sends none: the town a visit holds is named whatever
+  // region the form holds now, so a stored town of the north stays named
+  // while the form says south. This file needs Docker, and no case of it
+  // has been watched failing.
+  test('a search sends the answers its list is told, and is narrowed by them; labels send none', async () => {
+    const { form } = expectOk(await plane.client().form(formId))
+    const town = form.model.fields.find((field) => field.key === 'town')
+    if (town?.optionsSource === undefined) throw new Error('the generated visit form has no town lookup')
+    expect(town.optionsReads).toEqual(['region'])
+    plane.sent.length = 0
+    const lookup = lookupSources(plane.client(), formId, form, 'create')[town.optionsSource]
+    if (lookup === undefined) throw new Error('no source for the town')
+    const [north, south, northport] = [tokenOf('N'), tokenOf('S'), tokenOf('1')]
+    expect(labelsOf(await lookup.resolve(request('search', { answers: { region: north } })))).toEqual(['Northfield', 'Northport'])
+    expect(body(0)).toEqual({ operation: 'create', search: '', limit: 50, answers: { region: north } })
+    expect(labelsOf(await lookup.resolve(request('search', { answers: { region: south } })))).toEqual(['Southby'])
+    expect(labelsOf(await lookup.resolve(request('search')))).toEqual([])
+    plane.sent.length = 0
+    expect(await lookup.resolve(request('labels', { values: [northport], answers: { region: south }, limit: 1 }))).toEqual([
+      { value: northport, label: 'Northport' },
+    ])
+    expect(body(0)).toEqual({ operation: 'create', tokens: [northport] })
   })
 })

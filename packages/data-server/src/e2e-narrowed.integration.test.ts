@@ -29,8 +29,10 @@ import { DRIVER_FACTORIES } from './drivers.js'
  * already disagrees keeps it through an update of something else. The
  * route's and the planner's own decisions -- which answer is read, what
  * an empty one offers, when a kept town is checked again -- are
- * runtime-narrowed.test.ts's, over fake ports. No case here has been
- * watched failing: this suite needs Docker, and first ran in CI.
+ * runtime-narrowed.test.ts's, over fake ports. The form is published and
+ * served in spec 7, its town told the region (0193): what a version must
+ * say is bundle-narrowed.test.ts's. No case here has been watched
+ * failing: this suite needs Docker, and first ran in CI.
  *
  * Not declared with `covers()`: this suite runs on the default images
  * alone, and a case the report holds must pass on every image of the
@@ -231,6 +233,18 @@ describe.each([
   const query = (answers?: Record<string, unknown>) =>
     call('POST', `/v1/forms/${formId}/lookups/${source}/query`, clerk, { operation: 'create', search: '', ...(answers === undefined ? {} : { answers }) })
   const read = async (id: string) => (await call('POST', `/v1/forms/${formId}/records/read`, clerk, { record: tokenOf(id) })).json()
+
+  // Published as the generator writes it and served as published (0193):
+  // spec 7, the town's select told the region, so both renderers send the
+  // town's list the region the form holds, which the searches below stand
+  // in for. A form served in spec 5, or without the reads, would leave a
+  // host page's town offering nothing.
+  test('is published and served in spec 7, its town told the region', async () => {
+    const opened = await call('GET', `/v1/forms/${formId}`, clerk)
+    expect(opened.statusCode, opened.body).toBe(200)
+    const { form } = opened.json<{ form: FormSchema }>()
+    expect([form.specVersion, form.model.fields.find((field) => field.key === 'town')?.optionsReads]).toEqual(['7', ['region']])
+  })
 
   // The region the form holds narrows the towns offered, within tenant 1's:
   // the north's two and not tenant 2's Norvik; the south's one. Asked with

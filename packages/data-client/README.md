@@ -61,7 +61,7 @@ only for an abort the caller asked for, with the AbortError it raised.
 | `reconcile(formId, unknown)` | `POST /v1/forms/:id/records/read`, or nothing when there is no token |
 | `reconcileChosen(formId, unknown)` | `POST /v1/forms/:id/records/read` for each record an `UnknownChosen` names, one at a time, each read as a lost delete or a lost update of it alone (0173, 0175) |
 | `reconcileLines(formId, unknown, checks?)` | `…/create-lines-answer`, then `POST /v1/forms/:id/records/read` for each line it does not settle whose key the check named, one at a time (0183) |
-| `query(formId, source, { operation, search, offset?, limit? }, signal?)` | `POST /v1/forms/:id/lookups/:source/query` |
+| `query(formId, source, { operation, search, offset?, limit?, answers? }, signal?)` | `POST /v1/forms/:id/lookups/:source/query`, `answers` the form's answers a lookup narrowed by its record is narrowed by (0191, 0193) |
 | `resolve(formId, source, { operation, tokens }, signal?)` | `POST /v1/forms/:id/lookups/:source/resolve` |
 | `saveView(formId, { name, filter, sort })` | `POST /v1/forms/:id/views/save` → `{ own }`, the person's views (0126) |
 | `removeView(formId, name)` | `POST /v1/forms/:id/views/remove` → `{ own }` |
@@ -367,7 +367,12 @@ neither text nor `null`: upgrade the server before the client.
   matching rows whose key does not fit a token, which the server counts as
   `omitted` and cannot offer
   ([0012](../../docs/decisions/0012-a-lookup-token-is-a-reference-not-a-permission.md)).
-  A label request answers the rows it names, as a list. Each source's
+  A label request answers the rows it names, as a list. A search sends
+  the answers the renderer tells its source, which a spec 7 form's
+  `optionsReads` names and a lookup narrowed by its record is narrowed
+  by, `{}` for a field that reads none; a label request sends none,
+  since a stored value is named whatever the form holds now
+  ([0193](../../docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). Each source's
   `maxRows` is `DEFAULT_MAX_PAGE_SIZE`, the largest page the runtime plane
   answers a lookup, so a renderer asks for and shows exactly that page.
   What a control says of it is the renderer's own (formancy.ai 0177): in
@@ -375,7 +380,7 @@ neither text nor `null`: upgrade the server before the client.
   narrow.", under a plain select "Showing the first 50; there are more
   than this list can show.", how many matches cannot be chosen here only
   when the list is complete, and nothing under a closed typeahead or a
-  field a rule disables. The Blueprint theme of formancy 0.6.0 to 0.14.0 draws a
+  field a rule disables. The Blueprint theme of formancy 0.6.0 to 0.15.0 draws a
   typeahead's open list over the line its sentence is on, as the other
   three reference themes' stylesheets place it too, so a sighted person
   does not read the sentence while the list is open; a screen reader hears
@@ -414,7 +419,7 @@ neither text nor `null`: upgrade the server before the client.
   it is, beside the field and in the error summary, as observed at 0.3.0 on
   2026-10-09, at 0.4.0 on 2026-10-10 and at 0.5.0 on 2026-10-11, and read
   in 0.6.0's code on 2026-10-18, 0.7.0's on 2026-10-22, 0.11.0's on
-  2026-10-30, 0.13.0's on 2026-11-05 and 0.14.0's on 2026-11-27, where
+  2026-10-30, 0.13.0's on 2026-11-05, 0.14.0's on 2026-11-27 and 0.15.0's on 2026-12-20, where
   an entry passes through
   `errorSentence`, which words
   the engine's own codes and says any other entry as it is, so
@@ -490,16 +495,21 @@ to update asks under update's filter without a new application.
   was a list of `{ value, label }`, so a list of exactly one page looked
   complete. Past the page a typeahead narrows as the person types; a plain
   select cannot, and says so.
-- **Its types are `@formancy/spec` 0.14.0's.** `PublishedForm.form` is the
+- **Its types are `@formancy/spec` 0.15.0's.** `PublishedForm.form` is the
   `FormSchema` of the `@formancy/spec` this package pins exactly (0002), and
   there `specVersion` may be `"6"`, which `@formancy/core` before 0.14.0
-  does not declare, though every form this module generates says `"5"`. A
-  host whose engine is at 0.8.0 to 0.13.0 meets TS2322 on `specVersion` at
-  `createFormEngine` in the React snippet above, measured against
-  `@formancy/core` 0.13.0 with TypeScript 6.0.3 and `skipLibCheck` off on
-  2026-11-27, and casts the form to its own `@formancy/spec`'s
-  `FormSchema`, since a spec 5 document is one such an engine reads, or
-  moves to 0.14.0. One older than 0.8.0 met the same when the types admitted `"5"`,
+  does not declare, or `"7"`, which none before 0.15.0 does. A form this
+  module generates says `"5"`, or `"7"` where a lookup is narrowed by
+  another field of its record
+  ([0193](../../docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). A
+  host whose engine is at 0.8.0 to 0.14.0 meets TS2322 on `specVersion` at
+  `createFormEngine` in the React snippet above -- measured for `"6"`
+  against `@formancy/core` 0.13.0 with TypeScript 6.0.3 and `skipLibCheck`
+  off on 2026-11-27, and not measured again for `"7"` -- and casts the form
+  to its own `@formancy/spec`'s `FormSchema`, since a spec 5 document is
+  one such an engine reads, or moves to 0.15.0. A spec 7 form such an
+  engine refuses at runtime, so a host that draws a form narrowing a
+  lookup moves its renderer to 0.15.0 first. One older than 0.8.0 met the same when the types admitted `"5"`,
   and a form published since 0118 is spec 5 itself, which such a renderer
   refuses at runtime, so the host moves its renderer to 0.8.0 or later; a
   form published before is spec 3, which it may cast as well

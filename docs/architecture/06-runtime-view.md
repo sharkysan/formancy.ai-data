@@ -79,6 +79,8 @@ without database VIEW DEFINITION reports row security `unknown` (0027).
 2. `generateForm` (`packages/data-core/src/generate/generate.ts`) returns
    a spec 5 document, a field's help text its column's comment
    ([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)),
+   or a spec 7 one where a lookup is narrowed by its record, its select
+   told the fields narrowing it (0193),
    its `FormBindings` and its notes, with no model, clock or randomness
    ([0009](../decisions/0009-generation-is-deterministic-and-says-what-it-chose.md)).
    `apps/examples` runs it in the browser, over a captured snapshot
@@ -492,7 +494,13 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    WHERE (PostgreSQL [0016](../decisions/0016-postgres-operations.md), SQL
    Server [0017](../decisions/0017-sqlserver-operations.md)). Zero rows is
    followed by one read that tells `stale` from `not-found`. Stale is 409,
-   and the session keeps the person's draft, merging nothing (0029). A
+   and the session keeps the person's draft, merging nothing (0029). A save
+   answered sets the stored answers back into the engine in one write, so a
+   lookup narrowed by its record keeps its choice with the answer narrowing
+   it ([formancy.ai 0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 0193); a choice the engine cleared
+   when that answer changed has left the form, and an update sends it as
+   null, which a column the update is sent nothing for would not be
+   (`apps/host/src/cleared.ts`). A
    trigger that refuses the write with a message starting
    `formancy: refused: ` is 422 `declined` with the rest of it, which the
    host page says as the database's own words and the log and the audit
@@ -685,7 +693,13 @@ its region's towns ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another
 from two places, and never mixes them:
 
 1. **A search to pick** (`routes/runtime-lookups.ts`), for a create or an
-   update: the request's `answers`, of which data-core's
+   update: the request's `answers`, which a host page sends because the
+   form is served in spec 7 and the lookup's select is told the fields
+   narrowing it, `optionsReads` ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)): either renderer hands its
+   source the answers the form holds now, and data-client's
+   `lookupSources` sends them with a search and never with a label
+   request; the grid's lookup cell works them out from the open record's
+   engine the same way (`lookup-editor.tsx`). Of these answers, data-core's
    `answeredNarrowing` (`records/narrowing.ts`) reads the one answer of the
    field writing each pair's root column, through that field's own
    decoder. Each term is appended after the actor's filter and the
@@ -714,10 +728,16 @@ Held by `packages/data-server/src/routes/runtime-narrowed.test.ts`, over
 fake ports, and `packages/data-core/src/records/narrowing.test.ts`; on both
 engines by each adapter's `lookups-narrowed.integration.test.ts`, the shared
 `NARROW_PARITY` cases, and by
-`packages/data-server/src/e2e-narrowed.integration.test.ts`. What it costs:
-the host page sends no answers yet, so it offers a narrowed lookup nothing;
-an update that changes a narrowing field and is planned without the record
-as read is refused `record-not-read`.
+`packages/data-server/src/e2e-narrowed.integration.test.ts`; the version
+and the reads by `packages/data-core/src/generate/reads.test.ts` and
+`packages/data-server/src/bundle-narrowed.test.ts`; what the host page
+writes of the pair, without a server, by
+`apps/host/src/narrowed-writes.test.ts`; and through the page, both
+renderers and the grid's cell, by `apps/host/src/narrowed.test.tsx`
+(0193). What it costs: a renderer older than 0.15.0 refuses the whole form;
+while the narrowing field is empty the lookup offers nothing and says no
+more than that nothing matches; an update that changes a narrowing field
+and is planned without the record as read is refused `record-not-read`.
 
 ## 6.9 Reviewing drift, regenerating and restoring
 

@@ -46,11 +46,12 @@ describe('a lookup narrowed by its record', () => {
       ])
       expect(Object.hasOwn(fieldOf(visitForm(atlas(kind), visitRequest(null)).bindings, 'town'), 'narrowedBy')).toBe(false)
     }
-    // Nothing else of the form moves: the narrowing is the lookup's binding alone.
+    // Nothing else of the bindings moves: the narrowing is the lookup's binding alone. What the
+    // form tells the town's list, and the spec version that takes, is reads.test.ts's (0193).
     const narrowed = visitForm()
     const plain = visitForm(atlas(), visitRequest(null))
-    expect(narrowed.form).toEqual(plain.form)
     expect({ ...fieldOf(narrowed.bindings, 'town'), narrowedBy: undefined }).toEqual({ ...fieldOf(plain.bindings, 'town'), narrowedBy: undefined })
+    expect(narrowed.bindings.fields.filter((binding) => binding.field !== 'town')).toEqual(plain.bindings.fields.filter((binding) => binding.field !== 'town'))
   })
 
   // An administrator reads what the lookup offers in its note, and that

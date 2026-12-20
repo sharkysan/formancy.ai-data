@@ -1,6 +1,6 @@
 # 0191 — A lookup may be narrowed by another field of its record, and a save checks the value the record will hold
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0193](0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md): the form is generated in spec 7, its narrowed lookup told the fields that narrow it, and the host page sends their answers with a search, in the form and in the grid's cell, so its "a host page offers a narrowed lookup nothing yet" no longer holds
 - **Date:** 2026-12-16
 - **Deciders:** Daniel Bacher
 - **Verified by:** written on 2026-12-16 on a Windows machine without

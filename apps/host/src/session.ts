@@ -15,6 +15,7 @@ import type { Work } from './leave.js'
 import type { TakenRows } from './save-set.js'
 import { recordOutcome } from './with-rows.js'
 import type { WithRows } from './with-rows.js'
+import { clearedSince } from './cleared.js'
 import { drawnCopies } from './drawn-copies.js'
 
 /*
@@ -27,7 +28,7 @@ import { drawnCopies } from './drawn-copies.js'
  *   set back into it, so the stored spelling shows (`12.5` is `12.5000` in a
  *   numeric(18,4)). The session takes the record and the new version. The
  *   form stays editable while a save is in flight -- neither renderer holds
- *   input, at 0.3.0 to 0.14.0 -- so an answer the person changed since
+ *   input, at 0.3.0 to 0.15.0 -- so an answer the person changed since
  *   pressing Save is newer than the stored one: it is left as it is, and the
  *   result says that changes are not saved yet.
  * - **stale** (409): nothing is touched. The person's draft stays in the
@@ -35,7 +36,7 @@ import { drawnCopies } from './drawn-copies.js'
  *   draft. Nothing merges.
  * - **invalid**: the server named fields, and its sentences go onto them
  *   through `applyServerErrors` -- sentences, because the renderers print an
- *   entry verbatim, at 0.3.0 to 0.14.0 (`fieldProblems`).
+ *   entry verbatim, at 0.3.0 to 0.15.0 (`fieldProblems`).
  * - **refused**: anything else is the server's sentence, verbatim, and is not
  *   sent again (0015).
  * - **declined**: a refusal the deployment worded for the person (0156), its
@@ -316,12 +317,18 @@ export function createSession({ client, formId, definition, renderer, namespace,
     // What the record now holds, as the form would show it: what was
     // submitted, in the stored spelling where the server says one.
     const held: Record<string, unknown> = { ...submitted }
+    const stored: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(outcome.value.answers)) {
       if (!keys.has(key)) continue
       held[key] = value
-      if (same(now[key], submitted[key])) engine.setValue([key], value)
+      if (same(now[key], submitted[key])) stored[key] = value
       else newer = true
     }
+    // In one write, holding every answer: a write of an answer a lookup's
+    // list reads clears the choice it narrows unless the same write holds
+    // that choice too (formancy.ai 0253), so the region in its stored
+    // spelling written alone would clear the town the record holds (0193).
+    if (Object.entries(stored).some(([key, value]) => !same(now[key], value))) engine.setValue([], { ...now, ...stored })
     baseline = held
     const record = outcome.value.record ?? undefined
     state = { record, version: outcome.value.version ?? undefined, operation: operationFor(record) }
@@ -332,9 +339,12 @@ export function createSession({ client, formId, definition, renderer, namespace,
   async function send(engine: FormEngine, generation: number, answers: Record<string, unknown>, taken: TakenRows | null): Promise<SaveResult> {
     // A copy: the answers as submitted, whatever the engine holds by the time the server answers.
     const submitted = structuredClone(answers)
-    // And what goes: every answer but those this person writes in no operation (0117).
-    const sent = Object.fromEntries(Object.entries(submitted).filter(([key]) => !unwritten.has(key)))
     const { record, version, follows } = state
+    // And what goes: every answer but those this person writes in no operation (0117) -- and, in an update, each the form no longer holds, cleared (cleared.ts).
+    const sent = {
+      ...Object.fromEntries(Object.entries(submitted).filter(([key]) => !unwritten.has(key))),
+      ...(record !== undefined && follows === undefined ? clearedSince(baseline, submitted, (key) => keys.has(key) && !unwritten.has(key)) : {}),
+    }
     if (taken !== null && rows !== undefined) {
       // With its rows (0155): its answers where they changed, none where they did not -- a touch, which moves its version.
       const moved = [...new Set([...Object.keys(submitted), ...Object.keys(baseline)])].some((key) => !same(submitted[key], baseline[key]))

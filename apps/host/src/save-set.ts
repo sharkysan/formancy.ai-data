@@ -12,6 +12,7 @@ import type {
   TogetherChild,
 } from '@formancy/data-client'
 import type { ChildForm } from './children.js'
+import { clearedSince } from './cleared.js'
 import { listed } from './grid-datasource.js'
 import { boundSaid, changesSaid, countsOf, markOf, mayOf } from './rows-said.js'
 import { createSession, NEWER } from './session.js'
@@ -133,7 +134,7 @@ function withoutParent(answers: Readonly<Record<string, unknown>>, field: string
   return Object.fromEntries(Object.entries(answers).filter(([key]) => key !== field))
 }
 
-/** Every answer of the form typed into copied into the other, where it differs: one draft, drawn by each renderer. */
+/** The form typed into copied whole into the other, where they differ: one draft, drawn by each renderer. */
 function mirror(sessions: readonly Session[]): void {
   let copying = false
   const engines = sessions.map((session) => session.opened().engine)
@@ -146,16 +147,11 @@ function mirror(sessions: readonly Session[]): void {
         for (const to of engines) {
           if (to === from) continue
           const have = to.value() as Record<string, unknown>
-          for (const [key, value] of Object.entries(want)) {
-            // A field a rule computes is the rule's: the other form computes it too.
-            if (!same(value, have[key])) {
-              try {
-                to.setValue([key], value)
-              } catch {
-                // Not settable there: the rule's own, as here.
-              }
-            }
-          }
+          const keys = new Set([...Object.keys(want), ...Object.keys(have)])
+          // Whole, in one write at the root, which clears no choice: copied as the answers that differ over what the
+          // other holds, a choice this form's change cleared by taking its key out (formancy.ai 0253, 0193) would
+          // stay in the other beside the answer that cleared it. Generated forms compute no field a rule would own.
+          if ([...keys].some((key) => !same(want[key], have[key]))) to.setValue([], structuredClone(want))
         }
       } finally {
         copying = false
@@ -228,11 +224,13 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
     return sessions
   }
 
-  /** What a row's change sends: every answer the write takes from this person (0117), never the field naming the record. */
+  /** What a row's change sends: every answer the write takes from this person (0117), never the field naming the record -- and, in an update, each its form no longer holds, cleared (cleared.ts). */
   function answersOf(child: ChildRows, session: Session, kind: 'create' | 'update'): Record<string, unknown> {
     const accepted = child.form.definition.writable[kind]
     const value = (session.opened().engine.value() ?? {}) as Record<string, unknown>
-    return Object.fromEntries(Object.entries(value).filter(([key]) => key !== child.form.child.field && (accepted === null || accepted.includes(key))))
+    const takes = (key: string): boolean => key !== child.form.child.field && (accepted === null || accepted.includes(key))
+    const cleared = kind === 'update' ? clearedSince(session.saved().answers, value, takes) : {}
+    return { ...Object.fromEntries(Object.entries(value).filter(([key]) => takes(key))), ...cleared }
   }
 
   /** The children whose rows are the record's now. */

@@ -4,7 +4,7 @@ import { describeRoutine, type RoutineMeta } from '../routines.js'
 import { controlFor } from './controls.js'
 import { labelFor } from './names.js'
 import type { GenerationNote } from './types.js'
-import { GENERATED_SPEC_VERSION } from './version.js'
+import { PLAIN_SPEC_VERSION } from './version.js'
 
 /*
  * The dialog of an action (0159): the form a person answers before a run,
@@ -69,7 +69,8 @@ export function dialogFor(
   if (fields.length === 0) return null
   const title = actionLabel(name)
   return {
-    specVersion: GENERATED_SPEC_VERSION,
+    // A dialog holds no lookup, so nothing in it needs spec 7: a renderer at 0.14.0 opens it (0193).
+    specVersion: PLAIN_SPEC_VERSION,
     id: `${formId}.${name}`,
     title,
     model: { fields },

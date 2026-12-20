@@ -545,18 +545,21 @@ export function createDataClient(options: DataClientOptions) {
     linesAnswer: lines.linesAnswer,
     reconcileLines: lines.reconcileLines,
 
-    /** `POST …/lookups/:source/query`: one page of the options this person may pick for this operation. */
+    /**
+     * `POST …/lookups/:source/query`: one page of the options this person may pick for this operation, narrowed by
+     * `answers`, the form's answers a narrowed lookup's list is told (0191, 0193), which only ever take rows away.
+     */
     query: (
       formId: string,
       source: string,
-      q: { operation: LookupOperation; search: string; offset?: number; limit?: number },
+      q: { operation: LookupOperation; search: string; offset?: number; limit?: number; answers?: Readonly<Record<string, unknown>> },
       signal?: AbortSignal,
     ): Promise<Outcome<LookupResult>> =>
       lookups(
         formId,
         source,
         'query',
-        { operation: q.operation, search: q.search, offset: q.offset, limit: q.limit },
+        { operation: q.operation, search: q.search, offset: q.offset, limit: q.limit, answers: q.answers },
         (body) => (isLookupResult(body) ? body : undefined),
         signal,
       ),

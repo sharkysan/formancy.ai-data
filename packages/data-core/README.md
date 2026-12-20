@@ -56,10 +56,16 @@ browser.
   [*What it is tested on*](../../docs/guide/tested-on.md) row from it
   ([0073](../../docs/decisions/0073-azure-sql-is-not-tested-and-the-release-says-so.md)).
 - **Form generation**: `generateForm(snapshot, request)` returns a spec 5
-  formancy document, its `FormBindings`, and a note on every choice it made.
-  `GENERATED_SPEC_VERSION` is that `"5"`, and `SERVED_SPEC_VERSIONS` the
-  versions the data server holds every stored version to: it and `"3"`,
-  which every release before 0118 generated. A field's help text is its
+  formancy document, or a spec 7 one where a lookup is narrowed by its
+  record, its `FormBindings`, and a note on every choice it made.
+  `PLAIN_SPEC_VERSION` is that `"5"`, `NARROWING_SPEC_VERSION` that `"7"`,
+  and `generatedSpecVersion(bindings.fields)` says which a form is in;
+  `SERVED_SPEC_VERSIONS` the versions the data server holds every stored
+  version to: both and `"3"`, which every release before 0118 generated.
+  Each narrowed lookup's select carries spec 7's `optionsReads`, the
+  fields that narrow it, once each, from `readsOf`, and `readsProblems`
+  is what a stored form, base or action's dialog is held to
+  ([0193](../../docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). A field's help text is its
   column's comment, trimmed, from `helpTextFor`; none for a lookup over
   several columns or a comment past 300 characters, which its note says
   ([0118](../../docs/decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md)).

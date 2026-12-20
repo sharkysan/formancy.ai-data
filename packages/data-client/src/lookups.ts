@@ -19,8 +19,21 @@ export type { LookupOperation } from './client.js'
  * when either contract moves.
  */
 
-/** What a source reads of a renderer's request: the kind, the query or the stored values, the limit, and the signal. */
-export type LookupRequest = { kind: 'search' | 'labels'; query: string; values: readonly string[]; limit: number; signal: AbortSignal }
+/**
+ * What a source reads of a renderer's request: the kind, the query or the
+ * stored values, the answers the field's list is told, the limit, and the
+ * signal. `answers` is required, as both renderers' `OptionsRequest` has it
+ * from formancy 0.15.0 on (formancy.ai 0252): every request carries it,
+ * `{}` for a field whose document reads nothing.
+ */
+export type LookupRequest = {
+  kind: 'search' | 'labels'
+  query: string
+  values: readonly string[]
+  answers: Readonly<Record<string, unknown>>
+  limit: number
+  signal: AbortSignal
+}
 
 /**
  * One named list, answering through the runtime plane: a search with a page
@@ -64,11 +77,15 @@ export function sourceNames(form: FormSchema): string[] {
  * moves from create to update after its first save asks under update's filter
  * without a new map -- which, in Angular, would mean a new application.
  *
- * A search sends the renderer's query and limit, and answers a page that
- * says whether the list goes on and how many matching rows could not be
- * offered, never how many match (`optionsPage`, 0085); a label request
- * resolves the stored tokens, answers the rows it named as a list, and asks
- * nothing when there are none. A token the person may not see is left out,
+ * A search sends the renderer's query and limit, and the answers the
+ * field's list is told, which narrow a lookup narrowed by its record (0191,
+ * 0193) and are read for no other; and answers a page that says whether
+ * the list goes on and how many matching rows could not be offered, never
+ * how many match (`optionsPage`, 0085). A label request resolves the
+ * stored tokens, sends no answers -- a stored value names itself whatever
+ * the form holds now, as formancy.ai 0252 says of a `labels` request --
+ * answers the rows it named as a list, and asks nothing when there are
+ * none. A token the person may not see is left out,
  * not an error. A refusal rejects with the server's sentence, which the
  * renderer shows as "could not be loaded"; an abort rejects with the
  * AbortError.
@@ -84,7 +101,12 @@ export function lookupSources(
     maxRows: DEFAULT_MAX_PAGE_SIZE,
     async resolve(request) {
       if (request.kind === 'search') {
-        const page = await client.query(formId, name, { operation: current(), search: request.query, limit: request.limit }, request.signal)
+        const page = await client.query(
+          formId,
+          name,
+          { operation: current(), search: request.query, limit: request.limit, answers: request.answers },
+          request.signal,
+        )
         if (!page.ok) throw new Error(page.message)
         return optionsPage(page.value)
       }
