@@ -15,6 +15,7 @@ import type { Work } from './leave.js'
 import type { TakenRows } from './save-set.js'
 import { recordOutcome } from './with-rows.js'
 import type { WithRows } from './with-rows.js'
+import { clearedSince } from './cleared.js'
 import { drawnCopies } from './drawn-copies.js'
 
 /*
@@ -338,9 +339,12 @@ export function createSession({ client, formId, definition, renderer, namespace,
   async function send(engine: FormEngine, generation: number, answers: Record<string, unknown>, taken: TakenRows | null): Promise<SaveResult> {
     // A copy: the answers as submitted, whatever the engine holds by the time the server answers.
     const submitted = structuredClone(answers)
-    // And what goes: every answer but those this person writes in no operation (0117).
-    const sent = Object.fromEntries(Object.entries(submitted).filter(([key]) => !unwritten.has(key)))
     const { record, version, follows } = state
+    // And what goes: every answer but those this person writes in no operation (0117) -- and, in an update, each the form no longer holds, cleared (cleared.ts).
+    const sent = {
+      ...Object.fromEntries(Object.entries(submitted).filter(([key]) => !unwritten.has(key))),
+      ...(record !== undefined && follows === undefined ? clearedSince(baseline, submitted, (key) => keys.has(key) && !unwritten.has(key)) : {}),
+    }
     if (taken !== null && rows !== undefined) {
       // With its rows (0155): its answers where they changed, none where they did not -- a touch, which moves its version.
       const moved = [...new Set([...Object.keys(submitted), ...Object.keys(baseline)])].some((key) => !same(submitted[key], baseline[key]))
