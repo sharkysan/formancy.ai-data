@@ -14,11 +14,14 @@ import type { Engine, Plane } from './test-plane.js'
  * town's list told the region (0193). Each renderer's typeahead hands the
  * source the region the form holds, which the client sends with a search,
  * so Town offers the towns of that region; a person's change of the
- * Region clears the Town in the same write (formancy.ai 0253), in both
- * panes; a visit opened, and a save settled, keeps the pair it holds; a
+ * Region clears the Town in the same write (formancy.ai 0253), in either
+ * renderer's form; a visit opened, and saved, keeps the pair it holds; a
+ * visit moved to another region is saved with its town cleared; a
  * town moved to another region between the pick and the save is refused
  * on Town; and the Records grid's Town cell searches with the region its
- * row holds.
+ * row holds. What a save sends of a cleared Town, how a save's answer is
+ * set back and how a together row's two forms stay one draft are
+ * narrowed-writes.test.ts's, which needs no server.
  *
  * This file needs Docker, and no case of it has been watched failing:
  * each says what it would fail on without what 0193 adds.
@@ -150,11 +153,11 @@ describe.each(ENGINES)('a town narrowed by its region on $engine', (engine: Engi
   const { connection, visit } = engine
 
   // A visit to Northport in the north, opened, shows the pair it holds in
-  // both panes -- the record is the engine's initial value, which clears
-  // nothing -- and a save of its note settles the stored answers back in
-  // one write, which holds the town with the region (session.ts): written
-  // answer by answer, the region in its stored spelling would clear the
-  // town before the town was written, and a pane would show none.
+  // both panes, and still does once a save of its note is answered: the
+  // record is the engine's initial value, and the save's answer is set back
+  // in one write, neither of which clears a choice. An engine that cleared
+  // the town whenever an answer its list reads was written, a record opened
+  // or a save answered included, would show this visit no town.
   test('a visit opened, and saved, keeps the region and the town it holds', async () => {
     const note = stamp('kept')
     const { record, region, town } = await northVisit(visit, note)
@@ -177,27 +180,54 @@ describe.each(ENGINES)('a town narrowed by its region on $engine', (engine: Engi
 
   // The Town's list is told the Region, so it offers the region's towns;
   // a person's change of the Region clears the Town in that same write,
-  // in both panes, and the Town then offers the new region's towns alone.
-  // Served in spec 5, as before 0193, the Town was told nothing, and the
-  // server answered a search of it an empty page whatever the form held.
-  test('offers the towns of the region chosen, and a change of the region clears the town and offers the new region’s', async () => {
+  // and the Town then offers the new region's towns alone -- in each
+  // renderer's form, a draft of its own (0029), so each renderer is shown
+  // handing its source the answers. Served in spec 5, as before 0193, the
+  // Town was told nothing, the server answered a search of it an empty
+  // page whatever the form held, and the Town kept the north's town.
+  test.each(RENDERERS)(
+    'offers the towns of the region chosen in %s, and a change of the region clears the town and offers the new region’s',
+    async (renderer) => {
+      const user = await openVisit(visit)
+      await choose(user, renderer, 'Region', 'Nor', 'North')
+      await choose(user, renderer, 'Town', 'North', 'Northport')
+      await choose(user, renderer, 'Region', 'Sou', 'South')
+      await holds(renderer, 'Town', '')
+      const town = box(renderer, 'Town')
+      await user.clear(town)
+      await user.type(town, 'o')
+      await waitFor(() => expect(townOptions(renderer)).toEqual(['Southby']), ARRIVES)
+    },
+  )
+
+  // A visit to Northport moved to the south, its Town left as the change
+  // cleared it, is saved with no town: the update says the Town is
+  // cleared (cleared.ts), and the server stores NULL. Sent as the form
+  // holds it, with no town at all, the update would keep Northport, which
+  // the server checks under the south and refuses on a Town the person
+  // sees empty (0191).
+  test('a visit moved to another region and saved with its town cleared holds no town', async () => {
+    const note = stamp('moved')
+    const { record } = await northVisit(visit, note)
     const user = await openVisit(visit)
-    await choose(user, 'React', 'Region', 'Nor', 'North')
-    await choose(user, 'React', 'Town', 'North', 'Northport')
-    await holds('Angular', 'Town', 'Northport')
+    await load(user, record)
+    await loaded(record, 'Visit')
+    await holds('React', 'Town', 'Northport')
     await choose(user, 'React', 'Region', 'Sou', 'South')
-    for (const renderer of RENDERERS) await holds(renderer, 'Town', '')
-    const town = box('React', 'Town')
-    await user.clear(town)
-    await user.type(town, 'o')
-    await waitFor(() => expect(townOptions('React')).toEqual(['Southby']), ARRIVES)
+    await holds('React', 'Town', '')
+    await user.click(within(visitPaper('React')).getByRole('button', { name: 'Save' }))
+    await said('React', /^Saved\.$/)
+    const stored = await plane.clerk.read(visit, record)
+    expect(stored.ok && stored.value.answers['town']).toBe(null)
   })
 
   // A town offered in the north and chosen there, moved to the south by
   // another application before the save, is no pick for a visit in the
   // north: the save is refused on Town, in the words any selection that
   // is not an option gets, as a customer made inactive meanwhile is
-  // (picks.test.tsx).
+  // (picks.test.tsx). A save checked against the region the search was
+  // told, or not checked at all, would store a town of the south on a
+  // visit in the north; served in spec 5, the Town offered nothing to pick.
   test('refuses a town moved to another region between the pick and the save, on Town', async () => {
     const id = TOWNS[connection] ?? 0
     const name = `Nordhafen ${String(id)}`
