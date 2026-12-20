@@ -377,11 +377,16 @@ Customer, as one deleted meanwhile is
 ([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
 
 A lookup narrowed by another field of its record -- a town of the region
-chosen -- offers nothing on this page yet: the page does not send the
-form's answers with its search, and the server offers a narrowed lookup
-nothing without them. A record that already holds a town still shows its
-name, and a save that changes neither the town nor the region keeps it
-([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+chosen -- offers the towns of the region the form holds now, in either
+renderer and in its cell of the Records grid, which send the region with
+every search; with no region it offers nothing, and says only that
+nothing matches. Choosing another region clears the town in the same
+change, in both panes, and the town then offers the new region's. A
+record that already holds a town shows its name whatever its region, a
+save keeps the pair it holds, and a save that changes neither the town
+nor the region keeps a pair that already disagrees
+([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md),
+[0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
 
 A lookup the record's form searches is edited in its cell, in the open
 record's row and in the new record's

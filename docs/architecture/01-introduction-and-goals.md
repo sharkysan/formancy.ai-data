@@ -171,6 +171,11 @@ places the order shows:
   its control, so a host whose renderer is older than `@formancy/*` 0.8.0
   refuses every form published since: goal 7 over an integrator's older
   renderer.
+- [0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)
+  generates a form that narrows a lookup by its record in spec 7, so the
+  host page's renderers tell the lookup the answers that narrow it, and a
+  host whose renderer is older than `@formancy/*` 0.15.0 refuses that form:
+  goal 7 over an integrator's older renderer, for that form alone.
 
 ## Scope
 

@@ -473,8 +473,27 @@ machine without Docker, each watched failing as 0191's Verified by lists.
 On both engines, by each adapter's `lookups-narrowed.integration.test.ts`
 -- the shared `NARROW_PARITY` cases, each declared with `covers()` -- and
 by `packages/data-server/src/e2e-narrowed.integration.test.ts`: written
-to compile on that machine, they have run only in CI. Nothing holds the
-host page's half, which does not exist yet.
+to compile on that machine, they have run only in CI.
+
+The browser half ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)) is held without a database by
+`packages/data-core/src/generate/reads.test.ts` -- a narrowing form in
+spec 7, each narrowed lookup told the fields that narrow it, once each,
+every other form and every action's dialog in spec 5, each accepted by
+formancy's validator, and the reads kept through every presentation -- and
+by `packages/data-server/src/bundle-narrowed.test.ts` and
+`routes/runtime-actions.test.ts`, a stored version or dialog whose
+version or reads its bindings do not say refused on read. Written on
+2026-12-20 on a machine without Docker, each watched failing as 0193's
+Verified by lists. By `packages/data-client/src/lookups.integration.test.ts`,
+a search sending its answers and a label request none, on both engines;
+by `packages/data-server/src/e2e-narrowed.integration.test.ts`, the form
+published and served in spec 7; and through the page by
+`apps/host/src/narrowed.test.tsx` -- the pair a visit holds kept when it
+opens and when a save settles, a change of the region clearing the town in
+both renderers and the town then offering the new region's, a town moved
+to another region before the save refused, and the grid's cell searching
+with its row's region -- and `apps/host/src/lookup-editor.test.tsx`: these
+were written to compile on that machine and have run only in CI.
 
 The host page's Import CSV ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)) is held on both engines,
 through the real server behind a fake `fetch`, by

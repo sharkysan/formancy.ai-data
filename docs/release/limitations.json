@@ -3445,7 +3445,7 @@
       ]
     },
     "0118": {
-      "reviewed": "sha256:6a5ae97017f45745d727d4493d687ab0be4f707c4682013babac810b0ef688d7",
+      "reviewed": "sha256:0b3708361e0f31da444b39cf76d76be0e159f8537449848722043b662b347643",
       "limitations": [
         {
           "area": "host",
@@ -3454,7 +3454,7 @@
         },
         {
           "area": "host",
-          "says": "A TypeScript host whose renderer is older than @formancy/* 0.14.0 casts @formancy/data-client's published form to its own FormSchema, because the client's types are @formancy/spec 0.14.0's, whose specVersion admits \"6\", though every generated form says \"5\"."
+          "says": "A TypeScript host whose renderer is older than @formancy/* 0.15.0 casts @formancy/data-client's published form to its own FormSchema, because the client's types are @formancy/spec 0.15.0's, whose specVersion admits \"6\" and \"7\", though every generated form says \"5\" but one that narrows a lookup by its record, which says \"7\" (0193)."
         },
         {
           "area": "forms",
@@ -4987,7 +4987,7 @@
       ]
     },
     "0163": {
-      "reviewed": "sha256:69fab213d4267afa89ca9074d839191cc515775ec908ac1a6b53fc6da064dfa2",
+      "reviewed": "sha256:0673662ab4c78e1085230fe5b769bc371ec6a8988531145e03bfd437db145527",
       "limitations": [
         {
           "area": "studio",
@@ -5617,7 +5617,7 @@
       ]
     },
     "0181": {
-      "reviewed": "sha256:1895017568775e964a33ddf6e5117b92729b0ca87e197a28ce5e871fe7ce5911",
+      "reviewed": "sha256:f69f1217f5862358d16fa637a874163a2d0883869f3316d10079fb5ca56e99eb",
       "limitations": [
         {
           "area": "host",
@@ -5626,7 +5626,7 @@
         },
         {
           "area": "host",
-          "says": "A lookup's cell follows the form's typeahead by a copy of its behaviour -- its 250 ms wait for the typing to stop, its stored answer listed first -- which nothing fails on when the renderers change theirs; its words and the rules for a search's answer are the renderers' own.",
+          "says": "A lookup's cell follows the form's typeahead by a copy of its behaviour -- its 250 ms wait for the typing to stop, its stored answer listed first, the answers its list is told worked out from the open record (0193) -- which nothing fails on when the renderers change theirs; its words and the rules for a search's answer are the renderers' own.",
           "heldBy": "apps/host/src/lookup-editor.test.tsx"
         },
         {
@@ -5948,13 +5948,8 @@
       ]
     },
     "0191": {
-      "reviewed": "sha256:edd297cf218bbc698c4df6961686437695e0b8247a214b5ca8f1d780f50cdf62",
+      "reviewed": "sha256:fc2989e01ba691defbd9dd3374df99616cf418975a65e7991179b07508bb9294",
       "limitations": [
-        {
-          "area": "host",
-          "says": "A lookup narrowed by another field of its record offers nothing on the host page yet: the page sends a search no answers, and the server answers a narrowed search without the answer it needs with an empty page; only a client of the deployment's own that sends the form's answers is offered its rows.",
-          "heldBy": "packages/data-server/src/routes/runtime-narrowed.test.ts"
-        },
         {
           "area": "forms",
           "says": "A lookup narrowed by its record offers nothing while the field narrowing it is empty, never every row, and a save refuses a value there in the words a value of another tenant's gets; a narrowing is an equality of one root column to one target column of the same kind, and no child row is narrowed by its parent's field.",
@@ -5995,6 +5990,32 @@
     "0192": {
       "reviewed": "sha256:9448dd40a6a96108aa2fb6979a86b6ece1a22497d038d840a37c3f2127979701",
       "none": "A choice of what the live demo's order offers: nothing a user, integrator or operator of a release meets. A deployment's own form offers every row of a lookup until its generation request names a condition, as 0189 says."
+    },
+    "0193": {
+      "reviewed": "sha256:63c277a7c5f92761eabd14049942d7d4beb9a03067656fccf1dd9d537c322728",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A form whose lookup is narrowed by another field of its record is spec 7, so a host whose renderer is older than @formancy/* 0.15.0 refuses it at runtime; every other generated form and every action's dialog stays spec 5 and opens as before.",
+          "heldBy": "packages/data-core/src/generate/reads.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "While the field narrowing a lookup is empty, the host page's lookup offers nothing and says only that nothing matches: no words beside it ask for the narrowing field first."
+        },
+        {
+          "area": "host",
+          "says": "A host of the deployment's own that hands a renderer option sources of its own, not @formancy/data-client's lookupSources, sends a narrowed lookup's search the request's answers itself, or is answered an empty page."
+        },
+        {
+          "area": "forms",
+          "says": "@formancy/data-core no longer exports GENERATED_SPEC_VERSION: a form's version is generatedSpecVersion of its bindings' fields, PLAIN_SPEC_VERSION (\"5\") or NARROWING_SPEC_VERSION (\"7\"), so code that compared a form with the one constant compares it with both."
+        },
+        {
+          "area": "operations",
+          "says": "A deployment rolled back to a release before 0193 refuses every version published since with a lookup narrowed by its record, as spec \"7\", until an earlier version is restored there; every other version is served as it was."
+        }
+      ]
     }
   }
 }

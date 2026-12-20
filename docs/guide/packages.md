@@ -34,13 +34,17 @@ column's comment, and the server serves spec 3 beside it, which every version
 published before says
 ([0118](../decisions/0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md),
 superseding [0042](../decisions/0042-generated-forms-stay-on-spec-3-after-spec-4-is-released.md)).
+A form whose lookup is narrowed by another field of its record is spec 7,
+the lookup's select told the fields that narrow it, which the server serves
+too ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
 A host whose renderer is older than `@formancy/*` 0.8.0 refuses a spec 5
 form outright, so it moves its renderer before a form is published again;
-nothing here runs an older renderer. Generated forms stay on spec 5, though
-formancy's builder writes spec 6 from `@formancy/*` 0.14.0 on. A TypeScript
-host whose renderer is older than 0.14.0 casts the published form to its own
-`FormSchema`, since `@formancy/data-client`'s types are those of the
-`@formancy/spec` it pins, where `specVersion` may be `"6"`.
+nothing here runs an older renderer; one older than 0.15.0 refuses a spec 7
+form the same way, and draws every other. No generated form is spec 6,
+though formancy's builder writes it from `@formancy/*` 0.14.0 on. A
+TypeScript host whose renderer is older than 0.15.0 casts the published form
+to its own `FormSchema`, since `@formancy/data-client`'s types are those of
+the `@formancy/spec` it pins, where `specVersion` may be `"6"` or `"7"`.
 
 A host draws a published form with `@formancy/react` or
 `@formancy/angular`, given its options by `@formancy/data-client`, and

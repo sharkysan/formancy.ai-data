@@ -263,10 +263,15 @@ get*](../../README.md#what-you-get) is the short version, and
   value against the one the record will hold: a create's, a changed
   town's, and the town a record keeps when its region changes. A pair
   that already disagrees is kept by a save that changes neither half.
-  The host page sends no answers yet, so it offers such a lookup nothing
-  until the browser's half arrives; nothing in the studio declares one,
-  and a regeneration that has to leave one out says so
+  Nothing in the studio declares one, and a regeneration that has to
+  leave one out says so
   ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+  The form is generated in spec 7, the lookup told the fields that narrow
+  it, so the host page's form and its Records grid send the answers with a
+  search and offer the rows of the value the record holds, and a change
+  of that value clears the choice; every other form stays spec 5, and a
+  renderer older than `@formancy/*` 0.15.0 refuses a spec 7 form
+  ([0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
 - **A lookup a person can search is a box to type into.** The generator
   draws it as a typeahead when the columns it shows include text or a whole
   number, which is what a search matches; a lookup that shows neither is a
