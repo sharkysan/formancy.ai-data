@@ -12,6 +12,140 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-21
+
+**The seventh release of Formancy Data.**
+- The host page creates a form's records from a CSV file: every line
+  checked first, then each created on its own, and each answered.
+- A lookup may offer only some rows -- "active customers only" -- and may
+  be narrowed by another field of its record -- "the towns of the region
+  chosen".
+- Every `@formancy/*` dependency is at formancy's 0.15.0, every image runs
+  Node 26, and the performance figures are measured again, on this
+  release's code.
+
+Built on formancy's `@formancy/*` packages at 0.15.0, where 0.6.0 was on
+0.14.0. A number in parentheses is the
+[decision record](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/README.md)
+behind a line; each names the test that fails when it stops being true.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.7.0`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.7.0.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.6.0
+
+- **Upgrade the server before data-client.** data-client 0.7.0 reads a
+  form the server sends without `bulk.create` as `unexpected`, and a 0.6.0
+  server sends every form without it
+  ([0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+- **The default lookup deadline is 808 ms, where it was 892 ms**,
+  derived from the figures measured for this release: the slowest timed
+  lookup, still SQL Server's "Search many customers match" with 8 in
+  flight. A lookup between the two now answers 503 `lookup-timeout`;
+  `FORMANCY_DATA_LOOKUP_DEADLINE_MS=892` keeps the old bound
+  ([0061](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md), [0063](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0063-the-default-lookup-deadline-is-outside-the-measured-product.md)).
+- **There is no new setting.** `FORMANCY_DATA_BULK_DEADLINE_MS` now also
+  bounds a create of a page of a file's lines. A stored form, policy or view is read as 0.6.0 stored it,
+  and a policy's `bulk.create` grants nobody until it is given
+  ([0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md), [0186](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)). The runtime plane answers three
+  new routes, `check-lines`, `create-lines` and `create-lines-answer`,
+  which a proxy that lists the routes it passes must admit.
+- **The image runs Node 26.15.0**, where 0.6.0's ran 22.12.0, each stage
+  at its digest ([0188](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0190](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
+- **A published form stays as it was generated.** Generated forms are
+  still spec 5; only a form whose lookup is narrowed by another field is
+  spec 7, so nothing needs to be generated again
+  ([0193](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
+- **For embedders and integrators:** every published package installs
+  `@formancy/*` at 0.15.0, exactly. A form that narrows a lookup needs a
+  renderer of 0.15.0 or later, and a TypeScript host whose renderer is
+  older casts the published form, whose type admits `"7"`. data-client's
+  `LookupRequest` requires `answers`, `{}` for a list that reads nothing,
+  and data-core's `GENERATED_SPEC_VERSION` gives way to
+  `generatedSpecVersion` ([0193](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)). An adapter of one's own
+  implements `LookupAdapter.byLabel` ([0184](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)).
+
+### What's new
+
+**Records from a CSV file:**
+- **Import CSV on the host page**, where a policy grants `bulk.create`:
+  each column of any CSV file given its field, every line checked and
+  shown with what it will do, then each created on its own and every line
+  answered, a refused one downloadable with why
+  ([0185](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
+- **The studio grants who may**, a box on the Policy step for each role
+  given create, nobody by default ([0186](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
+- **The runtime plane checks and creates a page of a file's lines**, each
+  on its own under the policy, a lost answer read back rather than sent
+  again ([0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)); a lookup column of labels fills the lookup
+  where exactly one option bears the label ([0184](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md)).
+- **data-core reads a file of records back**, the export's CSV exactly,
+  and data-client reads a file and creates its lines a page at a time
+  ([0182](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md), [0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
+
+**Lookups:**
+- **A lookup may offer only some rows to pick**, its generation request's
+  `onlyWhere`; a value already chosen outside them keeps its label and
+  survives a save that does not change it ([0189](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)).
+- **A lookup may be narrowed by another field of its record**, its
+  `narrowedBy`; a save checks the value the record will hold
+  ([0191](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)), and the host page's form and grid cell send the
+  answers the lookup reads with each search ([0193](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
+- **The live demo's order offers only active customers**
+  ([0192](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0192-the-live-demos-order-offers-only-active-customers.md)).
+
+**Underneath:** a downloaded file quotes a cell holding a semicolon
+([0182](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)); and the studio's grant of a change of chosen records
+no longer drops the keyboard when a box goes ([0187](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md)).
+
+### Known gaps
+
+- **The performance figures measure what 0.1.0's did.**
+  [The performance page](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/performance.md)
+  was measured on 2026-12-20 on this release's code, and none of its
+  figures is for a page of records, a file of them, the menu of forms, a
+  delete, a save, an action, a change of chosen records or a file's lines
+  created ([0034](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md)).
+- **A file only creates records.** No line updates or deletes one; each
+  line is created on its own, so a refused line leaves the others created
+  and nothing is undone; the file is UTF-8; and Import CSV is the Records
+  grid's alone, not a child section's, Drill down's or the tree's
+  ([0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md), [0185](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)).
+- **A file's column of labels is looked up under the person's create
+  filter alone**, not under the region its line holds; the line's check
+  then holds its town to that region ([0184](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0184-a-files-column-of-labels-fills-its-lookup-where-exactly-one-option-bears-the-label.md), [0191](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+- **The studio declares neither a lookup's condition nor its narrowing**:
+  a generation request another client sends names them
+  ([0189](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md), [0191](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)).
+- **A child row cannot be narrowed by its parent's field**, and while the
+  narrowing field is empty the lookup offers nothing and says only that
+  nothing matches ([0191](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md), [0193](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md)).
+- **As before:** the grid edits the open record's row alone; a delete or a
+  change of chosen records covers one page of them; what an action's
+  routine does is the deployment's; no test logs in as an Entra principal
+  or runs on Azure SQL; no host page on another origin has run in a
+  browser, nor anything through a real Cloudflare Tunnel; and no lawyer
+  has reviewed the licence.
+
+The release report attached below says what this release was tested on,
+and its *Known limitations* lists every limitation the decision records
+name, one sentence each. Every change since 0.6.0, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/CHANGELOG.md#development-between-060-and-070)
+under *Development between 0.6.0 and 0.7.0*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.6.0 and 0.7.0
+
 ### Added
 
 - **The host page offers a lookup narrowed by its record the rows of the
@@ -65,6 +199,13 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The default lookup deadline is 808 ms** (it was 892 ms), derived from
+  the performance figures measured again for this release; the live
+  demo's, four times it, is 3,232 ms ([0061](docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md), [0063](docs/decisions/0063-the-default-lookup-deadline-is-outside-the-measured-product.md)).
+- **The performance figures are measured again**, on 2026-12-20, in WSL 2
+  on the same workstation as 0.1.0's, on Node 26.15.0, the image's Node,
+  where 0.1.0's ran on 22.23.3; no block had to be measured again
+  ([0034](docs/decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md), [0084](docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
 - **The README says who the module is for, and where to write for a
   production licence, before How it works**
   ([0194](docs/decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).

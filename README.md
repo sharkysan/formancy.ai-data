@@ -169,8 +169,7 @@ and [host page's](./docs/guide/host.md) pages picture them.
   SQL or logs in as an Entra principal.
 - No host page on another origin has run in a browser, and nothing through
   a real Cloudflare Tunnel.
-- The performance figures are 0.1.0's, and there are none for a page of
-  records, a file of them, the menu of forms, a delete, a save or an action.
+- There are no performance figures for a page of records, a file of them, the menu of forms, a delete, a save or an action.
 - No lawyer has reviewed the licence.
 
 [The host page's guide](./docs/guide/host.md) says what else its page does
@@ -193,9 +192,9 @@ repository, which does not publish it ([*Studio*](./docs/guide/studio.md)).
 
 ## Status
 
-**0.6.0, released on 2026-12-12, is the latest release.** This page
+**0.7.0, released on 2026-12-21, is the latest release.** This page
 describes `main`, which the examples page and the live demo are deployed
-from; [the status page](./docs/guide/status.md) says what 0.6.0 added and
+from; [the status page](./docs/guide/status.md) says what 0.7.0 added and
 what is not yet measured, and [`CHANGELOG.md`](./CHANGELOG.md)'s
 *Unreleased* what `main` has added since.
 

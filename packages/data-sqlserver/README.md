@@ -309,7 +309,7 @@ found by the label a space makes of it. Each skeleton is a parameter, and
 a page whose skeletons would pass 2,098 beside the filters reads the rows
 under the filters alone, up to a page of options for each label. On
 100,000 rows the statement took 126 to 599 ms (0184 says how that was
-measured), against the default lookup deadline of 892 ms.
+measured), against the default lookup deadline of 808 ms.
 
 ### What a lookup reads
 

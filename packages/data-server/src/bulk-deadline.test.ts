@@ -65,7 +65,7 @@ describe('FORMANCY_DATA_BULK_DEADLINE_MS', () => {
   // `LINES_LOOKUP_FIELDS` lookup fields, before nginx's 60 s, on the
   // defaults. A default moved, or the number raised, past that makes this
   // fail, and bulk-deadline.ts's sentence untrue. Watched failing with 34
-  // lookup fields: 15 s, 34 checks of 892 ms and an insert's 15 s are
+  // lookup fields when the default was 892 ms: 15 s, 34 checks of 892 ms and an insert's 15 s are
   // 60.3 s.
   test("leaves a page of a file's lines room to answer before the proxy gives up, its checks included", () => {
     const beforeTheLines = SQLSERVER_REQUEST_TIMEOUT_MS + LINES_LOOKUP_FIELDS * DEFAULT_LOOKUP_DEADLINE_MS

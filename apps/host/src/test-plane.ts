@@ -358,7 +358,7 @@ export async function startPlane(
   const store = createFileConfigurationStore(root)
   // The administrator's trail is the server's suites' subject; here it is required and discarded. So is the
   // lookup deadline (0061), which counts a wait for a pooled connection: on CI's runner, beside the other
-  // files, a search past 892 ms was 503 lookup-timeout, so the plane runs with the longest, as 0034's does.
+  // files, a search past the default deadline was 503 lookup-timeout, so the plane runs with the longest, as 0034's does.
   const app = await createDataServer({
     verifyIdentity: await verifierFor(demoKey),
     admin: { registry, store, adminRoles: ['data-admin'], audit: { sink: () => {} } },

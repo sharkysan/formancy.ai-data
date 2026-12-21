@@ -572,7 +572,7 @@ Builds does not wait for it and a deploy is not one transaction.
   the Worker, the Durable Object, which may be elsewhere, and the
   container, whose latency nobody has measured.
 - **A slower lookup is allowed to run longer.** The server stops a lookup
-  after 3,568 ms, four times the product's default, which at a quarter of
+  after four times the product's default deadline, which at a quarter of
   a CPU is what the default is on a whole machine.
 - **Cloudflare runs code on formancy.ai's zone,** which 0069 avoided: a
   Worker, a Durable Object per visitor and their containers. It decrypts

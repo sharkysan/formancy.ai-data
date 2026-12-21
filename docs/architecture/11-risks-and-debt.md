@@ -308,7 +308,7 @@ larger table, answers `too-many-options` for its field's every label on
 the page, one exactly one option bears among them; on a PostgreSQL
 database that is not UTF8 nothing narrows, so any lookup over a larger
 table does. It is bounded by the lookup deadline: on 100,000 rows it took up
-to about 600 ms on SQL Server against the default 892 ms (0184 says how
+to about 600 ms on SQL Server against the default 808 ms (0184 says how
 that was measured), so a larger table on a server no faster answers every
 page 503 until the deadline is raised or the file holds the key. A row
 of the form's own table an earlier line of the page creates is found by
