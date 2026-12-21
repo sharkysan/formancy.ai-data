@@ -4,7 +4,7 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.7.0, the seventh release, out on 2026-12-20.** Over 0.6.0 it adds
+**Status: 0.7.0, the seventh release, out on 2026-12-21.** Over 0.6.0 it adds
 the host page's Import CSV, which gives each column of a CSV file its
 field, checks every line and creates each on its own
 ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)),
@@ -29,11 +29,9 @@ and the [live demo](live-demo.md) at https://formancy.ai/data/demo/
 ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md))
 are deployed by Cloudflare from `main`, not from a release. Each line
 under [*What it does*](capabilities.md) links the decision record whose **Verified by**
-names what fails when the line stops being true. Not yet: performance
-figures measured on this release -- [the performance page](../performance.md)
-describes 0.1.0
-([0084](../decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md))
--- and any for a page of records, a file of them, the menu of forms, a
+names what fails when the line stops being true. [The performance
+page](../performance.md) was measured on this release's code. Not yet:
+performance figures for a page of records, a file of them, the menu of forms, a
 delete, a save, an action or a change of chosen records; a host page on another origin run in a browser; a run through a real
 Cloudflare tunnel; anything that reads what Cloudflare sends at the
 examples page's address, which was read by hand once, on 2026-10-16, or

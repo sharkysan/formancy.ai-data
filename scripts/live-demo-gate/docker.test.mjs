@@ -34,7 +34,7 @@ describe("the image's lookup deadline", () => {
   // machine (0061). At basic's quarter of a CPU the same lookups take up to
   // four times as long: on 2026-10-17 three cold visitors at once, beside a
   // type-check, had the new order's customer, created-by and approved-by
-  // lookups answer 503 lookup-timeout after the default's 892 ms. So the
+  // lookups answer 503 lookup-timeout after the default's 892 ms, as it then was. So the
   // image's deadline is the default over the instance type's CPU share,
   // derived from both, never typed.
   test("is the measured default over wrangler.json's instance type's CPU share, as the Dockerfile sets it", () => {

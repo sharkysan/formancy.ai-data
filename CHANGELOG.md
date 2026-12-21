@@ -12,7 +12,7 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
-## 0.7.0 — 2026-12-20
+## 0.7.0 — 2026-12-21
 
 **The seventh release of Formancy Data.**
 - The host page creates a form's records from a CSV file: every line
@@ -20,8 +20,9 @@ which are kept unchanged under a heading of their own below it (0171).
 - A lookup may offer only some rows -- "active customers only" -- and may
   be narrowed by another field of its record -- "the towns of the region
   chosen".
-- Every `@formancy/*` dependency is at formancy's 0.15.0, and every image
-  runs Node 26.
+- Every `@formancy/*` dependency is at formancy's 0.15.0, every image runs
+  Node 26, and the performance figures are measured again, on this
+  release's code.
 
 Built on formancy's `@formancy/*` packages at 0.15.0, where 0.6.0 was on
 0.14.0. A number in parentheses is the
@@ -47,9 +48,14 @@ behind a line; each names the test that fails when it stops being true.
   form the server sends without `bulk.create` as `unexpected`, and a 0.6.0
   server sends every form without it
   ([0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
-- **Nothing an operator sets changes.** There is no new setting:
-  `FORMANCY_DATA_BULK_DEADLINE_MS` now also bounds a create of a page of a
-  file's lines. A stored form, policy or view is read as 0.6.0 stored it,
+- **The default lookup deadline is 808 ms, where it was 892 ms**,
+  derived from the figures measured for this release: the slowest timed
+  lookup, still SQL Server's "Search many customers match" with 8 in
+  flight. A lookup between the two now answers 503 `lookup-timeout`;
+  `FORMANCY_DATA_LOOKUP_DEADLINE_MS=892` keeps the old bound
+  ([0061](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md), [0063](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0063-the-default-lookup-deadline-is-outside-the-measured-product.md)).
+- **There is no new setting.** `FORMANCY_DATA_BULK_DEADLINE_MS` now also
+  bounds a create of a page of a file's lines. A stored form, policy or view is read as 0.6.0 stored it,
   and a policy's `bulk.create` grants nobody until it is given
   ([0183](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md), [0186](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)). The runtime plane answers three
   new routes, `check-lines`, `create-lines` and `create-lines-answer`,
@@ -104,14 +110,12 @@ no longer drops the keyboard when a box goes ([0187](https://github.com/sharkysa
 
 ### Known gaps
 
-- **The performance figures are still 0.1.0's.**
+- **The performance figures measure what 0.1.0's did.**
   [The performance page](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/performance.md)
-  was measured on 2026-10-15, at commit `2e0c4071e113`, and
-  `node scripts/performance-stale.mjs` names this release's code and
-  dependencies as different. The default lookup deadline, 892 ms, is still
-  derived from those figures, and none measure a page of records, a file
-  of them, the menu of forms, a delete, a save, an action, a change of
-  chosen records or a file's lines created ([0084](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
+  was measured on 2026-12-20 on this release's code, and none of its
+  figures is for a page of records, a file of them, the menu of forms, a
+  delete, a save, an action, a change of chosen records or a file's lines
+  created ([0034](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.0/docs/decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md)).
 - **A file only creates records.** No line updates or deletes one; each
   line is created on its own, so a refused line leaves the others created
   and nothing is undone; the file is UTF-8; and Import CSV is the Records
@@ -195,6 +199,13 @@ under *Development between 0.6.0 and 0.7.0*, which these notes summarise
 
 ### Changed
 
+- **The default lookup deadline is 808 ms** (it was 892 ms), derived from
+  the performance figures measured again for this release; the live
+  demo's, four times it, is 3,232 ms ([0061](docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md), [0063](docs/decisions/0063-the-default-lookup-deadline-is-outside-the-measured-product.md)).
+- **The performance figures are measured again**, on 2026-12-20, in WSL 2
+  on the same workstation as 0.1.0's, on Node 26.15.0, the image's Node,
+  where 0.1.0's ran on 22.23.3; no block had to be measured again
+  ([0034](docs/decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md), [0084](docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
 - **The README says who the module is for, and where to write for a
   production licence, before How it works**
   ([0194](docs/decisions/0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md)).

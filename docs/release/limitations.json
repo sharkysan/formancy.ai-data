@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:cb5290a80b9fa2c3445b96ee5dc5aa600adb4070caf3ef98b165a31f34a7e731",
+      "reviewed": "sha256:af5b6c761e2ff1b30a9139c47f3b764f915a4504a2e461d59ed5fafe26bd0126",
       "limitations": [
         {
           "area": "operations",
@@ -2315,7 +2315,7 @@
         },
         {
           "area": "operations",
-          "says": "The live demo's server stops a lookup after 3,568 ms, four times the product's default, because its container has a quarter of a CPU."
+          "says": "The live demo's server stops a lookup after four times the product's default deadline, because its container has a quarter of a CPU."
         },
         {
           "area": "operations",
