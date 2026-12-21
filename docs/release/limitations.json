@@ -6024,6 +6024,10 @@
     "0194": {
       "reviewed": "sha256:77e92f529d64119a4f0c7c8ea8eb0982677fe7bf234673736cac6e8d9b1d16de",
       "none": "Its costs fall on the documentation's readers and its maintainer: the README and the product page on formancy.ai each say who the module is for, and a job it stops doing is taken out of both by hand; the README's line under Try it names the licence's address, which a guard holds to LICENSE.md. Nothing a user, integrator or operator of the module installs, runs or configures changed."
+    },
+    "0195": {
+      "reviewed": "sha256:8875ac8b3bb05ab3ed082204456ed1e5d1d7da3cfb2973352b02f059f247bbcd",
+      "none": "A rule for how this repository's pull requests are reviewed: its costs fall on a contributor, whose pull request CodeRabbit only comments on, and its maintainer, who carries a change to formancy.ai's configuration across by hand. Nothing a user, integrator or operator of the module installs, runs or configures changed."
     }
   }
 }

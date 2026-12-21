@@ -936,6 +936,17 @@ and each of these fails on the change that breaks what it holds:
   `scripts/generated-block.test.mjs`: every generated region of the
   Markdown keeps its marker and grammar. `scripts/performance-doc.test.mjs`:
   `docs/performance.md` is what its committed results render.
+- **The review.** `scripts/coderabbit.test.mjs`: `.coderabbit.yaml` holds
+  only settings read against CodeRabbit's schema, each with a value it was
+  read to accept, and keeps a review to comments -- no summary written into
+  a description, no finishing touch that commits to a branch, no action
+  after a merge, no approval, none of ESLint, Biome and Oxlint -- with every
+  file a generator writes whole, found by what it says of itself, left out
+  of a review by a filter that matches it and nothing else, and its
+  guidelines read from files that exist
+  ([0195](../decisions/0195-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
+  Whether CodeRabbit still spells its settings so is not checked: they were
+  read against its schema in formancy.ai, on one day.
 - **The workflows.** `scripts/ci-test-jobs.test.mjs`, above, and
   `scripts/release-report/workflows.test.mjs`, which holds
   `.github/workflows/ci.yml`, `.github/workflows/gates.yml` and
