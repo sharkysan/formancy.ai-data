@@ -1,0 +1,247 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, test } from 'vitest'
+import YAML from 'yaml'
+
+/**
+ * CodeRabbit reviews a pull request here and decides nothing (0195), as it
+ * does in formancy.ai, whose guard this is, adapted to this repository's
+ * files (formancy.ai 0276).
+ *
+ * Its defaults go further than a reviewer's comments. It writes a summary
+ * into the pull request's description, under its author's name. It offers
+ * to commit to the branch: tests it wrote, fixes for its own comments, for a
+ * failing build and for a merge conflict. And it would lint the code by
+ * rules of its own, which are not the ones the four formancy repositories
+ * share. Each is a setting in `.coderabbit.yaml`, and CodeRabbit reads that
+ * file from the pull request's own branch, so the edit that brings one back
+ * is a line in a pull request. That line looks like configuration. These
+ * cases make it fail.
+ *
+ * A file CodeRabbit cannot read brings every default back at once: by its
+ * documentation, a file that fails to parse or holds a value of the wrong
+ * type is dropped for that review. So the first case holds the whole file to
+ * the settings and values that were read against CodeRabbit's schema. What
+ * this cannot check is that CodeRabbit still spells them this way. No copy
+ * of its schema is held here, and a check that fetched it would answer from
+ * the network, differently in CI than locally. The settings were read
+ * against `schema.v2.json` in formancy.ai on 2026-12-21 and copied here
+ * unchanged, which the record says.
+ */
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+const text = () => readFileSync(join(repo, '.coderabbit.yaml'), 'utf8')
+const settings = () => YAML.parse(text())
+
+const boolean = (value) => typeof value === 'boolean'
+const strings = (value) => Array.isArray(value) && value.every((each) => typeof each === 'string')
+
+/**
+ * Every setting the file may hold, each read against CodeRabbit's
+ * `schema.v2.json` on 2026-12-21, with a test of the values that schema
+ * accepts for it: formancy.ai's list, unchanged. A setting added to the file
+ * is added here once somebody has read it there.
+ */
+const read = {
+  language: (value) => value === 'en-GB',
+  'reviews.high_level_summary': boolean,
+  'reviews.auto_approvals.enabled': boolean,
+  'reviews.auto_approvals.allow_author_approval': boolean,
+  'reviews.finishing_touches.unit_tests.enabled': boolean,
+  'reviews.finishing_touches.autofix.enabled': boolean,
+  'reviews.finishing_touches.fix_ci.enabled': boolean,
+  'reviews.finishing_touches.resolve_merge_conflict.enabled': boolean,
+  'reviews.pre_merge_checks.title.mode': (value) => value === 'off' || value === 'warning' || value === 'error',
+  'reviews.in_progress_fortune': boolean,
+  'reviews.sequence_diagrams': boolean,
+  'reviews.path_filters': strings,
+  'reviews.tools.eslint.enabled': boolean,
+  'reviews.tools.biome.enabled': boolean,
+  'reviews.tools.oxc.enabled': boolean,
+  'knowledge_base.code_guidelines.enabled': (value) => value === true,
+  'knowledge_base.code_guidelines.filePatterns': strings,
+}
+
+/** Each setting in a parsed document by its dotted path; a list is one setting. */
+const leaves = (node, path = []) =>
+  node !== null && typeof node === 'object' && !Array.isArray(node)
+    ? Object.entries(node).flatMap(([key, value]) => leaves(value, [...path, key]))
+    : [[path.join('.'), node]]
+
+/** The finishing touches that commit to the branch, each enabled by CodeRabbit's default. */
+const committing = ['unit_tests', 'autofix', 'fix_ci', 'resolve_merge_conflict']
+
+/** Every file git holds, as a path from the repository's root. */
+const tracked = () =>
+  execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\n')
+    .filter(Boolean)
+
+/**
+ * Whether a JSON file, which can hold no comment, names its generator the
+ * way `scripts/cloudflare/doors.mjs` writes `deploy/cloudflare/doors.json`:
+ * a `generated` at its top, "by" the generator.
+ */
+const namesItsGenerator = (content) => {
+  try {
+    const generated = JSON.parse(content)?.generated
+    return typeof generated === 'string' && generated.startsWith('by ')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The files a generator writes whole, by what each says of itself, read in
+ * every file git holds: a first line naming the generator, as `codecov.yml`'s
+ * does, or, in JSON, a `generated` naming it. A generated region of a
+ * Markdown file (`scripts/generated-block.mjs`) does not make the file
+ * generated: the prose around it is written by hand, and reviewed.
+ */
+const generated = () =>
+  tracked().filter((path) => {
+    if (!existsSync(join(repo, path))) return false
+    const content = readFileSync(join(repo, path), 'utf8')
+    return (content.split('\n', 1)[0] ?? '').includes('GENERATED by') || (path.endsWith('.json') && namesItsGenerator(content))
+  })
+
+describe('the CodeRabbit configuration', () => {
+  test("holds only settings read against CodeRabbit's schema, each with a value it accepts", () => {
+    /*
+     * A misspelt key, a value of the wrong type or a setting nobody read --
+     * `inheritance`, which takes settings from elsewhere -- leaves every case
+     * below passing on the keys they read, while CodeRabbit drops the file
+     * and writes its summary into the description again. `enabled: "false"`
+     * is a string here, and fails as one.
+     */
+    for (const [path, value] of leaves(YAML.parse(text()))) {
+      const accepts = read[path]
+
+      expect(accepts, `${path} was not read against CodeRabbit's schema`).toBeDefined()
+      expect(accepts?.(value), `${path}: ${JSON.stringify(value)} is not a value the schema was read to accept`).toBe(true)
+    }
+  })
+
+  test('writes no summary into the description of a pull request', () => {
+    /*
+     * With its default, CodeRabbit appended "Summary by CodeRabbit" to a pull
+     * request's description in formancy.ai, and it was taken out by hand
+     * before the merge (formancy.ai 0276). A description is what its author
+     * says the change does, and a reviewer reads it as that; text nobody
+     * wrote, under the author's name, is a claim its author never made.
+     */
+    expect(settings()?.reviews?.high_level_summary, 'the summary would be written into the description').toBe(false)
+  })
+
+  test('turns off every finishing touch that commits to the branch, and adds none', () => {
+    /*
+     * Each of these, on, puts a commit or a pull request on a contributor's
+     * branch that a person did not write: tests nobody watched fail first,
+     * which CLAUDE.md says have not been shown to test anything, and fixes
+     * to a build or a conflict that nobody reasoned about. A missing entry is CodeRabbit's
+     * default, which is on, so absence fails here as well.
+     */
+    const touches = settings()?.reviews?.finishing_touches ?? {}
+
+    for (const touch of committing) {
+      expect(touches[touch]?.enabled, `finishing_touches.${touch} is not turned off`).toBe(false)
+    }
+
+    // Any other touch, `simplify` or one added under `custom`, commits the same way.
+    const others = Object.entries(touches).filter(([name]) => !committing.includes(name))
+    for (const [name, value] of others) {
+      const on = Array.isArray(value) ? value.length > 0 : value?.enabled !== false
+      expect(on, `finishing_touches.${name} is on`).toBe(false)
+    }
+  })
+
+  test('runs no action after a merge', () => {
+    // A post-merge action is a prompt CodeRabbit carries out on `main` after the merge,
+    // past the last point at which anybody reviewed anything.
+    expect(settings()?.reviews?.post_merge_actions ?? []).toEqual([])
+  })
+
+  test('approves nothing, and lets no author have it approve their own pull request', () => {
+    /*
+     * An approval says that a person read the change and stands behind it;
+     * one a reviewer that is not a person gives says that of nobody.
+     * `auto_approvals.enabled` is off by CodeRabbit's default and stated
+     * anyway, so that turning it on is an edit to a line here rather than a
+     * line nobody sees added. `request_changes_workflow` is its legacy
+     * spelling, which turns the same thing on. Whether `@coderabbitai
+     * approve` approves with it off, CodeRabbit's command reference and its
+     * schema disagree, so an author is refused the command as well.
+     */
+    const reviews = settings()?.reviews
+
+    expect(reviews?.auto_approvals?.enabled, 'auto_approvals.enabled is not stated as off').toBe(false)
+    expect(reviews?.auto_approvals?.allow_author_approval, 'an author could have it approve their own').toBe(false)
+    expect(reviews?.request_changes_workflow ?? false, 'the legacy spelling turns approvals back on').toBe(false)
+  })
+
+  test('leaves linting to the rules the four repositories share', () => {
+    /*
+     * The four formancy repositories lint by one set of rules,
+     * `@formancy/code-style`'s (formancy.ai 0225), which this repository pins
+     * and `verify` runs with every rule, the type-aware ones included (0116).
+     * Biome and Oxlint run rules of their own, so their findings argue with
+     * rules already decided. CodeRabbit's ESLint, by its documentation, runs
+     * without type information, so at best it repeats part of a gate that has
+     * already run.
+     */
+    const tools = settings()?.reviews?.tools ?? {}
+
+    for (const linter of ['eslint', 'biome', 'oxc']) {
+      expect(tools[linter]?.enabled, `tools.${linter} would lint by other rules`).toBe(false)
+    }
+  })
+
+  test('leaves every generated file out of a review, and nothing else', () => {
+    /*
+     * A suggestion against a generated file is undone by the next run of its
+     * generator, and until then fails the guard that holds the file to it
+     * (`scripts/codecov-config.test.mjs`, `scripts/cloudflare/doors.test.mjs`),
+     * so each one is left out, found by what it says of itself rather than
+     * listed here. A filter is matched against the files git holds: one that
+     * matches none, such as a path that moved or a directory without its
+     * `/**`, filters nothing and still reads as though it did, and one that
+     * matches a file nobody generates hides it from review.
+     */
+    const files = tracked()
+    const made = generated()
+    const filters = settings()?.reviews?.path_filters ?? []
+    const excluded = (path) => filters.some((filter) => posix.matchesGlob(path, filter.slice(1)))
+
+    // Each way a file says it is generated, still found.
+    expect(made, 'a generated file is no longer found by its first line').toContain('codecov.yml')
+    expect(made, 'a generated JSON file is no longer found by its "generated"').toContain('deploy/cloudflare/doors.json')
+    for (const filter of filters) {
+      expect(filter.startsWith('!'), `${filter} would narrow the review to itself`).toBe(true)
+      const matched = files.filter((path) => posix.matchesGlob(path, filter.slice(1)))
+      expect(matched, `${filter} matches no file`).not.toEqual([])
+      expect(
+        matched.filter((path) => !made.includes(path)),
+        `${filter} leaves out a file nobody generates`,
+      ).toEqual([])
+    }
+    expect(
+      made.filter((path) => !excluded(path)),
+      'a generated file is reviewed',
+    ).toEqual([])
+  })
+
+  test('reads its review guidelines from files that are there', () => {
+    // A guideline file that was renamed, or guidelines turned off, is a review against
+    // nothing, which nobody notices, because the review still arrives.
+    const guidelines = settings()?.knowledge_base?.code_guidelines
+    const patterns = guidelines?.filePatterns ?? []
+
+    expect(guidelines?.enabled ?? true, 'the guidelines are turned off').toBe(true)
+    expect(patterns).toContain('CLAUDE.md')
+    for (const pattern of patterns) {
+      expect(existsSync(join(repo, pattern)), `${pattern} names nothing`).toBe(true)
+    }
+  })
+})

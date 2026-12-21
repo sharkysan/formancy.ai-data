@@ -1352,6 +1352,17 @@ request a file left being answered, it still cannot name.
 **A merged branch is deleted by a repository setting** that nothing here
 reads ([0036](../decisions/0036-a-merged-branch-is-deleted-by-the-merge.md)).
 
+**CodeRabbit reviews only when asked, and its settings are another
+repository's reading.** The hosted reviewer installed here reviews a pull
+request when somebody ticks the box on its comment, and `.coderabbit.yaml`
+keeps that review to comments. The file's keys are formancy.ai's, read
+against CodeRabbit's schema there on 2026-12-21 and copied unchanged, and
+its guard is formancy.ai's, adapted: a setting CodeRabbit renames is no
+longer read, and a case added to formancy.ai's guard reaches this one only
+by hand, and nothing here says when either happens. Its check, like every
+other, is required by nothing
+([0195](../decisions/0195-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
+
 **The format is remembered by commit.** `.git-blame-ignore-revs` names the
 commits that formatted the code by their SHAs, so the pull request that
 brings them merges with a merge commit, which the repository allows
