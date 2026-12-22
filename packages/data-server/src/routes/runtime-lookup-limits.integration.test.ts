@@ -22,9 +22,10 @@ import { DRIVER_FACTORIES, POSTGRES_LISTS_APPLICATION, POSTGRES_LOOKUPS_APPLICAT
 
 /*
  * A lookup statement stops when its request is abandoned or its deadline
- * passes (0061), and a page of records when its request is (0198), over real HTTP, through the real drivers, on real
- * PostgreSQL 17 and SQL Server 2022 (0003). The statement is made to wait
- * in the database behind a table its owner holds locked (`blockTable`), so
+ * passes (0061), and a page of records when its request is (0198), over
+ * real HTTP, through the real drivers, on real PostgreSQL 17 and SQL Server
+ * 2022 (0003). The statement is made to wait in the database behind a table
+ * its owner holds locked (`blockTable`), so
  * "the database finished the scan for nobody" is visible as a statement
  * still waiting, and "the database was told to stop it" as one that stopped
  * waiting while the lock was still held.

@@ -111,7 +111,7 @@ function registry(): ConnectionRegistry {
   const records = {
     list: async (request: ListRequest, signal: StatementSignal) => {
       requests.push(request)
-      if (waiting) return new Promise<ListOutcome>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }))
+      if (waiting) return new Promise<ListOutcome>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
       return answer
     },
   } as unknown as RecordAdapter

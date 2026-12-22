@@ -1,7 +1,9 @@
-import { browsePage, findObject, NEVER_STOPPED, planBrowse, validateBrowseQuery } from '@formancy/data-core'
+import { browsePage, findObject, planBrowse, validateBrowseQuery } from '@formancy/data-core'
 import type { BrowsePage, BrowseRefusalCode, ObjectMeta, ObjectRef, OmittedColumn, RecordColumn, RecordFailure } from '@formancy/data-core'
-import type { FastifyInstance, FastifyReply } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { OpenConnection } from '../connections.js'
+import { abandonment, LEFT_REFUSAL, unlessLeft } from './abandoned.js'
+import type { Abandonment } from './abandoned.js'
 import { adminTrail } from './admin-audit.js'
 import type { Discover, Refuse } from './admin.js'
 
@@ -76,37 +78,56 @@ function browseFailure(failure: RecordFailure): { status: number; code: string; 
  *
  * Each page costs a discovery and the page's statement: nothing is cached
  * between pages, so a page is never decided over a catalog older than the
- * request.
+ * request. A page whose client leaves is stopped in the database, as a
+ * list's is (0198); the discovery before it is not.
  */
 export function browseRoutes(app: FastifyInstance, options: BrowseOptions): void {
-  const { connection, discover, refuse } = options
-
   app.post<{ Params: { id: string } }>('/v1/connections/:id/browse', async (request, reply) => {
-    const query = validateBrowseQuery(request.body === undefined ? {} : request.body)
-    if (!query.ok) return refuse(reply, 400, query.code, query.message)
-    const snapshot = await discover(request.params.id, reply)
-    if (snapshot === undefined) return reply
-    const object = findObject(snapshot, query.query.object)
-    if (object !== undefined) adminTrail(request).object = `${object.ref.schema}.${object.ref.name}`
-    const plan = planBrowse(snapshot, query.query)
-    if (!plan.ok) return refuse(reply, STATUS[plan.code], plan.code, plan.message)
-    const open = await connection(request.params.id, reply)
-    if (open === undefined) return reply
-    const outcome = await open.records.list(plan.request, NEVER_STOPPED)
-    if (!outcome.ok) {
-      reply.log.warn({ connection: request.params.id, code: outcome.code, message: outcome.message }, 'a browse was refused by the database')
-      const failure = browseFailure(outcome)
-      return refuse(reply, failure.status, failure.code, failure.message)
+    const abandoned = abandonment(request, reply)
+    try {
+      return await browsed(options, request, reply, abandoned)
+    } finally {
+      abandoned.settle()
     }
-    const page = browsePage(outcome.rows, query.query.limit)
-    const answer: BrowseAnswer = {
-      object: plan.request.target.table,
-      kind: (object as ObjectMeta).kind,
-      columns: plan.columns,
-      omitted: plan.omitted,
-      ordered: plan.ordered,
-      ...page,
-    }
-    return answer
   })
+}
+
+/** The page, or its refusal, for a client `abandoned` says is still there. */
+async function browsed(
+  options: BrowseOptions,
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+  abandoned: Abandonment,
+): Promise<BrowseAnswer | FastifyReply> {
+  const { connection, discover, refuse } = options
+  const query = validateBrowseQuery(request.body === undefined ? {} : request.body)
+  if (!query.ok) return refuse(reply, 400, query.code, query.message)
+  const snapshot = await discover(request.params.id, reply)
+  if (snapshot === undefined) return reply
+  const object = findObject(snapshot, query.query.object)
+  if (object !== undefined) adminTrail(request).object = `${object.ref.schema}.${object.ref.name}`
+  const plan = planBrowse(snapshot, query.query)
+  if (!plan.ok) return refuse(reply, STATUS[plan.code], plan.code, plan.message)
+  const open = await connection(request.params.id, reply)
+  if (open === undefined) return reply
+  const outcome = await unlessLeft(abandoned, (signal) => open.records.list(plan.request, signal))
+  if (outcome === undefined) {
+    request.log.info({ connection: request.params.id }, 'a browse was abandoned by its client; the database was told to stop it')
+    return refuse(reply, 499, LEFT_REFUSAL.code, LEFT_REFUSAL.message)
+  }
+  if (!outcome.ok) {
+    reply.log.warn({ connection: request.params.id, code: outcome.code, message: outcome.message }, 'a browse was refused by the database')
+    const failure = browseFailure(outcome)
+    return refuse(reply, failure.status, failure.code, failure.message)
+  }
+  const page = browsePage(outcome.rows, query.query.limit)
+  const answer: BrowseAnswer = {
+    object: plan.request.target.table,
+    kind: (object as ObjectMeta).kind,
+    columns: plan.columns,
+    omitted: plan.omitted,
+    ordered: plan.ordered,
+    ...page,
+  }
+  return answer
 }

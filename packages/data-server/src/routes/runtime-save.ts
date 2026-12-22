@@ -219,6 +219,7 @@ async function childInputs(
     if ('update' in body.record) {
       const list = planSaveList(child.bundle, body.record.update.record, actor)
       if (!list.ok) return refused(at(steps.refusal(request, 'update', list), part))
+      // Never stopped: a save goes on after its client leaves (0031), and so does the read it is decided over (0198).
       const page = await open.records.list(list.request, NEVER_STOPPED)
       if (!page.ok) return refused(at(recordFailure(child.bundle.bindings, page), part))
       read = { rows: recordPage(child.bundle.bindings, list, page.rows).rows, described: page.described }

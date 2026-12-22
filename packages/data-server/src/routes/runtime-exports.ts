@@ -7,7 +7,6 @@ import {
   exportHeader,
   exportRecord,
   LIST_PAGE_SIZE,
-  NEVER_STOPPED,
   planList,
   recordPage,
   validateExportQuery,
@@ -18,7 +17,7 @@ import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
 import { EXPORT_DEADLINE_MS } from '../export-limits.js'
 import { lookupDeadline } from '../lookup-deadline.js'
-import { abandonment } from './abandoned.js'
+import { abandonment, unlessLeft } from './abandoned.js'
 import type { Abandonment } from './abandoned.js'
 import { planRefusal } from './runtime-errors.js'
 import type { ListRouteSteps } from './runtime-lists.js'
@@ -71,13 +70,16 @@ type Step<T> = ({ ok: true } & T) | { ok: false; answer: WriteAnswer }
 
 const stop = (answer: WriteAnswer): { ok: false; answer: WriteAnswer } => ({ ok: false, answer })
 
+/** An export whose client left: said in the log, with how far it got. */
+function left({ request }: Making): { ok: false; answer: WriteAnswer } {
+  request.log.info({ form: request.params.id, rows: request.auditTrail?.rows ?? 0 }, 'an export was abandoned by its client; no further statement was sent')
+  return stop(ABANDONED)
+}
+
 /** Whether the export must stop before its next statement: its client left, or its deadline passed. Said in the log, with how far it got. */
 function stopped(making: Making): { ok: false; answer: WriteAnswer } | undefined {
   const { request } = making
-  if (making.abandoned.signal.aborted) {
-    request.log.info({ form: request.params.id, rows: request.auditTrail?.rows ?? 0 }, 'an export was abandoned by its client; no further statement was sent')
-    return stop(ABANDONED)
-  }
+  if (making.abandoned.signal.aborted) return left(making)
   if (Date.now() < making.deadline) return undefined
   request.log.warn(
     { form: request.params.id, rows: request.auditTrail?.rows ?? 0, deadlineMs: EXPORT_DEADLINE_MS },
@@ -163,7 +165,9 @@ async function made(steps: ExportRouteSteps, making: Making, header: string): Pr
   for (;;) {
     const halted = stopped(making)
     if (halted !== undefined) return halted
-    const outcome = await open.records.list({ ...making.first, after }, NEVER_STOPPED)
+    const from = after
+    const outcome = await unlessLeft(making.abandoned, (signal) => open.records.list({ ...making.first, after: from }, signal))
+    if (outcome === undefined) return left(making)
     if (!outcome.ok) return stop(await steps.unread(request, bundle, open, outcome, 'list'))
     const drifted = steps.undecided(request, bundle, outcome.described, 'list')
     if (drifted !== undefined) return stop(drifted)
@@ -203,7 +207,8 @@ async function made(steps: ExportRouteSteps, making: Making, header: string): Pr
  * and every lookup's read filter, whose refusal refuses the file where the
  * grid would show tokens. Then one export at a time per connection in this
  * server (`export-busy`), so an export holds at most one of the pool's
- * connections, and that only while a page runs.
+ * connections, and that only while a page runs. The page it is on stops
+ * with its client (0198), and the gate is given back then.
  *
  * Buffered, never streamed: the file is answered 200 only once it is
  * whole, with its length, and anything that stops it is a JSON refusal

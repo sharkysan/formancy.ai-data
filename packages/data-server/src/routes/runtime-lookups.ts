@@ -23,7 +23,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
 import { lookupDeadline } from '../lookup-deadline.js'
-import { abandonment } from './abandoned.js'
+import { abandonment, LEFT_REFUSAL } from './abandoned.js'
 import { planRefusal } from './runtime-errors.js'
 import type { HttpRefusal } from './runtime-errors.js'
 
@@ -193,10 +193,7 @@ async function answer<T>(
 function stopped(steps: LookupRouteSteps, request: LookupRequest, reply: FastifyReply, kind: 'search' | 'resolve', left: boolean): FastifyReply {
   if (left) {
     request.log.info({ lookup: kind }, 'a lookup was abandoned by its client; the database was told to stop it')
-    return reply.code(499).send({
-      code: 'abandoned',
-      message: 'The client closed the connection before the answer; the database was told to stop the statement.',
-    } satisfies RuntimeRefusal)
+    return reply.code(499).send(LEFT_REFUSAL satisfies RuntimeRefusal)
   }
   const ms = steps.lookupDeadlineMs
   request.log.warn({ lookup: kind, deadlineMs: ms }, 'a lookup passed its deadline; the database was told to stop it')

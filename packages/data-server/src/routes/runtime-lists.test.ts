@@ -242,7 +242,7 @@ function registry(): ConnectionRegistry {
     list: async (request, signal) => {
       lists.push(request)
       signals.push(signal)
-      if (waiting) return new Promise<ListOutcome>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }))
+      if (waiting) return new Promise<ListOutcome>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
       return (
         listOutcome ?? {
           ok: true,

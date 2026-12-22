@@ -1,8 +1,10 @@
-import { cursorRefusal, NEVER_STOPPED, planList, recordPage, validateListQuery } from '@formancy/data-core'
+import { cursorRefusal, planList, recordPage, validateListQuery } from '@formancy/data-core'
 import type { DescribedTable, PolicyContext, RecordFailure, RecordList } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
+import { abandonment, LEFT_REFUSAL, unlessLeft } from './abandoned.js'
+import type { Abandonment } from './abandoned.js'
 import { planRefusal } from './runtime-errors.js'
 import type { WriteAnswer } from './write-once.js'
 
@@ -48,25 +50,49 @@ export interface ListRouteSteps {
  * gives the cursor its next page is asked for after. The audit names the operation `list` and no record, never
  * the search, the sort, the parent or the filter (0023).
  *
+ * A page whose client leaves before its answer -- a grid that moved on
+ * aborts the request -- is stopped in the database (0198), and answered 499
+ * `abandoned` for the trail alone. This server gives it no deadline: a
+ * refusal in place of a slow page would leave a person with no page.
+ *
  * An adapter that answered `unknown-outcome` for a list -- which writes
  * nothing -- is a bug, and is answered 500, as for a read (0031).
  */
 export function registerListRoute(app: FastifyInstance, steps: ListRouteSteps): void {
   app.post<{ Params: { id: string } }>('/v1/forms/:id/records/list', async (request, reply) => {
-    const query = validateListQuery(request.body === undefined ? {} : request.body)
-    if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
-    const bundle = await steps.published(request.params.id, reply)
-    if (bundle === undefined) return reply
-    const plan = planList(bundle.snapshot, bundle.bindings, bundle.policy, steps.context(request), query.query)
-    if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
-    const open = await steps.connection(bundle, reply)
-    if (open === undefined) return reply
-    const outcome = await open.records.list(plan.request, NEVER_STOPPED)
-    if (!outcome.ok) return steps.answered(reply, await steps.unread(request, bundle, open, outcome, 'list'))
-    const drifted = steps.undecided(request, bundle, outcome.described, 'list')
-    if (drifted !== undefined) return steps.answered(reply, drifted)
-    const gone = cursorRefusal(outcome)
-    if (gone !== undefined) return steps.answered(reply, planRefusal(gone.code, gone.message))
-    return recordPage(bundle.bindings, plan, outcome.rows) satisfies RecordList
+    const abandoned = abandonment(request, reply)
+    try {
+      return await listed(steps, request, reply, abandoned)
+    } finally {
+      abandoned.settle()
+    }
   })
+}
+
+/** The page, or its refusal, for a client `abandoned` says is still there. */
+async function listed(
+  steps: ListRouteSteps,
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+  abandoned: Abandonment,
+): Promise<RecordList | FastifyReply> {
+  const query = validateListQuery(request.body === undefined ? {} : request.body)
+  if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
+  const bundle = await steps.published(request.params.id, reply)
+  if (bundle === undefined) return reply
+  const plan = planList(bundle.snapshot, bundle.bindings, bundle.policy, steps.context(request), query.query)
+  if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
+  const open = await steps.connection(bundle, reply)
+  if (open === undefined) return reply
+  const outcome = await unlessLeft(abandoned, (signal) => open.records.list(plan.request, signal))
+  if (outcome === undefined) {
+    request.log.info({ form: request.params.id }, 'a page of records was abandoned by its client; the database was told to stop it')
+    return steps.answered(reply, { status: 499, body: LEFT_REFUSAL })
+  }
+  if (!outcome.ok) return steps.answered(reply, await steps.unread(request, bundle, open, outcome, 'list'))
+  const drifted = steps.undecided(request, bundle, outcome.described, 'list')
+  if (drifted !== undefined) return steps.answered(reply, drifted)
+  const gone = cursorRefusal(outcome)
+  if (gone !== undefined) return steps.answered(reply, planRefusal(gone.code, gone.message))
+  return recordPage(bundle.bindings, plan, outcome.rows)
 }

@@ -929,9 +929,7 @@ describe('the export route', () => {
     const listening = await server()
     await listening.listen({ host: '127.0.0.1', port: 0 })
     beforePage = async (_request, signal) =>
-      lists.length === 2
-        ? new Promise<undefined>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }))
-        : undefined
+      lists.length === 2 ? new Promise<undefined>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })) : undefined
     const controller = new AbortController()
     const base = `http://127.0.0.1:${String((listening.server.address() as AddressInfo).port)}`
     const sent = fetch(`${base}/v1/forms/customer/records/export`, {
