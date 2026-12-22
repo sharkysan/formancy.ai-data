@@ -11,5 +11,11 @@
       "note": "The rightsholder, listed rather than exempted. A licence to oneself grants nothing, so this entry is not one -- it is the check's only exemption written down instead of hidden in a comparison against the repository owner's login. It also pins the address this project commits under."
     }
   ],
-  "machines": []
+  "machines": [
+    {
+      "name": "dependabot[bot]",
+      "emails": ["49699333+dependabot[bot]@users.noreply.github.com"],
+      "reason": "GitHub's own bot, which changes the version of a dependency in a manifest, the lockfile, a workflow or a Dockerfile, on the maintainer's instruction in .github/dependabot.yml and the repository's settings (0196). A version number is nothing anybody holds copyright in, and the bot can agree to nothing. What a person adds to one of its pull requests under their own address is checked as anybody's is."
+    }
+  ]
 }

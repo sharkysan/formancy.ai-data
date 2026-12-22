@@ -250,3 +250,4 @@ only enforcement is "we remember" says so plainly.
 | [0193](0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md) | A form that narrows a lookup is generated in spec 7, and the host page forwards its answers | accepted |
 | [0194](0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md) | The README says who the module is for, and where a production licence is asked for, before How it works | accepted |
 | [0195](0195-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | reversed |
+| [0196](0196-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted |

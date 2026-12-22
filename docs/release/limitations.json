@@ -6028,6 +6028,10 @@
     "0195": {
       "reviewed": "sha256:80350433735f7e37b5afe95e43f0b6305597b75692bb200b15ed86a8e1acfee4",
       "none": "Reversed: CodeRabbit is taken out of this repository, and its settings and their guard are removed. It only ever met a contributor's pull request; nothing a user, integrator or operator of the module installs, runs or configures changed."
+    },
+    "0196": {
+      "reviewed": "sha256:06dfb72ab0d528d9d46c57f21828ca98edc4903992c5ccf26da14a61fe6959e3",
+      "none": "How this repository learns of its dependencies' advisories and updates: a published package or image changes only by what is merged and released, as before."
     }
   }
 }
