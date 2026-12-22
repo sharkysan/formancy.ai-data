@@ -87,8 +87,14 @@ describe('what Dependabot is asked to keep up', () => {
     expect([...asked].sort()).toEqual(images.sort())
   })
 
-  test('waits for a release to have been out a week, everywhere', () => {
-    for (const update of updates) expect(update.cooldown?.['default-days'], update['package-ecosystem']).toBeGreaterThanOrEqual(7)
+  // GitHub's security updates reach no image, so its Node waits a day alone:
+  // a week would leave a flaw every request can reach standing that long.
+  test('waits for a release to have been out a week, and an image’s Node a day', () => {
+    for (const update of updates) {
+      const image = update['package-ecosystem'] === 'docker'
+      expect(update.schedule.interval, update['package-ecosystem']).toBe(image ? 'daily' : 'weekly')
+      expect(update.cooldown?.['default-days'], update['package-ecosystem']).toBe(image ? 1 : 7)
+    }
   })
 
   // The default raises the lower bound, which is what a host may keep: a

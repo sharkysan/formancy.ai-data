@@ -7,7 +7,7 @@
   bot's commits pass the CLA check and a stranger's beside them do not; no
   step a pull request starts needs a secret without skipping itself where
   there is none; the directories the configuration names hold the lockfile
-  and every Dockerfile; a release waits a week everywhere; a range that
+  and every Dockerfile; a release waits a week, and an image's Node a day; a range that
   admits a release is not raised; nothing is ignored whole; upstream and
   TypeScript are left where they are; and nothing a published package pins
   exactly comes in the weekly pull request. Each watched failing with the
@@ -40,8 +40,11 @@ before.**
 - **Ordinary updates come on Mondays,** of releases that have been out a
   week: the minor and patch ones in one pull request, Angular's together,
   the lint tools' together, and each other major alone. For the packages,
-  the GitHub Actions and every image, whose Node stages name one string and
-  so move in one pull request.
+  the GitHub Actions.
+- **An image's Node is offered every day,** a day after its release: GitHub's
+  security updates reach no image, and the critical flaw in Node 26 of 17
+  December 2026 stood in every one here for five days. Their Node stages name
+  one string, and so move in one pull request.
 - **What a published package pins exactly comes alone,** as `@azure/identity`
   does, for a person to read by itself.
 - **Upstream is not offered.** `@formancy/*` is adopted by hand, at an exact
@@ -70,9 +73,6 @@ it, and not a page to remember.
   lockfile that holds a release less than 24 hours old, and Dependabot
   offers a fix without waiting for that. The gates pass when they are run
   again the next day, and nothing runs them again by itself.
-- **It does not know a flaw GitHub has no alert for.** The Node flaw of 17
-  December 2026 is in no manifest GitHub reads, so an image's Node still
-  comes on Monday, a week after its release, and an urgent one by hand.
 - **It may not reach what a parent pins.** GitHub's documentation does not
   say what it does for pnpm where a dependency pins the vulnerable version,
   as `@angular/build` pinned vite here, so an alert with no pull request is
