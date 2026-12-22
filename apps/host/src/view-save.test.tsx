@@ -3,17 +3,20 @@ import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import { computeAccessibleName } from 'dom-accessibility-api'
 import type { ListFilterTerm, ListSortTerm, ListView } from '@formancy/data-client'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { ViewPicker } from './view-picker.js'
 
 /*
- * A person's own views in the View picker (0126), without a server: Save
- * your view while the filter and the sort are their own, the picker then
- * naming it under "Your views", Remove your view while it is shown, and
- * what each answer says and where it leaves the keyboard. What the server
- * keeps, refuses and offers back is the routes' suites'
- * (runtime-lists.test.ts) and the page's against it (view-picker.test.tsx).
+ * A person's own views in a grid's row of views (0126, 0196), without a
+ * server: Save as view while the filter and the sort are their own, the
+ * row then pressing it as theirs, "Your view" and its name, Remove your
+ * view while it is shown, and what each answer says and where it leaves
+ * the keyboard. What the server keeps, refuses and offers back is the
+ * routes' suites' (runtime-lists.test.ts) and the page's against it
+ * (view-picker.test.tsx). Found by role and accessible name: the row is a
+ * toolbar named Views, each view a button, the one shown pressed.
  */
 
 // A page around the picker, as the host's is, so axe reads the picker and not a bare document.
@@ -82,16 +85,27 @@ function Section({
 }
 
 const line = (): string => screen.getByRole('status', { name: 'Your views' }).textContent ?? ''
-const shown = (): string => within(screen.getByRole('combobox', { name: 'View' })).getByRole('option', { selected: true }).textContent ?? ''
+/** The row of views: the toolbar named Views. */
+const row = (): HTMLElement => screen.getByRole('toolbar', { name: 'Views' })
+/** The names of the row's buttons, in its order. */
+const buttons = (): string[] =>
+  within(row())
+    .getAllByRole('button')
+    .map((button) => computeAccessibleName(button))
+/** The name of the one button pressed: the view shown. */
+const shown = (): string => computeAccessibleName(within(row()).getByRole('button', { pressed: true }))
 
-describe('a person’s own views in the View picker (0126)', () => {
+describe('a person’s own views in the row of views (0126)', () => {
   // A filter of their own is kept under the name they give it: the line
-  // says so, the picker names it under "Your views", and the keyboard is on
-  // View, which now says it -- the name box and its button are gone, since
-  // the filter is a view now. Watched failing with the person's own views
-  // left out of what the picker matches: it still said "Your own filter
-  // and sort", and offered Save again.
-  test('saves a filter of their own under its name, and the picker then names it', async () => {
+  // says so, the row presses it as theirs, after the form's views, and the
+  // keyboard is on its button -- the name box and its button are gone,
+  // since the filter is a view now. Watched failing, when the views were a
+  // select, with the person's own views left out of what it matches: it
+  // still said "Your own filter and sort", and offered Save again. A
+  // keyboard left where it pressed would be on the page itself, Save as
+  // view gone; against the select and Show view the case fails at its
+  // first read, no toolbar named Views.
+  test('saves a filter of their own under its name, and the row then presses it', async () => {
     asked = []
     const user = userEvent.setup()
     render(<Section views={[PLACED]} />)
@@ -99,16 +113,12 @@ describe('a person’s own views in the View picker (0126)', () => {
     expect(await audit()).toEqual([])
     expect(unnamed()).toEqual([])
     await user.type(screen.getByRole('textbox', { name: 'Name of your view' }), ' Rush orders ')
-    await user.click(screen.getByRole('button', { name: 'Save your view' }))
+    await user.click(screen.getByRole('button', { name: 'Save as view' }))
     await waitFor(() => expect(line()).toBe('Saved your view “Rush orders”.'))
     expect(asked).toEqual(['save Rush orders'])
-    expect(shown()).toBe('Rush orders')
-    expect(
-      within(screen.getByRole('group', { name: 'Your views' }))
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Rush orders'])
-    expect(focusedName()).toBe('View')
+    expect(shown()).toBe('Your view Rush orders')
+    expect(buttons()).toEqual(['All records', 'Placed', 'Your view Rush orders'])
+    await waitFor(() => expect(focusedName()).toBe('Your view Rush orders'))
     expect(screen.queryByRole('textbox', { name: 'Name of your view' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Remove your view' })).toBeTruthy()
     expect(await audit()).toEqual([])
@@ -126,7 +136,7 @@ describe('a person’s own views in the View picker (0126)', () => {
     const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of your view' })
     expect([box.value, box.placeholder]).toEqual(['', 'Notes contains “rush”'])
     expect(await audit()).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Save your view' }))
+    await user.click(screen.getByRole('button', { name: 'Save as view' }))
     await waitFor(() => expect(line()).toBe('Saved your view “Notes contains “rush””.'))
     expect(asked).toEqual(['save Notes contains “rush”'])
   })
@@ -139,10 +149,10 @@ describe('a person’s own views in the View picker (0126)', () => {
     const user = userEvent.setup()
     render(<Section answer={() => Promise.resolve('It asks what the view “Placed” asks: pick that one.')} />)
     await user.type(screen.getByRole('textbox', { name: 'Name of your view' }), 'Mine')
-    await user.click(screen.getByRole('button', { name: 'Save your view' }))
+    await user.click(screen.getByRole('button', { name: 'Save as view' }))
     await waitFor(() => expect(line()).toBe('It asks what the view “Placed” asks: pick that one.'))
     expect(screen.getByRole('textbox', { name: 'Name of your view' })).toHaveProperty('value', 'Mine')
-    expect(focusedName()).toBe('Save your view')
+    expect(focusedName()).toBe('Save as view')
     expect(screen.getByRole('status', { name: 'Your views' }).dataset['kind']).toBe('refused')
   })
 
@@ -159,7 +169,7 @@ describe('a person’s own views in the View picker (0126)', () => {
     render(<Section answer={() => Promise.resolve(refusal)} />)
     const teal = (): Element | null => screen.getByRole('status', { name: 'Your views' }).querySelector('.server-did')
     await user.type(screen.getByRole('textbox', { name: 'Name of your view' }), 'Mine')
-    await user.click(screen.getByRole('button', { name: 'Save your view' }))
+    await user.click(screen.getByRole('button', { name: 'Save as view' }))
     await waitFor(() => expect(line()).toBe('Saved your view “Mine”.'))
     const saved = teal()
     expect(saved?.textContent).toBe('Saved your view “Mine”.')
@@ -169,7 +179,7 @@ describe('a person’s own views in the View picker (0126)', () => {
     expect(teal()).not.toBe(saved)
     refusal = 'The configuration store cannot be reached.'
     await user.type(screen.getByRole('textbox', { name: 'Name of your view' }), 'Again')
-    await user.click(screen.getByRole('button', { name: 'Save your view' }))
+    await user.click(screen.getByRole('button', { name: 'Save as view' }))
     await waitFor(() => expect(line()).toBe('The configuration store cannot be reached.'))
     expect(teal()).toBeNull()
   })
@@ -183,7 +193,7 @@ describe('a person’s own views in the View picker (0126)', () => {
     let settle: (refused: string | null) => void = () => {}
     render(<Section answer={() => new Promise((resolve) => (settle = resolve))} />)
     await user.type(screen.getByRole('textbox', { name: 'Name of your view' }), 'Mine')
-    const save = screen.getByRole('button', { name: 'Save your view' })
+    const save = screen.getByRole('button', { name: 'Save as view' })
     await user.click(save)
     await user.click(save)
     expect(save.getAttribute('aria-disabled')).toBe('true')
@@ -194,34 +204,61 @@ describe('a person’s own views in the View picker (0126)', () => {
 
   // Shown, a view of theirs can be let go: the line says so, the filter is
   // still shown and is theirs again, so Save comes back -- and with no view
-  // left to pick, View goes with it and the keyboard goes to the name box.
-  // Watched failing with the keyboard sent to View alone: it was left on
-  // the page itself.
+  // left to pick, the row goes with it and the keyboard goes to the name
+  // box. Watched failing, when the views were a select, with the keyboard
+  // sent to it alone: it was left on the page itself.
   test('removes a view of theirs, and the filter it showed can be saved again', async () => {
     asked = []
     const user = userEvent.setup()
     render(<Section own={[{ name: 'Rush', filter: NOTED, sort: [] }]} />)
-    expect(shown()).toBe('Rush')
+    expect(shown()).toBe('Your view Rush')
     await user.click(screen.getByRole('button', { name: 'Remove your view' }))
     await waitFor(() => expect(line()).toBe('Removed your view “Rush”.'))
     expect(asked).toEqual(['remove Rush'])
-    expect(screen.queryByRole('combobox', { name: 'View' })).toBeNull()
-    expect(focusedName()).toBe('Name of your view')
+    expect(screen.queryByRole('toolbar', { name: 'Views' })).toBeNull()
+    await waitFor(() => expect(focusedName()).toBe('Name of your view'))
     expect(await audit()).toEqual([])
   })
 
-  // A view of theirs is picked as an administrator's is: Show view sends its
-  // filter and its sort together. Watched failing with "Your views" read as
-  // the form's views by place: the form's first was shown instead.
+  // Where the form offers views the row stays once a view of theirs is let
+  // go, and presses "Your own filter and sort", drawn again last, since the
+  // filter is theirs again; the keyboard goes to that button, found once
+  // the row is drawn -- the button that had it, Remove your view, is gone,
+  // and so is the view's. A keyboard sent to the name box would skip the
+  // row it now stands after; one sent to the button pressed before the
+  // answer was drawn would find the removed view's, or nothing. Against the
+  // select and Show view the case fails at its first read: no toolbar named
+  // Views.
+  test('removes a view of theirs where the form offers views, the keyboard then on "Your own filter and sort"', async () => {
+    asked = []
+    const user = userEvent.setup()
+    render(<Section views={[PLACED]} own={[{ name: 'Rush', filter: NOTED, sort: [] }]} />)
+    expect(shown()).toBe('Your view Rush')
+    await user.click(screen.getByRole('button', { name: 'Remove your view' }))
+    await waitFor(() => expect(line()).toBe('Removed your view “Rush”.'))
+    expect(asked).toEqual(['remove Rush'])
+    expect(buttons()).toEqual(['All records', 'Placed', 'Your own filter and sort'])
+    expect(shown()).toBe('Your own filter and sort')
+    await waitFor(() => expect(focusedName()).toBe('Your own filter and sort'))
+    expect(screen.getByRole('textbox', { name: 'Name of your view' })).toBeTruthy()
+    expect(await audit()).toEqual([])
+    expect(unnamed()).toEqual([])
+  })
+
+  // A view of theirs is pressed as an administrator's is: a press sends its
+  // filter and its sort together. Watched failing, when the views were a
+  // select, with "Your views" read as the form's views by place: the
+  // form's first was shown instead. Against the select and Show view the
+  // case fails at its first read: no toolbar named Views.
   test('picks a view of theirs as it picks the form’s', async () => {
     const user = userEvent.setup()
     const mine: ListView = { name: 'Rush', filter: NOTED, sort: [{ field: 'notes', direction: 'asc' }] }
     render(<Section views={[PLACED]} own={[mine]} filter={[]} />)
     expect(shown()).toBe('All records')
+    expect(buttons()).toEqual(['All records', 'Placed', 'Your view Rush'])
     expect(screen.queryByRole('textbox', { name: 'Name of your view' })).toBeNull()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'View' }), 'Rush')
-    await user.click(screen.getByRole('button', { name: 'Show view' }))
-    expect(shown()).toBe('Rush')
+    await user.click(within(row()).getByRole('button', { name: 'Your view Rush' }))
+    expect(shown()).toBe('Your view Rush')
     expect(screen.getByRole('button', { name: 'Remove your view' })).toBeTruthy()
   })
 

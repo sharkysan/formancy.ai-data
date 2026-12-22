@@ -12,6 +12,16 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **A grid's views on the host page are a row of buttons, and a press
+  shows one**
+  ([0196](docs/decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)):
+  All records, each view and the person's own, one Tab stop whose arrow
+  keys send nothing, in place of the View select and Show view; Save your
+  view is Save as view. Why: the select hid the views, and Show view made
+  one choice two presses.
+
 ## 0.7.0 — 2026-12-21
 
 **The seventh release of Formancy Data.**

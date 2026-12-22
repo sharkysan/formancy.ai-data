@@ -286,7 +286,7 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     // That filter kept as the person's own view and let go again (0126), named by the words, which no other run's view holds.
     const records = gridSection('Records')
     await user.type(within(records).getByRole('textbox', { name: 'Name of your view' }), words)
-    await user.click(within(records).getByRole('button', { name: 'Save your view' }))
+    await user.click(within(records).getByRole('button', { name: 'Save as view' }))
     await within(records).findByText(`Saved your view “${words}”.`, {}, { timeout: 15_000 })
     await user.click(within(records).getByRole('button', { name: 'Remove your view' }))
     await within(records).findByText(`Removed your view “${words}”.`, {}, { timeout: 15_000 })

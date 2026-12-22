@@ -1,5 +1,5 @@
 // A grid's Columns in the browser (0106), on the workspace the views'
-// states left: every record, the View picker on "All records", the panels
+// states left: every record, "All records" pressed, the panels
 // closed. Enter on Columns opens its panel and keeps the keyboard there,
 // and the next Tab reaches the first column's Show; Space on a Show hides
 // its column, the grid drawing no header for it, and asks the server

@@ -1,51 +1,73 @@
 import { useRef, useState } from 'react'
-import type { FormEvent, ReactElement } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
 import type { ListFilterTerm, ListSortTerm, ListView } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
 import { ServerDid } from './server-did.js'
 import { viewMatching } from './views.js'
 
 /*
- * A grid's View picker (0105): the views the server offered this person for
- * the form's list, by their names, in a native select labelled View, and
- * Show view, before the filter; under "Your views", the person's own
- * (0126). Not drawn when the server offered none and the person keeps
- * none.
+ * A grid's views (0105, 0196): one row of buttons before the filter, a
+ * toolbar named Views -- "All records", the views the server offered this
+ * person for the form's list, in its order, then the person's own (0126),
+ * each named "Your view" and its name for the ear and drawn in italics for
+ * the eye -- and, last, "Your own filter and sort" while the section's
+ * filter and sort are no view. Not drawn when the server offered none and
+ * the person keeps none.
  *
- * What it says is what the section's filter and sort are (views.ts): "All
- * records" when both are empty, a view's name when they are exactly that
- * view's, and otherwise "Your own filter and sort" -- a choice there only
- * while it is true. So a condition the person applies, or a header they
- * sort by, is said at once, and the view's own conditions put back say the
- * view again.
+ * The button pressed (aria-pressed) is what the section's filter and sort
+ * are (views.ts): "All records" when both are empty, a view when they are
+ * exactly that view's, and otherwise "Your own filter and sort". So a
+ * condition the person applies, or a header they sort by, presses it at
+ * once, and the view's own conditions put back press the view again.
  *
- * A form, as the search is, and for the search's reason: nothing is sent
- * per key. Where a closed select answers an arrow with a change -- Chromium
- * on Windows and Linux, Firefox -- each step would otherwise be a pick and a
- * request, and a step off "Your own filter and sort" would throw the
- * person's conditions away. So the select holds a draft, which starts as
- * what the section shows and goes back to it whenever that changes; only
- * Show view puts the draft into the filter and the sort, together, so the
- * grid asks for one first page (record-grid.tsx), and only when the draft
- * is another choice than the section's. The keyboard stays on Show view,
- * as it stays on Search.
+ * The row is one Tab stop, as a toolbar is, on the button pressed. The
+ * Left and Right arrows move the keyboard along the row, wrapping at its
+ * ends, and Home and End to them; none of them sends anything, since a
+ * choice is a press and never a key that moves (0105's rule, which the
+ * select and Show view kept with a draft). While the keyboard is in the row the stop goes
+ * with it, so Tab leaves the row from where it is; once it has left, the
+ * stop is the button pressed again. A click, Enter or Space on a button not
+ * pressed puts its view's filter and sort into the section together --
+ * neither, for "All records" -- so the grid asks for one first page
+ * (record-grid.tsx); on the button pressed it sends nothing. The keyboard
+ * stays on the button pressed.
  *
  * While the filter and the sort are the person's own, "Name of your view"
- * and Save your view keep them under that name, on the server (0126);
- * while they are one of the person's views, Remove your view lets it go.
- * What the server answered is said on the picker's line: saved, the
- * keyboard goes to View, which now names it; refused, it stays where it
- * was, with the name as typed. A second press while the first is on its
- * way sends nothing.
+ * and Save as view keep them under that name, on the server (0126); while
+ * they are one of the person's views, Remove your view lets it go. What the
+ * server answered is said on the row's line: done, the keyboard goes to the
+ * button pressed then -- the view saved, or "Your own filter and sort" for
+ * the view removed -- or to the name box, where no row is left; refused,
+ * it stays where it was, with the name as typed. A second press while the
+ * first is on its way sends nothing.
  */
 
 const ALL = 'all'
 const OWN = 'own'
-/** A choice of the person's own views starts with this, then its place among them. */
-const MINE = 'mine-'
+/** A view the server offered is keyed by this and its name. */
+const OFFERED = 'view:'
+/** A view of the person's own is keyed by this and its name. */
+const MINE = 'mine:'
 
 /** What the line says; `said`, the how-manyth view the server kept or removed, drawn in teal for a moment (0146). */
 type Said = { kind: 'answer' | 'refused'; text: string; said?: number }
+
+/** A button of the row: what it is called, whether its view is the person's, and what a press lists by -- nothing for "Your own filter and sort", which is pressed whenever it is drawn. */
+interface Choice {
+  key: string
+  name: string
+  mine: boolean
+  lists: { filter: ListFilterTerm[]; sort: ListSortTerm[] } | null
+}
+
+/** Where `key` moves the keyboard from the `at`th of `count` buttons: along the row, wrapping at its ends, or to an end; null for any other key. */
+function moved(key: string, at: number, count: number): number | null {
+  if (key === 'ArrowRight') return (at + 1) % count
+  if (key === 'ArrowLeft') return (at - 1 + count) % count
+  if (key === 'Home') return 0
+  if (key === 'End') return count - 1
+  return null
+}
 
 export function ViewPicker({
   idBase,
@@ -58,7 +80,7 @@ export function ViewPicker({
   onRemove,
   named = '',
 }: {
-  /** What the select's id starts with: one picker per grid. */
+  /** What the name box's and the line's ids start with: one row of views per grid. */
   idBase: string
   /** The views the server offered this person (`list.views`), in its order. */
   views: readonly ListView[]
@@ -67,7 +89,7 @@ export function ViewPicker({
   /** The section's filter and sort, as the grid lists by them. */
   filter: readonly ListFilterTerm[]
   sort: readonly ListSortTerm[]
-  /** A view shown, or "All records": the filter and the sort the section is to list by, together. */
+  /** A view pressed, or "All records": the filter and the sort the section is to list by, together. */
   onPick: (filter: ListFilterTerm[], sort: ListSortTerm[]) => void
   /** The filter and the sort kept as the person's view of this name: null once kept, else the sentence it was refused with. */
   onSave: (name: string) => Promise<string | null>
@@ -79,40 +101,40 @@ export function ViewPicker({
   const offered = viewMatching(views, filter, sort)
   const mine = offered === null ? viewMatching(own, filter, sort) : null
   const yours = offered === null && mine === null && (filter.length > 0 || sort.length > 0)
-  /** The choice the section's filter and sort are. */
-  const current = offered !== null ? String(views.indexOf(offered)) : mine !== null ? `${MINE}${String(own.indexOf(mine))}` : yours ? OWN : ALL
-  const [draft, setDraft] = useState(current)
-  // The draft goes back to what the section shows whenever that changes: a
-  // view shown, a condition applied, a header pressed. Set while rendering,
-  // React's way to follow a value, so no frame shows the old draft.
-  const [followed, setFollowed] = useState(current)
-  if (followed !== current) {
-    setFollowed(current)
-    setDraft(current)
-  }
+  /** The button the section's filter and sort press. */
+  const pressed = offered !== null ? `${OFFERED}${offered.name}` : mine !== null ? `${MINE}${mine.name}` : yours ? OWN : ALL
+  const choices: Choice[] = [
+    { key: ALL, name: 'All records', mine: false, lists: { filter: [], sort: [] } },
+    ...views.map((view) => ({ key: `${OFFERED}${view.name}`, name: view.name, mine: false, lists: view })),
+    ...own.map((view) => ({ key: `${MINE}${view.name}`, name: view.name, mine: true, lists: view })),
+    ...(yours ? [{ key: OWN, name: 'Your own filter and sort', mine: false, lists: null }] : []),
+  ]
+  /** The button the keyboard is on while it is in the row, null once it has left: the row's Tab stop goes with it, and is the button pressed otherwise. */
+  const [focused, setFocused] = useState<string | null>(null)
+  const stop = focused !== null && choices.some((choice) => choice.key === focused) ? focused : pressed
   const [name, setName] = useState('')
   const [said, setSaid] = useState<Said | null>(null)
   const sending = useRef(false)
   const kept = useRef(0)
   const [busy, setBusy] = useState(false)
-  const selectRef = useRef<HTMLSelectElement>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
   const after = useAfterRender()
   const choosing = views.length > 0 || own.length > 0
   if (!choosing && !yours && said === null) return null
 
-  function show(event: FormEvent<HTMLFormElement>): void {
+  /** Left or Right, Home or End: the keyboard moved along the row, and nothing sent. A key with a modifier is the browser's -- Alt with an arrow goes back. */
+  function move(event: KeyboardEvent<HTMLDivElement>): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const buttons = Array.from(event.currentTarget.querySelectorAll('button'))
+    const at = buttons.findIndex((button) => button === event.target)
+    const to = at < 0 ? null : moved(event.key, at, buttons.length)
+    if (to === null) return
     event.preventDefault()
-    if (draft === current) return
-    if (draft === ALL) {
-      onPick([], [])
-      return
-    }
-    const view = draft === OWN ? undefined : draft.startsWith(MINE) ? own[Number(draft.slice(MINE.length))] : views[Number(draft)]
-    if (view !== undefined) onPick(view.filter, view.sort)
+    buttons[to]?.focus()
   }
 
-  /** `send` once at a time, its answer said, and the keyboard taken to View or, without one, to the name box. */
+  /** `send` once at a time, its answer said, and the keyboard taken to the button pressed then or, without a row, to the name box. */
   async function answer(send: () => Promise<string | null>, done: string): Promise<void> {
     if (sending.current) return
     sending.current = true
@@ -127,36 +149,43 @@ export function ViewPicker({
     kept.current += 1
     setSaid({ kind: 'answer', text: done, said: kept.current })
     setName('')
-    after(() => (selectRef.current ?? nameRef.current)?.focus())
+    // Found once drawn: the button pressed is the answer's -- the view saved, or "Your own filter and sort" for one removed.
+    after(() => (rowRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? nameRef.current)?.focus())
   }
 
   return (
     <div className="view-picker">
       {!choosing ? null : (
-        <form className="view-choose" onSubmit={show}>
-          <label htmlFor={`${idBase}-view`}>View</label>
-          <select id={`${idBase}-view`} ref={selectRef} value={draft} onChange={(event) => setDraft(event.target.value)}>
-            <option value={ALL}>All records</option>
-            {views.map((view, index) => (
-              <option key={view.name} value={String(index)}>
-                {view.name}
-              </option>
-            ))}
-            {own.length === 0 ? null : (
-              <optgroup label="Your views">
-                {own.map((view, index) => (
-                  <option key={view.name} value={`${MINE}${String(index)}`}>
-                    {view.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {yours ? <option value={OWN}>Your own filter and sort</option> : null}
-          </select>
-          <button type="submit" className="button">
-            Show view
-          </button>
-        </form>
+        <div
+          ref={rowRef}
+          role="toolbar"
+          aria-label="Views"
+          className="view-row"
+          onKeyDown={move}
+          onBlur={(event) => {
+            // The keyboard has left the row: its stop is the button pressed again.
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null)
+          }}
+        >
+          {choices.map((choice) => (
+            <button
+              key={choice.key}
+              type="button"
+              className={choice.mine ? 'button view-mine' : 'button'}
+              aria-pressed={choice.key === pressed}
+              tabIndex={choice.key === stop ? 0 : -1}
+              onFocus={() => setFocused(choice.key)}
+              onClick={() => {
+                if (choice.key === pressed || choice.lists === null) return
+                onPick(choice.lists.filter, choice.lists.sort)
+              }}
+            >
+              {choice.mine ? <span className="view-whose">Your view</span> : null}
+              {/* The space stands outside the span: a name can be computed from each element's text trimmed, which made it "Your viewRush". */}
+              {choice.mine ? ` ${choice.name}` : choice.name}
+            </button>
+          ))}
+        </div>
       )}
       {yours ? (
         <form
@@ -181,7 +210,7 @@ export function ViewPicker({
             onChange={(event) => setName(event.target.value)}
           />
           <button type="submit" className="button" aria-disabled={busy ? 'true' : undefined} aria-describedby={`${idBase}-said`}>
-            Save your view
+            Save as view
           </button>
         </form>
       ) : mine !== null ? (
