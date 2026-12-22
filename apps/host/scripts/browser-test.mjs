@@ -90,16 +90,16 @@
 //     picked by its token, said by its label (0135); and = on a cell keeps
 //     its value, the keyboard back on a cell after (0133);
 //   - a form's list views (0105, 0196): a row of buttons, one Tab stop
-//     between Search and Filter on the button pressed; the arrow keys, Home
-//     and End move along it and send nothing; Enter on a view asks for
-//     exactly one first page, its filter and its sort in the body and
-//     nothing of it in the address, the keyboard staying on its button and
-//     the headers showing both its sorted columns; a header sorted by the
-//     person presses "Your own filter and sort", in one request, and arrows
-//     off it and back keep it; a view of the person's own saved and removed
-//     with the keyboard on the button pressed after each, the row wrapping
-//     at 320 px with nothing past either edge; and "All records" one first
-//     page with neither;
+//     between Search and Filter on the button pressed; the Left and Right
+//     arrows, Home and End move along it and send nothing; Enter on a view
+//     asks for exactly one first page, its filter and its sort in the body
+//     and nothing of it in the address, the keyboard staying on its button
+//     and the headers showing both its sorted columns; a header sorted by
+//     the person presses "Your own filter and sort", in one request, and
+//     arrows off it and back keep it; a view of the person's own saved and
+//     removed with the keyboard on the button pressed after each, the row
+//     wrapping at 320 px with nothing past either edge; and "All records"
+//     one first page with neither;
 //   - an order's lines saved with it (0155): their tab beside a saved order
 //     measured as every state is, at every width; Add from the keyboard
 //     putting it in the new line's first field, Done giving it back to the

@@ -1,22 +1,22 @@
 // A form's list views in the browser (0105, 0196), on the workspace the
-// filter's states left: every record, no condition. The order form
-// offers two views and opens on neither (plane.mjs). Its views are a row of
+// filter's states left: every record, no condition. The order form offers
+// two views and opens on neither (plane.mjs). Its views are a row of
 // buttons, a toolbar named Views, one Tab stop between Search and Filter,
-// on the button pressed, Columns after it (0106); the arrow keys, Home and
-// End move the keyboard along the row and send nothing and change nothing;
-// Enter on a view then asks for exactly one first page, with the view's
-// filter and its sort in the request's body and nothing of it in the
-// address, the keyboard staying on its button and the headers showing its
-// two sorted columns; a header the person sorts by presses "Your own filter
-// and sort", in one request, Tab from Search lands there, and arrows off it
-// and back, and Enter on it, keep that sort and send nothing; that sort
-// kept as the person's own view and removed again (0126), each said on the
-// views' line, the keyboard on the button pressed after each, and the row
-// wrapping at 320 pixels with nothing past either edge; and "All records",
-// clicked, asks one first page with neither. Each state is measured by the
-// gate's `measured` on the way: the buttons' colours and target sizes, the
-// sorted headers' text decided on the pixels, and no sideways scroll, down
-// to 320 px.
+// on the button pressed, Columns after it (0106); the Left and Right
+// arrows, Home and End move the keyboard along the row and send nothing and
+// change nothing; Enter on a view then asks for exactly one first page,
+// with the view's filter and its sort in the request's body and nothing of
+// it in the address, the keyboard staying on its button and the headers
+// showing its two sorted columns; a header the person sorts by presses
+// "Your own filter and sort", in one request, Tab from Search lands there,
+// and arrows off it and back, and Enter on it, keep that sort and send
+// nothing; that sort kept as the person's own view and removed again
+// (0126), each said on the views' line, the keyboard on the button pressed
+// after each, and the row wrapping at 320 pixels with nothing past either
+// edge; and "All records", clicked, asks one first page with neither. Each
+// state is measured by the gate's `measured` on the way: the buttons'
+// colours and target sizes, the sorted headers' text decided on the pixels,
+// and no sideways scroll, down to 320 px.
 //
 // The keys are pressed as a person presses them: the row's arrows are the
 // page's own, not a browser's control.

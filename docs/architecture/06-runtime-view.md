@@ -338,8 +338,9 @@ line (0059).
    `parent`, the roots with `record: null`, the field's columns NULL
    ([0110](../decisions/0110-a-form-that-is-its-own-child-is-shown-as-a-tree-of-its-records.md)).
    A row of views (`apps/host/src/view-picker.tsx`), a toolbar of
-   buttons, offers `list.views`: a press on one sets both at once, as one
-   first page, and the arrow keys that move along the row send nothing
+   buttons, offers `list.views`: a press on a view not shown sets both at
+   once, as one first page, and the keys that move along the row, Left and
+   Right, Home and End, send nothing
    ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
    The grid opens on what the viewer's browser kept for the form -- a
    view by name, or a sort -- else on the view marked `default`, when it

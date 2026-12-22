@@ -21,10 +21,10 @@ import { viewMatching } from './views.js'
  * once, and the view's own conditions put back press the view again.
  *
  * The row is one Tab stop, as a toolbar is, on the button pressed. The
- * arrow keys move the keyboard along the row, wrapping at its ends, and
- * Home and End to them; none of them sends anything, since a choice is a
- * press and never a key that moves (0105's rule, which the select and Show
- * view kept with a draft). While the keyboard is in the row the stop goes
+ * Left and Right arrows move the keyboard along the row, wrapping at its
+ * ends, and Home and End to them; none of them sends anything, since a
+ * choice is a press and never a key that moves (0105's rule, which the
+ * select and Show view kept with a draft). While the keyboard is in the row the stop goes
  * with it, so Tab leaves the row from where it is; once it has left, the
  * stop is the button pressed again. A click, Enter or Space on a button not
  * pressed puts its view's filter and sort into the section together --
@@ -123,7 +123,7 @@ export function ViewPicker({
   const choosing = views.length > 0 || own.length > 0
   if (!choosing && !yours && said === null) return null
 
-  /** An arrow, Home or End: the keyboard moved along the row, and nothing sent. A key with a modifier is the browser's -- Alt with an arrow goes back. */
+  /** Left or Right, Home or End: the keyboard moved along the row, and nothing sent. A key with a modifier is the browser's -- Alt with an arrow goes back. */
   function move(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const buttons = Array.from(event.currentTarget.querySelectorAll('button'))

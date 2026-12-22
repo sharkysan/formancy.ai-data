@@ -3602,7 +3602,7 @@
       ]
     },
     "0126": {
-      "reviewed": "sha256:7eabe996f65d0379d3e2ed9d661fa607ae9be73ca8b9aebfee794001e45b9173",
+      "reviewed": "sha256:49c8094fe03a83afa04128fc244db3bdd3eac7f1a8ddb9f1accccd90351403da",
       "limitations": [
         {
           "area": "operations",
@@ -6030,7 +6030,7 @@
       "none": "Reversed: CodeRabbit is taken out of this repository, and its settings and their guard are removed. It only ever met a contributor's pull request; nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0196": {
-      "reviewed": "sha256:f892b730e2fe59982a0c5f08c8f4d405c1097408a01675717b5cd2e090c63805",
+      "reviewed": "sha256:3e2e57d66b985cb0fea5b8965fd12f6859658c4b29c47da677fc2f3d07924d8c",
       "limitations": [
         {
           "area": "host",
@@ -6038,7 +6038,7 @@
         },
         {
           "area": "host",
-          "says": "A grid's views wrap onto as many lines above the grid as they need, so a form with many views, or a person keeping twenty, pushes the grid down, and nothing folds them into a menu."
+          "says": "A grid's views wrap onto as many lines above the grid as they need, so a form with many views, or a person keeping as many as they may, pushes the grid down, and nothing folds them into a menu."
         },
         {
           "area": "host",

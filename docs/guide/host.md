@@ -221,10 +221,10 @@ for one of your roles and those for everyone, which the administrator
 decides per view in the studio
 ([0124](../decisions/0124-a-list-view-may-be-offered-to-some-roles-and-open-their-grids.md))
 -- and then yours. The button pressed is the view the grid lists. The row
-is one Tab stop, on that button: the arrow keys, Home and End move along
-it and send nothing, and Enter, Space or a click on another view sets the
-grid's filter and sort at once, in one request, and keeps the keyboard on
-its button, pressed now: the chips and the line show its conditions and
+is one Tab stop, on that button: the Left and Right arrows, Home and End
+move along it and send nothing, and Enter, Space or a click on another
+view sets the grid's filter and sort at once, in one request, and keeps
+the keyboard on its button, pressed now: the chips and the line show its conditions and
 the headers show its order. Where the buttons do not fit on one line, the
 row wraps onto more, down to a phone's 320 pixels
 ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
@@ -248,8 +248,8 @@ that form on the page
 ([0128](../decisions/0128-the-grids-of-an-open-form-share-a-persons-own-views.md)),
 and in every one you open from then on, on any device you sign in from.
 While one of yours is pressed, Remove your view lets it go, from every
-grid of the form, and the keyboard goes to the button pressed then. The
-server keeps them for you alone, and only what your own list could run: a
+grid of the form, and the keyboard goes to the button pressed then or,
+where no row is left, to the name box. The server keeps them for you alone, and only what your own list could run: a
 view the form already offers, or one you already keep, is refused in a
 sentence on the line under the row, and you keep at most twenty of a
 form. Your browser keeps none of them

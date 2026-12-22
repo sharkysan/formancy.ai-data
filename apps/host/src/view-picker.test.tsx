@@ -231,18 +231,18 @@ describe.each(ENGINES)("a form's list views on $engine", (engine) => {
     expect(await floor('the views reached by Tab')).toEqual(CLEAN('the views reached by Tab'))
   })
 
-  // The arrow keys, Home and End move the keyboard along the row, wrapping
-  // at its ends, and send nothing: the filter, the sort and the button
-  // pressed stay the view the grid lists, however far a person steps. A
-  // press -- Space here -- then asks one first page, for the view pressed;
-  // a click on the button already pressed asks nothing, as Show view on
-  // the choice the grid listed did; and the next press's one page is the
-  // next request asked. A view applied on the key that reaches it, as a
-  // tablist's automatic activation would, sends a page per arrow and
-  // replaces the filter on the way; a press that does not ask whether its
-  // view is already listed sends a second first page for it. Against the
-  // select and Show view it fails at once: Tab from Search reaches View,
-  // and the arrows move nothing jsdom's select answers.
+  // The Left and Right arrows, Home and End move the keyboard along the row,
+  // wrapping at its ends, and send nothing: the filter, the sort and the
+  // button pressed stay the view the grid lists, however far a person steps.
+  // A press -- Space here -- then asks one first page, for the view pressed;
+  // a click on the button already pressed asks nothing, as Show view on the
+  // choice the grid listed did; and the next press's one page is the next
+  // request asked. A view applied on the key that reaches it, as a tablist's
+  // automatic activation would, sends a page per arrow and replaces the
+  // filter on the way; a press that does not ask whether its view is already
+  // listed sends a second first page for it. Against the select and Show
+  // view it fails at once: Tab from Search reaches View, and the arrows move
+  // nothing jsdom's select answers.
   test('sends nothing while the arrows move along the views, one first page for a press, and nothing for the pressed one', async () => {
     await freshOrders(engine, `${VIEWED} ${stamp('arrows')}`, ['200'])
     const user = await workspace(engine.formId)

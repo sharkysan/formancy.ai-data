@@ -871,9 +871,9 @@ user interface is the rule, and this is what each part of it rests on.
   a grid header's edge, which a pointer drags, has the Columns panel's
   Wider, Narrower and Fit, named for the column
   ([0151](../decisions/0151-a-person-sets-a-grid-columns-width-and-the-browser-keeps-it.md)).
-  A key that only moves never sends a request: a grid's views are a
-  toolbar, one Tab stop on the view shown, whose arrow keys, Home and End
-  move along it, and a press on a view is the one choice
+  In a grid's views a key that only moves sends no request: they are a
+  toolbar, one Tab stop on the view shown, whose Left and Right arrows,
+  Home and End move along it, and a press on a view is the one choice
   ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
   A delete is said before it happens: the studio says before publication who
   may delete and what a delete also does

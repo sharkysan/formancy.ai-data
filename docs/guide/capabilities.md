@@ -453,8 +453,8 @@ get*](../../README.md#what-you-get) is the short version, and
   one of them perhaps the view the grid opens on, in the studio's
   Presentation step; they are published, reviewed, restored and carried
   through a regeneration with the rest of the presentation. A person
-  presses one in a row of buttons above the grid, one request a press and
-  none for the arrow keys that move along it
+  presses one in a row of buttons above the grid, one request a press on
+  another view and none for the keys that move along it
   ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)),
   and may then change it, and is offered only the views
   they could have built themselves: one naming a field they may not read

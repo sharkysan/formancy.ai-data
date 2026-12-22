@@ -1,13 +1,19 @@
 # 0196 — A grid's views are a row of buttons, and a press shows one
 
-- **Status:** accepted; amends [0105](0105-a-forms-list-offers-views-its-administrator-named.md): the host's View select and Show view are a row of buttons, a toolbar named Views, whose arrow keys send nothing and whose press on a view not shown asks the one first page Show view asked; amends [0106](0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md): Columns stands between the row of views, one Tab stop on the view shown, and Filter, where it stood between Show view and Filter; amends [0126](0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md): a person's own views are buttons of the row, each named "Your view" and its name, Save your view is Save as view, and a save or a remove leaves the keyboard on the button pressed then
+- **Status:** accepted; amends [0105](0105-a-forms-list-offers-views-its-administrator-named.md): the host's View select and Show view are a row of buttons, a toolbar named Views, whose arrow keys send nothing and whose press on a view not shown asks the one first page Show view asked; amends [0106](0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md): Columns stands between the row of views, one Tab stop on the view shown, and Filter, where it stood between Show view and Filter; amends [0126](0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md): a person's own views are buttons of the row, each named "Your view" and its name, Save your view is Save as view, and a save or a remove leaves the keyboard on the button pressed then, or on the name box where no row is left
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** written on 2026-12-22 without running the host's suites
   or its browser gate: `apps/host`'s suites start both databases in their
   setup, and the gate starts the server over them. They run in CI. What
   each case below fails on against the select and Show view was read from
-  the code, not watched; each case says it in its comment.
+  the code, not watched. Most fail at their first read of the row, no
+  toolbar named Views, or at their press on Save as view, which the select
+  called Save your view; a case that fails before either says where in its
+  comment. Three pass against the select too, by design, since they hold
+  what a form without views drew under both: "has no row of views", "draws
+  nothing where there is nothing to pick or keep" and `columns-panel`'s
+  "still offers Columns".
   - `apps/host/src/view-picker.test.tsx`, on both engines against the
     real server:
     - the grid opens on the default view in one first page, the row
@@ -17,9 +23,9 @@
       pressed, Tab leaves the row for Columns from the button pressed and
       from "All records", reached by Home, and Shift+Tab from Columns comes
       back to the button pressed, not to the one the keyboard was last on;
-    - the arrow keys, Home and End move along the row, wrapping at its
-      ends, and ask nothing; Space on a view then asks one first page in
-      its filter and its sort; a press on the button already pressed asks
+    - the Left and Right arrows, Home and End move along the row, wrapping
+      at its ends, and ask nothing; Space on a view then asks one first page
+      in its filter and its sort; a press on the button already pressed asks
       nothing;
     - Enter on a view: one first page, its conditions in the chips, its
       order on the headers, the keyboard on its button and nothing in the
@@ -36,8 +42,7 @@
       file of the view's records, a child section's views, and a view
       saved in one grid of a form offered in its other grids;
     - "has no row of views", where the form offers none and the person
-      keeps none. It passes against the select too, by design: it is the
-      guard that no empty toolbar is drawn.
+      keeps none: the guard that no empty toolbar is drawn.
   - `apps/host/src/view-save.test.tsx`, without a server: Save as view,
     the row then pressing the view saved and the keyboard on its button; a
     refusal keeping the name and the keyboard where they were; one save
@@ -114,11 +119,11 @@ transparent and twice as wide, is what forced colours draw in place of the
 fill, which no gate here measures.
 
 **The row is one Tab stop, and its keys only move.** The stop is on the
-button pressed. The arrow keys move the keyboard along the row, wrapping
-at its ends, and Home and End go to them; none of them sends anything or
-changes the button pressed. While the keyboard is in the row, the stop
-goes with it, so Tab leaves the row from where it is; once it has left,
-the stop is the button pressed again. A key with a modifier is the
+button pressed. The Left and Right arrows move the keyboard along the row,
+wrapping at its ends, and Home and End go to them; none of them sends
+anything or changes the button pressed. While the keyboard is in the row,
+the stop goes with it, so Tab leaves the row from where it is; once it has
+left, the stop is the button pressed again. A key with a modifier is the
 browser's.
 
 **A press is the choice.** A click, Enter or Space on a button not pressed
@@ -145,8 +150,8 @@ address (0105), the person's own views shared by the open form's grids
 ([0128](0128-the-grids-of-an-open-form-share-a-persons-own-views.md)),
 what the server answered said in its teal for a moment
 ([0146](0146-the-page-says-what-the-server-did.md)), one save or remove
-on its way at a time, and the twenty views and eighty characters 0126
-allows. The runtime plane, `@formancy/data-client` and every request are
+on its way at a time, and the limits 0126 sets on how many views a person
+keeps and how long a name is. The runtime plane, `@formancy/data-client` and every request are
 as they were; only the host page's controls changed.
 
 ## Consequences
@@ -165,8 +170,8 @@ as the select's draft did, without a second button to apply it.
   own keeps them.
 - **The row takes room above the grid.** Each line it wraps to is a line
   the grid moves down by. A form with many views, and a person keeping
-  twenty, can stand several lines of buttons above the grid on a phone,
-  and nothing folds them into a menu. How many lines a real form's views
+  as many as 0126 allows, can stand several lines of buttons above the
+  grid on a phone, and nothing folds them into a menu. How many lines a real form's views
   take was not measured.
 - **A view of the person's own is removed only while it is shown.**
   Removing one is a press to show it, which asks a first page, then Remove
@@ -187,9 +192,9 @@ it likes from `list.views` and `list.own`, as before.
   person expects of tabs, and the grid under the row is one grid, not a
   panel per tab.
 - **A Remove beside each of the person's own views**, so any is removed
-  without showing it. Each would be a Tab stop of its own: up to twenty
-  more between Search and Columns for a person who keeps views (0126's
-  limit), where this decision set out to shorten that path.
+  without showing it. Each would be a Tab stop of its own: one more
+  between Search and Columns for each view a person keeps, up to 0126's
+  limit, where this decision set out to shorten that path.
 - **A "More views" menu** for the buttons that do not fit, keeping the row
   to one line. It hides views again, which is what the select did, and
   which buttons fit is known only once the row is drawn and measured,
