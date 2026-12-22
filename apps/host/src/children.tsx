@@ -73,8 +73,8 @@ type ChildOpen = null | { kind: 'new' } | { kind: 'record'; token: string }
  * whose rows they are. A new parent has no rows to give. The filter is the
  * section's, so another parent's section starts with none -- or, where the
  * server offers the child form's views, with its default view's filter and
- * sort, which its View picker before the filter sets as the Records
- * panel's does (0105). Its Columns orders and hides its grid's columns,
+ * sort, which its views before the filter set as the Records panel's do
+ * (0105, 0196). Its Columns orders and hides its grid's columns,
  * never offering the parent's (0106). Its columns and its list are kept in
  * this browser for the child form, one value every section of it shares,
  * and start each section of it opened after (use-grid-state.ts).

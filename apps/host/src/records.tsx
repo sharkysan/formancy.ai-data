@@ -33,9 +33,10 @@ import { ViewPicker } from './view-picker.js'
  * and the hint names the fields it looks in -- the server's
  * `list.searchable`, by their labels. No search form when nothing is
  * searchable, and no filter when nothing is filterable (0104). The
- * View picker before the filter, where the server offers views (0105): the
- * filter and the sort start as the default view's, or empty, and a view
- * picked sets both. Columns between them (0106), where the person orders
+ * views before the filter, a row of buttons where the server offers views
+ * or the person keeps some (0105, 0196): the filter and the sort start as
+ * the default view's, or empty, and a view pressed sets both. Columns
+ * between them (0106), where the person orders
  * and hides the grid's columns. The columns, and the list as a view or a
  * sort, are kept in this browser for the form and start the panel the next
  * time it is opened (use-grid-state.ts). A file is of what the grid lists:
