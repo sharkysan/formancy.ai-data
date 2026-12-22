@@ -31,7 +31,7 @@ says.
 | `@formancy/spec` | 0.15.0 | `0.15.0` |
 | `@formancy/themes` | 0.15.0 | `0.15.0` |
 | Node, the workspace |  | `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
-| Node, the server image | `node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3`, every stage |  |
+| Node, the server image | `node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33`, every stage |  |
 | Node, CI | 22, 26 |  |
 | pnpm | 12.4.2, through corepack, or installed by npm at that version where Node bundles none | `pnpm@12.4.2`, the root's `packageManager` |
 | Chromium | 153.0.8010.12, the chromium-headless-shell Playwright 1.63.0 pins (revision 1243) |  |

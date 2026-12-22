@@ -12,6 +12,75 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+## 0.7.1 — 2026-12-22
+
+**A security release of Formancy Data: replace every container that runs
+0.7.0's server image.** That image runs Node 26.15.0, which has a critical
+flaw in `JSON.parse`
+([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)):
+someone who can send the server a request, with no login, can crash it and
+may run code in it. 0.7.1's image runs Node 26.15.1, which does not have
+it. The images of 0.1.0 to 0.6.0 run Node 22, which never had it.
+
+No package's code changed since 0.7.0.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.7.1`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.7.1.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.1/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.7.0
+
+- **Replace the containers.** Name the new image's tag or digest and start
+  every container from it again; one that keeps running keeps the flaw.
+  There is no new setting, no migration and no new route
+  ([0190](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.1/docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
+- **An image of your own built `FROM` 0.7.0's** is built again on 0.7.1's.
+- **A host that runs the packages on its own Node 26** takes Node 26.15.1
+  or later: no package can mend the Node it runs on. Node 22 and 24 do not
+  have the flaw.
+- **From 0.6.0 or earlier,** read 0.7.0's *Upgrade from 0.6.0* below too.
+
+### What's new
+
+- **Every image runs Node 26.15.1**, the live demo's, the web image's and
+  the Cloudflare overlay's among them
+  ([0190](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.1/docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
+- **The SQL Server suites run through tedious 20.6.0**, where they ran
+  through 20.3.7, which an endless loop could hold up. A host resolves its
+  own tedious, under `mssql`: one that installed before 20.4.1 was published
+  updates it.
+- **In the repository, not in a package:** the host page shows a grid's
+  views as a row of buttons, a press showing one
+  ([0196](https://github.com/sharkysan/formancy.ai-data/blob/v0.7.1/docs/decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
+
+### Known gaps
+
+0.7.0's, below, all of them. The performance figures were measured on
+0.7.0's code with tedious 20.3.7, and were not measured again.
+
+## Development between 0.7.0 and 0.7.1
+
+### Security
+
+- **Security: every image runs Node 26.15.1.** Node 26 before it has a
+  critical flaw in `JSON.parse` that a request with no login can reach
+  ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)):
+  it crashes the server and may run code in it.
+  ([0190](docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md))
+- **The 0.7.0 server image is affected by it**; those of 0.1.0 to 0.6.0,
+  on Node 22, are not. Until an image with the fix is released, build one
+  from this commit, and replace every container that runs the old one. A
+  host that runs the packages on a Node 26 of its own takes 26.15.1.
+
 ### Changed
 
 - **A grid's views on the host page are a row of buttons, and a press
