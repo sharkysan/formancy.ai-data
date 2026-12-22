@@ -5927,11 +5927,11 @@
       ]
     },
     "0190": {
-      "reviewed": "sha256:a56e3d7706c8465d45bde53a99d96e6c9bd8accf02bc2c80f33182c212661031",
+      "reviewed": "sha256:cb9733c09ebbaa87c5e50ee055a47683aed70e9c384bb25e934ee77171db5716",
       "limitations": [
         {
           "area": "operations",
-          "says": "Every image, the published server image and the live demo among them, runs Node 26.15.0 on Alpine 3.25 at its digest, two majors after the 22.24.0 it ran; what changed in Node between them is not listed, and what a deployment reaches that no suite does meets Node 26's defaults untested here."
+          "says": "Every image, the published server image and the live demo among them, runs Node 26.15.1 on Alpine 3.25 at its digest, two majors after the 22.24.0 it ran; what changed in Node between them is not listed, and what a deployment reaches that no suite does meets Node 26's defaults untested here."
         },
         {
           "area": "testing",

@@ -1,6 +1,6 @@
 # 0190 — Every image runs an exact Node 26, the active LTS, and the packages' suites run on it
 
-- **Status:** accepted
+- **Status:** accepted; the pin moved to 26.15.1 on 2026-12-22, under "Moved since"
 - **Date:** 2026-12-16
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/node-floor.test.mjs`, in `pnpm test:repo`, "every image builds and
@@ -63,6 +63,17 @@ pnpm: `verify`, the browser gates, the pictures, the install gate, the getting-s
 the Cloudflare and live demo builds, the report, the release and the CLA check; and so does
 `.node-version`, which Workers Builds builds both demos on. The workspace's floor stays as it
 is.
+
+### Moved since
+
+**2026-12-22, `node:26.15.1-alpine3.25`, `sha256:5f34ae84…`,** read from the registry's
+`Docker-Content-Digest` that day. Every Node 26 before 26.15.1 has a use-after-free in V8's
+`JSON.parse` ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p), critical,
+published 2026-12-17): malformed, deeply nested JSON from anyone who can send a request crashes
+the process, and the Node project was shown code run by it. Node 22 and 24 do not have it. The
+published server image of 0.7.0 is on 26.15.0; those of 0.1.0 to 0.6.0 are on 22.12.0. Node's
+release index does not mark 26.15.1 as a security release, so a watch of that mark alone misses
+it.
 
 ## Consequences
 

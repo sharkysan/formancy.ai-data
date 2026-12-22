@@ -4,7 +4,11 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.7.0, the seventh release, out on 2026-12-21.** Over 0.6.0 it adds
+**Status: 0.7.1, a security release, out on 2026-12-22.** It is 0.7.0 with
+every image on Node 26.15.1, the first 26 without a critical flaw in
+`JSON.parse` that 0.7.0's server image has
+([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)): a
+container that runs 0.7.0's is replaced. Over 0.6.0, 0.7.0 added
 the host page's Import CSV, which gives each column of a CSV file its
 field, checks every line and creates each on its own
 ([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)),
@@ -20,7 +24,7 @@ or narrowed by another field of its record
 every `@formancy/*` dependency at formancy's 0.15.0; and every image on
 Node 26
 ([0190](../decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
-[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.7.0 section says what else changed,
+[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.7.1 and 0.7.0 sections say what else changed,
 what to do when upgrading from 0.6.0, and what is knowingly missing; its
 *Unreleased* says what is on `main` since. The examples page at
 https://formancy.ai/data/examples/
@@ -30,7 +34,7 @@ and the [live demo](live-demo.md) at https://formancy.ai/data/demo/
 are deployed by Cloudflare from `main`, not from a release. Each line
 under [*What it does*](capabilities.md) links the decision record whose **Verified by**
 names what fails when the line stops being true. [The performance
-page](../performance.md) was measured on this release's code. Not yet:
+page](../performance.md) was measured on 0.7.0's code, with tedious 20.3.7. Not yet:
 performance figures for a page of records, a file of them, the menu of forms, a
 delete, a save, an action or a change of chosen records; a host page on another origin run in a browser; a run through a real
 Cloudflare tunnel; anything that reads what Cloudflare sends at the
