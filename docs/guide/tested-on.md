@@ -21,7 +21,7 @@ says.
 | `@azure/identity`, by `@formancy/data-sqlserver` | 4.14.1 | `4.14.1` |
 | `@types/mssql`, by `@formancy/data-sqlserver` | 12.3.0 | `^12.3.0` |
 | `mssql`, by `@formancy/data-sqlserver` | 12.7.4 | `^12.0.0` |
-| `tedious`, under `mssql` | 20.3.7 | `^19.2.2 \|\| ^20.0.0`, by `mssql` |
+| `tedious`, under `mssql` | 20.6.0 | `^19.2.2 \|\| ^20.0.0`, by `mssql` |
 | `@formancy/angular` | 0.15.0 | `0.15.0` |
 | `@formancy/builder-core` | 0.15.0 | `0.15.0` |
 | `@formancy/conformance` | 0.15.0 | `0.15.0` |
@@ -44,7 +44,7 @@ says.
 | `axe-core` | 4.14.0 |  |
 | `typescript` | 6.0.3 |  |
 | `vitest` | 5.0.3 |  |
-| `testcontainers` | 12.2.0 |  |
+| `testcontainers` | 12.2.3 |  |
 
 What a run actually answered — each server’s own version and image digest, every other image a test started, the Node and each browser it launched — is in the report every CI run produces and every release attaches, signed.
 
