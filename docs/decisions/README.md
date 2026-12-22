@@ -249,4 +249,4 @@ only enforcement is "we remember" says so plainly.
 | [0192](0192-the-live-demos-order-offers-only-active-customers.md) | The live demo's order offers only active customers | accepted |
 | [0193](0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md) | A form that narrows a lookup is generated in spec 7, and the host page forwards its answers | accepted |
 | [0194](0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md) | The README says who the module is for, and where a production licence is asked for, before How it works | accepted |
-| [0195](0195-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | accepted |
+| [0195](0195-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | reversed |
