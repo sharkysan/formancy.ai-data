@@ -19,14 +19,14 @@
 # 2026-10-09, Docker Sandbox VM on Windows 11, where four of them helped fill
 # a 9.8 GB Docker disk). Taken by name from the checkout rather than listed by
 # package, so a new workspace package cannot be forgotten here.
-FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS manifests
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS manifests
 WORKDIR /repo
 COPY . .
 RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml ! -name .npmrc -delete \
  && find . -type d -empty -delete
 
 # ---------------------------------------------------------------- build stage
-FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /repo
 
 # The server image's line, for its reason: Node 26 ships no corepack, so npm

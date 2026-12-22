@@ -12,6 +12,16 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+- **Security: every image runs Node 26.15.1.** Node 26 before it has a
+  critical flaw in `JSON.parse` that a request with no login can reach
+  ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)):
+  it crashes the server and may run code in it.
+  ([0190](docs/decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md))
+- **The 0.7.0 server image is affected by it**; those of 0.1.0 to 0.6.0,
+  on Node 22, are not. Until an image with the fix is released, build one
+  from this commit, and replace every container that runs the old one. A
+  host that runs the packages on a Node 26 of its own takes 26.15.1.
+
 ## 0.7.0 — 2026-12-21
 
 **The seventh release of Formancy Data.**
