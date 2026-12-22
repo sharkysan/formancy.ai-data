@@ -10,10 +10,10 @@
 //   the two, and Customer drawn as wide as the line says, read from the
 //   header's box. host-views' Reset columns puts them back.
 // - host-views: `status = placed` typed into the filter line over Online
-//   orders, the form's view, and kept as clara's own view, which View then
-//   names, with Remove your view beside it (0105, 0126, 0131). The server
-//   is asked that it keeps the view for her and offers otto none; Online
-//   orders is shown again by the next act.
+//   orders, the form's view, and kept as clara's own view, which the Views
+//   row then presses, with Remove your view beside it (0105, 0126, 0131,
+//   0196). The server is asked that it keeps the view for her and offers
+//   otto none; Online orders is shown again by the next act.
 // - host-drill-down: Drill down from an order to its Express delivery and
 //   on to that delivery's first parcel, the trail above naming each level
 //   (0090). The parcels are invented as the orders are, inserted here
@@ -97,14 +97,14 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       await line.press('Enter')
       await records(page).getByRole('status').filter({ hasText: 'Rows 1–3.' }).waitFor()
       await records(page).getByRole('textbox', { name: 'Name of your view', exact: true }).fill(MINE)
-      await records(page).getByRole('button', { name: 'Save your view', exact: true }).click()
+      await records(page).getByRole('button', { name: 'Save as view', exact: true }).click()
       const said = records(page).getByRole('status', { name: 'Your views', exact: true })
       await said.filter({ hasText: `Saved your view “${MINE}”.` }).waitFor()
-      // View names it, under Your views: the chosen option, which the record's text does not say of a select.
+      // The Views row presses it, as one of hers: which button is pressed, the record's text does not say.
       await records(page)
-        .getByRole('combobox', { name: 'View', exact: true })
-        .getByRole('option', { name: MINE, exact: true, selected: true })
-        .waitFor({ state: 'attached' })
+        .getByRole('toolbar', { name: 'Views', exact: true })
+        .getByRole('button', { name: `Your view ${MINE}`, exact: true, pressed: true })
+        .waitFor()
       // The caption's premise, asked of the server: it keeps the view for clara, her condition in the view's order, and for nobody else.
       const own = async (token) =>
         (await plane.server.inject({ method: 'GET', url: `/v1/forms/${ORDER_FORM}`, headers: { authorization: `Bearer ${token}` } })).json().list?.own
@@ -119,8 +119,7 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
 
     'host-drill-down': async (page) => {
       // Online orders again, the form's view: clara's own is kept on the server, and shown by nothing after.
-      await records(page).getByRole('combobox', { name: 'View', exact: true }).selectOption({ label: 'Online orders' })
-      await records(page).getByRole('button', { name: 'Show view', exact: true }).click()
+      await records(page).getByRole('toolbar', { name: 'Views', exact: true }).getByRole('button', { name: 'Online orders', exact: true }).click()
       await records(page).getByRole('status').filter({ hasText: 'Rows 1–6.' }).waitFor()
       for (const parcel of PARCELS)
         await owner`insert into sales.parcel (id, delivery_id, label) overriding system value values (${parcel.id}, ${EXPRESS}, ${parcel.label})`

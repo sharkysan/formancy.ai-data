@@ -73,8 +73,8 @@
   margin: 0;
 }
 
-/* A column's select as the View picker's is drawn (filter.css), and 1rem,
-   so a phone does not zoom on focus. */
+/* A column's select as the page's inputs are drawn (controls.css), and
+   1rem, so a phone does not zoom on focus. */
 .lines-column select {
   width: 100%;
   min-width: 0;

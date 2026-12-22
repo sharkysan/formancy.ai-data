@@ -12,6 +12,8 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Security
+
 - **Security: every image runs Node 26.15.1.** Node 26 before it has a
   critical flaw in `JSON.parse` that a request with no login can reach
   ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)):
@@ -21,6 +23,16 @@ which are kept unchanged under a heading of their own below it (0171).
   on Node 22, are not. Until an image with the fix is released, build one
   from this commit, and replace every container that runs the old one. A
   host that runs the packages on a Node 26 of its own takes 26.15.1.
+
+### Changed
+
+- **A grid's views on the host page are a row of buttons, and a press
+  shows one**
+  ([0196](docs/decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)):
+  All records, each view and the person's own, one Tab stop whose arrow
+  keys send nothing, in place of the View select and Show view; Save your
+  view is Save as view. Why: the select hid the views, and Show view made
+  one choice two presses.
 
 ## 0.7.0 — 2026-12-21
 

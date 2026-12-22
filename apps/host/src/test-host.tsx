@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { getRole, isInaccessible } from 'dom-accessibility-api'
+import { computeAccessibleName, getRole, isInaccessible } from 'dom-accessibility-api'
 import type { DemoSession } from './demo.js'
 import { Host } from './host.js'
 import type { SaveFile } from './save-file.js'
@@ -396,4 +396,36 @@ export function answerable(container: HTMLElement, names: readonly string[]): HT
   const byRole = ANSWERING_ROLES.flatMap((role) => scope.queryAllByRole(role))
   const byName = names.flatMap((name) => scope.queryAllByLabelText(name, { exact: true })).filter((element) => getRole(element) === null)
   return [...new Set([...byRole, ...byName])].filter((element) => !isInaccessible(element))
+}
+
+/**
+ * The row of views of the grid `heading` names (0105, 0196): the toolbar
+ * named Views in its section, or null where the grid offers none.
+ */
+function viewRow(heading: string): HTMLElement | null {
+  return within(gridSection(heading)).queryByRole('toolbar', { name: 'Views' })
+}
+
+/** The names of the grid's view buttons, in the row's order; none where it offers no views. A view of the person's own is named "Your view" and its name. */
+export function viewButtons(heading: string): string[] {
+  const row = viewRow(heading)
+  return row === null
+    ? []
+    : within(row)
+        .getAllByRole('button')
+        .map((button) => computeAccessibleName(button))
+}
+
+/** The name of the one view button pressed: what the grid lists. */
+export function shownView(heading: string): string {
+  const row = viewRow(heading)
+  if (row === null) throw new Error(`the ${heading} grid offers no views`)
+  return computeAccessibleName(within(row).getByRole('button', { pressed: true }))
+}
+
+/** Press the grid's view button named `name`, as a person clicks it. Nothing is waited for. */
+export async function pickView(user: User, heading: string, name: string): Promise<void> {
+  const row = viewRow(heading)
+  if (row === null) throw new Error(`the ${heading} grid offers no views`)
+  await user.click(within(row).getByRole('button', { name }))
 }
