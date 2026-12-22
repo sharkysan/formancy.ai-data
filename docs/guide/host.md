@@ -214,39 +214,51 @@ filter is in no address, so a reload or another form starts without the
 conditions you typed
 ([0104](../decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md)).
 
-Where the form's administrator named list views, View, after the search
-and first in a child section, offers All records and each view the server
-offers you by its name -- those for one of your roles and those for
-everyone, which the administrator decides per view in the studio
-([0124](../decisions/0124-a-list-view-may-be-offered-to-some-roles-and-open-their-grids.md)). Choosing one sends nothing; Show view sets the
+Where the form's administrator named list views, or you keep some, a row
+of buttons named Views, after the search and first in a child section,
+offers All records, each view the server offers you by its name -- those
+for one of your roles and those for everyone, which the administrator
+decides per view in the studio
+([0124](../decisions/0124-a-list-view-may-be-offered-to-some-roles-and-open-their-grids.md))
+-- and then yours. The button pressed is the view the grid lists. The row
+is one Tab stop, on that button: the arrow keys, Home and End move along
+it and send nothing, and Enter, Space or a click on another view sets the
 grid's filter and sort at once, in one request, and keeps the keyboard on
-the button: the chips and the line show its conditions and the headers show its
-order. Any condition you add or header you press makes it
-Your own filter and sort, and the view's own conditions and order show the
-view again. A grid opens on the view marked to open it, and on every record
-where that view names a field you may not read, which is then not offered
-to you at all. A view counted from today is today's when you open the
-form, and one that is yours compares with what your sign-in carries
+its button, pressed now: the chips and the line show its conditions and
+the headers show its order. Where the buttons do not fit on one line, the
+row wraps onto more, down to a phone's 320 pixels
+([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
+Any condition you add or header you press presses Your own filter and
+sort, last in the row, and the view's own conditions and order press the
+view again; a press on another view replaces your own filter and sort at
+once, so save them first to keep them. A grid opens on the view marked to
+open it, and on every record where that view names a field you may not
+read, which is then not offered to you at all. A view counted from today
+is today's when you open the form, and one that is yours compares with
+what your sign-in carries
 ([0125](../decisions/0125-a-list-view-may-count-days-from-today-and-compare-with-the-signed-in-persons-attribute.md)).
 No view is kept in the address
 ([0105](../decisions/0105-a-forms-list-offers-views-its-administrator-named.md)).
 
 While the filter and the sort are your own, "Name of your view" and Save
-your view keep them as a view of yours, which View then names under "Your
-views" at once in every grid of that form on the page
-([0128](../decisions/0128-the-grids-of-an-open-form-share-a-persons-own-views.md)), and in every one you open from then on, on
-any device you sign in from; while one of yours is shown, Remove your view
-lets it go, from every grid of the form. The
+as view keep them as a view of yours: a button of the row, its name in
+italics, which a screen reader names "Your view" and its name, pressed in
+this grid with the keyboard on it, and offered at once in every grid of
+that form on the page
+([0128](../decisions/0128-the-grids-of-an-open-form-share-a-persons-own-views.md)),
+and in every one you open from then on, on any device you sign in from.
+While one of yours is pressed, Remove your view lets it go, from every
+grid of the form, and the keyboard goes to the button pressed then. The
 server keeps them for you alone, and only what your own list could run: a
 view the form already offers, or one you already keep, is refused in a
-sentence on the picker's line, and you keep at most twenty of a form.
-Your browser keeps none of them
+sentence on the line under the row, and you keep at most twenty of a
+form. Your browser keeps none of them
 ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md)).
 
-Columns, beside View and Filter, lists the grid's columns: Show one or not,
-move it up or down, all by keyboard, or Reset columns for the form's
-order; the last one shown stays, since a row opens through its cells. Your
-browser keeps, for each form, the columns you arranged, the view you
+Columns, between the views and Filter, lists the grid's columns: Show one
+or not, move it up or down, all by keyboard, or Reset columns for the
+form's order; the last one shown stays, since a row opens through its
+cells. Your browser keeps, for each form, the columns you arranged, the view you
 showed by its name or else your sort -- All records included, over the
 form's default -- and opens the grid on them next time. It keeps no value
 you typed into a condition of your own, so your sort comes back without

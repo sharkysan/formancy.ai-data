@@ -583,10 +583,14 @@ AG Grid is shown them, so the rows on screen stay while they are asked,
 and `src/server-did.tsx` draws what the server answered on a line in the
 room's teal for a moment, under reduced motion as `src/use-media.ts` reads
 it ([0146](../decisions/0146-the-page-says-what-the-server-did.md));
-`src/view-picker.tsx` is a grid's View picker and `src/views.ts` which view
-a filter and a sort are, if any, and which one a grid opens on
+`src/view-picker.tsx` is a grid's row of views, a toolbar of buttons, one
+Tab stop whose arrow keys move along it and send nothing, a press showing a
+view
+([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)),
+and `src/views.ts` which view a filter and a sort are, if any, and so
+which button is pressed, and which one a grid opens on
 ([0105](../decisions/0105-a-forms-list-offers-views-its-administrator-named.md)),
-and `src/use-own-views.ts` a person's own views, which the picker saves and
+and `src/use-own-views.ts` a person's own views, which the row saves and
 removes and the open form's grids share (`OwnViewsScope`,
 [0128](../decisions/0128-the-grids-of-an-open-form-share-a-persons-own-views.md)) ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md));
 `src/columns-panel.tsx` is a grid's Columns panel, `src/columns.ts` a

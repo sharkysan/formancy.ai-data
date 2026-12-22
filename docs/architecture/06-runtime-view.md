@@ -337,12 +337,14 @@ line (0059).
    (`apps/host/src/record-tree.tsx`): each level the same list with
    `parent`, the roots with `record: null`, the field's columns NULL
    ([0110](../decisions/0110-a-form-that-is-its-own-child-is-shown-as-a-tree-of-its-records.md)).
-   A View picker (`apps/host/src/view-picker.tsx`) offers
-   `list.views`, and its Show view sets both at once, as one first page; a
-   choice in its select alone sends nothing. The grid opens on what the
-   viewer's browser kept for the form -- a view by name, or a sort -- else
-   on the view marked `default`, when it is offered (0105), with the
-   columns that browser kept shown and in its order
+   A row of views (`apps/host/src/view-picker.tsx`), a toolbar of
+   buttons, offers `list.views`: a press on one sets both at once, as one
+   first page, and the arrow keys that move along the row send nothing
+   ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
+   The grid opens on what the viewer's browser kept for the form -- a
+   view by name, or a sort -- else on the view marked `default`, when it
+   is offered (0105), with the columns that browser kept shown and in its
+   order
    ([0106](../decisions/0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md)),
    and at the widths a person set there -- by a header's edge, by Alt and
    an arrow on it, or by the Columns panel's Wider, Narrower and Fit --
@@ -350,10 +352,11 @@ line (0059).
    in the same value, the grid draws when it makes each column, and the
    page's sizing to the content never sizes
    ([0151](../decisions/0151-a-person-sets-a-grid-columns-width-and-the-browser-keeps-it.md)).
-   The picker offers the person's own views, `list.own`, under "Your
-   views"; while the filter and the sort are their own, Save your view
-   sends them, named, in `POST /v1/forms/:id/views/save`, and while one of
-   theirs is shown Remove your view sends `POST /v1/forms/:id/views/remove`
+   The row offers the person's own views, `list.own`, after the form's,
+   each named "Your view" and its name; while the filter and the sort are
+   their own, Save as view sends them, named, in
+   `POST /v1/forms/:id/views/save`, and while one of theirs is shown
+   Remove your view sends `POST /v1/forms/:id/views/remove`
    (`routes/runtime-own-views.ts`): each reads the person's views from the
    store, changes the one it names as `records/own-views.ts` decides --
    fitted to what their list offers them, as a view is -- and writes them
