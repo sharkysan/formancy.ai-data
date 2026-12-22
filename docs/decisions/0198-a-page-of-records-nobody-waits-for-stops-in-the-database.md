@@ -4,14 +4,17 @@
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** on real databases, each statement made to wait behind a
-  table lock and seen gone while the lock is still held:
+  table lock and seen gone while the lock is still held; every case was
+  watched failing on 2026-12-22 against the code before this record:
   - `packages/data-postgres/src/list-limits.integration.test.ts`: a page
     given up on stops, rejects with exactly the reason and leaves its
     connection to the next; one given up on already sends nothing; without
     a client for lists nothing is cancelled and the write after it is made;
     a page another's late cancel stopped runs once more; and under
     REPEATABLE READ, given up on at the table's lock, its connection is in
-    no transaction after.
+    no transaction after. Each also failed alone with its own piece of
+    `list-run.ts` undone: no cancel sent, one sent on the shared client, no
+    second run behind the lock, no cancel there.
   - `packages/data-sqlserver/src/list-limits.integration.test.ts`: the
     same stop, at once, and the write queued behind it on the one
     connection is made.
