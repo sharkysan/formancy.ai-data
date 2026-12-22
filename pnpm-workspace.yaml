@@ -64,9 +64,9 @@ catalog:
 
   # Database behaviour is proved against real servers, never mocks (0003).
   # One version for the family, so the two adapters start containers the same way.
-  testcontainers: ^12.1.0
-  "@testcontainers/postgresql": ^12.1.0
-  "@testcontainers/mssqlserver": ^12.1.0
+  testcontainers: ^12.2.3
+  "@testcontainers/postgresql": ^12.2.3
+  "@testcontainers/mssqlserver": ^12.2.3
 
 # pnpm refuses a package published less than a day ago, the lockfile's
 # included, and an upstream release may be adopted the day it is published
@@ -77,3 +77,14 @@ catalog:
 # outside upstream is exempt, and an exemption for a version the lockfile no
 # longer installs is removed: scripts/upstream-deps.mjs refuses either.
 minimumReleaseAgeExclude: []
+
+# Vulnerable versions a dependency pins, each taken at a fixed one until that
+# dependency moves. @angular/build 22.2.6 pins vite at exactly 8.3.5, whose
+# development server, reachable from the network, runs a stranger's code
+# (Dependabot alert 41, fixed in 8.3.7), and semver at exactly 7.8.5, which a
+# crafted range holds up (GHSA-rfgr-cjwv-66j6, fixed in 7.8.6). Both can go
+# once @angular/build is taken at 22.3.2 or later, which pins vite 8.3.8
+# itself. Formancy Report holds the same two.
+overrides:
+  'vite@>=8.3.0 <8.3.7': 8.3.8
+  'semver@>=7.0.0 <7.8.6': 7.8.6
