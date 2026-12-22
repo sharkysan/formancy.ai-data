@@ -392,7 +392,11 @@ line (0059).
    ordered through `sql/order.ts`, its filters compared exactly
    ([0028](../decisions/0028-filters-labels-and-refusals-mean-the-same-on-both-engines.md)),
    and each condition of the person's filter one more predicate, its
-   values bound as the column's type (0104).
+   values bound as the column's type (0104). It runs under the request's
+   signal: a grid that moves on aborts the page, and the statement stops in
+   the database, on PostgreSQL on a client of the lists' own; the trail
+   says 499 `abandoned`
+   ([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
    A page drift stops is 409 `drift`, its rows never sent (0041); a page
    whose row is gone is 409 `cursor-gone` (`cursorRefusal`), and the grid
    starts again at its first page.
@@ -401,7 +405,9 @@ line (0059).
    the grid then resolves lookup labels.
 
 Held by each adapter's `list.integration.test.ts`, its shared cases in
-`LIST_PARITY` and `COLUMN_FILTER_PARITY`; `routes/runtime-lists.test.ts`;
+`LIST_PARITY` and `COLUMN_FILTER_PARITY`, and `list-limits.integration.test.ts`,
+where a page given up on stops waiting while its lock is still held;
+`routes/runtime-lists.test.ts`;
 `plan-list.test.ts` and `filter.test.ts` in
 `packages/data-core/src/records`, with `own-views.test.ts`, and
 `views.test.ts` in `packages/data-core/src/presentation`;
@@ -825,7 +831,8 @@ and a publisher alone restores any version, unreviewed ones too (0065).
    ([0108](../decisions/0108-a-forms-list-pages-after-the-last-row-it-showed-found-again-by-its-key.md)):
    before each, the export stops for a client that left (499,
    `routes/abandoned.ts`) or a deadline passed (503 `export-timeout`,
-   `export-limits.ts`); then the adapter's one list statement, decided over
+   `export-limits.ts`); then the adapter's one list statement, which a
+   client that leaves meanwhile stops (0198), decided over
    its own description as a list page is
    ([0041](../decisions/0041-the-runtime-refuses-what-drift-blocks.md)),
    refused 409 `moved` when the row it continues after is gone, and
@@ -994,6 +1001,8 @@ its others under the field (0157).
    `validateBrowseQuery` reads it (`readFilter`), and `planBrowse` plans
    each condition through `columnFilter` for a column the page shows, or
    refuses it 400 `not-filterable`, naming the column and never the value.
+   A page whose browser leaves stops in the database, as a form's does
+   (0198); the discovery before it does not.
    The conditions reach the adapter as the list's `filter`, as a form's do
    (6.5), beside a follow's `equal`. Paging and sorting send the filter
    again; a follow starts the other end without one, and Back sends the

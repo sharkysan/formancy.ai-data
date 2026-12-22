@@ -21,6 +21,14 @@ which are kept unchanged under a heading of their own below it (0171).
   keys send nothing, in place of the View select and Show view; Save your
   view is Save as view. Why: the select hid the views, and Show view made
   one choice two presses.
+- **A page of records nobody waits for stops in the database**
+  ([0198](docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)):
+  a form's list, an administrator's browse and the page an export is on, on
+  both engines, where the database finished each for nobody. On PostgreSQL
+  lists run on a client of their own, so an allowlisted database has up to
+  40 connections from each server process, where it had 30.
+  `RecordAdapter.list` takes the caller's signal, and
+  `createPostgresRecords` a client for lists, `{ lists }`.
 
 ## 0.7.0 — 2026-12-21
 

@@ -1184,7 +1184,7 @@
       ]
     },
     "0044": {
-      "reviewed": "sha256:c0beef86edd80418f045b6fa5ab548632d797b72801a2f6169093666b2bb90e1",
+      "reviewed": "sha256:f80addcba46ab3039d4be4086057fd9eb8b4246eeb40615d65c75baf223a5cc2",
       "limitations": [
         {
           "area": "forms",
@@ -1219,7 +1219,7 @@
         },
         {
           "area": "databases",
-          "says": "Nothing bounds a list's statement: on SQL Server the driver's default request timeout, which this module does not set, is expected to end a long one as `unavailable` as it ends a read -- inferred for a list, not tested -- on PostgreSQL it runs to its end, and on both the database finishes a list the browser abandoned."
+          "says": "Nothing of this module bounds a list's statement while somebody waits for it: on SQL Server the driver's default request timeout, which this module does not set, is expected to end a long one as `unavailable` as it ends a read -- inferred for a list, not tested -- and on PostgreSQL it runs to its end."
         },
         {
           "area": "databases",
@@ -1873,7 +1873,7 @@
       ]
     },
     "0061": {
-      "reviewed": "sha256:529051d1b23104040c5d1c9c43d1c92ce0debd01d117e0c37ada28f76255f230",
+      "reviewed": "sha256:6b206f2911167fb3a60cf707e5395cbbc82fb037dcbdcc81230082ea1921ee3b",
       "limitations": [
         {
           "area": "server",
@@ -2575,7 +2575,7 @@
       ]
     },
     "0079": {
-      "reviewed": "sha256:c138c3233a4655b9f106c6241d7916f461ad4e31d867347a764692f65926e008",
+      "reviewed": "sha256:826874642cb03ed7b0f072518a371904183ad915fe14943e9486ee07dfadd035",
       "limitations": [
         {
           "area": "server",
@@ -2589,7 +2589,7 @@
         },
         {
           "area": "operations",
-          "says": "An export refused at its deadline or left by its client keeps its connection's gate until the page it was running returns, so every other export through that connection is refused `503 export-busy` meanwhile: on SQL Server for at most mssql's 15 seconds, on PostgreSQL for as long as that statement runs, a lock wait included.",
+          "says": "An export refused at its deadline keeps its connection's gate until the page it was running returns, so every other export through that connection is refused `503 export-busy` meanwhile: on SQL Server for at most mssql's 15 seconds, on PostgreSQL for as long as that statement runs, a lock wait included.",
           "heldBy": "packages/data-server/src/routes/runtime-exports.test.ts"
         },
         {
@@ -2958,7 +2958,7 @@
       ]
     },
     "0099": {
-      "reviewed": "sha256:7b0d7f0d9632495d996b4fb2abfac360cc75a7771bd70aa2dea4be23e47dc511",
+      "reviewed": "sha256:96808e1529e8da6513e7e0b5832a2aa2aac6e4dc36e900e8c1cc3109e1412d37",
       "limitations": [
         {
           "area": "access",
@@ -3510,7 +3510,7 @@
       ]
     },
     "0121": {
-      "reviewed": "sha256:9fa314591d155fca0e488780f54d66dec05422695d0ea9b50f40dc6763a1bcb6",
+      "reviewed": "sha256:a412da69d090e29f28637e5186d1027df96d2a1fe4acf3d7d54efe250279ff91",
       "limitations": [
         {
           "area": "databases",
@@ -6047,6 +6047,30 @@
         {
           "area": "host",
           "says": "To the eye a person's own view differs from the form's views by its italics alone: the words Your view before its name are heard and not seen."
+        }
+      ]
+    },
+    "0198": {
+      "reviewed": "sha256:e99d60b3ede0270829607876e300b12ff7a9bc6c48595f5e3bedb848ea1b2343",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "PostgreSQL lists run on a client of their own, so each allowlisted PostgreSQL database has four, each a pool of up to ten connections in each server process, opened as it is used.",
+          "heldBy": "packages/data-server/src/routes/runtime-lookup-limits.integration.test.ts"
+        },
+        {
+          "area": "databases",
+          "says": "On PostgreSQL a list stopped by another list's late cancel, or by an operator's own `statement_timeout` on the account, runs once more, and one stopped twice is answered `unavailable`.",
+          "heldBy": "packages/data-postgres/src/list-limits.integration.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "Behind a proxy, an abandoned page of records stops in the database only if the proxy closes its upstream connection when its client goes; nothing tests the composed stack's nginx or the Cloudflare edge for it."
+        },
+        {
+          "area": "operations",
+          "says": "An embedder that hands `createPostgresRecords` no client for lists is answered at once when a list is given up on, and the statement still runs to its end in the database.",
+          "heldBy": "packages/data-postgres/src/list-limits.integration.test.ts"
         }
       ]
     }

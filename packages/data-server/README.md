@@ -318,9 +318,18 @@ existed would be documented and inert.
   is answered as before. On PostgreSQL the lookups run on a client of their
   own, `application_name` `formancy-data lookups` (`drivers.ts`), so a
   cancel PostgreSQL delivers late can stop only another lookup, never a
-  record's statement; each allowlisted PostgreSQL database may use up to
-  twice the connections. `routes/runtime-lookup-limits.integration.test.ts`
+  record's statement. `routes/runtime-lookup-limits.integration.test.ts`
   holds each on both engines with a statement waiting behind a lock.
+
+  A page of records stops when its request is abandoned too
+  ([0198](../../docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)),
+  a form's list, an administrator's browse and the page an export is on,
+  and is audited 499 `abandoned`; it has no deadline. On PostgreSQL lists
+  run on a client of their own, `application_name` `formancy-data lists`,
+  so each allowlisted PostgreSQL database has four pools in each server
+  process -- records, lookups, lists and actions -- of up to ten
+  connections each, opened as they are used. A save's read of its rows is
+  never stopped, since the save goes on (0031).
 
   Every record request, and opening a form, is decided over the form's
   table as the catalog describes it then
@@ -465,10 +474,10 @@ existed would be documented and inert.
   `EXPORT_DEADLINE_MS`, 30 s, derived from nginx's default read timeout and
   held below it by `export-limits.test.ts`; 503 `export-busy` while another
   file is being made from the same allowlisted connection in this process,
-  and while a page of one past its deadline or left by its client still
-  runs, until its statement returns; 503 `unavailable` when the labels
-  cannot be loaded; 499 `abandoned` when the client left, before the next
-  statement.
+  and while a page of one past its deadline still runs, until its
+  statement returns; 503 `unavailable` when the labels cannot be loaded;
+  499 `abandoned` when the client left, the page it was on stopped
+  ([0198](../../docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
   The file is the readable fields in the form's order, each headed by its
   label, a lookup as its label then its token under `<label> (key)`, each
   value as a read holds it, NULL an empty cell and `''` as `""`, after a
