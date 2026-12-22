@@ -123,9 +123,9 @@ One path runs through the packages, and most changes touch one step of it.
    against what a published form's bindings and lookups rest on (0010).
 
 The ports, each implemented by `data-postgres` and `data-sqlserver`:
-`DatabaseAdapter` (ping, discover), `RecordAdapter` (describe, read, list,
-insert, update, delete), `LookupAdapter` (search, resolve, rejects,
-byLabel) and
+`DatabaseAdapter` (ping, discover, close), `RecordAdapter` (describe, read,
+list, insert, update, supersede, delete, save), `LookupAdapter` (search,
+resolve, rejects, byLabel) and
 `ActionAdapter` (describe, run). Each adapter package exports `connect…`,
 `create…Adapter`, `create…Records`, `create…Lookups` and `create…Actions`
 and owns its driver (0025); `data-server/src/drivers.ts` is the one place
@@ -157,10 +157,13 @@ captured snapshot, `studio` speaks only the administrator plane, and `host`
 only the runtime plane, through `data-client`. `compose.yaml` and `deploy/`
 put the server image, both databases and one nginx serving both apps on the
 origin of `/v1` together, as `docs/getting-started.md` walks through (0032).
-The examples page alone is served on the internet, at
-`formancy.ai/data/examples/`, by a Worker with no code that Workers Builds
-deploys from `main` through `scripts/demo.mjs`; no workflow here holds a
-Cloudflare token (0069).
+Two pages are served on the internet, each by a Worker that Workers Builds
+deploys from `main`: the examples page at `formancy.ai/data/examples/`, by a
+Worker with no code, through `scripts/demo.mjs` (0069), and the live demo at
+`formancy.ai/data/demo/`, the host page's demo build in front of a container
+of each visitor's own with the server and PostgreSQL, from `apps/live-demo`
+and `deploy/demo/` through `scripts/live-demo.mjs` (0070). No workflow here
+holds a Cloudflare token.
 
 Nothing fails when this map goes stale. It names files rather than counting
 them, so a rename is the edit to make here. The full map, every package and
@@ -246,10 +249,9 @@ the phrase appears somewhere else.
 
 ## Measure before you write a number
 
-Numbers here are measured, not estimated. The plan this repository started from
-estimates twenty to twenty-eight person-weeks; that is a plan's number and it
-belongs in the plan. A number in this repository — a timeout, a page size, a
-startup time, a benchmark — comes with how it was measured, on what, and when.
+Numbers here are measured, not estimated. A number in this repository — a
+timeout, a page size, a startup time, a benchmark — comes with how it was
+measured, on what, and when.
 
 ## Database behaviour is proved against real servers
 
@@ -415,14 +417,8 @@ Not a generated name: the branch is what a reviewer sees first.
 No stacked pull requests. Branch from `main`, target `main`, and where a branch
 replaces another say "supersedes #N" in the description rather than stacking.
 
-A branch begun before 0116's format conflicts with it nearly everywhere it
-changed a line. Take `main` into it with
-`node "$MAIN/scripts/prettier-merge.mjs" origin/main` in the branch's
-worktree, `$MAIN` a checkout of `main` at least as new as the
-`origin/main` it merges, with `pnpm install` run there, as
-`CONTRIBUTING.md` shows: each side is formatted before git merges a file,
-and only what both sides changed, and code `main` moved to another file,
-are left to carry across by hand. A pull request that
+A branch begun before 0116's format takes `main` in through
+`scripts/prettier-merge.mjs`, as `CONTRIBUTING.md` shows. A pull request that
 brings a commit `.git-blame-ignore-revs` names -- a format, or a Prettier
 release's reformat -- merges with a merge commit, never a squash or a
 rebase, which would leave the file naming nothing on `main`.
@@ -454,8 +450,9 @@ in pull request descriptions, and no `Co-Authored-By: Claude` or
   there" is.
 - **A code path no test reaches is a claim nobody checked.** If it is hard to
   reach, that is usually the design saying something.
-- Run `pnpm test:coverage` for what you changed and read the report. A file
-  whose number dropped is the question, not the failure.
+- Run `pnpm exec turbo run test:coverage --filter=@formancy/<package>` for
+  each package you changed and read the report. A file whose number dropped
+  is the question, not the failure.
 
 ### When the test is wrong and the code is right
 
@@ -546,7 +543,13 @@ oldest release `docs/getting-started.md` names; and `pnpm test:cloudflare` in
 the `cloudflare` job, likewise with both Compose releases, which needs Docker
 and the server's `pnpm build`, and holds `deploy/cloudflare/` to
 `docs/deploy/cloudflare.md` offline
-([0037](docs/decisions/0037-cloudflare-is-the-edge-not-the-runtime.md)). The
+([0037](docs/decisions/0037-cloudflare-is-the-edge-not-the-runtime.md));
+`pnpm test:live-demo` in the `live-demo` job, which walks the live demo's
+Worker and image on the runner
+([0070](docs/decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md));
+and in the `test-images` job `data-fixtures`' and both adapters' suites
+again, on every image of the matrix but the default
+([0067](docs/decisions/0067-the-adapter-suites-run-on-every-image-of-a-per-engine-matrix.md)). The
 last job, `report`,
 builds the release report from what every other job found
 ([0035](docs/decisions/0035-a-release-report-is-derived-from-the-run-that-gated-it.md))
