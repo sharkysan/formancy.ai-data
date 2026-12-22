@@ -1,4 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createSnapshot, describedOf } from '@formancy/data-core'
@@ -12,6 +13,7 @@ import type {
   LookupAdapter,
   NormalizedType,
   RecordAdapter,
+  StatementSignal,
 } from '@formancy/data-core'
 import type { IdentityVerifier } from '@formancy/data-identity'
 import type { FastifyInstance } from 'fastify'
@@ -94,6 +96,8 @@ const verifyIdentity: IdentityVerifier = async (token) =>
         : { ok: false, reason: 'bad' }
 
 let requests: ListRequest[]
+/** Set, the fake list waits for its signal and rejects with exactly the reason, as an adapter whose statement was stopped does (0198). */
+let waiting: boolean
 let answer: ListOutcome
 let root: string
 let store: ConfigurationStore
@@ -105,8 +109,9 @@ const sink: AuditSink = (event) => {
 function registry(): ConnectionRegistry {
   const adapter = { kind: 'postgres', discover: async () => SNAPSHOT, close: async () => {} } as unknown as DatabaseAdapter
   const records = {
-    list: async (request: ListRequest) => {
+    list: async (request: ListRequest, signal: StatementSignal) => {
       requests.push(request)
+      if (waiting) return new Promise<ListOutcome>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }))
       return answer
     },
   } as unknown as RecordAdapter
@@ -140,6 +145,7 @@ const rows = (...names: string[]) => names.map((name, index) => ({ values: { id:
 
 beforeEach(async () => {
   requests = []
+  waiting = false
   events = []
   answer = { ok: true, described: describedOf(SNAPSHOT, { schema: 'sales', name: 'employee' }) as DescribedTable, rows: rows('Ada', VALUE), after: null }
   root = await mkdtemp(join(tmpdir(), 'formancy-data-browse-'))
@@ -379,5 +385,32 @@ describe('the trail', () => {
       { actor: 'b', operation: 'browse', object: null, status: 404 },
       { actor: 'a', operation: 'browse', object: null, status: 403 },
     ])
+  })
+})
+
+describe('a browse whose client leaves', () => {
+  // A browse is a list's statement over any table, however large, so one
+  // nobody waits for stops as a form's page does (0198), and the trail says
+  // the client left rather than that the database could not answer.
+  test('stops its statement, and is audited abandoned', async () => {
+    waiting = true
+    const server = await serve()
+    await server.listen({ host: '127.0.0.1', port: 0 })
+    try {
+      const controller = new AbortController()
+      const sent = fetch(`http://127.0.0.1:${String((server.server.address() as AddressInfo).port)}/v1/connections/erp/browse`, {
+        method: 'POST',
+        headers: { ...as('browser'), 'content-type': 'application/json' },
+        body: JSON.stringify(EMPLOYEE),
+        signal: controller.signal,
+      })
+      while (requests.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      controller.abort()
+      await expect(sent).rejects.toThrow()
+      while (events.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      expect(events).toEqual([expect.objectContaining({ operation: 'browse', object: 'sales.employee', status: 499, outcome: 'abandoned' })])
+    } finally {
+      await server.close()
+    }
   })
 })

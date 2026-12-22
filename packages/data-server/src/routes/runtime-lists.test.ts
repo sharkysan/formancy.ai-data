@@ -1,4 +1,5 @@
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createSnapshot, CURSOR_GONE, describedOf, EMPTY_PRESENTATION, generateForm, LIST_PAGE_SIZE, listColumns } from '@formancy/data-core'
@@ -18,6 +19,7 @@ import type {
   NormalizedType,
   ObjectRef,
   RecordAdapter,
+  StatementSignal,
 } from '@formancy/data-core'
 import type { IdentityVerifier } from '@formancy/data-identity'
 import type { FastifyInstance } from 'fastify'
@@ -216,6 +218,9 @@ const KEY_NULLABLE: DescribedTable = {
 
 let lists: ListRequest[]
 let describes: number
+/** Set, the fake list waits for its signal and rejects with exactly the reason, as an adapter whose statement was stopped does (0198); `signals` is what each list was handed. */
+let waiting: boolean
+let signals: StatementSignal[]
 /** What the fake list answers; undefined is the table as published, beside one page of the stored customer, or none of anything else. */
 let listOutcome: ListOutcome | undefined
 /** What the fake catalog says to `describe`; undefined is the published snapshot's. */
@@ -234,8 +239,10 @@ function registry(): ConnectionRegistry {
     read: async () => {
       throw new Error('a list never reads a record by its token')
     },
-    list: async (request) => {
+    list: async (request, signal) => {
       lists.push(request)
+      signals.push(signal)
+      if (waiting) return new Promise<ListOutcome>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }))
       return (
         listOutcome ?? {
           ok: true,
@@ -283,6 +290,8 @@ function registry(): ConnectionRegistry {
 
 beforeEach(async () => {
   lists = []
+  waiting = false
+  signals = []
   describes = 0
   listOutcome = undefined
   catalog = undefined
@@ -1117,5 +1126,43 @@ describe('a person’s own views', () => {
       ['view-save', 's', 'customer', 403, 'operation-denied', null],
     ])
     expect(JSON.stringify(events)).not.toMatch(/Muster|filter-marker/)
+  })
+})
+
+describe('a page whose client leaves', () => {
+  // The browser's abort is what 0198 carries to the database: the port's
+  // signal aborts, with an AbortError, and the trail's one event says the
+  // client left, 499 `abandoned`, not that the database failed (0023).
+  // Nothing is asked after it: the description a refused page asks for once
+  // more would be a statement for nobody.
+  test('stops its statement, and is audited abandoned', async () => {
+    waiting = true
+    await app.listen({ host: '127.0.0.1', port: 0 })
+    try {
+      const controller = new AbortController()
+      const sent = fetch(`http://127.0.0.1:${String((app.server.address() as AddressInfo).port)}/v1/forms/customer/records/list`, {
+        method: 'POST',
+        headers: { ...as('clerk'), 'content-type': 'application/json' },
+        body: '{}',
+        signal: controller.signal,
+      })
+      while (lists.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      controller.abort()
+      await expect(sent).rejects.toThrow()
+      while (events.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      expect((signals[0]?.reason as Error).name).toBe('AbortError')
+      expect(events).toEqual([expect.objectContaining({ operation: 'list', status: 499, outcome: 'abandoned' })])
+      expect(describes).toBe(0)
+    } finally {
+      await app.close()
+    }
+  })
+
+  // A page that was answered must not be told later that its client left: a
+  // keep-alive connection closes long after, and a listener kept for each
+  // page would gather on it.
+  test('is not told so once it was answered', async () => {
+    expect((await app.inject({ method: 'POST', url: '/v1/forms/customer/records/list', headers: as('clerk'), payload: {} })).statusCode).toBe(200)
+    expect(signals.map((signal) => signal.aborted)).toEqual([false])
   })
 })
