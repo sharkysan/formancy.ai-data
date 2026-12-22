@@ -1,9 +1,10 @@
 # 0195 — CodeRabbit reviews a pull request and decides nothing
 
-- **Status:** accepted
+- **Status:** reversed on 2026-12-22: the repository is taken out of the CodeRabbit GitHub App, the alternative this record turned down, because CodeRabbit was not reviewing here; `.coderabbit.yaml` and its guard are removed with it, and what follows is what was true while it was installed
 - **Date:** 2026-12-21
 - **Deciders:** Daniel Bacher
-- **Verified by:** `scripts/coderabbit.test.mjs` (`pnpm test:repo`), which
+- **Verified by:** nothing since it was reversed. Until then
+  `scripts/coderabbit.test.mjs` (`pnpm test:repo`), which
   parses `.coderabbit.yaml` and fails in each case formancy.ai's guard of
   its own copy fails in
   ([formancy.ai 0276](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)):
