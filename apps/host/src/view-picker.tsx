@@ -180,8 +180,9 @@ export function ViewPicker({
                 onPick(choice.lists.filter, choice.lists.sort)
               }}
             >
-              {choice.mine ? <span className="view-whose">Your view </span> : null}
-              {choice.name}
+              {choice.mine ? <span className="view-whose">Your view</span> : null}
+              {/* The space stands outside the span: a name can be computed from each element's text trimmed, which made it "Your viewRush". */}
+              {choice.mine ? ` ${choice.name}` : choice.name}
             </button>
           ))}
         </div>
