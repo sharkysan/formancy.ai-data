@@ -1,4 +1,4 @@
-import { authorizeOperation, formMenu, intendedRecord, offeredFor, planSave, planSaveList, recordPage } from '@formancy/data-core'
+import { authorizeOperation, formMenu, intendedRecord, NEVER_STOPPED, offeredFor, planSave, planSaveList, recordPage } from '@formancy/data-core'
 import type {
   DescribedTable,
   FieldError,
@@ -219,7 +219,7 @@ async function childInputs(
     if ('update' in body.record) {
       const list = planSaveList(child.bundle, body.record.update.record, actor)
       if (!list.ok) return refused(at(steps.refusal(request, 'update', list), part))
-      const page = await open.records.list(list.request)
+      const page = await open.records.list(list.request, NEVER_STOPPED)
       if (!page.ok) return refused(at(recordFailure(child.bundle.bindings, page), part))
       read = { rows: recordPage(child.bundle.bindings, list, page.rows).rows, described: page.described }
     } else {

@@ -1,4 +1,4 @@
-import { cursorRefusal, planList, recordPage, validateListQuery } from '@formancy/data-core'
+import { cursorRefusal, NEVER_STOPPED, planList, recordPage, validateListQuery } from '@formancy/data-core'
 import type { DescribedTable, PolicyContext, RecordFailure, RecordList } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
@@ -61,7 +61,7 @@ export function registerListRoute(app: FastifyInstance, steps: ListRouteSteps): 
     if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
     const open = await steps.connection(bundle, reply)
     if (open === undefined) return reply
-    const outcome = await open.records.list(plan.request)
+    const outcome = await open.records.list(plan.request, NEVER_STOPPED)
     if (!outcome.ok) return steps.answered(reply, await steps.unread(request, bundle, open, outcome, 'list'))
     const drifted = steps.undecided(request, bundle, outcome.described, 'list')
     if (drifted !== undefined) return steps.answered(reply, drifted)

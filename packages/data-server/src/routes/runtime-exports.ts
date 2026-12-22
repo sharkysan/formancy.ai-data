@@ -7,6 +7,7 @@ import {
   exportHeader,
   exportRecord,
   LIST_PAGE_SIZE,
+  NEVER_STOPPED,
   planList,
   recordPage,
   validateExportQuery,
@@ -162,7 +163,7 @@ async function made(steps: ExportRouteSteps, making: Making, header: string): Pr
   for (;;) {
     const halted = stopped(making)
     if (halted !== undefined) return halted
-    const outcome = await open.records.list({ ...making.first, after })
+    const outcome = await open.records.list({ ...making.first, after }, NEVER_STOPPED)
     if (!outcome.ok) return stop(await steps.unread(request, bundle, open, outcome, 'list'))
     const drifted = steps.undecided(request, bundle, outcome.described, 'list')
     if (drifted !== undefined) return stop(drifted)

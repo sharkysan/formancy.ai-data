@@ -1,4 +1,4 @@
-import { browsePage, findObject, planBrowse, validateBrowseQuery } from '@formancy/data-core'
+import { browsePage, findObject, NEVER_STOPPED, planBrowse, validateBrowseQuery } from '@formancy/data-core'
 import type { BrowsePage, BrowseRefusalCode, ObjectMeta, ObjectRef, OmittedColumn, RecordColumn, RecordFailure } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { OpenConnection } from '../connections.js'
@@ -92,7 +92,7 @@ export function browseRoutes(app: FastifyInstance, options: BrowseOptions): void
     if (!plan.ok) return refuse(reply, STATUS[plan.code], plan.code, plan.message)
     const open = await connection(request.params.id, reply)
     if (open === undefined) return reply
-    const outcome = await open.records.list(plan.request)
+    const outcome = await open.records.list(plan.request, NEVER_STOPPED)
     if (!outcome.ok) {
       reply.log.warn({ connection: request.params.id, code: outcome.code, message: outcome.message }, 'a browse was refused by the database')
       const failure = browseFailure(outcome)
