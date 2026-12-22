@@ -4,7 +4,7 @@ import type { ListFilterTerm, PublishedForm } from '@formancy/data-client'
 import { REFUSED_FILTER_HELP } from './grid-datasource.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { applied, chipRemove, filterLine, listsApplied, listsSent, typeFilter } from './test-filter.js'
-import { chooseForm, dataCell, dataRows, gridSection, gridStatus, keeping, mount, recordKeys, signIn, stamp } from './test-host.js'
+import { chooseForm, dataCell, dataRows, gridSection, gridStatus, keeping, mount, pickView, recordKeys, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -358,9 +358,8 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
     const saved = await plane.clerk.saveView(engine.formId, { name: 'Kept', filter: [{ field: 'notes', op: 'contains', text: notes }], sort: [] })
     if (!saved.ok) throw new Error(saved.message)
     const user = await workspace(engine.formId)
-    const records = gridSection('Records')
-    await user.selectOptions(within(records).getByRole('combobox', { name: 'View' }), 'Kept')
-    await user.click(within(records).getByRole('button', { name: 'Show view' }))
+    // The clerk's own view, saved beside the page: its button named as theirs (0196).
+    await pickView(user, 'Records', 'Your view Kept')
     await waitFor(() => expect(recordKeys()).toEqual(orders), ARRIVES)
     expect(applied('Records')).toEqual([`Notes contains “${notes}”`])
     expect(filterLine('Records').value).toBe('')

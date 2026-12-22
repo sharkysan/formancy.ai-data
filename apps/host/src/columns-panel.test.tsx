@@ -4,7 +4,7 @@ import type { ListView, PublishedForm, RecordListQuery } from '@formancy/data-cl
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { listsSent } from './test-filter.js'
 import { ORDER_VIEWS, VIEWED } from './test-forms.js'
-import { answeredOnce, chooseForm, dataCell, gridSection, gridStatus, load, mount, showChild, signIn, stamp } from './test-host.js'
+import { answeredOnce, chooseForm, dataCell, gridSection, gridStatus, load, mount, pickView, showChild, signIn, stamp, viewButtons } from './test-host.js'
 import type { User } from './test-host.js'
 import {
   childGrid,
@@ -134,7 +134,7 @@ async function freshOrders(engine: Engine, notes: string, amounts: readonly stri
 }
 
 describe.each(ENGINES)("a grid's Columns on $engine", (engine) => {
-  // Columns sits between View and Filter, closed, and Enter opens it with
+  // Columns sits between the views and Filter, closed, and Enter opens it with
   // the keyboard kept on it; its panel lists every column the grid draws,
   // in the grid's order, each shown, and never the row's Delete, which is
   // no field's and is the grid's last header (watched failing with a row's
@@ -313,9 +313,7 @@ describe.each(ENGINES)("a grid's Columns on $engine", (engine) => {
     const user = await workspace(engine.formId)
     const labels = await labelsOf(engine.formId)
     await headed('Records', [...labels, 'Delete'])
-    const view = within(gridSection('Records')).getByRole('combobox', { name: 'View' })
-    await user.selectOptions(view, LARGE.name)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Show view' }))
+    await pickView(user, 'Records', LARGE.name)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/Filtered by Notes and Amount\.$/), ARRIVES)
     await openColumns(user, 'Records')
     await user.click(showBox('Records', 'Id'))
@@ -344,9 +342,7 @@ describe.each(ENGINES)("a grid's Columns on $engine", (engine) => {
     await user.click(showBox('Records', 'Id'))
     await waitFor(() => expect(headers('Records')).not.toContain('Amount'), ARRIVES)
     plane.sent.length = 0
-    const view = within(gridSection('Records')).getByRole('combobox', { name: 'View' })
-    await user.selectOptions(view, LARGE.name)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Show view' }))
+    await pickView(user, 'Records', LARGE.name)
     const expected = await plane.clerk.list(engine.formId, { filter: LARGE.filter, sort: LARGE.sort })
     if (!expected.ok) throw new Error(expected.message)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(expected.value.rows.length)}. Filtered by Notes and Amount.`), ARRIVES)
@@ -407,7 +403,7 @@ describe('a form whose list offers no views', () => {
   test('still offers Columns', async () => {
     const [engine] = ENGINES
     await workspace(engine.lines)
-    expect(within(gridSection('Records')).queryByRole('combobox', { name: 'View' })).toBeNull()
+    expect(viewButtons('Records')).toEqual([])
     expect(columnsButton('Records')).toBeTruthy()
   })
 })
