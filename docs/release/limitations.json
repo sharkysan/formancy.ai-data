@@ -6030,7 +6030,7 @@
       "none": "Reversed: CodeRabbit is taken out of this repository, and its settings and their guard are removed. It only ever met a contributor's pull request; nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0196": {
-      "reviewed": "sha256:3e2e57d66b985cb0fea5b8965fd12f6859658c4b29c47da677fc2f3d07924d8c",
+      "reviewed": "sha256:9411440e007e47225051a6a7eff5fb3a00ba2a1ad39ef884c922e2555a8dfe23",
       "limitations": [
         {
           "area": "host",

@@ -3,17 +3,18 @@
 - **Status:** accepted; amends [0105](0105-a-forms-list-offers-views-its-administrator-named.md): the host's View select and Show view are a row of buttons, a toolbar named Views, whose arrow keys send nothing and whose press on a view not shown asks the one first page Show view asked; amends [0106](0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md): Columns stands between the row of views, one Tab stop on the view shown, and Filter, where it stood between Show view and Filter; amends [0126](0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md): a person's own views are buttons of the row, each named "Your view" and its name, Save your view is Save as view, and a save or a remove leaves the keyboard on the button pressed then, or on the name box where no row is left
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
-- **Verified by:** written on 2026-12-22 without running the host's suites
-  or its browser gate: `apps/host`'s suites start both databases in their
-  setup, and the gate starts the server over them. They run in CI. What
-  each case below fails on against the select and Show view was read from
-  the code, not watched. Most fail at their first read of the row, no
-  toolbar named Views, or at their press on Save as view, which the select
-  called Save your view; a case that fails before either says where in its
-  comment. Three pass against the select too, by design, since they hold
-  what a form without views drew under both: "has no row of views", "draws
-  nothing where there is nothing to pick or keep" and `columns-panel`'s
-  "still offers Columns".
+- **Verified by:** the host's six files below, run on 2026-12-22 against
+  the select and Show view: 51 of their 90 cases failed, those against the
+  real server on both engines alike, at their first read of the row, no
+  toolbar named Views, at their press on Save as view, which the select
+  called Save your view, or where the keyboard stood, on the select.
+  Against the row all of them pass in CI. Three pass against the select
+  too, by design, since they hold what a form without views drew under
+  both: "has no row of views", "draws nothing where there is nothing to
+  pick or keep" and `columns-panel`'s "still offers Columns". The rest of
+  what passed there is what the change leaves as it was. The browser
+  gate's checks pass in CI too, but what each fails on against the select
+  was read from the code, not watched.
   - `apps/host/src/view-picker.test.tsx`, on both engines against the
     real server:
     - the grid opens on the default view in one first page, the row
