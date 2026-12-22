@@ -452,8 +452,11 @@ get*](../../README.md#what-you-get) is the short version, and
 - **An administrator names a form's list views**, each a filter and a sort,
   one of them perhaps the view the grid opens on, in the studio's
   Presentation step; they are published, reviewed, restored and carried
-  through a regeneration with the rest of the presentation. A person picks
-  one above the grid and may then change it, and is offered only the views
+  through a regeneration with the rest of the presentation. A person
+  presses one in a row of buttons above the grid, one request a press on
+  another view and none for the keys that move along it
+  ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)),
+  and may then change it, and is offered only the views
   they could have built themselves: one naming a field they may not read
   is not offered to them at all. A view is sent as the person's own filter
   and sort, so it narrows and never permits, and a regeneration that

@@ -605,6 +605,12 @@ and twenty a form
 ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md));
 one saved or removed in another page reaches this one once the form is
 opened again here ([0128](../decisions/0128-the-grids-of-an-open-form-share-a-persons-own-views.md)).
+A grid's views are a row of buttons: a press on another view replaces a
+person's own filter and sort at once, with no second press, a view of
+theirs is removed only while it is shown, many views wrap onto lines that
+push the grid down with nothing folding them away, and a view of theirs
+differs from the form's to the eye by its italics alone
+([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
 Duplicate record copies a record alone, never its child rows, and is
 offered on the record and not on a child row or a level below it; every
 column of a key is left out of a copy, a part a person would keep

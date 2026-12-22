@@ -1,4 +1,4 @@
-# 0196 — Dependabot opens the pull request for a dependency's advisory, and merges nothing
+# 0197 — Dependabot opens the pull request for a dependency's advisory, and merges nothing
 
 - **Status:** accepted
 - **Date:** 2026-12-22

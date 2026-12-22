@@ -7,7 +7,7 @@ import { agreementHash, readRecord, unsigned } from './check-cla.mjs'
 
 /**
  * What Dependabot is asked to open pull requests for, and that one of them
- * can be green here (0196, after formancy.ai 0284 and its
+ * can be green here (0197, after formancy.ai 0284 and its
  * dependabot.test.ts). Whether the repository's setting is on, and what
  * GitHub opens, are GitHub's, and need the network.
  */

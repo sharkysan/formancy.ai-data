@@ -1010,7 +1010,7 @@ outside every block of the file -- or nginx's default where none is set
 one of its pull requests can be green here, the bot exempt from the CLA by
 its own address alone; that no security fix is ignored; and that every image
 is among what it keeps up
-([0196](../decisions/0196-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
+([0197](../decisions/0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
 
 ## 10.5 The browser gates
 

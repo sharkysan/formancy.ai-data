@@ -12,7 +12,7 @@
 // read only, which Drill down goes down from: a customer, its orders, their
 // lines (0090). The order form is published with two list views and no
 // default (0105), so its grid opens on every record, as every state before
-// the views' found it, and offers the View picker in all of them. And over
+// the views' found it, and offers its row of views in all of them. And over
 // the parity schema an order and its lines saved with it, one to three of
 // them (0155), as src/test-saves.ts publishes them: a clerk adds and
 // changes lines, and the order's own Save sends them. And over the actions

@@ -3122,7 +3122,7 @@
       ]
     },
     "0105": {
-      "reviewed": "sha256:9ce119d350dcea111d0ac96eef2e96c14860e52a5967197cf2f400737290e00b",
+      "reviewed": "sha256:70de0e09db5d8852e7bbe58cb6f26f1ae504bdda68ff86ef0bf84f45f0dc9426",
       "limitations": [
         {
           "area": "forms",
@@ -3169,7 +3169,7 @@
       ]
     },
     "0106": {
-      "reviewed": "sha256:23b43bf429b5ff276c031730803ba9e2146900bcbe3b26b6d4902887aede7d20",
+      "reviewed": "sha256:f3908abbad4bfafd8ccdcc74fae27407eea35cf70433e30bd85c7426ed2ee9bb",
       "limitations": [
         {
           "area": "host",
@@ -3602,7 +3602,7 @@
       ]
     },
     "0126": {
-      "reviewed": "sha256:c5d85f9dcb7c49ca55bf567898b509208d6d0914c14913af20042da7d5c8c951",
+      "reviewed": "sha256:49c8094fe03a83afa04128fc244db3bdd3eac7f1a8ddb9f1accccd90351403da",
       "limitations": [
         {
           "area": "operations",
@@ -6030,7 +6030,28 @@
       "none": "Reversed: CodeRabbit is taken out of this repository, and its settings and their guard are removed. It only ever met a contributor's pull request; nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0196": {
-      "reviewed": "sha256:06dfb72ab0d528d9d46c57f21828ca98edc4903992c5ccf26da14a61fe6959e3",
+      "reviewed": "sha256:9411440e007e47225051a6a7eff5fb3a00ba2a1ad39ef884c922e2555a8dfe23",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "On the host page a press on another view replaces a person's own filter and sort at once, with no second press to confirm it, and nothing brings their conditions back but typing them again, or saving them first as a view of theirs."
+        },
+        {
+          "area": "host",
+          "says": "A grid's views wrap onto as many lines above the grid as they need, so a form with many views, or a person keeping as many as they may, pushes the grid down, and nothing folds them into a menu."
+        },
+        {
+          "area": "host",
+          "says": "A person's own view is removed only while it is shown, so removing one first lists it, one more first page."
+        },
+        {
+          "area": "host",
+          "says": "To the eye a person's own view differs from the form's views by its italics alone: the words Your view before its name are heard and not seen."
+        }
+      ]
+    },
+    "0197": {
+      "reviewed": "sha256:104e57d563a7678509c236bc74acb5bb7b7e15e839fa06367b47f5b34491edcf",
       "none": "How this repository learns of its dependencies' advisories and updates: a published package or image changes only by what is merged and released, as before."
     }
   }

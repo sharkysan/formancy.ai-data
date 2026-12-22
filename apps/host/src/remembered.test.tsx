@@ -5,7 +5,7 @@ import { gridKey } from './prefs.js'
 import { audit, unnamed } from './test-accessible.js'
 import { applied, applyCondition, listsSent } from './test-filter.js'
 import { ORDER_VIEWS, VIEWED } from './test-forms.js'
-import { answeredOnce, chooseForm, gridSection, gridStatus, load, loaded, mount, showChild, signIn, stamp } from './test-host.js'
+import { answeredOnce, chooseForm, gridSection, gridStatus, load, loaded, mount, pickView, showChild, shownView, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { headed, headers, keptFor, listed, moveButton, openColumns, RECORDS_GRID, showBox } from './test-columns.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
@@ -86,16 +86,6 @@ async function reopen(formId: string): Promise<User> {
 const asked = (formId: string): Array<Pick<RecordListQuery, 'filter' | 'sort' | 'after'>> =>
   listsSent(plane.sent, formId).map(({ body }) => ({ filter: body.filter, sort: body.sort, after: body.after }))
 
-/** What the grid's View picker shows. */
-const shown = (heading: string): string =>
-  within(within(gridSection(heading)).getByRole('combobox', { name: 'View' })).getByRole('option', { selected: true }).textContent ?? ''
-
-/** Choose `name` in the grid's View picker and press Show view. */
-async function pick(user: User, heading: string, name: string): Promise<void> {
-  await user.selectOptions(within(gridSection(heading)).getByRole('combobox', { name: 'View' }), name)
-  await user.click(within(gridSection(heading)).getByRole('button', { name: 'Show view' }))
-}
-
 /** What a header of the grid says of its sort: `aria-sort`, or null for a column that is not sorted. */
 function sortOf(heading: string, label: string): string | null {
   const grid = within(gridSection(heading)).getByRole('grid', { name: heading })
@@ -151,7 +141,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     await openColumns(user, 'Records')
     await user.click(showBox('Records', 'Notes'))
     await user.click(moveButton('Records', 'Amount', 'up'))
-    await pick(user, 'Records', LARGE.name)
+    await pickView(user, 'Records', LARGE.name)
     await says('Records', /^Rows 1–\d+\. Filtered by Notes and Amount\.$/)
     const arranged = headers('Records')
     expect(arranged).not.toContain('Notes')
@@ -161,7 +151,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     await headed('Records', arranged)
     await says('Records', /^Rows 1–\d+\. Filtered by Notes and Amount\.$/)
     expect(asked(engine.formId)).toEqual([{ filter: LARGE.filter, sort: LARGE.sort, after: null }])
-    expect(shown('Records')).toBe(LARGE.name)
+    expect(shownView('Records')).toBe(LARGE.name)
     expect([sortOf('Records', 'Amount'), sortOf('Records', 'Id')]).toEqual(['descending', 'ascending'])
     await openColumns(user, 'Records')
     expect(
@@ -182,15 +172,15 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
   // view's filtered page after "All records").
   test('brings back "All records" over the default view, and a header’s sort', async () => {
     const user = await workspace(engine.formId)
-    await waitFor(() => expect(shown('Records')).toBe(NEWEST.name), ARRIVES)
-    await pick(user, 'Records', 'All records')
+    await waitFor(() => expect(shownView('Records')).toBe(NEWEST.name), ARRIVES)
+    await pickView(user, 'Records', 'All records')
     await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
     expect(keptFor(RECORDS_GRID, engine.formId)).toEqual({ version: 1, sort: [] })
 
     const again = await reopen(engine.formId)
     await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
     expect(asked(engine.formId)).toEqual([{ filter: [], sort: [], after: null }])
-    expect(shown('Records')).toBe('All records')
+    expect(shownView('Records')).toBe('All records')
     expect(sortOf('Records', 'Id')).toBeNull()
     expect(await floor('all records brought back')).toEqual(CLEAN('all records brought back'))
 
@@ -207,7 +197,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
     expect(asked(engine.formId)).toEqual([{ filter: [], sort: byDate, after: null }])
     expect(sortOf('Records', 'Order date')).toBe('ascending')
-    expect(shown('Records')).toBe(OWN)
+    expect(shownView('Records')).toBe(OWN)
     expect(await floor('a header’s sort brought back')).toEqual(CLEAN('a header’s sort brought back'))
   })
 
@@ -219,10 +209,10 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
   test('never brings back the conditions of a filter of the person’s own, nor keeps what was typed', async () => {
     const words = stamp('typed')
     const user = await workspace(engine.formId)
-    await waitFor(() => expect(shown('Records')).toBe(NEWEST.name), ARRIVES)
+    await waitFor(() => expect(shownView('Records')).toBe(NEWEST.name), ARRIVES)
     await applyCondition(user, 'Records', { field: 'Notes', condition: 'contains', value: words })
     await says('Records', /^No records match the filter on Notes\.$/)
-    expect(shown('Records')).toBe(OWN)
+    expect(shownView('Records')).toBe(OWN)
     expect(keptFor(RECORDS_GRID, engine.formId)).toEqual({ version: 1, sort: NEWEST.sort })
     expect(everythingKept()).not.toContain(words)
     expect(everythingKept()).not.toContain(VIEWED)
@@ -232,7 +222,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     expect(applied('Records')).toEqual([])
     expect(asked(engine.formId)).toEqual([{ filter: [], sort: NEWEST.sort, after: null }])
     expect(sortOf('Records', 'Id')).toBe('descending')
-    expect(shown('Records')).toBe(OWN)
+    expect(shownView('Records')).toBe(OWN)
     expect(await floor('a filter of your own, not brought back')).toEqual(CLEAN('a filter of your own, not brought back'))
   })
 
@@ -261,7 +251,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     )
     await workspace(engine.formId)
     await headed('Records', ['Notes', ...labels.filter((label) => label !== 'Notes' && label !== 'Id')])
-    expect(shown('Records')).toBe(NEWEST.name)
+    expect(shownView('Records')).toBe(NEWEST.name)
 
     localStorage.setItem(
       gridKey(RECORDS_GRID, engine.formId),
@@ -276,7 +266,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     )
     await reopen(engine.formId)
     await headed('Records', labels)
-    expect(shown('Records')).toBe(NEWEST.name)
+    expect(shownView('Records')).toBe(NEWEST.name)
     expect(applied('Records')).toEqual([`Notes contains “${VIEWED}”`])
   })
 
@@ -323,7 +313,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
       'Records',
       labels.filter((label) => label !== 'Notes'),
     )
-    await pick(user, 'Records', LARGE.name)
+    await pickView(user, 'Records', LARGE.name)
     await says('Records', /^Rows 1–\d+\. Filtered by Notes and Amount\.$/)
     await user.click(within(gridSection('Records')).getByRole('button', { name: 'Reset columns' }))
     await headed('Records', labels)
