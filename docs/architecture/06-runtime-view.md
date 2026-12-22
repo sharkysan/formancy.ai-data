@@ -605,7 +605,7 @@ Delete is as old as its page, stale for a record changed since (0053).
    leaves ([0061](../decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)).
 3. `lookups.search` runs one statement under that signal. PostgreSQL's runs
    on a client of its own (`drivers.ts`), and an abort sends a cancel
-   (`packages/data-postgres/src/lookups/cancel.ts`); SQL Server's asks
+   (`packages/data-postgres/src/sql/cancel.ts`); SQL Server's asks
    mssql's `request.cancel()`. It matches displayed text and whole-number
    columns, under the actor's filters (0028) -- for a create or an update,
    with the lookup's condition appended after them, so the page offers

@@ -1,12 +1,13 @@
-import type { LookupSignal } from '@formancy/data-core'
-import type { Sql } from 'postgres'
-import { start } from '../sql/statement.js'
-import type { Param, TextResult } from '../sql/statement.js'
+import type { StatementSignal } from '@formancy/data-core'
+import type { Sql, TransactionSql } from 'postgres'
+import { start } from './statement.js'
+import type { Param, TextResult } from './statement.js'
 
 /** PostgreSQL's query_canceled: a cancel request, or a statement_timeout. */
 const QUERY_CANCELED = '57014'
 
-const canceled = (error: unknown): boolean => typeof error === 'object' && error !== null && (error as { code?: unknown }).code === QUERY_CANCELED
+/** Whether PostgreSQL stopped a statement on a cancel request, or on an operator's statement_timeout, which it says alike. */
+export const canceled = (error: unknown): boolean => typeof error === 'object' && error !== null && (error as { code?: unknown }).code === QUERY_CANCELED
 
 /**
  * How long a statement has to settle after a cancel request was delivered
@@ -19,7 +20,8 @@ const canceled = (error: unknown): boolean => typeof error === 'object' && error
 const CANCEL_AGAIN_AFTER_MS = 250
 const CANCELS_AFTER_EXECUTE = 4
 
-interface LookupStatement {
+/** A read that can be stopped: a lookup's statement (0061), or a list's (0198). */
+interface StoppableStatement {
   readonly text: string
   readonly params: readonly Param[]
 }
@@ -30,24 +32,26 @@ interface LookupStatement {
  * asking about, which sends nothing anyway and still owes a caller already
  * gone the reason rather than an answer, as on SQL Server.
  */
-export function stopIfAborted(signal: LookupSignal): void {
+export function stopIfAborted(signal: StatementSignal): void {
   if (signal.aborted) throw signal.reason as Error
 }
 
 /**
- * Runs one lookup statement until it answers or `signal` aborts (0061).
+ * Runs one read, a lookup's statement or a list's, until it answers or
+ * `signal` aborts (0061, 0198).
  *
  * PostgreSQL takes a cancel request on a connection of its own and stops
  * whatever the backend is running when it arrives, so a cancel sent as a
- * statement finished can land on the next statement on that backend. On the
- * lookups' own client that is another lookup, which then fails with 57014
- * while its own signal has not aborted; it is run once more, and a second
- * such failure is thrown. 0015's "never retried" is about record operations,
- * whose second run can write twice; a lookup is a read, the same statement
+ * statement finished can land on the next statement on that backend. So
+ * `sql` is a client nothing but such reads uses, the lookups' or the lists':
+ * what a late cancel lands on there is another of them, which then fails
+ * with 57014 while its own signal has not aborted; it is run once more, and
+ * a second such failure is thrown. 0015's "never retried" is about writes,
+ * whose second run can write twice; this is a read, the same statement
  * under the same filters. An operator's role-level statement_timeout also
  * ends in 57014 and is retried once too, which 0061 states as a cost.
  */
-export async function runLookup(sql: Sql, statement: LookupStatement, signal: LookupSignal): Promise<TextResult> {
+export async function runStoppable(sql: Sql, statement: StoppableStatement, signal: StatementSignal): Promise<TextResult> {
   try {
     return await untilAborted(sql, statement, signal)
   } catch (error) {
@@ -64,7 +68,7 @@ export async function runLookup(sql: Sql, statement: LookupStatement, signal: Lo
  * answer or error goes nowhere. The pooled connection comes back when the
  * driver settles the statement, as it does for every other.
  */
-function untilAborted(sql: Sql, statement: LookupStatement, signal: LookupSignal): Promise<TextResult> {
+export function untilAborted(sql: Sql | TransactionSql, statement: StoppableStatement, signal: StatementSignal): Promise<TextResult> {
   if (signal.aborted) return Promise.reject(signal.reason)
   const { query, rows } = start(sql, statement.text, statement.params)
   const cancel = cancellerOf(query)
@@ -144,7 +148,7 @@ function cancellerOf(query: object): () => Promise<boolean> {
  * the client no sign of when the execute has arrived, so a cancel delivered
  * and not answered is sent again. One still in transit is not: it has not
  * failed, and another would only add a late cancel to land on the next
- * lookup on that backend, which runs once more for one (`runLookup`).
+ * read on that backend, which runs once more for one (`runStoppable`).
  */
 function cancelUntilStopped(send: () => Promise<boolean> | null, remaining: number): void {
   const sent = send()
@@ -166,7 +170,7 @@ function cancelUntilStopped(send: () => Promise<boolean> | null, remaining: numb
  * for. Measured on 2026-10-14 by this package's lookups-limits suite: an
  * abort in the same tick as the call, and one while the connection was being
  * opened, each left a pool of one that never answered again. So a query is
- * cancelled only once sent, and a lookup abandoned while it waited for a
+ * cancelled only once sent, and a read abandoned while it waited for a
  * connection is sent and then stopped: the database starts it, and is sent a
  * cancel request, or two (`whenExecuteSent`), where it could have been sent
  * nothing.
@@ -204,7 +208,7 @@ function whenSent(query: object, cancel: () => void): void {
  * turn after the write, so the execute leaves before the cancel request's
  * connection is opened.
  *
- * Every lookup has parameters and is unprepared, so postgres.js sends its
+ * Every lookup and every list has parameters and is unprepared, so postgres.js sends its
  * parse and describe, waits for the answer, and only then its parameters and
  * execute. Between the two the backend waits for the client, and PostgreSQL
  * drops a cancel request that arrives then. A cancel sent when the query was
@@ -219,8 +223,8 @@ function whenSent(query: object, cancel: () => void): void {
  * (`cancelUntilStopped`, 0121). A first one that stopped the parse ends the
  * query before the execute is written, so then there is no second; a first
  * that arrives during the execute stops it as well, and the second, arriving
- * after the statement ended, can stop the next lookup on that backend, which
- * then runs once more (`runLookup`).
+ * after the statement ended, can stop the next read on that backend, which
+ * then runs once more (`runStoppable`).
  *
  * `describeFirst` is the driver's flag for that first round trip, set when
  * the query is built and cleared right after the execute is written; like

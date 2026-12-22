@@ -444,7 +444,7 @@ time.
 [0061](../../docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)
 has the decision; the server aborts a lookup's signal when the browser
 abandons the request or the lookup deadline passes. What this adapter does
-with it, in `lookups/cancel.ts`:
+with it, in `sql/cancel.ts`:
 
 - **The statement is stopped in the database.** The method rejects with the
   signal's own reason at once, never translated, and postgres.js sends
