@@ -34,7 +34,7 @@
 
 import { policyRefused } from '../../../../scripts/browser-gate.mjs'
 import { FORM, TOKENS } from './plane.mjs'
-import { focusedOn, until, WITHIN } from './measure.mjs'
+import { focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { carryOn } from './workspace.mjs'
 
 /** What a press of Wider moves a column by, said again: widths.ts's `WIDTH_STEP`, which the gate cannot import from TypeScript. */
@@ -264,8 +264,7 @@ export function widthsJourney(plane, { check }, run) {
         // Longer than any group the column was sized to by the reload's first page: a search lists it, and sizes nothing.
         const long = `fitted ${String(run.customer)} far southern loading bay`
         await plane.setGroup(run.record, long)
-        await records(page).getByRole('textbox', { name: 'Search' }).fill(long)
-        await records(page).getByRole('button', { name: 'Search', exact: true }).click()
+        await searchFor(page, long)
         await lineSays(page, /^Rows 1–1\.$/, `the grid never listed "${long}" alone`)
         const cell = grid(page).getByRole('gridcell', { name: long, exact: true })
         const cut = () => cell.evaluate((element) => element.scrollWidth > element.clientWidth)
@@ -283,8 +282,7 @@ export function widthsJourney(plane, { check }, run) {
         )
         check('Fit on a column nobody set: sized to the rows shown, its value whole', whole)
         await plane.setGroup(run.record, null)
-        await records(page).getByRole('textbox', { name: 'Search' }).fill('')
-        await records(page).getByRole('button', { name: 'Search', exact: true }).click()
+        await searchFor(page, '')
         await lineSays(page, /^Rows 1–(?!1\.)/, 'the grid never listed every record again')
         // Every width given back, and the panel closed again, as the journeys after this one found the grid.
         await records(page).getByRole('button', { name: 'Reset columns', exact: true }).click()

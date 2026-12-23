@@ -95,7 +95,7 @@ describe('the status line', () => {
 describe('what a grid asks for', () => {
   // The grid's block becomes the route's: the cursor it continues after
   // (0108) and its size the limit; the sort is the section's, which the headers show
-  // (0105); the search is the one submitted, never per keystroke, and the
+  // (0105); the search is the one applied, never per keystroke (0199), and the
   // filter the one applied, on every block, not only the first (watched
   // failing with the filter left out of the request: "filter": []).
   test('is the sort, the page, the parent and the filter the grid shows', () => {

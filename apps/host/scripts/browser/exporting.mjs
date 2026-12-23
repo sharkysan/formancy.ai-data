@@ -17,7 +17,7 @@
 // here, by these checks' names, and the difference would become one.
 
 import { FORM, LINES, TOKENS } from './plane.mjs'
-import { focusedOn, until, WITHIN } from './measure.mjs'
+import { focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 
 const EXPORTS = '**/v1/forms/*/records/export'
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -100,8 +100,7 @@ export function exportJourney(plane, { check }, run) {
       'A file in the making (Records)',
       async (page) => {
         // Every record: the search a delete's states left is cleared first.
-        await records(page).getByRole('textbox', { name: 'Search' }).fill('')
-        await records(page).getByRole('button', { name: 'Search', exact: true }).click()
+        await searchFor(page, '')
         await until(async () => /^Rows 1–/.test((await gridLine(records(page)).textContent()) ?? ''), 'the cleared search never listed the records')
         await page.route(EXPORTS, (route) => void held.push(route))
         const before = await linesPlace(page)

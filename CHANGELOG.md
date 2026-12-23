@@ -21,6 +21,12 @@ which are kept unchanged under a heading of their own below it (0171).
   connections a database from each server process, where it was 30.
   `RecordAdapter.list` takes a signal, `createPostgresRecords` that client,
   `{ lists }`.
+- **The host page searches its records as you type**
+  ([0199](docs/decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)):
+  once you stop for a quarter of a second, or at once by Enter, and the
+  Search button is gone. A person who types slowly sends more list requests
+  than a press did, each stopped in the database by the next. The host page
+  is in the repository, not in a package.
 - **CI and the release run Node 26, and the workspace's floor stays**
   ([0200](docs/decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
   The install gate, which packs, installs and runs the packages as a host

@@ -16,7 +16,7 @@ const KIND = { idle: 'answer', making: 'loading', made: 'answer', refused: 'refu
  * record the section's grid would page through, made by the server
  * (`records/export`, 0079) and saved by the browser.
  *
- * `query` is asked when the button is pressed: the search as submitted, the
+ * `query` is asked when the button is pressed: the search as applied, the
  * section's filter and sort -- what its grid lists by and its headers show
  * (0104, 0105) -- and a child's parent, so the file is of the records the
  * grid shows. Its columns are the server's: every field the person may

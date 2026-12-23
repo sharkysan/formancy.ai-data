@@ -18,7 +18,7 @@
 import { lostCreate } from '../../../../scripts/browser-gate.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
-import { describeFocus, focusedOn, until, WITHIN } from './measure.mjs'
+import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { rulesReaching } from './styles.mjs'
 
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -98,8 +98,6 @@ export function togetherJourney(plane, hop, { check, measure, asked }, run) {
         at.note = `together ${String(run.customer)} ${String(Date.now())}`
         at.record = await plane.savedOrder(at.note, 2)
         await chooseSavedOrders(page)
-        const search = records(page).getByRole('textbox', { name: 'Search' })
-        await search.fill(at.note)
         // The search's own list, answered, and the grid no longer busy with
         // it. At the first width this order is the only one saved, so the
         // list before the search already says "Rows 1–1.", and its rows are
@@ -113,7 +111,7 @@ export function togetherJourney(plane, hop, { check, measure, asked }, run) {
             JSON.parse(response.request().postData() ?? '{}').search === at.note,
           WITHIN,
         )
-        await records(page).getByRole('button', { name: 'Search', exact: true }).click()
+        await searchFor(page, at.note)
         await searched
         const grid = records(page).getByRole('grid', { name: 'Records', exact: true })
         // The one order its note finds: an earlier pass's order may show its number in another column.

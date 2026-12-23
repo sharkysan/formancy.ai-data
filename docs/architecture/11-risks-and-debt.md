@@ -612,6 +612,12 @@ theirs is removed only while it is shown, many views wrap onto lines that
 push the grid down with nothing folding them away, and a view of theirs
 differs from the form's to the eye by its italics alone
 ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
+A search is applied when the typing stops for a quarter of a second, so a
+slow typist lists each part of a word they pause at, each a statement on
+the application's database until the next replaces it, and one letter
+clears a choice of records; how many lists a real search takes was not
+measured
+([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)).
 Duplicate record copies a record alone, never its child rows, and is
 offered on the record and not on a child row or a level below it; every
 column of a key is left out of a copy, a part a person would keep

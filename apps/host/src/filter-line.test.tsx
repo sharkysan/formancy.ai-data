@@ -4,7 +4,7 @@ import type { ListFilterTerm, PublishedForm } from '@formancy/data-client'
 import { REFUSED_FILTER_HELP } from './grid-datasource.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { applied, chipRemove, filterLine, listsApplied, listsSent, typeFilter } from './test-filter.js'
-import { chooseForm, dataCell, dataRows, gridSection, gridStatus, keeping, mount, pickView, recordKeys, signIn, stamp } from './test-host.js'
+import { chooseForm, dataCell, dataRows, gridSection, gridStatus, keeping, mount, pickView, recordKeys, searchFor, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -338,8 +338,7 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
     await listsApplied('Records', [`Notes contains “${notes}”`])
     expect(within(gridSection('Records')).getByRole('button', { name: 'Undo removing Amount is over 100' })).toBeTruthy()
 
-    const search = within(gridSection('Records')).getByRole('textbox', { name: 'Search' })
-    await user.type(search, `${notes}-nowhere{Enter}`)
+    await searchFor(user, `${notes}-nowhere`)
     await within(gridSection('Records')).findByRole('button', { name: 'Clear search' }, ARRIVES)
     expect(within(gridSection('Records')).queryByRole('button', { name: /^Try without/ })).toBeNull()
   })

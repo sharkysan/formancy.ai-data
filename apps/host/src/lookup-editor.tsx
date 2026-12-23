@@ -10,6 +10,7 @@ import type { OptionsAnswers, RemoteCompleteness, RemoteOption } from '@formancy
 import type { CellEditing } from './cell-editors.js'
 import { AT_REST, failedSaid, keyed, leavingWith, refusedSaid, shownOptions, sideOf, statusOf, typed } from './lookup-cell.js'
 import type { Leaving, Typing } from './lookup-cell.js'
+import { TYPING_PAUSE_MS } from './typing-pause.js'
 
 /*
  * A lookup's cell in edit (0181): a combobox of the page's own over the
@@ -44,9 +45,6 @@ import type { Leaving, Typing } from './lookup-cell.js'
  *   page shows of the cell -- the window and every scrolling panel around
  *   the well -- and is never taller than that room; it scrolls inside.
  */
-
-/** How long a search waits for the typing to stop: the renderers' (`DEBOUNCE_MS` in @formancy/react and @formancy/angular 0.15.0). */
-const DEBOUNCE_MS = 250
 
 /** The tallest a list hangs, in CSS pixels, whatever the browser's font size. */
 const LIST_MOST = 256
@@ -258,7 +256,7 @@ export function LookupEditor({
         .finally(() => {
           if (!controller.signal.aborted) setBusy(false)
         })
-    }, DEBOUNCE_MS)
+    }, TYPING_PAUSE_MS)
     return () => {
       clearTimeout(timer)
       controller.abort()

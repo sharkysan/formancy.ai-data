@@ -51,7 +51,7 @@
 // scripts/browsers.mjs's FACTS and held by one check in every browser
 // (0058).
 
-import { audit, decide, describeFocus, focusedOn, until, WITHIN } from './measure.mjs'
+import { audit, decide, describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { FORM } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
 
@@ -204,8 +204,7 @@ export function editingJourney(plane, gate, run) {
       async (page) => {
         at.record = await plane.order(0, at.notes)
         await carryOn(page, formLink(page))
-        await records(page).getByRole('textbox', { name: 'Search' }).fill(at.notes)
-        await records(page).getByRole('button', { name: 'Search' }).click()
+        await searchFor(page, at.notes)
         await until(async () => (await status(page).textContent()) === 'Rows 1–1.', 'the search never listed the order')
         await cellOf(page, at.record, 'id').click()
         await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)

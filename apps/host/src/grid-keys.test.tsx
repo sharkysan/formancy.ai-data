@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import { focusedName } from './test-accessible.js'
 import { columnsSaid, headerWidth, keptFor, openColumns, RECORDS_GRID, steadyWidth, widthButton } from './test-columns.js'
-import { chooseForm, dataCell, gridSection, gridStatus, mount, signIn, stamp } from './test-host.js'
+import { chooseForm, dataCell, gridSection, gridStatus, mount, searchFor, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Plane } from './test-plane.js'
@@ -192,9 +192,7 @@ describe.each(ENGINES)('the record grid on $engine', (engine) => {
       const user = mount(plane.fetch)
       await signIn(user, TOKENS.clerk)
       await chooseForm(user, formId)
-      const search = screen.getByRole('search', { name: 'Search records' })
-      await user.type(within(search).getByRole('textbox', { name: 'Search' }), notes)
-      await user.click(within(search).getByRole('button', { name: 'Search' }))
+      await searchFor(user, notes)
       await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), { timeout: 15_000 })
       return user
     }

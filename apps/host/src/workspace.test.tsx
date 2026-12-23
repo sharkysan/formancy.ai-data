@@ -17,6 +17,8 @@ import {
   mount,
   newRecord,
   rendered,
+  searchBox,
+  searchFor,
   searchRecords,
   shows,
   signIn,
@@ -24,6 +26,7 @@ import {
   unsavedNotice,
 } from './test-host.js'
 import type { User } from './test-host.js'
+import { holdingRequests } from './test-network.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Plane } from './test-plane.js'
 
@@ -215,10 +218,12 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     )
   })
 
-  // A search is the person's words, submitted: the hint names the fields it
-  // looks in by their labels, the server's `searchable`, and the grid then
-  // holds what matches; nothing that matches says so, with the words, and
-  // Clear search lists every record again with the keyboard on the box.
+  // A search is the person's words, applied once they stop typing (0199):
+  // no button to press and no Enter needed, one list sent and the keyboard
+  // still in the box. The hint names the fields it looks in by their labels,
+  // the server's `searchable`, and the grid then holds what matches; nothing
+  // that matches says so, with the words, and Clear search lists every
+  // record again with the keyboard on the box.
   test('searches the fields the hint names, says when nothing matches, and clears', async () => {
     const stamp = `zz${String(Date.now())}`
     const record = await freshOrder(engine.formId, `${stamp} searched`)
@@ -228,25 +233,57 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     const labels = new Map(definition.value.form.model.fields.map((field) => [field.key, fieldHeading(field)]))
     const names = (definition.value.list?.searchable ?? []).map((key) => labels.get(key))
     const search = screen.getByRole('search', { name: 'Search records' })
-    expect(computeDescription(within(search).getByRole('textbox', { name: 'Search' }))).toBe(
-      `Looks in ${names.slice(0, -1).join(', ')} and ${String(names.at(-1))} when you press Search.`,
-    )
+    expect(within(search).queryAllByRole('button')).toEqual([])
+    expect(computeDescription(searchBox())).toBe(`Looks in ${names.slice(0, -1).join(', ')} and ${String(names.at(-1))}.`)
 
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), stamp)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    const lists = (): Array<Record<string, unknown>> =>
+      plane.sent
+        .filter((request) => request.path === `/v1/forms/${engine.formId}/records/list`)
+        .map((request) => JSON.parse(request.body ?? '{}') as Record<string, unknown>)
+    const before = lists().length
+    await user.click(searchBox())
+    await user.paste(stamp)
     await waitFor(() => expect(rowsOf(records()).map((cells) => cells[0])).toEqual([record.slice(3)]), { timeout: 15_000 })
     expect(await answeredOnce('Records')).toBe('Rows 1–1.')
-    const sent = plane.sent.filter((request) => request.path === `/v1/forms/${engine.formId}/records/list`).at(-1)
-    expect(JSON.parse(sent?.body ?? '{}')).toMatchObject({ search: stamp, after: null, limit: 50 })
+    expect(lists().slice(before)).toMatchObject([{ search: stamp, after: null, limit: 50 }])
+    expect(focusedName()).toBe('Search')
 
-    await user.clear(within(search).getByRole('textbox', { name: 'Search' }))
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), `${stamp}nothing`)
-    await user.keyboard('{Enter}')
+    await searchFor(user, 'nothing')
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`No records match “${stamp}nothing”.`), { timeout: 15_000 })
     await user.click(within(gridSection('Records')).getByRole('button', { name: 'Clear search' }))
     expect(focusedName()).toBe('Search')
-    expect(within(search).getByRole<HTMLInputElement>('textbox', { name: 'Search' }).value).toBe('')
+    expect(searchBox().value).toBe('')
     await waitFor(() => expect(rowsOf(records()).length).toBeGreaterThan(1), { timeout: 15_000 })
+  })
+
+  // Words typed on while their search is out abandon it: its request is
+  // aborted, so the server stops its statement (0198), and an answer that
+  // comes all the same is not listed over the words typed since.
+  test('abandons the search out when more is typed', async () => {
+    const words = stamp('typed')
+    await freshOrder(engine.formId, `${words} one`)
+    const two = await freshOrder(engine.formId, `${words} two`)
+    const searched = (body: string | undefined): unknown => (JSON.parse(body ?? '{}') as { search?: unknown }).search
+    const holding = holdingRequests(plane.fetch, ({ path, body }) => path.endsWith('/records/list') && searched(body) === words)
+    const signals: AbortSignal[] = []
+    const user = mount((input, init) => {
+      if (typeof init?.body === 'string' && searched(init.body) === words && init.signal instanceof AbortSignal) signals.push(init.signal)
+      return holding.fetch(input, init)
+    })
+    await signIn(user, TOKENS.clerk)
+    await chooseForm(user, engine.formId)
+    await user.click(searchBox())
+    await user.paste(words)
+    await waitFor(() => expect(holding.held).toHaveLength(1), { timeout: 15_000 })
+    expect(signals.map((signal) => signal.aborted)).toEqual([false])
+
+    await user.paste(' two')
+    await waitFor(() => expect(rowsOf(records()).map((cells) => cells[0])).toEqual([two.slice(3)]), { timeout: 15_000 })
+    expect(signals.map((signal) => signal.aborted)).toEqual([true])
+    await holding.pass()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(rowsOf(records()).map((cells) => cells[0])).toEqual([two.slice(3)])
+    expect(gridStatus('Records')?.textContent).toBe('Rows 1–1.')
   })
 
   // A sortable header sends its field and direction; the grid shows the
@@ -283,9 +320,7 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     const stamp = `pg${String(Date.now())}`
     await plane.db.insertOrders(engine.connection, 53, stamp)
     const user = await workspace(engine.formId)
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), stamp)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, stamp)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50; more follow.'), { timeout: 15_000 })
     const previous = within(gridSection('Records')).getByRole('button', { name: 'Previous rows' })
     expect(previous.getAttribute('aria-disabled')).toBe('true')
@@ -319,9 +354,7 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     const stamp = `gone${String(Date.now())}`
     await plane.db.insertOrders(engine.connection, 53, stamp)
     const user = await workspace(engine.formId)
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), stamp)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, stamp)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50; more follow.'), { timeout: 15_000 })
     const page = await plane.clerk.list(engine.formId, { search: stamp })
     if (!page.ok) throw new Error(page.message)
@@ -368,9 +401,7 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     const user = await workspace(engine.formId)
     await user.click(screen.getByRole('radio', { name: 'Separate views' }))
     expect(focusedName()).toBe('Separate views')
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), stamp)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, stamp)
     await waitFor(() => expect(rowsOf(records()).map((cells) => cells[0])).toEqual([record.slice(3)]), { timeout: 15_000 })
     within(row(records(), record.slice(3)))
       .getAllByRole('gridcell')[0]
@@ -386,9 +417,8 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     expect(document.activeElement?.closest('[role="row"]')).toBe(row(records(), record.slice(3)))
 
     // The search changed under the open record: its row is not on this page.
-    await user.clear(within(search).getByRole('textbox', { name: 'Search' }))
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), `${stamp}x`)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await user.clear(searchBox())
+    await searchFor(user, `${stamp}x`)
     await answeredOnce('Records')
     await user.click(screen.getByRole('radio', { name: 'Side by side' }))
     await user.click(screen.getByRole('button', { name: 'Go to its row' }))
