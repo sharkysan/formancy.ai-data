@@ -60,7 +60,7 @@ which are kept unchanged under a heading of their own below it (0171).
   between a page's rows appearing and the browser painting them, it did
   nothing.
 
-## 0.7.1 — 2026-12-22
+## 0.7.1 — 2026-12-23
 
 **A security release of Formancy Data: replace every container that runs
 0.7.0's server image.** That image runs Node 26.15.0, which has a critical

@@ -32,7 +32,7 @@ says.
 | `@formancy/themes` | 0.15.0 | `0.15.0` |
 | Node, the workspace |  | `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
 | Node, the server image | `node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33`, every stage |  |
-| Node, CI | 26, and the install gate 22 |  |
+| Node, CI | ^26.15.1, and the install gate 22 |  |
 | pnpm | 12.4.2, which CI installs with npm | `pnpm@12.4.2`, the root's `packageManager` |
 | Chromium | 153.0.8010.12, the chromium-headless-shell Playwright 1.63.0 pins (revision 1243) |  |
 | Firefox | 155.0, the firefox Playwright 1.63.0 pins (revision 1543) |  |

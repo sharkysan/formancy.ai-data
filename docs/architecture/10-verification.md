@@ -892,8 +892,10 @@ and each of these fails on the change that breaks what it holds:
   of the major the jobs that keep a package's suite set up, and an
   image's pnpm at the root's pin
   ([0190](../decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
-  Every job sets up `.github/node-version`, 26, and installs pnpm with npm
-  at the root's pin; the install gate alone sets up `.node-version`, the
+  Every job sets up `.github/node-version`, a 26 and none with a known
+  critical flaw
+  ([0204](../decisions/0204-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md)),
+  and installs pnpm with npm at the root's pin; the install gate alone sets up `.node-version`, the
   lowest major the floor admits, which Workers Builds builds the demos on
   ([0200](../decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
 - **Size and look.** `scripts/source-size.test.mjs`: no source file past

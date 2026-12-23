@@ -192,7 +192,7 @@ repository, which does not publish it ([*Studio*](./docs/guide/studio.md)).
 
 ## Status
 
-**0.7.1, released on 2026-12-22, is the latest release**, and 0.7.0's
+**0.7.1, released on 2026-12-23, is the latest release**, and 0.7.0's
 server image has a critical flaw it mends. This page
 describes `main`, which the examples page and the live demo are deployed
 from; [the status page](./docs/guide/status.md) says what 0.7 added and
