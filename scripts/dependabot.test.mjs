@@ -97,6 +97,16 @@ describe('what Dependabot is asked to keep up', () => {
     }
   })
 
+  // Unset, it is Dependabot's five for each entry: every one of them runs every
+  // gate at once, and whoever waits for a pull request of their own waits for
+  // them (0203). GitHub counts a security fix apart, so none is held back.
+  test('stands open three at a time for each ecosystem, and no more', () => {
+    expect(updates.length).toBeGreaterThan(0)
+    expect(updates.map((update) => [update['package-ecosystem'], update['open-pull-requests-limit']])).toEqual(
+      updates.map((update) => [update['package-ecosystem'], 3]),
+    )
+  })
+
   // The default raises the lower bound, which is what a host may keep: a
   // weekly pull request would move it in every published package.
   test('raises no range that already admits the release', () => {

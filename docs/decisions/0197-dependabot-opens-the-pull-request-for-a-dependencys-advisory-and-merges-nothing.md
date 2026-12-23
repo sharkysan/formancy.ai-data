@@ -1,6 +1,7 @@
 # 0197 — Dependabot opens the pull request for a dependency's advisory, and merges nothing
 
-- **Status:** accepted
+- **Status:** accepted; how many of its pull requests stand open at once is
+  bounded by [0203](0203-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md)
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/dependabot.test.mjs`, in `pnpm test:repo`: the

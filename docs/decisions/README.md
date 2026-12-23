@@ -251,7 +251,8 @@ only enforcement is "we remember" says so plainly.
 | [0194](0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md) | The README says who the module is for, and where a production licence is asked for, before How it works | accepted |
 | [0195](0195-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | reversed |
 | [0196](0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md) | A grid's views are a row of buttons, and a press shows one | accepted |
-| [0197](0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted |
+| [0197](0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted; extended by 0203 |
 | [0198](0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md) | A page of records nobody waits for stops in the database, on a PostgreSQL client of the lists' own | accepted |
 | [0199](0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md) | A search is applied when the typing stops, and has no button | accepted |
 | [0200](0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md) | CI and the release run Node 26, and the install gate the lowest major the workspace's floor admits | accepted |
+| [0203](0203-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md) | Dependabot is asked for at most three open pull requests for ordinary updates an ecosystem, so that they do not take every runner; a security fix is not counted | accepted |
