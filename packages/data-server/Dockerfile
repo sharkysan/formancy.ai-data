@@ -9,13 +9,14 @@
 # comments here say only where it differs.
 
 # ---------------------------------------------------------------- build stage
-# Node 26.15.0, the newest 26, the active LTS line, and a security release,
-# on Alpine 3.25, at the digest of the tag's multi-platform index, read from
-# the registry's Docker-Content-Digest on 2026-12-16, the build of that day on
-# Alpine 3.25.1. Every Node stage of every image here names this one string,
-# which scripts/node-floor.test.mjs holds inside the workspace's floor and to
-# the major the CI jobs that run the packages' suites ask for (0188, 0190).
-FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
+# Node 26.15.1, the newest 26, the active LTS line, and the first without the
+# flaw in JSON.parse every 26 before it has (CVE-2026-143945), on Alpine 3.25,
+# at the digest of the tag's multi-platform index, read from the registry's
+# Docker-Content-Digest on 2026-12-22. Every Node stage of every image here
+# names this one string, which scripts/node-floor.test.mjs holds inside the
+# workspace's floor and to the major the CI jobs that run the packages'
+# suites ask for (0188, 0190).
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /repo
 
 # Node 25 and later ship no corepack, so pnpm is installed by npm, at the
@@ -56,7 +57,7 @@ RUN pnpm --filter @formancy/data-server... build && node scripts/sync-licenses.m
 RUN pnpm --filter @formancy/data-server --prod deploy /app
 
 # -------------------------------------------------------------- runtime stage
-FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS runtime
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
 WORKDIR /app
 
 # Root's, readable by everybody and writable by nobody else: the server's
