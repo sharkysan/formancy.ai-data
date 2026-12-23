@@ -43,6 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .github/node-version
+
       - name: Publishing only on the push of a version tag
         id: mode
         env:
@@ -88,9 +92,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # For the file that names the Node, and nothing else.
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .github/node-version
           registry-url: https://registry.npmjs.org
 
       - name: The npm token must work, and must not want an OTP
@@ -99,7 +106,9 @@ jobs:
             echo "::error::NPM_TOKEN is not set on this repository"
             exit 1
           fi
-          WHO=$(npm whoami 2>&1) || {
+          # Errors alone: npm 11 warns of keys in the .npmrc setup-node writes,
+          # and the annotation of a refused token would begin with those.
+          WHO=$(npm whoami --loglevel=error 2>&1) || {
             echo "::error::npm rejected the token: ${WHO}"
             exit 1
           }
@@ -163,7 +172,7 @@ jobs:
       # runs that check.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .github/node-version
 
       - uses: actions/download-artifact@v4
         with:
@@ -271,7 +280,7 @@ jobs:
       - id: node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .github/node-version
           registry-url: https://registry.npmjs.org
 
       - id: report

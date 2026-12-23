@@ -244,7 +244,7 @@ only enforcement is "we remember" says so plainly.
 | [0187](0187-a-box-the-studios-change-grant-takes-away-or-stops-offering-leaves-the-keyboard-on-the-box-beside-it.md) | A box the studio's change grant takes away or stops offering leaves the keyboard on the box beside it | accepted |
 | [0188](0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | Every image runs one exact Node 22 at its digest, the newest when it was pinned | accepted; the Node and its tie to every CI job's major superseded by 0190 |
 | [0189](0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md) | A lookup offers a person only the rows its condition admits, and a value already chosen stays and shows its label | accepted; extended by 0191 |
-| [0190](0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md) | Every image runs an exact Node 26, the active LTS, and the packages' suites run on it | accepted |
+| [0190](0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md) | Every image runs an exact Node 26, the active LTS, and the packages' suites run on it | accepted; the other jobs' Node superseded by 0200 |
 | [0191](0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md) | A lookup may be narrowed by another field of its record, and a save checks the value the record will hold | accepted; extended by 0193 |
 | [0192](0192-the-live-demos-order-offers-only-active-customers.md) | The live demo's order offers only active customers | accepted |
 | [0193](0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md) | A form that narrows a lookup is generated in spec 7, and the host page forwards its answers | accepted |
@@ -254,3 +254,4 @@ only enforcement is "we remember" says so plainly.
 | [0197](0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted |
 | [0198](0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md) | A page of records nobody waits for stops in the database, on a PostgreSQL client of the lists' own | accepted |
 | [0199](0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md) | A search is applied when the typing stops, and has no button | accepted |
+| [0200](0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md) | CI and the release run Node 26, and the install gate the lowest major the workspace's floor admits | accepted |

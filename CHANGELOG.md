@@ -27,6 +27,11 @@ which are kept unchanged under a heading of their own below it (0171).
   Search button is gone. A person who types slowly sends more list requests
   than a press did, each stopped in the database by the next. The host page
   is in the repository, not in a package.
+- **CI and the release run Node 26, and the workspace's floor stays**
+  ([0200](docs/decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
+  The install gate, which packs, installs and runs the packages as a host
+  does, runs Node 22. A clone installs pnpm with npm, since Node 25 and
+  later ship no corepack. No package's code changed.
 
 ## 0.7.1 — 2026-12-22
 

@@ -9,7 +9,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 
 const DOCKERFILES = ['packages/data-server/Dockerfile', 'deploy/demo/Dockerfile', 'deploy/web/Dockerfile', 'deploy/cloudflare/Dockerfile']
 
-/** Every way `text` starts pnpm, in a place running Node `major`: corepack, or npm installing it at a version, with the flags it gives. */
+/** Every way a Dockerfile's `text` starts pnpm, on the Node `major` its first stage names: corepack, or npm installing it at a version, with the flags it gives. */
 function pnpmStarts(text, major, where) {
   return text.split('\n').flatMap((line) => {
     if (/^\s*#/u.test(line)) return []
@@ -47,7 +47,8 @@ describe('the Node versions this repository names (0148)', () => {
   // workspace's floor, so the build stages' tools accept it (0188). The jobs
   // whose results are a package's suite run the image's major, so the
   // server's suites run on the line it ships on; every other job asks for a
-  // major the floor admits, as a bare major (0190). A newer release than the
+  // major the floor admits, as a bare major (0190), and which of the two
+  // files it reads it from is the next describe's. A newer release than the
   // pin is not seen here: that needs the network (watched failing with the
   // images on Node 26 and the test job's legs on 22; with test-images' legs
   // alone on 22; and with the verify job on Node 23).
@@ -80,12 +81,10 @@ describe('the Node versions this repository names (0148)', () => {
   // read for itself (0190). Its own install script puts its native binary
   // where `pnpm` is: with `--ignore-scripts` that is a placeholder with no
   // shebang, which a shell runs and turbo, spawning it directly, cannot
-  // ("Exec format error" in every leg of the test job). Where the Node
-  // bundles corepack it still starts pnpm (watched failing with the images
-  // on Node 26 and corepack left in their build stages; with the test job on
-  // Node 26 and corepack left; with pnpm@12.4.1 in the server image; and with
-  // --ignore-scripts in the test job).
-  test('pnpm starts by the corepack its Node bundles, or by npm at the version the root pins', () => {
+  // ("Exec format error"). A workflow's jobs are the next describe's
+  // (watched failing with the images on Node 26 and corepack left in their
+  // build stages; and with pnpm@12.4.1 in the server image).
+  test('an image starts pnpm by the corepack its Node bundles, or by npm at the version the root pins', () => {
     const pin = /^pnpm@(\d+\.\d+\.\d+)$/u.exec(JSON.parse(read('package.json')).packageManager)
     expect(pin, 'the root package.json pins no exact pnpm').not.toBeNull()
 
@@ -93,20 +92,9 @@ describe('the Node versions this repository names (0148)', () => {
       const text = read(path)
       return pnpmStarts(text, Number.parseInt(/^FROM\s+(?:--\S+\s+)*node:(\d+)/imu.exec(text)?.[1] ?? '', 10), path)
     })
-    const jobs = readdirSync(new URL('../.github/workflows/', import.meta.url))
-      .filter((name) => /\.ya?ml$/u.test(name))
-      .sort()
-      .flatMap((file) =>
-        Object.entries(YAML.parse(read(`.github/workflows/${file}`))?.jobs ?? {}).flatMap(([id, job]) => {
-          const setup = (job?.steps ?? []).find((step) => String(step?.uses ?? '').startsWith('actions/setup-node'))
-          const major = Number.parseInt(String(setup?.with?.['node-version'] ?? ''), 10)
-          return (job?.steps ?? []).flatMap((step) => pnpmStarts(String(step?.run ?? ''), major, `${file} ${id}`))
-        }),
-      )
     expect(images.length, 'no image starts pnpm').toBeGreaterThan(0)
-    expect(jobs.length, 'no workflow starts pnpm').toBeGreaterThan(0)
     expect(
-      [...images, ...jobs].flatMap((start) => {
+      images.flatMap((start) => {
         if (start.by === 'npm')
           return [
             ...(start.version === pin[1] ? [] : [`${start.where}: pnpm@${start.version}, where the root pins ${pin[1]}`]),
@@ -117,6 +105,52 @@ describe('the Node versions this repository names (0148)', () => {
           : [`${start.where}: corepack on Node ${Number.isNaN(start.major) ? 'it names no version of' : start.major}, which bundles none`]
       }),
     ).toEqual([])
+  })
+})
+
+describe('the Node each job runs (0200)', () => {
+  const jobs = readdirSync(new URL('../.github/workflows/', import.meta.url))
+    .filter((name) => /\.ya?ml$/u.test(name))
+    .sort()
+    .flatMap((file) =>
+      Object.entries(YAML.parse(read(`.github/workflows/${file}`))?.jobs ?? {}).map(([id, job]) => ({ name: `${file} ${id}`, steps: job?.steps ?? [] })),
+    )
+  const commands = (job) => job.steps.map((step) => String(step?.run ?? ''))
+  const running = (pattern) => jobs.filter((job) => commands(job).some((run) => pattern.test(run)))
+  const major = (path) => read(path).trim()
+
+  // A job left on a Node its tools no longer run on fails for that and says
+  // something else, and a floor nothing runs on is a promise nothing holds.
+  // A job without a setup step runs whatever Node the runner's image has
+  // that week, as the release's `tag` job did, so it is the jobs with a
+  // command of Node's, npm's or pnpm's that are asked, not the steps.
+  test("is .github/node-version's, and in the install gate the lowest major the floor admits", () => {
+    const floor = JSON.parse(read('package.json')).engines.node
+    expect(major('.node-version')).toBe(admitted(floor, Number(major('.github/node-version')))[0].split('.')[0])
+    expect(Number(major('.github/node-version'))).toBeGreaterThan(Number(major('.node-version')))
+    const found = running(/(?:^|[\s;&|(`])(?:node|npm|npx|pnpm)(?:\s|$)/mu)
+    expect(found.map((job) => job.name)).toEqual(expect.arrayContaining(['gates.yml verify', 'gates.yml install', 'release.yml tag', 'release.yml publish']))
+    const files = (job) =>
+      job.steps.filter((step) => String(step?.uses ?? '').startsWith('actions/setup-node')).map((step) => step.with?.['node-version-file'] ?? step.with)
+    expect(Object.fromEntries(found.map((job) => [job.name, files(job)]))).toEqual(
+      Object.fromEntries(found.map((job) => [job.name, [job.name === 'gates.yml install' ? '.node-version' : '.github/node-version']])),
+    )
+  })
+
+  // Node 25 and later ship no corepack. A job that took the newest pnpm in
+  // its place would install with one the lockfile was not written by, and
+  // one that kept pnpm's install script from running would leave turbo a
+  // placeholder it cannot start (0190). npm 12 runs no install script it is
+  // not told to, so the line names pnpm's.
+  test('has pnpm from npm, at the version the root pins, before any command of its own', () => {
+    const install = `npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"`
+    const using = running(/(?:^|[\s;&|(`])pnpm\s/mu)
+    expect(using.map((job) => job.name)).toEqual(expect.arrayContaining(['gates.yml verify', 'gates.yml install']))
+    for (const job of using) {
+      const all = commands(job)
+      const first = all.findIndex((run) => /(?:^|[\s;&|(`])(?:pnpm|corepack)\s/mu.test(run))
+      expect(all.slice(0, first), job.name).toContain(install)
+    }
   })
 })
 

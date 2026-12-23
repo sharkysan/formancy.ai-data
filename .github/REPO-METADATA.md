@@ -71,7 +71,7 @@ the rest.
 | Root directory | `/` | The workspace's root, where its lockfile is and `pnpm build` builds every package the page imports |
 | Build command | `pnpm build` | |
 | Deploy command | `node scripts/demo.mjs` | It stages the build under `/data/examples/` beside its `_headers`, and runs the pinned Wrangler with `apps/examples/wrangler.json` |
-| Build variables | none | Node from `.node-version`; pnpm the version `packageManager` names, which the image's pnpm switches to |
+| Build variables | none | Node from `.node-version`, the lowest major the workspace's floor admits, which the install gate builds on too (0200); pnpm the version `packageManager` names, which the image's pnpm switches to |
 | API token | the one Workers Builds generates | No Cloudflare token is held in GitHub |
 
 ### Creating the Worker

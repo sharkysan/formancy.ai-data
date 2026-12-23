@@ -43,12 +43,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # corepack reads the packageManager field, so CI runs the exact pnpm
-      # version the repo pins rather than whatever the runner image ships.
+      # The Node every job here runs but `install`: the active LTS, the
+      # images' major, so a package's suite runs on the line the server's
+      # image ships (0190, 0200). It ships no corepack, so npm installs pnpm,
+      # at the exact version the root pins rather than whatever the runner
+      # image has. pnpm's install script is let run, by name because npm 12
+      # runs none unasked: it puts the native binary where turbo spawns it,
+      # and the placeholder left without it has no shebang.
+      # scripts/node-floor.test.mjs holds both steps, in every job.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       # CI only. A tag's run may restore a cache a main-branch run saved, and
       # a cache holds whatever code that job ran left in the store; a release
@@ -178,17 +184,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The images' major, so every package's suite runs on the line the
-      # server's image ships; the other jobs build and check on 22, whose
-      # corepack starts pnpm (0190). Node 26 bundles no corepack, so npm
-      # installs the pnpm the root's packageManager pins, and its own install
-      # script puts its native binary where turbo spawns it: the placeholder
-      # --ignore-scripts leaves has no shebang. scripts/node-floor.test.mjs
-      # holds both lines.
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
-      - run: npm install --global pnpm@12.4.2
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -303,11 +302,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The `test` job's Node and pnpm, for its reason (0190).
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
-      - run: npm install --global pnpm@12.4.2
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -397,8 +395,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -538,8 +536,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -596,10 +594,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The lowest major the workspace's floor admits, where every other job
+      # runs the active LTS: what a host installs is installed, typechecked
+      # and run here, so what 26 has and 22 has not fails here (0200).
+      # Cloudflare builds both demos on the same file.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -654,7 +656,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .github/node-version
 
       - name: Build the server image
         run: docker build -f packages/data-server/Dockerfile -t formancy/data-server:ci .
@@ -1276,7 +1278,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .github/node-version
 
       # The user's plugin directory comes before the system's, so this
       # Compose is the one every `docker compose` in the job runs.
@@ -1344,8 +1346,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -1418,8 +1420,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -1491,8 +1493,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store

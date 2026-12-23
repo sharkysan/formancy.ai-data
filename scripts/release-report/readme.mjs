@@ -109,6 +109,11 @@ function loginRow(facts) {
   return ['**SQL Server logins**', `${tested.length === 0 ? 'None' : prose(tested)}${said}`, '']
 }
 
+/** The Node the workflows' jobs `takes` by id set up: one, as a rule, but for the install gate's, the lowest major the floor admits (0200). */
+function ciNode(facts, takes) {
+  return [...new Set(facts.node.ci.filter((entry) => takes(entry.job)).map((entry) => entry.version))].join(', ')
+}
+
 /** The tested-on page's block: one table, every row derived. */
 export function readmeTable(facts) {
   const rows = [
@@ -132,10 +137,10 @@ export function readmeTable(facts) {
         (new Set(facts.node.dockerfile).size === 1 && facts.node.dockerfile.length > 1 ? ', every stage' : ''),
       '',
     ],
-    ['Node, CI', [...new Set(facts.node.ci.map((entry) => entry.version))].join(', '), ''],
+    ['Node, CI', `${ciNode(facts, (job) => job !== 'install')}, and the install gate ${ciNode(facts, (job) => job === 'install')}`, ''],
     [
       facts.packageManager.name,
-      `${facts.packageManager.version}, through corepack, or installed by npm at that version where Node bundles none`,
+      `${facts.packageManager.version}, which CI installs with npm`,
       `${code(facts.packageManager.declared)}, the root's \`packageManager\``,
     ],
     ...facts.browser.pins.map((pin) => [
