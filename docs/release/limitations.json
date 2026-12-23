@@ -6089,7 +6089,7 @@
       ]
     },
     "0200": {
-      "reviewed": "sha256:e2886b56a7445c0c47081aefdebd828999059cdd57ee3873470771eec8ffd443",
+      "reviewed": "sha256:acbcb451648d6ae190a63db6583682945a4d8caf03e7adaf31cadff8ffc4213f",
       "limitations": [
         {
           "area": "testing",
@@ -6113,6 +6113,10 @@
     "0203": {
       "reviewed": "sha256:c710e305310be015870f5ccb6dd64e08a2280d28b0b28d10d60c734f1e1a6690",
       "none": "How many of the bot's pull requests stand open at once in this repository: nothing a published package holds."
+    },
+    "0204": {
+      "reviewed": "sha256:bfb7a5d6828ab35dc5629601d4c17f93aea1577cb72d6a58ca8dc019f117c089",
+      "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     }
   }
 }
