@@ -24,8 +24,10 @@ builds the report from all of them (`scripts/release-report/report.mjs`).
 2. **Tested on:** every image of each engine's matrix, the default first,
    an image no test answered included, and every other image a test
    started, with the version, update level and edition each server
-   answered, its digest, who started it and the suites that ran on it, and
-   the version each composed database of the
+   answered, its digest, who started it and the suites that ran on it;
+   every SQL Server that crashed before it was ready and was started once
+   more (0202), or that none was, those a test crashed on purpose only
+   counted; the version each composed database of the
    getting-started job answered through the server's own adapter, which
    reports no edition; every runtime dependency of every published package, its
    published range, the version the suites loaded and what a clean

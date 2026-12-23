@@ -35,6 +35,25 @@ const callersOf = (records) => distinct(records.map((server) => server.caller).f
 const answersOf = (records) => byJson(records.map(({ version, updateLevel, edition }) => ({ version, updateLevel, edition })))
 
 /**
+ * Every server that was started once more because the container before it
+ * crashed (0202): the image, who asked, in which job, and how it ended. A
+ * start again is not a failure, and unsaid it would hide a server that
+ * crashes. One a test crashed on purpose is `provoked`, and no crash.
+ */
+const crashesOf = (servers) =>
+  servers
+    .filter((server) => server.crash != null)
+    .map(({ engine, image, caller, job, crash }) => ({
+      engine,
+      image,
+      caller,
+      job,
+      exitCode: crash.exitCode,
+      provoked: crash.provoked,
+      afterMs: Date.parse(crash.finishedAt) - Date.parse(crash.startedAt),
+    }))
+
+/**
  * An engine's images, its matrix first, the default leading, each with its
  * answers, its starters, the files that asked for it and the packages whose
  * suites ran on it -- for an image of the matrix off the default, from its
@@ -86,6 +105,7 @@ export function testedOnInRun({ results, facts }) {
   const engines = enginesInRun(servers, facts)
   return {
     engines,
+    crashes: crashesOf(servers),
     runtime: facts.runtime.map((entry) => ({ ...entry, fresh: freshFor(install, entry) })),
     upstream: facts.upstream.map((entry) => ({ ...entry, fresh: freshFor(install, entry) })),
     installedAt: install?.startedAt ?? null,

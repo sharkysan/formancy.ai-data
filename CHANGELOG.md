@@ -38,6 +38,10 @@ which are kept unchanged under a heading of their own below it (0171).
   page itself, since AG Grid now says nothing of keys it does not own. The
   page's workspace chunk is an eighth larger. The host page is in the
   repository, not in a package.
+- **The release report names every SQL Server that crashed as it started**
+  ([0202](docs/decisions/0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md)):
+  SQL Server 2025 sometimes does on CI, for a reason not known. The suites
+  start such a container once more, where it failed the run before.
 
 ### Fixed
 

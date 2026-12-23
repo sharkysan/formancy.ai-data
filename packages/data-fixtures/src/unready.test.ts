@@ -1,7 +1,7 @@
 import { Wait } from 'testcontainers'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { UnreadyInspection } from './unready.js'
-import { logLines, reportingUnready, unreadyReport } from './unready.js'
+import { logLines, reportingUnready, startedOnceMore, UnreadyContainerError, unreadyReport } from './unready.js'
 
 /**
  * How a container that never became ready is reported (0082): the frames of
@@ -108,6 +108,104 @@ describe('unreadyReport', () => {
     expect(unreadyReport(inspected({ Status: 'running', Running: true, ExitCode: 0, OOMKilled: false, FinishedAt: '0001-01-01T00:00:00Z' }), ['only'])).toBe(
       `container 5f3805f3f3b4 of ${IMAGE} was still running (running), started 2026-10-17T10:29:44.1Z. Its last 1 log lines:\nonly`,
     )
+  })
+})
+
+describe('the lines a report quotes', () => {
+  const start = Array.from({ length: 60 }, (_, index) => `start ${String(index)}`)
+  const fatal = ['This program has encountered a fatal error and cannot continue running at Wed Dec 23 13:20:52 2026', '         Signal: SIGABRT - Aborted (6)']
+  const collector = Array.from({ length: 300 }, (_, index) => `find: '/proc/12/task/${String(index)}/fdinfo': Permission denied`)
+
+  // SQL Server says why it crashed, and then its crash handler writes some
+  // three hundred lines of its own: the last forty lines were the handler's
+  // in every crash CI has met, and the reason was cut off each time.
+  test('are the crash and what follows it where SQL Server says it crashed', () => {
+    const report = unreadyReport(inspected({ ExitCode: 1, OOMKilled: false }), [...start, ...fatal, ...collector])
+    expect(report).toContain(`. From its fatal error, 40 of its 362 log lines:\n${fatal.join('\n')}\n`)
+    expect(report).not.toContain('start 59')
+    expect(report.split('\n')).toHaveLength(1 + 40)
+  })
+
+  test('are the last forty of a container that said nothing of a crash', () => {
+    const report = unreadyReport(inspected(), start)
+    expect(report).toContain(`Its last 40 log lines:\n${start.slice(20).join('\n')}`)
+    expect(report).not.toContain('start 19\n')
+  })
+})
+
+describe('startedOnceMore', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** A start that failed with a container Docker says ended as `state` does. */
+  const failed = (state: Partial<UnreadyInspection['State']>, said = 'it was not ready') =>
+    new UnreadyContainerError(said, inspected({ ExitCode: 1, OOMKilled: false, ...state }), ['a line'], new Error('the log ended'))
+  /** Starts that end one after the other as `ends` says: an error thrown, anything else answered. */
+  const starts = (...ends: unknown[]) => {
+    let made = 0
+    return {
+      start: async () => {
+        const end = ends[made]
+        made += 1
+        if (end instanceof Error) throw end
+        return end
+      },
+      made: () => made,
+    }
+  }
+
+  // A SQL Server that crashed as it started failed its whole job, and the
+  // next start of the same image passed. What it answers says the crash, so
+  // that the run's report can: a start again nobody hears of is how a server
+  // that crashes every other time would look healthy.
+  test('starts a container that crashed once more, says so, and answers the crash', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { start, made } = starts(failed({}), 'the second')
+    expect(await startedOnceMore(start)).toEqual({
+      started: 'the second',
+      crash: { exitCode: 1, startedAt: STATE.StartedAt, finishedAt: STATE.FinishedAt, lines: ['a line'] },
+    })
+    expect(made()).toBe(2)
+    expect(warned.mock.calls.flat().join('\n')).toContain('it was not ready')
+  })
+
+  test('starts one that is ready once, and has no crash to answer', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { start, made } = starts('the first')
+    expect(await startedOnceMore(start)).toEqual({ started: 'the first', crash: null })
+    expect(made()).toBe(1)
+    expect(warned).not.toHaveBeenCalled()
+  })
+
+  // Twice is no accident. A third start would make a server that no longer
+  // starts a slow success, and the first crash alone, dropped, would hide
+  // that there were two.
+  test('fails with both when the second crashes too', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { start, made } = starts(failed({}, 'the first crash'), failed({}, 'the second crash'), 'a third')
+    await expect(startedOnceMore(start)).rejects.toThrow(/the second crash[^]*the first crash/)
+    expect(made()).toBe(2)
+  })
+
+  // Each of these says something about the machine or about who stopped the
+  // container, which a second start would only hide: memory that ran out, a
+  // stop or a kill from outside, a server too slow for its two minutes, a
+  // container somebody removed, a daemon that is not there.
+  test.each([
+    ['the OOM killer stopped', failed({ ExitCode: 137, OOMKilled: true })],
+    // The server process killed, and the one that watches it ending with 1.
+    ['lost a process to the OOM killer', failed({ ExitCode: 1, OOMKilled: true })],
+    ['was killed from outside', failed({ ExitCode: 137 })],
+    ['was stopped from outside', failed({ ExitCode: 143 })],
+    ['ended without an error', failed({ ExitCode: 0 })],
+    ['still runs', failed({ Running: true, ExitCode: 0 })],
+    ['Docker no longer knows', new UnreadyContainerError('gone', null, [], new Error('the log ended'))],
+    ['was never made', new Error('Could not find a working container runtime strategy')],
+  ])('starts nothing again when it was a container that %s', async (_, error) => {
+    const { start, made } = starts(error, 'the second')
+    await expect(startedOnceMore(start)).rejects.toBe(error)
+    expect(made()).toBe(1)
   })
 })
 

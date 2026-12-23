@@ -85,7 +85,8 @@ drivers on both engines in `packages/data-server/src/e2e.integration.test.ts`
 A SQL Server container that never says it is ready fails its start with
 testcontainers' sentence and, after it, how Docker says the container
 ended -- running or not, its exit code, whether the OOM killer stopped it
--- and the last 40 lines it wrote, asked before testcontainers removes it;
+-- and 40 of the lines it wrote, from its fatal error where it wrote one,
+asked before testcontainers removes it;
 every container a starter starts is labelled with the file that asked for
 it. `packages/data-fixtures/src/unready.integration.test.ts` kills one with
 SIGKILL while it starts and holds the report to what Docker and the
@@ -93,6 +94,11 @@ container said. Two starts of SQL Server 2025 on CI stopped before they
 were ready, on 2026-10-17, and said nothing more; memory, measured, does
 not explain them, and their cause is not established
 ([0082](../decisions/0082-a-sql-server-container-that-never-becomes-ready-says-how-it-ended-and-is-given-no-memory-bound.md)).
+Three more, on 22 and 23 December 2026, crashed by themselves with exit code
+1. A container that does is started once more, a second crash fails, and the
+release report's *Tested on* names every server started so; the same file
+crashes one with SIGABRT and holds the start after it and its record
+([0202](../decisions/0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md)).
 
 What it costs: a developer without Docker cannot run the adapter suites, and
 the first run pulls SQL Server's image, which is large. Only the adapter

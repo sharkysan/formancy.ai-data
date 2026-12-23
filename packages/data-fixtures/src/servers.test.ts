@@ -13,7 +13,7 @@ import { callerOf, captureCaller, recordServer, scriptName } from './servers.js'
  * its server answers.
  */
 const HERE = fileURLToPath(import.meta.url)
-const ANSWER = { version: '17.11', updateLevel: null, edition: null, description: 'PostgreSQL 17.11 on x86_64' }
+const ANSWER = { version: '17.11', updateLevel: null, edition: null, description: 'PostgreSQL 17.11 on x86_64', crash: null }
 
 let dirs: string[] = []
 const scratch = (): string => {

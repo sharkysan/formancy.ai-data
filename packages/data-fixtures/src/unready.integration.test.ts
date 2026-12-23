@@ -17,6 +17,10 @@ import { logLines, reportingUnready } from './unready.js'
  * start -- once it has written a line of its own, which it timestamps --
  * and long before it is ready. It is found by the label naming this file,
  * which no other suite's container carries (fixtures.integration.test.ts).
+ *
+ * One that crashes by itself is started once more, and the server that
+ * answered says the crash (0202). The crash is SQL Server's own: SIGABRT to
+ * its server process, inside the container, at the same moment.
  */
 const HERE = fileURLToPath(import.meta.url)
 
@@ -63,6 +67,40 @@ test('a SQL Server container killed before it is ready fails its start with how 
   expect(message).toMatch(/^Log stream ended and message "\/\.\*Recovery is complete\.\*\/" was not received; /)
   expect(message).toContain(`; container ${id.slice(0, 12)} of ${image} had stopped (exited): exit code 137, not killed by the OOM killer, started `)
   for (const line of lines) expect(message).toContain(line)
+})
+
+/** Sends SIGABRT to the server process in the container: the highest of its sqlservr processes, whose parent watches it. */
+const CRASH = [
+  'sh',
+  '-c',
+  'last=; for dir in /proc/[0-9]*; do if [ "$(cat $dir/comm 2>/dev/null)" = sqlservr ]; then pid=${dir#/proc/}; if [ -z "$last" ] || [ "$pid" -gt "$last" ]; then last=$pid; fi; fi; done; kill -ABRT "$last"',
+]
+
+// Five starts on CI ended so, each a red job that passed when it was run
+// again. Killed from outside, as above, says nothing of it: SQL Server's own
+// crash handler has to have run, and Docker has to call what is left an exit
+// code of the server's.
+test('a SQL Server container that crashes before it is ready is started once more, and its record says the crash', { timeout: 900_000 }, async () => {
+  const image = selectedImage('sqlserver')
+  const runtime = await getContainerRuntimeClient()
+  const docker = runtime.container.dockerode
+  const starting = startSqlServerContainer(image, { provoked: true })
+  // Awaited below: a start that fails while the crash is being made is that failure, not an unhandled one.
+  starting.catch(() => {})
+  const { id } = await whenSqlServerHasWritten(docker)
+  const sent = await runtime.container.exec(docker.getContainer(id), CRASH)
+  expect(sent.exitCode, sent.output).toBe(0)
+
+  const { container, server } = await starting
+  try {
+    expect(container.getId()).not.toBe(id)
+    expect(server.version).toMatch(/^\d+\./)
+    expect(server.crash).toMatchObject({ exitCode: 1, provoked: true })
+    expect(server.crash?.lines[0]).toMatch(/^This program has encountered a fatal error/)
+    expect(server.crash?.lines.join('\n')).toContain('SIGABRT')
+  } finally {
+    await container.stop()
+  }
 })
 
 // The report is made where the start already failed: Docker's own refusal
