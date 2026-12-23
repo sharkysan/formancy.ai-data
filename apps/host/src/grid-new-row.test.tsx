@@ -17,6 +17,7 @@ import {
   newRecord,
   pinnedRows,
   RENDERERS,
+  searchFor,
   searchRecords,
   signIn,
   stamp,
@@ -451,9 +452,7 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     const notes = stamp('later')
     await plane.db.insertOrders(engine.connection, LIST_PAGE_SIZE + 3, notes)
     const user = await onForm(engine.formId, 'React')
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), notes)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, notes)
     const first = `Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`
     await waitFor(() => expect(line()).toBe(first), ARRIVES)
     await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
@@ -520,9 +519,7 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     const notes = stamp('again')
     await plane.db.insertOrders(engine.connection, 2 * LIST_PAGE_SIZE + 3, notes)
     const user = await onForm(engine.formId, 'React')
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), notes)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, notes)
     await waitFor(() => expect(line()).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
     await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
     await waitFor(() => expect(line()).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(2 * LIST_PAGE_SIZE)}; more follow.`), ARRIVES)

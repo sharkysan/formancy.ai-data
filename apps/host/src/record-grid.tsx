@@ -72,7 +72,7 @@ export type { OpenHow } from './grid-keys.js'
  * that list. A page left empty that is not the first -- its last record
  * gone (0053) -- says nothing, and AG Grid shows the page before it.
  *
- * What it lists is its section's: the search submitted, the parent, the
+ * What it lists is its section's: the search applied, the parent, the
  * filter its section applied (grid-filter.tsx, 0104), whose fields its line
  * names, and the sort (0105), which its headers show (use-grid-sort.ts).
  *
@@ -135,7 +135,7 @@ export interface RecordGridProps {
   /** A child grid's title: its sentences name its rows. The master has none. */
   noun?: string
   parent: RecordListQuery['parent']
-  /** The search as submitted, never as typed. */
+  /** The search as applied, never as typed (0199). */
   search: string
   /**
    * The filter as applied (0104): each block is asked for with it, and a new

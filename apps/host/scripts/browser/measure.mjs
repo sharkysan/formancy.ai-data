@@ -26,6 +26,13 @@ export const dataRows = (grid, page) =>
     .filter({ hasNot: page.getByRole('textbox', { name: /^Filter / }) })
     .filter({ hasNot: page.getByRole('combobox', { name: /^Filter / }) })
 
+/** Search the Records grid for `words`, put into Search over what it held, and Enter, which applies them at once (0199). Nothing is waited for. */
+export async function searchFor(page, words) {
+  const box = page.getByRole('search', { name: 'Search records' }).getByRole('textbox', { name: 'Search' })
+  await box.fill(words)
+  await box.press('Enter')
+}
+
 /** Wait until `condition` holds, or fail with `problem`. */
 export async function until(condition, problem) {
   const deadline = Date.now() + WITHIN.timeout

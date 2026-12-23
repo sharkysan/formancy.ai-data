@@ -82,7 +82,7 @@ const CLEAN = (state: string) => ({ state, axe: [], unnamed: [] })
 
 /** Tab from Search in the grid `heading` names, as a person reaches its views: the keyboard on the row's one stop. */
 async function tabFromSearch(user: User, heading: string): Promise<void> {
-  within(gridSection(heading)).getByRole('button', { name: 'Search' }).focus()
+  within(gridSection(heading)).getByRole('textbox', { name: 'Search' }).focus()
   await user.tab()
 }
 

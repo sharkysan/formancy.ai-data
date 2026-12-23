@@ -354,8 +354,25 @@ export function recordKeys(): string[] {
   )
 }
 
+/** The Records panel's Search. */
+export function searchBox(): HTMLInputElement {
+  return within(screen.getByRole('search', { name: 'Search records' })).getByRole<HTMLInputElement>('textbox', { name: 'Search' })
+}
+
 /**
- * Search the Records grid for `words`, typed into Search and submitted, and
+ * Put `words` into Search after what it holds, and press Enter, which
+ * applies them at once (0199). Pasted, so they are one edit: typed a key at
+ * a time, a slow machine could pause between two keys as a person does, and
+ * the page would search for half the words first. Nothing is waited for.
+ */
+export async function searchFor(user: User, words: string): Promise<void> {
+  await user.click(searchBox())
+  await user.paste(words)
+  await user.keyboard('{Enter}')
+}
+
+/**
+ * Search the Records grid for `words`, put into Search and applied, and
  * wait until it lists exactly the records `keys` names, in order, and no
  * longer says it is busy: the page the search asked for, and not the one it
  * replaces, whose rows stay on screen while the search is asked for (0146)
@@ -364,11 +381,8 @@ export function recordKeys(): string[] {
  * they went.
  */
 export async function searchRecords(user: User, words: string, keys: readonly string[]): Promise<void> {
-  const search = screen.getByRole('search', { name: 'Search records' })
-  const box = within(search).getByRole('textbox', { name: 'Search' })
-  await user.clear(box)
-  await user.type(box, words)
-  await user.click(within(search).getByRole('button', { name: 'Search' }))
+  await user.clear(searchBox())
+  await searchFor(user, words)
   const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
   await waitFor(() => expect({ words, keys: recordKeys(), busy: grid.getAttribute('aria-busy') }).toEqual({ words, keys, busy: null }), ARRIVES_WITHIN)
 }

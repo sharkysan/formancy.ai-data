@@ -69,7 +69,7 @@ export function sortOfModel(sortModel: readonly SortModelItem[]): ListSortTerm[]
   return sortModel.map((item) => ({ field: item.colId, direction: item.sort }))
 }
 
-/** The list request for one block: the submitted search, the section's sort (0105), the parent, the applied filter (0104), and the block as the cursor it continues after and its size (0108). */
+/** The list request for one block: the applied search, the section's sort (0105), the parent, the applied filter (0104), and the block as the cursor it continues after and its size (0108). */
 export function listQuery({
   search,
   sort,

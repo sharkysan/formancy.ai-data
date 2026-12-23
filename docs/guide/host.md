@@ -39,8 +39,10 @@ group until the form opens
 A form's records are a grid, AG Grid Community, a page at a time from the
 server's list
 ([0044](../decisions/0044-a-forms-records-are-listed-a-page-at-a-time-under-its-read-policy.md)),
-searched when you press Search and sorted by any header the server says
-sorts. While the next page, a sort or a search is asked for, the rows on
+searched as you type, once you stop for a quarter of a second, or at once
+by Enter
+([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)),
+and sorted by any header the server says sorts. While the next page, a sort or a search is asked for, the rows on
 screen stay, dimmed, and a refusal leaves them there with the server's
 sentence, Previous rows and Next rows waiting for a refused search,
 filter or sort; the grid's line says what the server answered in the room's teal

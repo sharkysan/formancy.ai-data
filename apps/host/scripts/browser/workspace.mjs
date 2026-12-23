@@ -10,7 +10,7 @@
 // separator is let go, and no host rule reaching into a grid.
 
 import { FORM, LINES, TOKENS } from './plane.mjs'
-import { contrast, dataRows, describeFocus, focusedOn, paintedWhere, parseColor, settled, until, WITHIN } from './measure.mjs'
+import { contrast, dataRows, describeFocus, focusedOn, paintedWhere, parseColor, searchFor, settled, until, WITHIN } from './measure.mjs'
 import { ringPainted, stackedState, tabbedOnto } from './stacked.mjs'
 import { rulesReaching } from './styles.mjs'
 
@@ -235,9 +235,7 @@ export function workspaceJourney(plane, { check }, run) {
           // search, then put back. A layout measure, so the browser's.
           const wide = `refit ${String(run.customer)} northern loading bay`
           await plane.setGroup(run.record, wide)
-          const search = records(page).getByRole('textbox', { name: 'Search' })
-          await search.fill(wide)
-          await records(page).getByRole('button', { name: 'Search' }).click()
+          await searchFor(page, wide)
           await answered(records(page), /^Rows 1–1\.$/)
           const cell = grid(page, 'Records').getByRole('gridcell', { name: wide, exact: true })
           const cut = () => cell.evaluate((element) => element.scrollWidth > element.clientWidth)
@@ -254,8 +252,7 @@ export function workspaceJourney(plane, { check }, run) {
             cutBefore && !cutAfter ? null : `the searched row's group was ${cutBefore ? '' : 'not '}cut before and ${cutAfter ? '' : 'not '}after`,
           )
           await plane.setGroup(run.record, null)
-          await search.fill('')
-          await records(page).getByRole('button', { name: 'Search' }).click()
+          await searchFor(page, '')
           await until(async () => /^Rows 1–(?!1\.)/.test((await status(records(page)).textContent()) ?? ''), 'the cleared search never listed every record')
         }
       },
@@ -430,8 +427,7 @@ export function workspaceJourney(plane, { check }, run) {
           await route.continue()
         })
         await page.getByRole('radio', { name: 'Side by side', exact: true }).check()
-        await records(page).getByRole('textbox', { name: 'Search' }).fill('placed')
-        await records(page).getByRole('button', { name: 'Search' }).click()
+        await searchFor(page, 'placed')
         await answered(records(page), /^The database cannot be reached/)
         await page.unroute('**/v1/forms/*/records/list')
         const words = (await records(page).textContent()) ?? ''

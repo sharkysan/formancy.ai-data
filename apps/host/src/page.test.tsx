@@ -24,18 +24,19 @@ import {
   notice,
   openForm,
   openWith,
-  pinnedRows,
   pane,
   paper,
+  pinnedRows,
   RENDERERS,
   said,
   save,
+  searchFor,
   searchRecords,
-  stamp,
   showChild,
   shows,
   showTab,
   signIn,
+  stamp,
   statuses,
   unknownNotice,
   unsavedNotice,
@@ -394,8 +395,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await user.click(screen.getByRole('radio', { name: 'Separate views' }))
     expect(await floor('separate views, records')).toEqual(CLEAN('separate views, records'))
     refuse = true
-    await user.type(screen.getByRole('textbox', { name: 'Search' }), 'placed')
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Search' }))
+    await searchFor(user, 'placed')
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('The database cannot be reached. Nothing was saved.'), { timeout: 15_000 })
     expect(await floor('a refused list')).toEqual(CLEAN('a refused list'))
   })
@@ -423,8 +423,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, formId)
     await chooseRenderer(user)
-    await user.type(screen.getByRole('textbox', { name: 'Search' }), notes)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Search' }))
+    await searchFor(user, notes)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–2.'), { timeout: 15_000 })
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
@@ -652,8 +651,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     const user = mount(fetch)
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, removable)
-    await user.type(screen.getByRole('textbox', { name: 'Search' }), note)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Search' }))
+    await searchFor(user, note)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–3.'), { timeout: 15_000 })
     const records = within(gridSection('Records'))
     const boxOf = (record: string): HTMLInputElement => records.getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${record}` })
@@ -724,8 +722,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     const user = mount(fetch)
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, removable)
-    await user.type(screen.getByRole('textbox', { name: 'Search' }), note)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Search' }))
+    await searchFor(user, note)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–3.'), { timeout: 15_000 })
     const records = within(gridSection('Records'))
     const boxOf = (record: string): HTMLInputElement => records.getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${record}` })

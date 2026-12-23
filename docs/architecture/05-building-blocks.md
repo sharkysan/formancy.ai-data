@@ -584,6 +584,10 @@ AG Grid is shown them, so the rows on screen stay while they are asked,
 and `src/server-did.tsx` draws what the server answered on a line in the
 room's teal for a moment, under reduced motion as `src/use-media.ts` reads
 it ([0146](../decisions/0146-the-page-says-what-the-server-did.md));
+`src/use-typed-search.ts` decides when what is typed into Search is the
+search the Records grid lists, after the pause `src/typing-pause.ts` holds
+for it and for a lookup's cell alike, or at once by Enter
+([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md));
 `src/view-picker.tsx` is a grid's row of views, a toolbar of buttons, one
 Tab stop whose Left and Right arrows, Home and End move along it and send
 nothing, a press showing a view

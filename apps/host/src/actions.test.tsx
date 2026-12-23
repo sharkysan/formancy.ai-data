@@ -23,6 +23,7 @@ import {
   RENDERERS,
   said,
   save,
+  searchFor,
   searchRecords,
   shows,
   signIn,
@@ -591,9 +592,7 @@ describe.each(ENGINES)('an action over the records chosen on $engine', (engine) 
     const user = mount(plane.fetch)
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, actionForm(engine))
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), note)
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, note)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
     const firstPage = orders.filter((record) => within(gridSection('Records')).queryByRole('checkbox', { name: `Choose Order ${record}` }) !== null)
     await choose(user, firstPage.slice(0, 2))

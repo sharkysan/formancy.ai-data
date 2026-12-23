@@ -12,6 +12,7 @@ import {
   gridStatus,
   mount,
   rendered,
+  searchFor,
   searchRecords,
   showChild,
   signIn,
@@ -226,8 +227,7 @@ describe.each(ENGINES)("a row's Delete on $engine", (engine) => {
     const notes = stamp('pages')
     await plane.db.insertOrders(engine.connection, LIST_PAGE_SIZE + 1, notes)
     const user = await workspace(engine.formId)
-    await user.type(screen.getByRole('textbox', { name: 'Search' }), notes)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Search' }))
+    await searchFor(user, notes)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
     await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 1)}.`), ARRIVES)
