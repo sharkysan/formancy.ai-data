@@ -45,7 +45,8 @@ export const RowVoice = forwardRef<RowVoiceHandle, object>(function RowVoice(_, 
   useEffect(() => () => clearTimeout(waiting.current), [])
   return (
     <div className="row-voice" aria-live="polite" aria-atomic="true">
-      {said.words === '' ? null : <span key={said.time}>{said.words}</span>}
+      {/* A block, so its box is the region's own pixel: a span's is as wide as its words, past the window's edge on a phone. */}
+      {said.words === '' ? null : <div key={said.time}>{said.words}</div>}
     </div>
   )
 })

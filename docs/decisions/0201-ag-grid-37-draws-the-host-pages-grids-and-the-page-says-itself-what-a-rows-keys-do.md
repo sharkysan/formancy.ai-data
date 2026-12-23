@@ -35,6 +35,12 @@
     gate, whose Drill down journey counts the frames a grid drawn in a
     hidden tab asks for (`apps/host/scripts/browser/drilling.mjs`),
     without the theme's rule.
+  - The host's browser gate again: the focused cell's teal border at 3:1
+    or more, read where 37 draws it, on the cell's `::before`; the headers'
+    text at 4.5:1 or more in "A view shown", which failed in CI on
+    2026-12-23 at 4.05:1 on the index of a sort by two columns; and nothing
+    past the window's edge at any width, which failed with the region's
+    words in a `<span>`.
   - `apps/host/src/grid-pin.test.ts`, both packages at one release;
     `scripts/browsers.test.mjs`, the browser facts read at that release;
     `scripts/dependabot.test.mjs`, both packages in one group.
@@ -50,7 +56,7 @@ React wrapper is built for one release of the grid.
 
 Its upgrade guide was read against what the page uses, and its code
 against each place here that rests on 36.2.0's. Most of what changed is
-in parts the page does not register. Three things are not:
+in parts the page does not register. Four things are not:
 
 - **AG Grid's live region says what Space does only where Space selects a
   row by AG Grid's own hand.** `getAnnouncedSpaceKeyAction` asks
@@ -64,6 +70,8 @@ in parts the page does not register. Three things are not:
   deprecated**, and each writes a warning to the person's console.
 - **A viewport drawn nowhere is read as 0 tall**, where 36.2.0 read NaN
   and drew a hidden grid's rows at every frame (0180).
+- **The index of a sort by more than one column is fainter** than its
+  header: 70% of the header's colour, 4.05:1 on the room's.
 
 ## Decision
 
@@ -86,6 +94,9 @@ the words, and `getLocaleText` and `LocaleModule` go.
 **The header's boxes are drawn by the filter handlers' API.** With the
 infinite row model a column needs no logic of its own there: the server
 lists what the filter holds. The boxes themselves are as they were.
+
+**The index of a sort is in the header's own colour**, by the theme's new
+parameter for it (`apps/host/src/grid-theme.ts`).
 
 **0180's two corrections of a hidden grid's height go**, the theme's rule
 and the suites'. Two workarounds of AG Grid's code stay, read again at

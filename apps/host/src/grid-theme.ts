@@ -8,7 +8,8 @@ import { themeQuartz } from 'ag-grid-community'
  *
  * - The well is the bench: `--ground`, opaque, as AG Grid requires.
  * - The header is a 4% mix of the text onto the ground, in `--muted`: the
- *   data carries the brightness.
+ *   data carries the brightness. So is the index of a sort by more than one
+ *   column, which AG Grid would draw at 70% of it, below 4.5:1 (0201).
  * - The open record is a 30% violet tint, and the shape that says "open" is
  *   the bar the first column's cell draws (grid-options.tsx), not the fill.
  * - The focused cell's border and a focused header's ring are teal, the
@@ -37,6 +38,7 @@ export const ROOM_GRID = {
   chromeBackgroundColor: { ref: 'foregroundColor', mix: 0.04, onto: 'backgroundColor' },
   headerBackgroundColor: { ref: 'foregroundColor', mix: 0.04, onto: 'backgroundColor' },
   headerTextColor: 'var(--muted)',
+  headerSortIndexTextColor: 'var(--muted)',
   headerCellHoverBackgroundColor: { ref: 'foregroundColor', mix: 0.08, onto: 'backgroundColor' },
   rowHoverColor: { ref: 'foregroundColor', mix: 0.06, onto: 'backgroundColor' },
   oddRowBackgroundColor: 'var(--ground)',

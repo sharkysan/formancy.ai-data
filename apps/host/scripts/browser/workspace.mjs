@@ -60,14 +60,15 @@ const row = (page, name, first) =>
 /**
  * The focused cell's 1px border against what the browser painted inside the
  * cell, which is the row's background with its hover or selection: 3:1 or
- * more (WCAG 1.4.11). Read from the computed border colour and the pixels.
+ * more (WCAG 1.4.11). Read from the computed border colour and the pixels:
+ * AG Grid draws the border on the cell's `::before` from 37 on (0201).
  */
 async function focusRing(page) {
   const at = await paintedWhere(page, () =>
     page.evaluate(() => {
       const cell = document.activeElement
       if (cell?.getAttribute('role') !== 'gridcell') return null
-      const style = getComputedStyle(cell)
+      const style = getComputedStyle(cell, '::before')
       const box = cell.getBoundingClientRect()
       return { border: style.borderTopColor, width: style.borderTopWidth, points: [{ x: box.right - 4, y: box.top + 4 }] }
     }),
