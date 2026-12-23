@@ -8,9 +8,9 @@ import postgres from 'postgres'
 import { Wait } from 'testcontainers'
 import { selectedImage } from './images.js'
 import { readFixture, splitBatches } from './load.js'
-import type { ServerAnswer, ServerRecord } from './servers.js'
+import type { ServerAnswer, ServerCrash, ServerRecord } from './servers.js'
 import { captureCaller, recordServer } from './servers.js'
-import { reportingUnready } from './unready.js'
+import { reportingUnready, startedOnceMore } from './unready.js'
 
 /** The restricted principal both fixture files create. */
 export const READER = {
@@ -109,7 +109,7 @@ export async function startPostgresContainer(image: string = selectedImage('post
   const container = await new PostgreSqlContainer(image).withLabels(labelled(caller)).start()
   try {
     const answer = await askPostgres(container.getConnectionUri())
-    return { container, server: recordServer({ engine: 'postgres', image, caller, compatibility: null, ...answer }) }
+    return { container, server: recordServer({ engine: 'postgres', image, caller, compatibility: null, crash: null, ...answer }) }
   } catch (error) {
     await container.stop()
     throw error
@@ -242,6 +242,8 @@ export interface SqlServerStart {
    * 2026-10-17, data-sqlserver's entra.integration.test.ts).
    */
   certificate?: boolean
+  /** The caller crashes the container before it is ready, to see it started once more (0202): its record says so, and the release report calls it no crash. */
+  provoked?: boolean
 }
 
 /** Where a container started with a certificate keeps it, and its key: the server's own directory, which its user owns. */
@@ -274,24 +276,29 @@ const WITH_CERTIFICATE = [
  *
  * Ready is the module's own sign, "Recovery is complete" logged once, under
  * the module's 120-second timeout; a start that never logs it fails with
- * how Docker says the container ended and the last lines it wrote (0082).
+ * how Docker says the container ended and the lines it wrote that say most
+ * (0082). A container that crashed before it said so is started once more,
+ * and the crash answered (0202).
  */
 async function launchSqlServer(
   image: string,
   start: SqlServerStart,
   caller: string | null,
-): Promise<{ container: StartedMSSQLServerContainer; answer: ServerAnswer; certificate: string | undefined }> {
-  const container = await (start.certificate === true ? new MSSQLServerContainer(image).withCommand(WITH_CERTIFICATE) : new MSSQLServerContainer(image))
-    .withWaitStrategy(reportingUnready(Wait.forLogMessage(/.*Recovery is complete.*/, 1)))
-    .withLabels(labelled(caller))
-    .acceptLicense()
-    .start()
+): Promise<{ container: StartedMSSQLServerContainer; answer: ServerAnswer; crash: ServerCrash | null; certificate: string | undefined }> {
+  const { started: container, crash: ended } = await startedOnceMore(() =>
+    (start.certificate === true ? new MSSQLServerContainer(image).withCommand(WITH_CERTIFICATE) : new MSSQLServerContainer(image))
+      .withWaitStrategy(reportingUnready(Wait.forLogMessage(/.*Recovery is complete.*/, 1)))
+      .withLabels(labelled(caller))
+      .acceptLicense()
+      .start(),
+  )
+  const crash = ended === null ? null : { ...ended, provoked: start.provoked === true }
   try {
     const answer = await askSqlServer(ownerOf(container, 'master'))
-    if (start.certificate !== true) return { container, answer, certificate: undefined }
+    if (start.certificate !== true) return { container, answer, crash, certificate: undefined }
     const read = await container.exec(['cat', CERTIFICATE_FILE])
     if (read.exitCode !== 0 || !read.stdout.includes('BEGIN CERTIFICATE')) throw new Error(`the container's certificate could not be read: ${read.stderr}`)
-    return { container, answer, certificate: read.stdout }
+    return { container, answer, crash, certificate: read.stdout }
   } catch (error) {
     await container.stop()
     throw error
@@ -310,8 +317,8 @@ export async function startSqlServerContainer(
 ): Promise<StartedServer<StartedMSSQLServerContainer> & { certificate: string | undefined }> {
   // Before the first await, while whoever asked is on the synchronous stack (servers.ts, callerOf).
   const caller = captureCaller()
-  const { container, answer, certificate } = await launchSqlServer(image, start, caller)
-  return { container, server: recordServer({ engine: 'sqlserver', image, caller, compatibility: null, ...answer }), certificate }
+  const { container, answer, crash, certificate } = await launchSqlServer(image, start, caller)
+  return { container, server: recordServer({ engine: 'sqlserver', image, caller, compatibility: null, crash, ...answer }), certificate }
 }
 
 /**
@@ -358,7 +365,7 @@ async function loadSqlServerFixture(owner: mssql.config): Promise<number> {
 export async function startSqlServerFixture(image: string = selectedImage('sqlserver'), start: SqlServerStart = {}): Promise<SqlServerFixture> {
   // Before the first await, while whoever asked is on the synchronous stack (servers.ts, callerOf).
   const caller = captureCaller()
-  const { container, answer, certificate } = await launchSqlServer(image, start, caller)
+  const { container, answer, crash, certificate } = await launchSqlServer(image, start, caller)
   const owner = ownerOf(container, 'master')
   const base = { server: owner.server, port: owner.port, options: owner.options }
 
@@ -368,10 +375,10 @@ export async function startSqlServerFixture(image: string = selectedImage('sqlse
   } catch (error) {
     // The server answered, and a file asked for it: recorded as it was
     // before the fixture's database had a level to record.
-    recordServer({ engine: 'sqlserver', image, caller, compatibility: null, ...answer })
+    recordServer({ engine: 'sqlserver', image, caller, compatibility: null, crash, ...answer })
     throw error
   }
-  const server = recordServer({ engine: 'sqlserver', image, caller, compatibility, ...answer })
+  const server = recordServer({ engine: 'sqlserver', image, caller, compatibility, crash, ...answer })
 
   return {
     admin: { ...owner, database: SQLSERVER_DATABASE },

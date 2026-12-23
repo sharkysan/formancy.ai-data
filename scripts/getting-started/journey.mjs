@@ -143,6 +143,7 @@ export async function composedServer(base, admin, form, config) {
     edition: null,
     description: null,
     compatibility: answer.json.compatibility ?? null,
+    crash: null,
     caller: 'scripts/getting-started.mjs',
     script: 'getting-started',
     at: new Date().toISOString(),

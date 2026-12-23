@@ -2712,7 +2712,7 @@
       ]
     },
     "0082": {
-      "reviewed": "sha256:c1d299a7d1bc4733e39bc91a21f955f3b8e17505ad10cda2b39ccb6d2b36c7f2",
+      "reviewed": "sha256:8345b6577e06a9416e39e38a96ae58dba26afb65ec886a5fc24b0848e15bca7d",
       "none": "Test support for this repository's suites: data-fixtures is never published, and nobody who installs, integrates or operates the module starts its containers or reads how one that failed to start is reported."
     },
     "0083": {
@@ -6099,6 +6099,10 @@
           "says": "On Node 22, the lowest major the workspace's floor admits, the packages are only packed, installed, typechecked and run by the install gate, which reaches what its consumers call and not every branch a suite does; on Node 24, which the floor admits too, nothing runs."
         }
       ]
+    },
+    "0202": {
+      "reviewed": "sha256:23df7a52819f0f7f94e319f633ec8bf489d399bccca7ebd8e846cca880b44995",
+      "none": "Test support for this repository's suites: nobody who installs, integrates or operates the module starts its containers, and the release report's Tested on names every server that was started once more."
     },
     "0203": {
       "reviewed": "sha256:c710e305310be015870f5ccb6dd64e08a2280d28b0b28d10d60c734f1e1a6690",

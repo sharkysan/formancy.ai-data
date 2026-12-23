@@ -53,6 +53,7 @@ export const server = (overrides) => ({
   updateLevel: null,
   edition: null,
   description: 'PostgreSQL 17.11',
+  crash: null,
   caller: 'packages/data-postgres/src/parity.integration.test.ts',
   script: 'test-coverage',
   at: new Date(T0 + 500).toISOString(),

@@ -130,6 +130,15 @@ export function checkedRecord(record, file) {
   for (const key of ['updateLevel', 'edition', 'description', 'caller']) if (!nullable(key)) problems.push(`${key} is neither a string nor null`)
   // The level of the SQL Server database a fixture loaded, which data-core's floor is held to (0068); null when none was loaded.
   if (!(record?.compatibility === null || Number.isInteger(record?.compatibility))) problems.push('compatibility is neither a whole number nor null')
+  // The crash a SQL Server was started once more after (0202), which Tested on says; null for a server ready at its first start.
+  const crash = record?.crash
+  if (!(
+    crash === null ||
+    (Number.isInteger(crash?.exitCode) &&
+      typeof crash.provoked === 'boolean' &&
+      [crash.startedAt, crash.finishedAt].every((at) => !Number.isNaN(Date.parse(at))))
+  ))
+    problems.push('crash is neither how a container ended nor null')
   if (string('at') && Number.isNaN(Date.parse(record.at))) problems.push('at is not an instant')
   if (problems.length > 0) throw new Error(`${file} is not a server record: ${problems.join(', ')}`)
   return record
