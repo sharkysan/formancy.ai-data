@@ -32,6 +32,12 @@ which are kept unchanged under a heading of their own below it (0171).
   The install gate, which packs, installs and runs the packages as a host
   does, runs Node 22. A clone installs pnpm with npm, since Node 25 and
   later ship no corepack. No package's code changed.
+- **The host page's grids are AG Grid Community 37.0.0**, up from 36.2.0
+  ([0201](docs/decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)).
+  What Space, Enter and F2 do on a row is said to a screen reader by the
+  page itself, since AG Grid now says nothing of keys it does not own. The
+  page's workspace chunk is an eighth larger. The host page is in the
+  repository, not in a package.
 
 ## 0.7.1 — 2026-12-22
 

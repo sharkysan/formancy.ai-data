@@ -572,7 +572,7 @@ by another and kept by its own at the versions read, hearing only a
 version a form did not hold before, and counting each saying
 (`chosen-rows.test.ts`); and the grid's boxes -- named, out of the Tab
 order, reached by the arrow keys, their Space and their click their
-own, said by AG Grid's live region as what Space does there, a row with
+own, said by the page's live region as what Space does there, a row with
 no box leaving Space to the row and `=` asking nothing of a box or a
 Delete -- over fake rows without a server (`choose-column.test.tsx`, run
 with a configuration of its own that starts no database). The run

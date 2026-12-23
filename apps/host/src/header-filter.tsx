@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import type { CSSProperties, KeyboardEvent, ReactElement } from 'react'
 import { headerCondition, headerText } from '@formancy/data-client'
 import type { LineField, ListFilterTerm, LookupRow } from '@formancy/data-client'
-import type { IFilterComp, IFloatingFilterParams, SuppressHeaderKeyboardEventParams } from 'ag-grid-community'
+import type { ColumnFilter, FloatingFilterDisplayParams, SuppressHeaderKeyboardEventParams } from 'ag-grid-community'
 import { createPortal } from 'react-dom'
 import { withTerm } from './filter-terms.js'
 
@@ -50,34 +50,13 @@ export interface HeaderFilters {
 /** A grid's boxes' filter, for the boxes AG Grid draws in its header. */
 export const HeaderFilterContext = createContext<HeaderFilters | null>(null)
 
-/** The filter AG Grid needs before it draws a column's box. It filters nothing: the server lists what the filter holds. */
-export class NeverFilter implements IFilterComp {
-  private readonly gui = document.createElement('div')
-
-  init(): void {
-    // Nothing to set up: the box is the page's, and the server filters.
-  }
-
-  getGui(): HTMLElement {
-    return this.gui
-  }
-
-  isFilterActive(): boolean {
-    return false
-  }
-
-  doesFilterPass(): boolean {
-    return true
-  }
-
-  getModel(): null {
-    return null
-  }
-
-  setModel(): void {
-    // No model to keep: the section holds the filter.
-  }
-}
+/**
+ * The filter AG Grid needs of a column before it draws the column's box: a
+ * control AG Grid never opens, since the page suppresses both buttons that
+ * would, and no condition of its own -- the server lists what the filter
+ * holds. Of the kind `enableFilterHandlers` reads (grid-options.tsx, 0201).
+ */
+export const NO_FILTER: ColumnFilter = { component: (): null => null }
 
 /** Whether an input method is composing a word, whose Enter and Esc are its own; 229 is what Safari reports for the last key of one. */
 const composing = (event: globalThis.KeyboardEvent): boolean => event.isComposing || event.keyCode === 229
@@ -90,7 +69,7 @@ export function boxKeys(params: SuppressHeaderKeyboardEventParams): boolean {
 }
 
 /** The box AG Grid draws under a column's header: the page's, for the field the column shows. */
-export function HeaderBox({ column }: IFloatingFilterParams): ReactElement | null {
+export function HeaderBox({ column }: FloatingFilterDisplayParams): ReactElement | null {
   const headers = useContext(HeaderFilterContext)
   const field = headers?.fields.find((entry) => entry.field === column.getColId())
   if (headers === null || field === undefined) return null

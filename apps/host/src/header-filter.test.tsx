@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { AgGridReact } from 'ag-grid-react'
@@ -6,8 +6,10 @@ import { useState } from 'react'
 import type { ReactElement } from 'react'
 import type { LineField, ListFilterTerm } from '@formancy/data-client'
 import type { ArrangedColumn } from './columns.js'
+import type { GridRow } from './grid-datasource.js'
 import { columnDefsOf } from './grid-options.js'
 import { HeaderFilterContext } from './header-filter.js'
+import { quietOptions } from './test-grid-options.js'
 
 /*
  * Each column header's filter box (0132), without a server: AG Grid's
@@ -19,6 +21,21 @@ import { HeaderFilterContext } from './header-filter.js'
  */
 
 afterEach(cleanup)
+
+/**
+ * Every warning of the file's, from its first grid: AG Grid writes each once
+ * a page, so a case that listened for itself would hear one only if it ran
+ * first. Kept here and not by a spy, whose calls Vitest clears before each case.
+ */
+const warned: string[] = []
+const warn = console.warn
+console.warn = (...args: unknown[]) => {
+  warned.push(String(args[0]))
+  warn(...args)
+}
+afterAll(() => {
+  console.warn = warn
+})
 
 const column = (key: string, label: string): ArrangedColumn => ({ key, label, sortable: true, source: null, shown: true })
 const COLUMNS = [column('notes', 'Notes'), column('amount', 'Amount'), column('status', 'Status'), column('customer', 'Customer')]
@@ -43,6 +60,7 @@ function Grid({
   columns?: ArrangedColumn[]
 }): ReactElement {
   const [filter, setFilter] = useState(start)
+  const [options] = useState(quietOptions)
   const onFilter = (next: ListFilterTerm[]): void => {
     sent.push(next)
     setFilter(next)
@@ -53,7 +71,7 @@ function Grid({
         Elsewhere
       </button>
       <div style={{ width: 800, height: 300 }}>
-        <AgGridReact rowModelType="infinite" columnDefs={columnDefsOf(columns, undefined, new Set(FIELDS.map((field) => field.field)))} />
+        <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefsOf(columns, undefined, new Set(FIELDS.map((field) => field.field)))} />
       </div>
     </HeaderFilterContext.Provider>
   )
@@ -71,7 +89,7 @@ describe('a column header’s filter box', () => {
     render(<Grid sent={[]} />)
     expect((await box('Filter Notes')).value).toBe('')
     expect(await box('Filter Amount')).toBeTruthy()
-    expect(screen.getByRole('combobox', { name: 'Filter Status' })).toBeTruthy()
+    expect(await screen.findByRole('combobox', { name: 'Filter Status' })).toBeTruthy()
     expect(screen.queryByRole('textbox', { name: 'Filter Customer' })).toBeNull()
   })
 
@@ -178,5 +196,16 @@ describe('a column header’s filter box', () => {
     render(<Grid sent={[]} columns={COLUMNS.map((each) => ({ ...each, shown: each.key === 'customer' }))} />)
     await screen.findByRole('columnheader', { name: 'Customer' })
     expect(screen.queryAllByRole('gridcell')).toEqual([])
+  })
+
+  // The boxes are drawn by the filter handlers' API (0201): by the one it
+  // replaces, AG Grid 37 warns in the person's console once for the
+  // column's filter and once for its box, and says it will stop drawing
+  // them so (watched failing without `enableFilterHandlers`: "warning
+  // #343" and "warning #344").
+  test('are drawn with nothing for AG Grid to warn of', async () => {
+    render(<Grid sent={[]} />)
+    await box('Filter Notes')
+    expect(warned.filter((words) => words.startsWith('AG Grid'))).toEqual([])
   })
 })

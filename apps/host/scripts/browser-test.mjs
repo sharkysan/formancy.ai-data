@@ -238,7 +238,7 @@
 //     a state measured before a late family swapped in is not caught;
 //   - the page asked no other origin for anything: every such request is
 //     refused, so the answer is the same with no network, and named (0072)
-//     -- AG Grid's own loader of Google's fonts among them, which in 36.2.0
+//     -- AG Grid's own loader of Google's fonts among them, which in 37.0.0
 //     asks Google for a theme parameter given as `{ googleFont }`, and only
 //     for a grid given `loadThemeGoogleFonts`: the page does neither;
 //   - the page is sent with the Content-Security-Policy deploy/web/nginx.conf

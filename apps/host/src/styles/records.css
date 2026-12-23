@@ -51,7 +51,10 @@
   text-align: end;
 }
 
-.export-line:empty {
+/* Out of sight and in the tree: that line with nothing to say, and what a
+   grid's row says as the keyboard reaches it (0201), which is heard alone. */
+.export-line:empty,
+.row-voice {
   position: absolute;
   width: 1px;
   height: 1px;

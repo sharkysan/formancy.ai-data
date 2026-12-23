@@ -109,7 +109,7 @@ describe('FACTS', () => {
     }
   })
 
-  // The row was read in AG Grid 36.2.0's code, and its regular expression
+  // The row was read in AG Grid 37.0.0's code, and its regular expression
   // copied from there: an AG Grid the host pins at another release may test
   // the user agent another way, and the host gate would hold every browser
   // to a row nobody read for it. A bump cannot land until it is read again.

@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:04d6af7dd62aa03f2c93f4ca6450f0e1abeb6080c18c316380a9c1a6c5f83443",
+      "reviewed": "sha256:70d99cc02d451952729c3c31223a73f9455e39a113dbd4dcda899270fbdb8149",
       "limitations": [
         {
           "area": "host",
@@ -1334,11 +1334,11 @@
         },
         {
           "area": "host",
-          "says": "AG Grid's focused cell is a one-pixel border that forced colours do not draw, and a focused cell's change of state is not announced."
+          "says": "AG Grid's focused cell is a one-pixel border, and a focused cell's change of state is not announced."
         },
         {
           "area": "host",
-          "says": "The host page's workspace, AG Grid in it, is a chunk of about a megabyte minified and 300 kB gzipped, loaded after sign-in: measured once, on 2026-10-11."
+          "says": "The host page's workspace, AG Grid in it, is a chunk of 1.7 MB minified and 494 kB gzipped, loaded after sign-in: measured on 2026-12-23 with AG Grid 37.0.0."
         },
         {
           "area": "host",
@@ -3734,7 +3734,7 @@
       ]
     },
     "0132": {
-      "reviewed": "sha256:c5234534dddbb2ff9f0d180ca0a6e20d530b8a0ba1ae04b93ac8f9840d77ac4b",
+      "reviewed": "sha256:3aeba2c5a268c1ab9b0d944b2c033f0995fbab510165e9d699cf9ad8220d2207",
       "limitations": [
         {
           "area": "host",
@@ -5086,7 +5086,7 @@
       ]
     },
     "0166": {
-      "reviewed": "sha256:780da9f7cfabe7d961bfdb84373107806e0e14c47796f0a44be861563ceb3641",
+      "reviewed": "sha256:f381a49651625aeff172aaebe53ca3eea02748b469977ca6afce7d942a2d4e9a",
       "limitations": [
         {
           "area": "host",
@@ -5505,7 +5505,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:163090fc5eee25e7cc3cf90655b8c23b9a160d882f668de19e961faedd541d65",
+      "reviewed": "sha256:3b1a5274d66d643a07367d5e5039872c4ada7dc6bf6a017e10d32608033d5737",
       "limitations": [
         {
           "area": "host",
@@ -5562,7 +5562,7 @@
       ]
     },
     "0180": {
-      "reviewed": "sha256:164878020bce576d4daef2c734cc2206e1219b3db7c099cde85d859f2135f9f1",
+      "reviewed": "sha256:bd42433cfd9ab1973cf290d2584fc7d2fdc3c9ffe68d760f31148e8d83123e6c",
       "limitations": [
         {
           "area": "host",
@@ -5608,11 +5608,8 @@
         },
         {
           "area": "host",
-          "says": "AG Grid's live region says nothing of a pinned row; the grid's line says what it is when the person's keyboard comes to it, and nothing when the page puts the keyboard there."
-        },
-        {
-          "area": "host",
-          "says": "A record grid hidden by anything but an element's `hidden` attribute would draw its rows again at every animation frame while hidden, AG Grid reading its viewport's height as NaN there; the host page hides its grids by that attribute alone."
+          "says": "What a row's keys do is not said of a row pinned under the page; the grid's line says what it is when the person's keyboard comes to it, and nothing when the page puts the keyboard there.",
+          "heldBy": "apps/host/src/row-voice.test.tsx"
         }
       ]
     },
@@ -6097,6 +6094,15 @@
         {
           "area": "testing",
           "says": "On Node 22, the lowest major the workspace's floor admits, the packages are only packed, installed, typechecked and run by the install gate, which reaches what its consumers call and not every branch a suite does; on Node 24, which the floor admits too, nothing runs."
+        }
+      ]
+    },
+    "0201": {
+      "reviewed": "sha256:e9d666f487363b35c2e717d663d45aec52c4960000775774a819f90827fa3d38",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "What Space, Enter and F2 do on a row of a record grid is said by the page in a live region after the grid, once the keyboard has rested on a cell for a fifth of a second; it was not listened to with a screen reader."
         }
       ]
     }

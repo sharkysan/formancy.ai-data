@@ -3,8 +3,10 @@ import type {
   CellFocusedEvent,
   CellKeyDownEvent,
   ColDef,
+  GridApi,
   GridOptions,
   RowClickedEvent,
+  RowSelectedEvent,
   SuppressKeyboardEventParams,
 } from 'ag-grid-community'
 import { CHOOSE_COLUMN } from './choose-column.js'
@@ -14,8 +16,8 @@ import type { RowPlace } from './grid-edit.js'
 import { focusAt, fromPinned, pageKey } from './grid-rows.js'
 
 /*
- * What a key or a press does on a record grid (0047), and what AG Grid's
- * live region says of a row as the keyboard reaches it: decided once here,
+ * What a key or a press does on a record grid (0047), and what is said of a
+ * row as the keyboard reaches it (row-voice.tsx, 0201): decided once here,
  * for every grid, and put in its options by grid-options.tsx.
  *
  * - **The page decides which row is open, not AG Grid.** Space and Enter
@@ -51,12 +53,16 @@ import { focusAt, fromPinned, pageKey } from './grid-rows.js'
  *   last rows; Page Up and Page Down on it are the page's, to the page's
  *   first row and its last (grid-rows.ts's `fromPinned`), since AG Grid
  *   works them out from page 1's row of the pinned row's index.
- * - **What AG Grid's live region says of a row** as the keyboard reaches
- *   one of its cells is what the keys do there: on a field's cell, what
- *   Space and Enter open, and that F2 edits it, in its cell or in the
- *   record's form (0179); on the box and on Delete, which take their own
- *   keys, what those do. `=` keeps a field's value (0133); the box and
- *   Delete hold none, so it asks nothing there.
+ * - **What is said of a row** as the keyboard reaches one of its cells, or
+ *   as the row it is on is opened, is what the keys do there: on a field's
+ *   cell, what Space and Enter open, and that F2 edits it, in its cell or
+ *   in the record's form (0179); on the box and on Delete, which take their
+ *   own keys, what those do; nothing of a row that cannot be opened, of one
+ *   being edited, or of one pinned under the page, which the grid's line
+ *   says (0180). The page says it, in a live region of its own
+ *   (row-voice.tsx): AG Grid's speaks of Space only where Space is AG
+ *   Grid's (0201). `=` keeps a field's value (0133); the box and Delete
+ *   hold none, so it asks nothing there.
  */
 
 export type OpenHow = 'click' | 'space' | 'enter'
@@ -66,48 +72,74 @@ const SPACE_OR_ENTER = (key: string): boolean => key === ' ' || key === 'Enter'
 /** The keys AG Grid moves the keyboard by between a grid's cells. */
 const MOVES: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'])
 
-/** What AG Grid's live region says about a row: what the page does with it. */
-const ROW_WORDS: Readonly<Record<string, string>> = {
-  ariaRowSelect: 'Space opens this record. Enter opens it and moves to it.',
-  ariaRowDeselect: 'This record is open.',
-  ariaRowToggleSelection: 'Space opens this record.',
+/** What is said of a row: `closed`, one whose record is not the open one, and `open`, the open record's. */
+interface RowWords {
+  closed: string
+  open: string
+}
+
+/** On a field's cell: what the page does with the row. */
+const ROW_WORDS: RowWords = {
+  closed: 'Space opens this record. Enter opens it and moves to it.',
+  open: 'This record is open.',
 }
 
 /** The same in Drill down, where Space and Enter both go down to the record (0090). */
-const DRILL_ROW_WORDS: Readonly<Record<string, string>> = {
-  ariaRowSelect: 'Space or Enter opens this record and moves to it.',
-  ariaRowDeselect: 'This record is open. Space or Enter moves to it.',
-  ariaRowToggleSelection: 'Space or Enter opens this record.',
+const DRILL_ROW_WORDS: RowWords = {
+  closed: 'Space or Enter opens this record and moves to it.',
+  open: 'This record is open. Space or Enter moves to it.',
 }
 
 /** On a row's box (0166), whose Space ticks it and opens nothing; Enter opens the record as on any cell. */
-const CHOOSE_WORDS: Readonly<Record<string, string>> = {
-  ariaRowSelect: 'Space ticks or unticks this box. Enter opens the record and moves to it.',
-  ariaRowDeselect: 'This record is open. Space ticks or unticks this box.',
+const CHOOSE_WORDS: RowWords = {
+  closed: 'Space ticks or unticks this box. Enter opens the record and moves to it.',
+  open: 'This record is open. Space ticks or unticks this box.',
 }
 
 /** The same in Drill down, where Enter on the open record moves to it. */
-const DRILL_CHOOSE_WORDS: Readonly<Record<string, string>> = {
-  ariaRowSelect: 'Space ticks or unticks this box. Enter opens the record and moves to it.',
-  ariaRowDeselect: 'This record is open. Space ticks or unticks this box; Enter moves to it.',
+const DRILL_CHOOSE_WORDS: RowWords = {
+  closed: 'Space ticks or unticks this box. Enter opens the record and moves to it.',
+  open: 'This record is open. Space ticks or unticks this box; Enter moves to it.',
 }
 
 /** On a row's Delete (0053), whose Space and Enter press it, in every layout: it asks, and confirms in place. */
-const DELETE_WORDS: Readonly<Record<string, string>> = {
-  ariaRowSelect: 'Space or Enter asks to delete this record.',
-  ariaRowDeselect: 'This record is open. Space or Enter asks to delete it.',
+const DELETE_WORDS: RowWords = {
+  closed: 'Space or Enter asks to delete this record.',
+  open: 'This record is open. Space or Enter asks to delete it.',
 }
 
 /** What F2 does on a field's cell, said after what Space and Enter do there (0179). */
 const EDIT_WORDS = { cell: 'F2 edits it.', form: "F2 edits it in the record's form." } as const
 
-/** What AG Grid's live region says of a row with the keyboard on the column `colId`, in Drill down or not, and whether F2 edits the cell there. */
-function rowWords(colId: string | undefined, drilling: boolean, edits: 'cell' | 'form' | null): Readonly<Record<string, string>> {
+/** What is said of a row with the keyboard on the column `colId`, in Drill down or not, and whether F2 edits the cell there. */
+function rowWords(colId: string, drilling: boolean, edits: 'cell' | 'form' | null): RowWords {
   if (colId === CHOOSE_COLUMN) return drilling ? DRILL_CHOOSE_WORDS : CHOOSE_WORDS
   if (colId === DELETE_COLUMN) return DELETE_WORDS
   const words = drilling ? DRILL_ROW_WORDS : ROW_WORDS
-  return edits === null ? words : Object.fromEntries(Object.entries(words).map(([key, said]) => [key, `${said} ${EDIT_WORDS[edits]}`]))
+  if (edits === null) return words
+  return { closed: `${words.closed} ${EDIT_WORDS[edits]}`, open: `${words.open} ${EDIT_WORDS[edits]}` }
 }
+
+/**
+ * What is said of the row the grid's focused cell is on, or '' where
+ * nothing is. The row as drawn, never asked of the row model: asked for a
+ * row of a page no longer shown -- the keyboard was there before a page
+ * turn -- the infinite row model makes a block for it, which with one block
+ * in the cache left a page turned back to listed and the page left still
+ * drawn (actions.test.tsx's paging, 0179).
+ */
+function said(grid: GridApi<GridRow>, on: Pick<KeyCallbacks, 'drilling' | 'edits'>): string {
+  const at = grid.getFocusedCell()
+  if (at === null || at.rowPinned != null) return ''
+  const node = grid.getRenderedNodes().find((each) => each.rowIndex === at.rowIndex && each.rowPinned == null)
+  if (node?.data?.record == null) return ''
+  if (grid.getEditingCells().some((cell) => cell.rowIndex === at.rowIndex && cell.rowPinned == null)) return ''
+  const colId = at.column.getColId()
+  return rowWords(colId, on.drilling(), on.edits?.(node.data, colId) ?? null)[node.isSelected() === true ? 'open' : 'closed']
+}
+
+/** Whether the keyboard is in the grid, by the id AG Grid writes on a grid's root (`gridId`): it keeps a focused cell after the keyboard has left. */
+const holdsKeyboard = (grid: GridApi<GridRow>): boolean => document.activeElement?.closest('[grid-id]')?.getAttribute('grid-id') === grid.getGridId()
 
 /** A key that types a character -- AltGr's, which is Ctrl and Alt together, among them -- and not a shortcut with Ctrl or Cmd. */
 const types = (event: KeyboardEvent): boolean => event.key.length === 1 && (!(event.ctrlKey || event.metaKey) || (event.ctrlKey && event.altKey))
@@ -140,11 +172,11 @@ export interface KeyCallbacks {
   openPinned?(): number | null
   /** A row asked for -- by a click, Space or Enter -- whether or not it has a token. */
   asked(row: GridRow | undefined, how: OpenHow, at: RowPlace | null, colId: string): void
-  /** Whether the grid is shown in Drill down, where Space and Enter both go down: read every time AG Grid words a row. */
+  /** Whether the grid is shown in Drill down, where Space and Enter both go down: read every time a row is said. */
   drilling(): boolean
   /** `=` on a cell: its value kept as its column's condition (0133), or said where the column offers none. */
   example(row: GridRow | undefined, colId: string, at: RowPlace | null): void
-  /** Where the grid edits the open record's cells (0179): whether F2 edits `row`'s cell of `colId`, in its cell or in the record's form -- read every time AG Grid words a row. */
+  /** Where the grid edits the open record's cells (0179): whether F2 edits `row`'s cell of `colId`, in its cell or in the record's form -- read every time a row is said. */
   edits?(row: GridRow | undefined, colId: string): 'cell' | 'form' | null
   /** F2 or a double click on a cell. */
   edit?(row: GridRow | undefined, colId: string, at: RowPlace | null): void
@@ -152,23 +184,25 @@ export interface KeyCallbacks {
   moved?(at: RowPlace | null): void
   /** A key of AG Grid's own that moves the keyboard, as it is pressed, or a press on a cell: the cell reached next is the person's, which the page may speak of (0180). */
   moving?(): void
+  /** What is said of the row the keyboard came to, or whose record opened or closed under it, or '' for nothing: for the page's live region (row-voice.tsx, 0201). */
+  rowSaid?(words: string): void
 }
 
 /** The keys' part of a grid's options: every column's, and the grid's own. */
 export interface KeyOptions {
   /** What every column's cells hold from AG Grid, and that none edits but where a field's column says so (grid-options.tsx). */
   cell: Pick<ColDef<GridRow>, 'editable' | 'suppressKeyboardEvent'>
-  /** Tab into the grid and out of it, the live region's words, what a press or a key on a row asks of the page, and how an edit starts and ends. */
+  /** Tab into the grid and out of it, what is said of a row, what a press or a key on a row asks of the page, and how an edit starts and ends. */
   grid: Pick<
     GridOptions<GridRow>,
     | 'tabToNextCell'
     | 'tabToNextHeader'
-    | 'getLocaleText'
     | 'focusGridInnerElement'
     | 'onRowClicked'
     | 'onCellKeyDown'
     | 'onCellDoubleClicked'
     | 'onCellFocused'
+    | 'onRowSelected'
     | 'suppressClickEdit'
     | 'readOnlyEdit'
     | 'stopEditingWhenCellsLoseFocus'
@@ -191,25 +225,6 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
     grid: {
       tabToNextCell: () => false,
       tabToNextHeader: () => false,
-      // What AG Grid's live region says about a row is what the page does with
-      // it, in the layout shown now and from the cell the keyboard is on: the
-      // options are the grid's for its life, and a layout changes under it.
-      getLocaleText: ({ key, defaultValue, api }) => {
-        const focused = api.getFocusedCell()
-        const colId = focused?.column.getColId()
-        // The focused row as drawn, never asked of the row model: asked for a row of a page no longer shown -- the keyboard was there
-        // before a page turn -- the infinite row model makes a block for it, which with one block in the cache left a page turned back
-        // to listed and the page left still drawn (actions.test.tsx's paging, 0179).
-        // A row pinned under the page by AG Grid's pinned call, which never asks the row model (0180).
-        const row =
-          focused === null || focused === undefined
-            ? undefined
-            : focused.rowPinned === 'bottom'
-              ? api.getPinnedBottomRow<GridRow>(focused.rowIndex)?.data
-              : api.getRenderedNodes().find((node) => node.rowIndex === focused.rowIndex && node.rowPinned == null)?.data
-        const how = colId === undefined || on.edits === undefined ? null : on.edits(row, colId)
-        return rowWords(colId, on.drilling(), how)[key] ?? defaultValue
-      },
       // An edit is the page's (0179): started by F2 or a double click, which
       // the page is told of, never by a click; and AG Grid writes nothing to
       // a row, an editor writing into the open record's engine instead. A
@@ -226,6 +241,12 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
         // A press is the person's: AG Grid names it as what moved the keyboard, as it names no key of its own (0180).
         if (event.sourceEvent instanceof MouseEvent) on.moving?.()
         on.moved?.(placeOfEvent(event))
+        on.rowSaid?.(said(event.api, on))
+      },
+      // The record opened or closed under the keyboard: said again, as the row now is. The page alone selects a row (grid-options.tsx).
+      onRowSelected: (event: RowSelectedEvent<GridRow>) => {
+        const at = event.api.getFocusedCell()
+        if (at !== null && at.rowPinned == null && at.rowIndex === event.rowIndex && holdsKeyboard(event.api)) on.rowSaid?.(said(event.api, on))
       },
       focusGridInnerElement: (params) => {
         const token = on.openToken()

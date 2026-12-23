@@ -769,18 +769,13 @@ together child requires rows of has none; a lost create stops the
 entry until its notice checks it; past page 1, AG Grid makes a block of
 page 1 whenever the keyboard reaches a pinned row, looking the row up by
 its index as the page's, which the datasource answers as failed and a
-page turn onto page 1 asks for again -- a workaround of AG Grid 36.2.0's
-code, to be read again at its next release; and every record grid
-carries AG Grid's pinned row model, which asks for a read of the viewport
-after every drawing of rows -- where that height reads as NaN, a drawing
-at every frame: in a browser a grid under an element hidden by its
-`hidden` attribute, which the grid's theme says is 0px tall, held by the
-browser gate's Drill down journey, and in jsdom every grid, so the
-host's suites rest on their setup saying every viewport's height as 0px,
-a correction keyed to AG Grid's own class for it, which
-`apps/host/src/grid-at-rest.test.tsx` fails without, and which keeps
-them from seeing a hidden grid loop
+page turn onto page 1 asks for again -- a workaround of AG Grid's code,
+read again at 37.0.0 and to be read at its next release
 ([0180](../decisions/0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md)).
+AG Grid 37 made the workspace's chunk an eighth larger, and what a row's
+keys do, said by the page beside the grid since AG Grid no longer says it,
+was not listened to with a screen reader
+([0201](../decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)).
 A lookup's cell follows the form's typeahead by a copy of its behaviour
 -- its 250 ms wait for the typing to stop, its stored answer listed
 first -- since the renderer's hook is not exported, and nothing fails

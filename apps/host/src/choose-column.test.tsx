@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { userEvent } from '@testing-library/user-event'
 import { AgGridReact } from 'ag-grid-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { chooseColumn, CHOOSE_COLUMN } from './choose-column.js'
 import { createChosenRows } from './chosen-rows.js'
@@ -12,6 +12,8 @@ import type { ArrangedColumn } from './columns.js'
 import type { GridRow } from './grid-datasource.js'
 import type { OpenHow } from './grid-keys.js'
 import { columnDefsOf, gridOptionsFor } from './grid-options.js'
+import { RowVoice } from './row-voice.js'
+import type { RowVoiceHandle } from './row-voice.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 
 /*
@@ -31,9 +33,10 @@ import { audit, focusedName, unnamed } from './test-accessible.js'
  * what keeps it out of the Tab order; which row is the open one, its
  * `aria-selected`, which AG Grid writes on the row and no name says;
  * whether the keyboard is inside a cell, by the cell around it, which no
- * role of the focused element says; and what AG Grid's live region says
- * of a row as the keyboard reaches one of its cells, read from the
- * element AG Grid says it in (`rowSays`), which has no role or name.
+ * role of the focused element says; and what the page's live region says
+ * of a row as the keyboard reaches one of its cells (`rowSays`), and that
+ * AG Grid's says nothing of it, each read from its element, which has no
+ * role or name.
  *
  * That Tab from a box leaves the grid in one stop is the browser gate's
  * (scripts/browser/choosing.mjs): AG Grid leaves the grid by moving the
@@ -63,6 +66,7 @@ type Examples = string[]
 
 /** A grid of the three rows, its first record open, every row asked for kept in `asked` and every `=` in `examples`, the choice told of the page as record-grid.tsx tells it. */
 function Grid({ asked, examples, choice }: { asked: Asked; examples: Examples; choice: ChosenRows }): ReactElement {
+  const voice = useRef<RowVoiceHandle>(null)
   const [options] = useState(() =>
     gridOptionsFor({
       labelledBy: 'records',
@@ -79,6 +83,7 @@ function Grid({ asked, examples, choice }: { asked: Asked; examples: Examples; c
         sorted: () => {},
         widthsSet: () => {},
         example: (_row, colId) => examples.push(colId),
+        rowSaid: (words) => voice.current?.say(words),
       },
     }),
   )
@@ -97,6 +102,7 @@ function Grid({ asked, examples, choice }: { asked: Asked; examples: Examples; c
           }}
         />
       </div>
+      <RowVoice ref={voice} />
       <button type="button">After the grid</button>
     </main>
   )
@@ -127,8 +133,8 @@ async function cellOf(id: string, colId: string): Promise<HTMLElement> {
     .find((cell) => cell.getAttribute('col-id') === colId) as HTMLElement
 }
 
-/** What AG Grid's live region last said of a row, without the mark it adds to a sentence said twice: a DOM read, said above. */
-const rowSays = (): string => (document.querySelector('.ag-aria-description-container')?.textContent ?? '').replaceAll('\u200b', '')
+/** What the page's live region last said of a row: a DOM read, said above. */
+const rowSays = (): string => document.querySelector('.row-voice')?.textContent ?? ''
 
 function mount(): { asked: Asked; examples: Examples; choice: ChosenRows } {
   // What the page around a grid has, which axe asks of any document.
@@ -231,7 +237,7 @@ describe('the boxes a person chooses records with', () => {
     expect(screen.getAllByRole('checkbox')).not.toContain(at)
   })
 
-  // As the keyboard reaches a row's box, AG Grid's live region says what
+  // As the keyboard reaches a row's box, the page's live region says what
   // Space does there -- it ticks or unticks the box -- never that it opens
   // the record, which it does on a field's cell; on the open row, that the
   // record is open. On a row's Delete, whose Space and Enter press it, that
@@ -256,6 +262,8 @@ describe('the boxes a person chooses records with', () => {
     await user.keyboard('{ArrowDown}')
     expect(focusedName()).toBe('Delete Order k1:2')
     await waitFor(() => expect(rowSays()).toBe('Space or Enter asks to delete this record.'))
+    // AG Grid says nothing of the rows beside it, or each would be heard twice, the second time as AG Grid's own Space (0201).
+    expect(document.querySelector('.ag-aria-description-container')?.textContent).toBe('')
   })
 
   // A row with no box -- its key fits no token -- leaves Space to the row,
