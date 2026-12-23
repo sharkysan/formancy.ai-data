@@ -39,6 +39,13 @@ which are kept unchanged under a heading of their own below it (0171).
   page's workspace chunk is an eighth larger. The host page is in the
   repository, not in a package.
 
+### Fixed
+
+- **The host page draws a lookup's list over the record.** In a window
+  narrower than 56 rem, where the record stands under the Records panel, the
+  list of a lookup edited in its cell hung behind the record's panel: at 641
+  pixels two customers could be seen and pressed, and the rest could not.
+
 ## 0.7.1 — 2026-12-22
 
 **A security release of Formancy Data: replace every container that runs
