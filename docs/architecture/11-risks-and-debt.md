@@ -407,8 +407,9 @@ trigram index, prefix mode or minimum length ships, and the lookup deadline
 caps how long a search runs, not how much it reads
 ([0034](../decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md),
 [0061](../decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)).
-The PostgreSQL adapter cancels a lookup through private properties of its
-driver, so a driver upgrade that changes them fails its suite (0061).
+The PostgreSQL adapter cancels a lookup and a list through private
+properties of its driver, so a driver upgrade that changes them fails its
+suite (0061, 0198).
 postgres.js 3.4.9 places a statement's rows after empty slots when the one
 before it on the connection ended part-way; the adapter collects its own
 rows, and its catalog reads still take the driver's array
@@ -974,13 +975,16 @@ Node's behaviour as measured on one release of each
 proves where a version file came from
 ([0062](../decisions/0062-a-published-version-moves-between-deployments-as-its-version-file.md)).
 Nothing deletes a draft, and an approval and a rejection of one draft at
-the same moment can both succeed (0065). A page of records has neither
-cancellation nor a deadline (0061). A file of records is refused past
+the same moment can both succeed (0065). A page of records stops when its
+request is abandoned and has no deadline while somebody waits for it, and
+PostgreSQL's lists have a client of their own, the fourth pool per
+allowlisted database
+([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)). A file of records is refused past
 16 MiB or 30 s, a budget and a derivation from nginx's default read
 timeout, and one is made at a time per allowlisted connection in each
 process; on PostgreSQL a page past nginx's 60 s gets the person a 504
 while the server makes the file for nobody, and a page still running after
-its export was refused or left keeps that connection's gate, every other
+its export was refused keeps that connection's gate, every other
 export through it refused `export-busy` until the statement returns
 (0079).
 

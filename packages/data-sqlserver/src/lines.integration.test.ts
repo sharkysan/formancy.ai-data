@@ -5,6 +5,7 @@ import {
   generateForm,
   lineAnswers,
   linesColumns,
+  NEVER_STOPPED,
   planCreate,
   planList,
   readCsv,
@@ -45,7 +46,7 @@ const formOver = (source: MetadataSnapshot, root: { schema: string; name: string
 async function fileOf(source: MetadataSnapshot, form: ReturnType<typeof formOver>): Promise<string> {
   const plan = planList(source, form.bindings, LINES_POLICY, CLARA, EVERY)
   if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-  const outcome = await records.list(plan.request)
+  const outcome = await records.list(plan.request, NEVER_STOPPED)
   if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
   const page = recordPage(form.bindings, plan, outcome.rows)
   const columns = exportColumns(form.form, form.bindings, plan.fields)

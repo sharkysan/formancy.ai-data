@@ -1,4 +1,4 @@
-import { buildLookupConfig, encodeKeyToken, generateForm, listCursor, planList, recordPage } from '@formancy/data-core'
+import { buildLookupConfig, encodeKeyToken, generateForm, listCursor, NEVER_STOPPED, planList, recordPage } from '@formancy/data-core'
 import type { FormPolicy, LookupConfig, LookupResult, PolicyContext, RowFilters } from '@formancy/data-core'
 import type { SqlServerFixture } from '@formancy/data-fixtures'
 import { loadSizedCustomers, sizedListPage, sizedLookupPage, sizedResolveKeys, sizedRowsRead, sizedTerms, startSqlServerFixture } from '@formancy/data-fixtures'
@@ -298,13 +298,13 @@ describe('a page of the sized customers deep in key order (0108)', () => {
     const plan = planList(sales, bindings, POLICY, CLERK, { search: '', sort: [], parent: null, filter: [], after, limit: deep.size })
     if (!plan.ok) throw new Error(plan.message)
 
-    const keyset = await costOf(() => createSqlServerRecords(writer).list(plan.request))
+    const keyset = await costOf(() => createSqlServerRecords(writer).list(plan.request, NEVER_STOPPED))
     if (!keyset.answer.ok) throw new Error(keyset.answer.message)
     expect(keyset.answer.after).toBe('found')
     const page = recordPage(bindings, plan, keyset.answer.rows)
     expect({ numbers: page.rows.map((row) => row.answers['customer_no']), hasMore: page.hasMore }).toEqual({ numbers: deep.page, hasMore: true })
 
-    const offset = await costOf(() => createSqlServerRecords(writer).list({ ...plan.request, after: null, offset: deep.before }))
+    const offset = await costOf(() => createSqlServerRecords(writer).list({ ...plan.request, after: null, offset: deep.before }, NEVER_STOPPED))
     if (!offset.answer.ok) throw new Error(offset.answer.message)
     expect(recordPage(bindings, plan, offset.answer.rows).rows.map((row) => row.answers['customer_no'])).toEqual(deep.page)
     console.log(

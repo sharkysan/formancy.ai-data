@@ -129,8 +129,8 @@ resolve, rejects, byLabel) and
 `ActionAdapter` (describe, run). Each adapter package exports `connect…`,
 `create…Adapter`, `create…Records`, `create…Lookups` and `create…Actions`
 and owns its driver (0025); `data-server/src/drivers.ts` is the one place
-the server meets them, and opens lookups (on PostgreSQL) and actions on
-clients of their own (0061, 0160). Inside an adapter, `discovery/` holds one
+the server meets them, and opens lookups and lists (on PostgreSQL) and
+actions on clients of their own (0061, 0160, 0198). Inside an adapter, `discovery/` holds one
 catalog concern per file, `sql/` the quoting, binding and statement building,
 and `records/`, `lookups/` and `actions/` the operations.
 

@@ -133,6 +133,15 @@ columns; unset, as in the composed stack, nobody does
 [the data server's README](../../packages/data-server/README.md#browsing-rows)
 says what it reads and what it costs).
 
+Count the connections before going live. Each server process opens up to
+four pools on every allowlisted PostgreSQL database -- records, lookups,
+lists and actions, each up to ten connections, named in
+`pg_stat_activity` -- and two on SQL Server, so two replicas may hold 80 of
+a PostgreSQL's `max_connections`
+([0061](../decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md),
+[0160](../decisions/0160-an-action-runs-in-one-transaction-that-locks-the-record-moves-its-version-and-calls-the-routine-guarded-and-never-retried.md),
+[0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
+
 ## When the schema changes
 
 Formancy Data never changes a table. A schema migration is the job of the

@@ -18,6 +18,7 @@ import type {
   NormalizedType,
   ObjectRef,
   RecordAdapter,
+  StatementSignal,
   RowFilters,
 } from '@formancy/data-core'
 import type { IdentityVerifier } from '@formancy/data-identity'
@@ -214,7 +215,7 @@ const RETYPED: DescribedTable = (() => {
 let table: Stored[]
 let lists: ListRequest[]
 /** Runs before a page is answered: to hold it, to move the clock, or to answer it otherwise. */
-let beforePage: (request: ListRequest) => Promise<ListOutcome | undefined>
+let beforePage: (request: ListRequest, signal: StatementSignal) => Promise<ListOutcome | undefined>
 let resolves: Array<{ source: string; tokens: readonly string[]; filters: RowFilters }>
 /** What the fake resolve does: answers the labels it knows, or waits until its signal aborts. */
 let resolving: 'answer' | 'wait'
@@ -249,9 +250,9 @@ function registry(): ConnectionRegistry {
     read: async () => {
       throw new Error('an export never reads a record by its token')
     },
-    list: async (request) => {
+    list: async (request, signal) => {
       lists.push(request)
-      const answered = await beforePage(request)
+      const answered = await beforePage(request, signal)
       return answered ?? pageOf(request)
     },
     insert: async () => {
@@ -870,8 +871,9 @@ describe('the export route', () => {
     expect(events.map(({ status, outcome, rows }) => ({ status, outcome, rows }))).toEqual([{ status: 499, outcome: 'abandoned', rows: 0 }])
   })
 
-  // A person who leaves stops the export before its next statement; the
-  // statement in flight finishes in the database. The trail's event says
+  // A person who leaves stops the export before its next statement, and the
+  // one it is on (0198, the case after this); here that one answers all the
+  // same, as a page read just before the cancel does. The trail's event says
   // 499 abandoned, with the records read before. Watched failing with no
   // check between pages: the second page was asked for nobody. Until that
   // statement returns, the export keeps its connection's gate, though
@@ -912,6 +914,36 @@ describe('the export route', () => {
     expect(lists).toHaveLength(1)
     expect(events.map(({ form, status, outcome, rows }) => ({ form, status, outcome, rows }))).toEqual([
       { form: 'customer-2', status: 503, outcome: 'export-busy', rows: 0 },
+      { form: 'customer', status: 499, outcome: 'abandoned', rows: 50 },
+    ])
+    expect((await exported('customer-2', {}, 'clerk', listening)).statusCode).toBe(200)
+  })
+
+  // The page an export is on stops with its client (0198), so its
+  // connection's gate is given back at once, not when a statement nobody
+  // waits for has finished: the next person's file is made, where it was
+  // refused export-busy for as long as the page ran. The page before is
+  // counted, and none is asked for after.
+  test('stops the page it is on when the client leaves, and gives its gate back', async () => {
+    table = Array.from({ length: 60 }, (_, index) => customer(index + 1, 'Unlabelled'))
+    const listening = await server()
+    await listening.listen({ host: '127.0.0.1', port: 0 })
+    beforePage = async (_request, signal) =>
+      lists.length === 2 ? new Promise<undefined>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })) : undefined
+    const controller = new AbortController()
+    const base = `http://127.0.0.1:${String((listening.server.address() as AddressInfo).port)}`
+    const sent = fetch(`${base}/v1/forms/customer/records/export`, {
+      method: 'POST',
+      headers: { ...as('clerk'), 'content-type': 'application/json' },
+      body: '{}',
+      signal: controller.signal,
+    })
+    while (lists.length < 2) await new Promise((resolve) => setTimeout(resolve, 5))
+    controller.abort()
+    await expect(sent).rejects.toThrow()
+    while (events.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(lists).toHaveLength(2)
+    expect(events.map(({ form, status, outcome, rows }) => ({ form, status, outcome, rows }))).toEqual([
       { form: 'customer', status: 499, outcome: 'abandoned', rows: 50 },
     ])
     expect((await exported('customer-2', {}, 'clerk', listening)).statusCode).toBe(200)

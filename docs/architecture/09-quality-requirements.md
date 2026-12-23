@@ -28,7 +28,8 @@ Formancy Data
 │   └── the same checks in three browsers                     ← 0058
 ├── Performance
 │   ├── rows read and round trips pinned, never a clock       ← 0034
-│   └── a lookup stops when it is abandoned or late           ← 0061
+│   ├── a lookup stops when it is abandoned or late           ← 0061
+│   └── a page of records stops when it is abandoned          ← 0198
 ├── Operability
 │   ├── the guide runs as written from a clean checkout       ← 0032
 │   └── the image starts, or says which setting it needs
@@ -268,6 +269,9 @@ Formancy Data
   `packages/data-server/src/routes/runtime-lookup-limits.integration.test.ts`
   and each adapter's `lookups-limits.integration.test.ts`
   ([0061](../decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)).
+  A page of records it abandons stops as well, held by the same server
+  suite and each adapter's `list-limits.integration.test.ts`
+  ([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
 - **Q32. The default lookup deadline, after a re-measurement.**
   `packages/data-performance/src/deadline.test.ts` fails until it equals the
   slowest lookup answer the committed results hold

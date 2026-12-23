@@ -18,6 +18,9 @@ function sqlLogin(config: ConnectionConfig, password: string | undefined): { use
 /** The application name the lookups' client gives PostgreSQL, so a DBA tells it from the records' in pg_stat_activity (0061). */
 export const POSTGRES_LOOKUPS_APPLICATION = 'formancy-data lookups'
 
+/** The application name the lists' client gives PostgreSQL, so a DBA tells a page of records being read from the other clients' statements (0198). */
+export const POSTGRES_LISTS_APPLICATION = 'formancy-data lists'
+
 /** The application name the actions' client gives PostgreSQL, so a DBA tells a run's connection from the records' and the lookups' (0160). */
 export const POSTGRES_ACTIONS_APPLICATION = 'formancy-data actions'
 
@@ -40,20 +43,24 @@ export const SQLSERVER_ACTION_POOL = 10
  * cannot be reached fails here, where the registry retries it next time,
  * rather than on the first record a person saves.
  *
- * Two clients (0061). Lookups run on one of their own, because PostgreSQL
+ * Four clients. Lookups run on one of their own (0061), because PostgreSQL
  * delivers a cancel on a connection of its own, and a cancel that arrives
  * after its statement finished stops whatever that backend runs next: in the
  * 2026-10-14 probe a lookup's late cancel stopped the statement pipelined
  * behind it on a shared pool of one. On their own client a late cancel can
  * stop only another lookup -- which the adapter runs once more -- and never a
- * record read or write, which 0015 never retries. The cost is up to twice the
- * connections per allowlisted database, each pool at the driver's default.
+ * record read or write, which 0015 never retries.
  *
- * And actions on a third (0160): a run holds its connection and row locks
- * for up to its deadline, which on the records' client would stall every
- * read and write of every form on the database. The ping runs on the
- * records' client; a failure ends all three. Closing the adapter closes
- * all three, each as the adapter closes its own.
+ * Lists run on another (0198), for the same reason, and not on the lookups':
+ * a few slow pages would fill that pool, and every lookup would then wait
+ * past its deadline for a connection. And actions on a fourth (0160): a run
+ * holds its connection and row locks for up to its deadline, which on the
+ * records' client would stall every read and write of every form on the
+ * database. The cost is up to four times the connections per allowlisted
+ * database, each pool at the driver's default and opened as it is used.
+ *
+ * The ping runs on the records' client; a failure ends all four. Closing the
+ * adapter closes all four, each as the adapter closes its own.
  */
 const openPostgres: ConnectionFactory = async (config, secret) => {
   const { enabled, trust } = tls(config)
@@ -67,26 +74,26 @@ const openPostgres: ConnectionFactory = async (config, secret) => {
   }
   const sql = connectPostgres(options)
   const lookupSql = connectPostgres({ ...options, applicationName: POSTGRES_LOOKUPS_APPLICATION })
+  const listSql = connectPostgres({ ...options, applicationName: POSTGRES_LISTS_APPLICATION })
   const actionSql = connectPostgres({ ...options, applicationName: POSTGRES_ACTIONS_APPLICATION })
   const records = createPostgresAdapter(sql)
-  const lookups = createPostgresAdapter(lookupSql)
-  const actions = createPostgresAdapter(actionSql)
+  const others = [lookupSql, listSql, actionSql]
   const adapter: DatabaseAdapter = {
     ...records,
     close: async () => {
-      await Promise.all([records.close(), lookups.close(), actions.close()])
+      await Promise.all([records.close(), ...others.map((client) => createPostgresAdapter(client).close())])
     },
   }
   try {
     await adapter.ping()
   } catch (error) {
-    await Promise.all([sql.end({ timeout: 1 }), lookupSql.end({ timeout: 1 }), actionSql.end({ timeout: 1 })])
+    await Promise.all([sql, ...others].map((client) => client.end({ timeout: 1 })))
     throw error
   }
   return {
     adapter,
     lookups: createPostgresLookups(lookupSql),
-    records: createPostgresRecords(sql),
+    records: createPostgresRecords(sql, { lists: listSql }),
     actions: createPostgresActions(actionSql),
     // postgres.js's own bound, which it reports (0160): the runs the runtime plane lets be in flight on it (0161).
     actionPool: actionSql.options.max,
@@ -120,7 +127,7 @@ export function entraLogin(login: ConnectionLogin, secret: string | undefined): 
 /**
  * SQL Server: no native module, no ODBC. A SQL login, or an Entra
  * principal, which no test of this release logs in as (0074). One pool for
- * records and lookups, whose cancel is in-band (0061), and one of its own
+ * records, lists and lookups, whose cancel is in-band (0061, 0198), and one of its own
  * for actions, at SQLSERVER_ACTION_POOL connections, its sessions named
  * SQLSERVER_ACTIONS_APPLICATION (0160). Closing the adapter closes both.
  */
