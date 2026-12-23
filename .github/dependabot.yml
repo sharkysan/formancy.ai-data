@@ -49,6 +49,12 @@ updates:
           - '@angular/*'
           - '@angular-devkit/*'
           - ng-packagr
+      # AG Grid's React wrapper is built for one release of its grid, which
+      # grid-pin.test.ts holds the host page to: one alone cannot be green.
+      ag-grid:
+        patterns:
+          - ag-grid-community
+          - ag-grid-react
       # Everything else that is not a major. A major comes alone, because it
       # is read alone; so does what a published package pins exactly, each
       # with a test or a review of its own to finish.

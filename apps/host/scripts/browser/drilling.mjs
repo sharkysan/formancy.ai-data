@@ -129,11 +129,11 @@ const framesAtRest = (page) =>
  * measures a cell in a hidden panel as nothing: sized there, every column
  * kept its header's least width, and an order's date was cut. Sized once it
  * is drawn, no cell is (use-grid-sizing.ts). And once drawn there, the
- * grid rests: AG Grid reads a viewport drawn nowhere as NaN tall, which no
- * read before equals, and with PinnedRowModule (0180) every drawing of rows
- * asks for that read in the next frame, so the hidden grid drew its rows at
- * every frame for as long as its tab stayed hidden -- unless the grid's
- * theme says that height as 0px (grid-theme.ts).
+ * grid rests: with PinnedRowModule (0180) every drawing of rows asks for a
+ * read of the viewport's height in the next frame, and AG Grid 36.2.0 read
+ * one drawn nowhere as NaN, which no read before equals, so the hidden grid
+ * drew its rows at every frame for as long as its tab stayed hidden. 37
+ * reads it as 0 (0201), which this holds.
  */
 async function ordersLoadedHidden(page, at) {
   const { check } = at

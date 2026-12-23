@@ -6,9 +6,9 @@
 // scripts/demo-headers.mjs) with one difference, which is the point of
 // this file: the policy allows inline styles.
 //
-// Why: the host page draws its records in an AG Grid Community 36.2.0
+// Why: the host page draws its records in an AG Grid Community 37.0.0
 // grid, and AG Grid applies its theme by creating `<style>` elements at run
-// time (ag-stack@36.2.0, dist/package/main.esm.mjs, `_injectGlobalCSS`),
+// time (ag-stack@37.0.0, dist/package/main.esm.mjs, `_injectGlobalCSS`),
 // with a nonce only when `styleNonce` is given. `style-src 'self'` refuses
 // every one of them, and the grid draws unstyled. A hash would have to be
 // read from a browser and would change with every grid upgrade; a nonce

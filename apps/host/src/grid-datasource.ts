@@ -253,7 +253,7 @@ export interface GridSource extends IDatasource {
  * asking the server nothing, saying nothing and leaving the page's own ask
  * on its way. AG Grid makes one where it looks a row pinned under the page
  * up by its index alone, as a row of the page (0180) -- on every focus of
- * a pinned cell, in AG Grid Community 36.2.0's `EditService.onCellFocused`,
+ * a pinned cell, in AG Grid Community 37.0.0's `EditService.onCellFocused`,
  * and in its moves -- which past page 1 is a row of page 1, whose block
  * the page turn purged. Asked for, page 1 came back as the page read again:
  * the line and the pager on rows 1-50 over the page drawn, the records

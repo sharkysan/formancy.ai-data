@@ -7,7 +7,9 @@ import type { ReactElement } from 'react'
 import type { LineField, ListFilterTerm, LookupRow } from '@formancy/data-client'
 import type { ArrangedColumn } from './columns.js'
 import { columnDefsOf } from './grid-options.js'
+import type { GridRow } from './grid-datasource.js'
 import { HeaderFilterContext } from './header-filter.js'
+import { quietOptions } from './test-grid-options.js'
 
 /*
  * A lookup column's filter box (0135), without a server: a combobox that
@@ -48,6 +50,7 @@ function Grid({
   search?: (field: string, text: string, signal: AbortSignal) => Promise<readonly LookupRow[] | string>
 }): ReactElement {
   const [filter, setFilter] = useState(start)
+  const [options] = useState(quietOptions)
   return (
     <HeaderFilterContext.Provider
       value={{
@@ -63,8 +66,8 @@ function Grid({
       }}
     >
       <div style={{ width: 800, height: 300 }}>
-        <AgGridReact
-          rowModelType="infinite"
+        <AgGridReact<GridRow>
+          gridOptions={options}
           columnDefs={columnDefsOf([column('id', 'Id'), column('customer', 'Customer')], undefined, new Set(['customer']))}
         />
       </div>

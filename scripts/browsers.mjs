@@ -277,25 +277,25 @@ export const FACTS = Object.freeze({
   claimsSafari: Object.freeze({
     says: 'AG Grid’s `_isBrowserSafari()` is true, so the host page’s grids take AG Grid’s Safari code paths',
     heldBy: Object.freeze({ gate: 'apps/host', checks: Object.freeze(['the browser names itself to AG Grid as 0058’s table says']) }),
-    agGrid: '36.2.0',
-    /** ag-stack 36.2.0's test, copied: dist/package/main.esm.mjs:2652-2657, on navigator.userAgent. */
+    agGrid: '37.0.0',
+    /** ag-stack 37.0.0's test, copied: dist/package/main.esm.mjs:196-201, on navigator.userAgent. */
     pattern: Object.freeze({ source: '^((?!chrome|android).)*safari', flags: 'i' }),
     values: Object.freeze({ chromium: false, firefox: false, webkit: true }),
     source: Object.freeze({
-      chromium: 'ag-stack 36.2.0, dist/package/main.esm.mjs:2652-2675, tests navigator.userAgent; Chromium’s names Chrome',
+      chromium: 'ag-stack 37.0.0, dist/package/main.esm.mjs:196-219, tests navigator.userAgent; Chromium’s names Chrome',
       firefox:
-        'ag-stack 36.2.0, dist/package/main.esm.mjs:2652-2675; Firefox’s names Firefox, which turns on ag-grid-community 36.2.0’s Firefox branches (dist/package/main.esm.mjs:41450, 51417, 52925)',
+        'ag-stack 37.0.0, dist/package/main.esm.mjs:196-219; Firefox’s names Firefox, which turns on ag-grid-community 37.0.0’s Firefox branches (dist/package/main.esm.mjs:48769 and 59109)',
       webkit:
-        'ag-stack 36.2.0, dist/package/main.esm.mjs:2652-2675; Playwright’s Linux WebKit names itself Safari on a Mac, which turns on ag-grid-community 36.2.0’s Safari branches (dist/package/main.esm.mjs:29439 and 31565, forced browser focus, and 41380, 41565, 42263, 43272, 53390); its platform is claimsMacOs’s',
+        'ag-stack 37.0.0, dist/package/main.esm.mjs:196-219; Playwright’s Linux WebKit names itself Safari on a Mac, which turns on ag-grid-community 37.0.0’s Safari branches (dist/package/main.esm.mjs:36052 and 37854, forced browser focus, and 48699, 48886, 49590, 50790, 61265); its platform is claimsMacOs’s',
     }),
     measured: Object.freeze({ chromium: SANDBOX, firefox: SANDBOX, webkit: SANDBOX }),
   }),
   claimsMacOs: Object.freeze({
     says: 'AG Grid’s `_isMacOsUserAgent()` or `_isIOSUserAgent()` is true, so the host page’s grids take AG Grid’s macOS or iOS code paths',
     heldBy: Object.freeze({ gate: 'apps/host', checks: Object.freeze(['the browser names its platform to AG Grid as 0058’s table says']) }),
-    agGrid: '36.2.0',
+    agGrid: '37.0.0',
     /**
-     * ag-stack 36.2.0's tests, copied: dist/package/main.esm.mjs:2664-2675,
+     * ag-stack 37.0.0's tests, copied: dist/package/main.esm.mjs:208-219,
      * on navigator.platform -- macOS by the first, iOS by the second or by
      * MacIntel with more than one touch point, an iPad asking for the
      * desktop site.
@@ -307,10 +307,10 @@ export const FACTS = Object.freeze({
     }),
     values: Object.freeze({ chromium: false, firefox: false, webkit: false }),
     source: Object.freeze({
-      chromium: 'ag-stack 36.2.0, dist/package/main.esm.mjs:2664-2675, tests navigator.platform and navigator.maxTouchPoints; Chromium’s on Linux names Linux',
-      firefox: 'ag-stack 36.2.0, dist/package/main.esm.mjs:2664-2675; Firefox’s on Linux names Linux',
+      chromium: 'ag-stack 37.0.0, dist/package/main.esm.mjs:208-219, tests navigator.platform and navigator.maxTouchPoints; Chromium’s on Linux names Linux',
+      firefox: 'ag-stack 37.0.0, dist/package/main.esm.mjs:208-219; Firefox’s on Linux names Linux',
       webkit:
-        'ag-stack 36.2.0, dist/package/main.esm.mjs:2664-2675; Playwright’s Linux WebKit names a Mac in its user agent and Linux in navigator.platform, with no touch points, so ag-grid-community 36.2.0’s macOS and iOS branches (dist/package/main.esm.mjs:9084 ag-apple-scrollbar, 9630, 29527, 29549, 29614, 29975, 47865) stay off',
+        'ag-stack 37.0.0, dist/package/main.esm.mjs:208-219; Playwright’s Linux WebKit names a Mac in its user agent and Linux in navigator.platform, with no touch points, so ag-grid-community 37.0.0’s macOS and iOS branches (dist/package/main.esm.mjs:11325 ag-apple-scrollbar, 11866, 11874, 12326, 36157, 36230, 55600) stay off',
     }),
     measured: Object.freeze({ chromium: SANDBOX, firefox: SANDBOX, webkit: SANDBOX }),
   }),

@@ -206,7 +206,7 @@ function createGridEdit(
     const rowNodes = ids.map((each) => rowNode(grid, each)).filter((node): node is IRowNode<GridRow> => node !== undefined)
     if (rowNodes.length === 0) return
     // Never a cell AG Grid has an editor open in: drawn again, its editor would go, and the keyboard with it.
-    const inEdit = new Set([editing, ...grid.getEditingCells().map((cell) => cell.column?.getColId())])
+    const inEdit = new Set([editing, ...grid.getEditingCells().map((cell) => cell.colId)])
     const columns = (grid.getColumns() ?? []).map((column) => column.getColId()).filter((colId) => !inEdit.has(colId))
     grid.refreshCells({ rowNodes, columns, force: true })
   }
@@ -524,7 +524,7 @@ function createGridEdit(
       if (
         live()
           ?.getEditingCells()
-          .some((cell) => cell.column?.getColId() === field) === true
+          .some((cell) => cell.colId === field) === true
       )
         return
       if (editing === field) editing = null

@@ -21,19 +21,18 @@ import { lookupCell, mountLookupGrid } from './test-lookup-grid.js'
  * Every file of the suite runs its page and the data server in one thread,
  * and a test waits for the page with `waitFor`, which runs its query again
  * at each change of the document. A grid that drew its rows again at every
- * animation frame -- jsdom's viewport height read as NaN, which is never
- * the height read before, and AG Grid's pinned rows asking for another read
- * after every drawing (test-setup.ts) -- took that thread for as long as it
- * was mounted: a list of two rows took 6.6 s to arrive, 0.7 s without it
+ * animation frame -- jsdom's viewport height, "auto", read as NaN by AG Grid
+ * 36.2.0, which is never the height read before, and its pinned rows asking
+ * for another read after every drawing -- took that thread for as long as
+ * it was mounted: a list of two rows took 6.6 s to arrive, 0.7 s without it
  * (measured on 2026-11-30 over more than a page of orders), and CI run
  * 46216215980 failed 26 tests in 11 files, each waiting out a page or a
  * save the server could not answer within fifteen seconds.
  *
- * A grid under an element the page hides loops the same way in a browser,
- * which also reads a viewport drawn nowhere as "auto": the grid's theme
- * says that height as 0px (grid-theme.ts), and the browser gate holds it
- * (scripts/browser/drilling.mjs), since AG Grid puts none of its theme's
- * CSS into jsdom and the suite's setup says every viewport's height here.
+ * AG Grid 37 reads "auto" as 0 (0201), so nothing here says it otherwise. A
+ * grid under an element the page hides looped the same way in a browser,
+ * which also gives a viewport drawn nowhere as "auto": the browser gate
+ * holds that it does not (scripts/browser/drilling.mjs).
  *
  * And a lookup's combobox (0181), which AG Grid draws as a popup over its
  * cell and keeps there on an interval of its own while it is open: opened
@@ -142,8 +141,8 @@ describe('a grid at rest', () => {
   // Drawn, a page with more after it asks for no frame and changes nothing
   // until something changes it: a grid that drew its rows again at every
   // frame took the thread its file's server answers in, and a test's wait
-  // ran its query at each frame (watched failing without test-setup.ts's
-  // viewport height: 36 frames and as many changes in the counted half
+  // ran its query at each frame (watched failing on AG Grid 36.2.0, whose
+  // viewport height was NaN here: 36 frames and as many changes in the counted half
   // second with nothing pinned, 42 with the new row, PinnedRowModule
   // registered; none on main's code, without the module).
   // The first second is AG Grid settling once its rows are drawn -- its
