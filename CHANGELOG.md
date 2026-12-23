@@ -49,6 +49,10 @@ which are kept unchanged under a heading of their own below it (0171).
   narrower than 56 rem, where the record stands under the Records panel, the
   list of a lookup edited in its cell hung behind the record's panel: at 641
   pixels two customers could be seen and pressed, and the rest could not.
+- **`/` reaches the filter line as soon as the line is drawn**, on the host
+  page's Records grid and in the studio's Browse step. Pressed in the moment
+  between a page's rows appearing and the browser painting them, it did
+  nothing.
 
 ## 0.7.1 — 2026-12-22
 

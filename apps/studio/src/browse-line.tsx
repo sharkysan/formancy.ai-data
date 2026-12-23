@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import { completeFilterLine, parseFilterLine, printFilterLine } from '@formancy/data-core'
 import type { LineField, LineOption, LineRefusal, ListFilterTerm } from '@formancy/data-core'
@@ -92,7 +92,8 @@ export function FilterLine({
   const completion = completeFilterLine(text, caret, fields)
   const shown = open && completion.options.length > 0
 
-  useEffect(() => {
+  // Before the paint that shows the line, not after it: `/` pressed in between would do nothing (slash-key.test.tsx).
+  useLayoutEffect(() => {
     const listener = (event: globalThis.KeyboardEvent): void => {
       if (event.key !== '/' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target instanceof HTMLElement ? event.target : null
