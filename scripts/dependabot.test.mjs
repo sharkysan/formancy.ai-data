@@ -150,4 +150,17 @@ describe('what Dependabot is asked to keep up', () => {
     })
     expect(weekly).toEqual([])
   })
+
+  // The wrapper is built for one release of the grid, and the host page's
+  // guard refuses the two apart (0201): offered alone, as 37 first was, each
+  // is a pull request that is red until somebody rewrites it.
+  test('offers AG Grid’s two packages in one pull request, a major release among them', () => {
+    const { groups } = updatesOf('npm')
+    const host = manifests.find((manifest) => manifest.name === '@formancy/data-host')
+    const packages = Object.keys(host.dependencies).filter((name) => name.startsWith('ag-grid-'))
+    expect(packages.length).toBeGreaterThan(1)
+    const joined = packages.map((name) => Object.entries(groups).find(([, group]) => matches(group.patterns ?? ['*'], name)))
+    expect(new Set(joined.map((group) => group?.[0]))).toEqual(new Set(['ag-grid']))
+    expect(groups['ag-grid']['update-types']).toBeUndefined()
+  })
 })

@@ -1625,8 +1625,8 @@ the form searches edited in its cell since 0181 (§6.21).
    none (`grid-edit.ts`'s `offersNewRow`).
 2. Every call that reaches it says it is pinned: a row's index alone is the
    page's. The arrows reach it as AG Grid moves them, and the grid's line
-   says what it is when the person's keyboard comes to it, AG Grid's live
-   region saying nothing of a pinned row. F2 edits a cell of it in an
+   says what it is when the person's keyboard comes to it, the region that
+   says what a row's keys do saying nothing of a pinned row (0201). F2 edits a cell of it in an
    editor of the page's own; a row drawn as its editor opens has its cells
    made at once, and an editor gives the keyboard back from its own cell.
 3. Tab past its last editable cell, and Enter, send the pane's own Save --

@@ -40,7 +40,7 @@ says.
 | `jsdom` | 30.1.2 |  |
 | `react` | 19.3.0 |  |
 | `@angular/core` | 22.2.1 |  |
-| `ag-grid-community` | 36.2.0 |  |
+| `ag-grid-community` | 37.0.0 |  |
 | `axe-core` | 4.14.0 |  |
 | `typescript` | 6.0.3 |  |
 | `vitest` | 5.0.3 |  |

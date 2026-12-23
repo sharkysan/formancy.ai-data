@@ -16,6 +16,8 @@ import { columnDefsOf, drawWidths, gridOptionsFor, select, took } from './grid-o
 import type { SizeState } from './grid-sizing.js'
 import type { Said } from './leave.js'
 import { Pager } from './pager.js'
+import { RowVoice } from './row-voice.js'
+import type { RowVoiceHandle } from './row-voice.js'
 import { focusAt, placeOf, rowNode } from './grid-rows.js'
 import { useGridLine } from './use-grid-line.js'
 import { useGridSizing } from './use-grid-sizing.js'
@@ -37,8 +39,8 @@ export type { OpenHow } from './grid-keys.js'
  * pager and the status line that speak for it. The master grid and every
  * child grid are this one component, which puts its parts together: how
  * AG Grid is configured is grid-options.tsx's, what a key or a press does
- * on it grid-keys.ts's, what is asked and said
- * grid-datasource.ts's, what the line says and where the pager is
+ * on it grid-keys.ts's, what a row says as the keyboard reaches it
+ * row-voice.tsx's, what is asked and said grid-datasource.ts's, what the line says and where the pager is
  * use-grid-line.ts's, the sort on the headers use-grid-sort.ts's, the boxes
  * under them and `=` on a cell use-header-filters.ts's, and the columns'
  * widths and the well's height use-grid-sizing.ts's. Where the form offers
@@ -212,6 +214,8 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
   } = props
   const api = useRef<GridApi<GridRow> | null>(null)
   const well = useRef<HTMLDivElement>(null)
+  /** What the keys do on the row the keyboard is on, said beside the grid (0201). */
+  const voice = useRef<RowVoiceHandle>(null)
   // What the grid's callbacks read when they run: its options are made once.
   const latest = useRef(props)
   latest.current = props
@@ -461,6 +465,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
           edit: (row, colId, at) => latest.current.edit?.start(row, colId, at),
           moved: (at) => latest.current.edit?.moved(at),
           moving: () => latest.current.edit?.moving(),
+          rowSaid: (words) => voice.current?.say(words),
           example: (row, colId, at) => {
             // A row pinned under the page is of no list (0180): its value is no condition of one.
             if (at?.rowPinned === 'bottom') {
@@ -503,6 +508,8 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         />
       </div>
       {props.aboveWell}
+      {/* Before the grid, where AG Grid's own stood in what is read of the page (0201). */}
+      <RowVoice ref={voice} />
       {/* Dimmed by the room's stylesheet while a page is asked for: the rows on screen stay (0146). */}
       {/* The parent AG Grid places a popup in (`popupParent`): a positioned box, as AG Grid measures one. */}
       <div

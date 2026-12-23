@@ -26,8 +26,8 @@ import type { Engine, Plane } from './test-plane.js'
  * by `aria-current`, which the tree gives no role of its own; the role of
  * the focused element, to tell a grid's cell from its other controls; the
  * levels still mounted, by their class, which hidden ones have no role to
- * be found by; and what AG Grid's live region says of a row, a polite
- * live region with no role, by its class.
+ * be found by; and what the page's live region says of a row (0201), a
+ * polite live region with no role, by its class.
  */
 
 let plane: Plane
@@ -127,9 +127,9 @@ function current(): string {
   return [...nav.querySelectorAll('[aria-current="page"]')].map((element) => element.textContent ?? '').join(' | ')
 }
 
-/** What AG Grid's live region last said of a row of the grid `heading` names, without the mark it adds to a sentence said twice. */
+/** What the page's live region last said of a row of the grid `heading` names. */
 function rowSays(heading: string): string {
-  return (gridSection(heading).querySelector('.ag-aria-description-container')?.textContent ?? '').replaceAll('\u200b', '')
+  return gridSection(heading).querySelector('.row-voice')?.textContent ?? ''
 }
 
 /** A level's pane: the region its heading and the renderer name. */

@@ -361,7 +361,7 @@ describe('agGridRowProblem', () => {
   // them -- with a user-agent check alone still green.
   test('fails a browser whose platform AG Grid would take for a Mac or an iOS device', () => {
     expect(agGridRowProblem('webkit', 'claimsMacOs', { ...SAID.webkit, platform: 'MacIntel' })).toBe(
-      'WebKit names its platform as a Mac or an iOS device to AG Grid 36.2.0 (MacIntel, 0 touch points); 0058’s table says it does not: a Playwright release changed this, measure it again',
+      'WebKit names its platform as a Mac or an iOS device to AG Grid 37.0.0 (MacIntel, 0 touch points); 0058’s table says it does not: a Playwright release changed this, measure it again',
     )
     expect(agGridRowProblem('webkit', 'claimsMacOs', { ...SAID.webkit, platform: 'iPhone' })).not.toBeNull()
     // An iPad asking for the desktop site says MacIntel and has touch points.
@@ -371,9 +371,9 @@ describe('agGridRowProblem', () => {
 
   test('fails a browser that names itself Safari where the table says it does not, and the other way', () => {
     expect(agGridRowProblem('chromium', 'claimsSafari', SAID.webkit)).toBe(
-      `Chromium names itself Safari to AG Grid 36.2.0 (${SAID.webkit.userAgent}); 0058’s table says it does not: a Playwright release changed this, measure it again`,
+      `Chromium names itself Safari to AG Grid 37.0.0 (${SAID.webkit.userAgent}); 0058’s table says it does not: a Playwright release changed this, measure it again`,
     )
-    expect(agGridRowProblem('webkit', 'claimsSafari', SAID.chromium)).toMatch(/^WebKit does not name itself Safari to AG Grid 36\.2\.0/)
+    expect(agGridRowProblem('webkit', 'claimsSafari', SAID.chromium)).toMatch(/^WebKit does not name itself Safari to AG Grid 37\.0\.0/)
   })
 })
 

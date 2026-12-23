@@ -576,8 +576,9 @@ drawn with, it draws disabled, and sends in no save, a field its person may
 write in no operation ([0117](../decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)), and draws a saved record for its update and a new one for its create ([0122](../decisions/0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md)), its state field through `src/moves.ts` as the moves its person may make from where the record is ([0127](../decisions/0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md)). A new record -- `open()` over no answers, and `start(prefill)` for a child's new row, through `@formancy/core`'s `withDefaults` -- starts at the defaults the form is served with, which `GET /v1/forms/:id` keeps only where this person's create takes them (data-core's `policy/starting.ts`); a record read, a copy and a form discarded back to open with their answers and start at none, and a saved record's state choice carries no default, which its choice need not offer ([0149](../decisions/0149-a-new-record-starts-with-its-columns-constant-default.md)). `src/forms-nav.tsx` draws the menu (0045) -- Find a form (`src/find-form.tsx`), the forms under their groups (`src/form-groups.tsx`) and the forms linked to the open one (`src/linked-forms.tsx`, which keeps the keyboard when the link it was on is drawn no more), each link a `src/form-link.tsx`, which `src/form-list.ts` orders, matches and links ([0144](../decisions/0144-the-host-lists-its-forms-by-group.md)); `src/record-grid.tsx`,
 `src/grid-datasource.ts` and `src/grid-options.tsx` put a page of records
 at a time in AG Grid Community (0044), `src/grid-keys.ts` deciding what a
-key or a press does on a cell and what AG Grid's live region says of a
-row (0047), its sort the section's, held beside
+key or a press does on a cell and what is said of a row (0047), which
+`src/row-voice.tsx` says in a live region of the page's own beside the grid
+([0201](../decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)), its sort the section's, held beside
 its filter, which its headers show and a press on one tells back
 (`src/use-grid-sort.ts`), and `src/use-grid-line.ts` says each page asked
 for, answered or refused on the grid's line and keeps the pager's place;

@@ -39,7 +39,7 @@ import type { GridRow, GridSource } from './grid-datasource.js'
  *
  * What it does not hold: AG Grid makes the block a task before it asks the
  * datasource for it (`InfiniteBlock.loadFromDatasource`, ag-grid-community
- * 36.2.0), so a page given to it is drawn a task after its rows are made
+ * 37.0.0), so a page given to it is drawn a task after its rows are made
  * empty -- read from that source, not measured. A page asked for again
  * after a save or a delete with no other list asked for, by Ask again after
  * a refusal of AG Grid's own, or once a list starts again (0108), is asked

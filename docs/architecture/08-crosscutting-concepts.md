@@ -893,9 +893,9 @@ user interface is the rule, and this is what each part of it rests on.
   own selection, which stays the open row: each box in a cell the arrow
   keys reach, out of the Tab order so the grid stays one stop, its Space
   its own, 24 pixels square by its own style attribute in the room's
-  violet, since no rule of the host's reaches into a grid, and AG Grid's
-  live region says what Space does on it, as on a row's Delete what Space
-  and Enter do there, never that they open the record; an action pressed
+  violet, since no rule of the host's reaches into a grid, and the page's
+  live region beside the grid says what Space does on it, as on a row's
+  Delete what Space and Enter do there, never that they open the record; an action pressed
   with nothing chosen is `aria-disabled` and says what to do first, each
   press in a new element of the bar's line so a sentence said again is
   heard again, as the pager and the Columns panel say what cannot be
@@ -907,13 +907,16 @@ user interface is the rule, and this is what each part of it rests on.
   native controls of the page's own, named for their field and record and
   styled by their own style attribute in the room's variables, the cell's
   frame the theme's parameter; Tab moves among its editable cells only
-  while one edits, the grid one Tab stop otherwise; AG Grid's live region
-  says "F2 edits it" where it does; and the row's first cell and the
+  while one edits, the grid one Tab stop otherwise; what a row's keys do
+  is said by the page, in a polite live region of its own beside the grid,
+  since AG Grid's speaks of Space only where Space is AG Grid's
+  ([0201](../decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)),
+  "F2 edits it" among it where it does; and the row's first cell and the
   grid's line say what its save came to, each sentence a new element
   ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
   A new record is a row pinned under the page, its first cell naming it --
   New record, or Created and its token -- since the tree names a row by its
-  cells' text and AG Grid's live region says nothing of a pinned row; the
+  cells' text and that region says nothing of a pinned row; the
   grid's line says what it is and what its keys do when the person's
   keyboard comes to it, and never when the page put the keyboard there;
   its editors are named "Status, new record"; and the grid stays one Tab

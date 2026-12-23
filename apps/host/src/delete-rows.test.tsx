@@ -217,7 +217,7 @@ describe.each(ENGINES)("a row's Delete on $engine", (engine) => {
   })
 
   // P7, measured here: the only row of a page that is not the first,
-  // deleted, leaves that page empty. AG Grid 36.2's pagination, on the
+  // deleted, leaves that page empty. AG Grid's pagination, on the
   // fewer rows, moves to the page before by itself (seen with the page's
   // own step back taken out: the case still passed, so there is none); the
   // grid says what was deleted and the page it now shows, and nothing about

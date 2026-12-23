@@ -5,7 +5,6 @@ import {
   CustomEditorModule,
   CustomFilterModule,
   InfiniteRowModelModule,
-  LocaleModule,
   ModuleRegistry,
   PaginationModule,
   PinnedRowModule,
@@ -27,7 +26,7 @@ import type { GridRow } from './grid-datasource.js'
 import { keyOptions } from './grid-keys.js'
 import type { KeyCallbacks } from './grid-keys.js'
 import { roomGrid, ROW_HEIGHT } from './grid-theme.js'
-import { boxKeys, HeaderBox, NeverFilter } from './header-filter.js'
+import { boxKeys, HeaderBox, NO_FILTER } from './header-filter.js'
 import type { GridEdit } from './grid-edit-api.js'
 import { changedWidths, headerFloor, WIDEST } from './widths.js'
 import type { ColumnWidth, WidthChange } from './widths.js'
@@ -38,14 +37,14 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  * record-grid.tsx, which holds the grid's state -- and the two things the
  * page reads of the grid and sets on it, the open row's selection and the
  * sort the headers show. What a key or a press does on the grid, and what
- * its live region says of a row, are grid-keys.ts's.
+ * is said of a row, are grid-keys.ts's.
  *
  * - **The page decides which row is open, not AG Grid.** Click selection is
  *   off, and Space and Enter are the page's (grid-keys.ts), so AG Grid
  *   never selects a row: the open record's is selected by the page
  *   (`select`).
- * - **No AG Grid words.** No overlays, empty loading cells, and its live
- *   region says what the page does with a row (grid-keys.ts).
+ * - **No AG Grid words.** No overlays, empty loading cells, and what the
+ *   page does with a row is said by the page (grid-keys.ts, 0201).
  * - **A page no longer shown is asked for again**, never reused: one block
  *   in the cache (0022, 0029). No count is asked for, so no paging panel.
  * - **Nothing moves, and nothing edits but the open record**, so nothing is
@@ -81,10 +80,9 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  * Every module the options below use, and no other: `AllCommunityModule`
  * would ship code nothing calls. RowApiModule is for finding the open row,
  * ColumnAutoSizeModule for sizing columns to the first page -- a header's
- * edge and Alt with an arrow are the core module's own (0151) -- LocaleModule
- * for the page's own words in AG Grid's live region, ColumnApiModule for
- * reading the headers' sort and showing the section's on them (0105),
- * CustomFilterModule for the floating row that holds each header's box
+ * edge and Alt with an arrow are the core module's own (0151) --
+ * ColumnApiModule for reading the headers' sort and showing the section's
+ * on them (0105), CustomFilterModule for the floating row that holds each header's box
  * (0132), CustomEditorModule for the open record's cells' editors (0179),
  * PinnedRowModule for the new record's row and those created under the
  * page (0180);
@@ -99,7 +97,6 @@ export const GRID_MODULES: readonly Module[] = [
   ScrollApiModule,
   RowApiModule,
   ColumnAutoSizeModule,
-  LocaleModule,
   ColumnApiModule,
   CustomFilterModule,
   CustomEditorModule,
@@ -159,7 +156,7 @@ export function select(grid: GridApi<GridRow>, open: string | null): IRowNode<Gr
  * made it is asked for all the same, a task after it was made, and the
  * block made in its place waits until it has answered, one ask at a time;
  * AG Grid then sets its rows aside (`InfiniteBlock`, `RowNodeBlockLoader`,
- * ag-grid-community 36.2.0). Two reloads before that task -- a together
+ * ag-grid-community 37.0.0). Two reloads before that task -- a together
  * row's keystroke and its Done (0155) -- made one. Such a block says
  * nothing and tells no section it was drawn (`onListed`, record-grid.tsx):
  * the block made in its place does. A grid not ready, or gone, holds
@@ -238,7 +235,7 @@ export function columnDefsOf(
       // Shown only: a hidden column's box would keep a row of empty cells under the headers.
       ...(boxed.has(column.key) && column.shown
         ? {
-            filter: NeverFilter,
+            filter: NO_FILTER,
             floatingFilter: true,
             floatingFilterComponent: HeaderBox,
             suppressFloatingFilterButton: true,
@@ -313,6 +310,8 @@ export function gridOptionsFor({ labelledBy, firstColumn, on }: { labelledBy: st
     maxBlocksInCache: 1,
     maxConcurrentDatasourceRequests: 1,
     getRowId: (params) => params.data.id,
+    // The boxes under the headers (0132) are drawn by the filter handlers' API, AG Grid's own from 37 on (0201).
+    enableFilterHandlers: true,
     rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: false, isRowSelectable: (node) => node.data?.record != null },
     suppressOverlays: ['loading', 'noRows', 'noMatchingRows'],
     loadingCellRenderer: EmptyCell,
@@ -325,7 +324,7 @@ export function gridOptionsFor({ labelledBy, firstColumn, on }: { labelledBy: st
     suppressAutoSize: true,
     alwaysShowHorizontalScroll: true,
     scrollbarWidth: 16,
-    // Tab, the live region's words, and what a press or a key on a row asks: the keys' (grid-keys.ts).
+    // Tab, what is said of a row, and what a press or a key on it asks: the keys' (grid-keys.ts).
     ...keys.grid,
     onGridReady: (event) => {
       event.api.setGridAriaProperty('labelledby', labelledBy)
