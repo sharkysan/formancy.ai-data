@@ -6050,6 +6050,10 @@
         }
       ]
     },
+    "0197": {
+      "reviewed": "sha256:0a8e38ae41742cc8a6a8e1a1c36fa7622576380cd54ed75471bca53de9775aa1",
+      "none": "How this repository learns of its dependencies' advisories and updates: a published package or image changes only by what is merged and released, as before."
+    },
     "0198": {
       "reviewed": "sha256:44cfe535c88bcc09d45ebe0dbb4d305f4f040d4753e7edfee69f26d515ca0580",
       "limitations": [
