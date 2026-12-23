@@ -1,7 +1,9 @@
 import type { WaitStrategy } from 'testcontainers'
+import type { ServerCrash } from './servers.js'
 
 /*
- * What a container that never became ready says about itself (0082).
+ * What a container that never became ready says about itself (0082), and
+ * the one more start a container that crashed is given (0202).
  *
  * testcontainers stops and removes a container whose wait strategy fails,
  * then rethrows the strategy's own error, which for SQL Server is "Log
@@ -10,15 +12,21 @@ import type { WaitStrategy } from 'testcontainers'
  * sentence was all two failed starts left. So the strategy is wrapped, and
  * before its error leaves, while the container still exists, Docker is
  * asked how it ended -- running or not, its exit code, whether the OOM
- * killer stopped it, when -- and for the last lines it wrote. Of a
- * container Docker no longer knows, the report is Docker's own answer.
+ * killer stopped it, when -- and for what it wrote. Of a container Docker
+ * no longer knows, the report is Docker's own answer.
  */
 
 /** The container a wait strategy is handed: dockerode's, as testcontainers' interface names it. */
 type Waited = Parameters<WaitStrategy['waitUntilReady']>[0]
 
-/** How many of its last log lines a container that never became ready reports. */
+/** How many of its log lines a container that never became ready reports. */
 const UNREADY_LOG_LINES = 40
+
+/** As many of its last lines as Docker is asked for: a whole start of SQL Server's and its crash handler's some three hundred lines. */
+const LOG_LINES_READ = 2000
+
+/** The sentence SQL Server's own account of its crash begins with: the signal, the stack, the build. */
+const FATAL = /^This program has encountered a fatal error/
 
 /** As much of Docker's inspection of a container as says which it was and how it ended. */
 export interface UnreadyInspection {
@@ -48,15 +56,44 @@ export function logLines(frames: Buffer): string[] {
     .filter((line) => line !== '')
 }
 
-/** One sentence: which container, how Docker says it ended, and the lines it wrote last. */
+/**
+ * The lines a report quotes of all a container wrote: from SQL Server's
+ * account of its crash where it gave one, and the last ones otherwise. After
+ * that account its crash handler writes hundreds of its own, so that the
+ * last lines of a crash say nothing of it.
+ */
+function quoted(lines: readonly string[]): { lines: readonly string[]; which: string } {
+  const fatal = lines.findIndex((line) => FATAL.test(line))
+  if (fatal === -1) {
+    const last = lines.slice(-UNREADY_LOG_LINES)
+    return { lines: last, which: `Its last ${last.length} log lines` }
+  }
+  const crash = lines.slice(fatal, fatal + UNREADY_LOG_LINES)
+  return { lines: crash, which: `From its fatal error, ${crash.length} of its ${lines.length} log lines` }
+}
+
+/** One sentence: which container, how Docker says it ended, and the lines it wrote that say most. */
 export function unreadyReport(inspection: UnreadyInspection, lines: readonly string[]): string {
   const state = inspection.State
   const which = `container ${inspection.Id.slice(0, 12)} of ${inspection.Config.Image}`
   const ended = state.Running
     ? `was still running (${state.Status}), started ${state.StartedAt}`
     : `had stopped (${state.Status}): exit code ${state.ExitCode}, ${state.OOMKilled ? 'killed' : 'not killed'} by the OOM killer, ${state.Error === '' ? '' : `Docker's error "${state.Error}", `}started ${state.StartedAt} and finished ${state.FinishedAt}`
-  const tail = lines.length === 0 ? 'It wrote no log.' : `Its last ${lines.length} log lines:\n${lines.join('\n')}`
-  return `${which} ${ended}. ${tail}`
+  const quote = quoted(lines)
+  return `${which} ${ended}. ${lines.length === 0 ? 'It wrote no log.' : `${quote.which}:\n${quote.lines.join('\n')}`}`
+}
+
+/** A start that failed because its container never became ready, with what Docker said of the container: null where it could not say. */
+export class UnreadyContainerError extends Error {
+  readonly inspection: UnreadyInspection | null
+  readonly lines: readonly string[]
+
+  constructor(message: string, inspection: UnreadyInspection | null, lines: readonly string[], cause: unknown) {
+    super(message, { cause })
+    this.name = 'UnreadyContainerError'
+    this.inspection = inspection
+    this.lines = lines
+  }
 }
 
 /**
@@ -65,12 +102,13 @@ export function unreadyReport(inspection: UnreadyInspection, lines: readonly str
  * started, by Ryuk -- which removes a session's containers once every
  * connection to it has closed -- or by anything else that removes them.
  */
-async function askDocker(container: Waited): Promise<string> {
+async function askDocker(container: Waited): Promise<{ says: string; inspection: UnreadyInspection | null; lines: readonly string[] }> {
   try {
-    const [inspection, log] = await Promise.all([container.inspect(), container.logs({ stdout: true, stderr: true, follow: false, tail: UNREADY_LOG_LINES })])
-    return unreadyReport(inspection, logLines(log))
+    const [inspection, log] = await Promise.all([container.inspect(), container.logs({ stdout: true, stderr: true, follow: false, tail: LOG_LINES_READ })])
+    const lines = logLines(log)
+    return { says: unreadyReport(inspection, lines), inspection, lines }
   } catch (error) {
-    return `Docker could not say how container ${container.id.slice(0, 12)} ended: ${(error as Error).message}`
+    return { says: `Docker could not say how container ${container.id.slice(0, 12)} ended: ${(error as Error).message}`, inspection: null, lines: [] }
   }
 }
 
@@ -86,7 +124,8 @@ export function reportingUnready(strategy: WaitStrategy): WaitStrategy {
       try {
         await strategy.waitUntilReady(container, boundPorts, startTime)
       } catch (error) {
-        throw new Error(`${(error as Error).message}; ${await askDocker(container)}`, { cause: error })
+        const { says, inspection, lines } = await askDocker(container)
+        throw new UnreadyContainerError(`${(error as Error).message}; ${says}`, inspection, lines, error)
       }
     },
     withStartupTimeout(startupTimeoutMs) {
@@ -97,4 +136,42 @@ export function reportingUnready(strategy: WaitStrategy): WaitStrategy {
     getStartupTimeout: () => strategy.getStartupTimeout(),
   }
   return reporting
+}
+
+/**
+ * How the container of a failed start crashed, or null when it did not: it
+ * ended by itself, with an exit code of its own. One a signal from outside
+ * ended -- 137 a kill, the OOM killer's among them, 143 a stop -- did not
+ * crash, nor did one that still runs or that Docker no longer knows.
+ */
+function crashOf(error: unknown): ServerCrash | null {
+  if (!(error instanceof UnreadyContainerError) || error.inspection === null) return null
+  const { Running, OOMKilled, ExitCode, StartedAt, FinishedAt } = error.inspection.State
+  if (Running || OOMKilled || ExitCode === 0 || ExitCode > 128) return null
+  return { exitCode: ExitCode, startedAt: StartedAt, finishedAt: FinishedAt, lines: [...quoted(error.lines).lines] }
+}
+
+/**
+ * What `start` answers, asked once more when its container crashed before it
+ * was ready, with that crash; the crash is written to the log as it happens
+ * and answered for the server's record, so that a run in which a server had
+ * to be started twice says so (0202). A second crash fails with both, and
+ * every other failure is the first one's own.
+ */
+export async function startedOnceMore<Started>(start: () => Promise<Started>): Promise<{ started: Started; crash: ServerCrash | null }> {
+  try {
+    return { started: await start(), crash: null }
+  } catch (error) {
+    const crash = crashOf(error)
+    if (crash === null) throw error
+    const first = (error as Error).message
+    console.warn(`A container crashed before it was ready and is started once more (0202): ${first}`)
+    try {
+      return { started: await start(), crash }
+    } catch (second) {
+      throw new Error(`${(second as Error).message}\nThat was its second start. The first container crashed before it was ready too: ${first}`, {
+        cause: second,
+      })
+    }
+  }
 }

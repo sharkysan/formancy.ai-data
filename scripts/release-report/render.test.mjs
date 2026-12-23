@@ -57,6 +57,27 @@ describe('the limitations a run shows', () => {
     expect(derivedLimitations(report(withFirefox)).filter((sentence) => sentence.includes('runner'))).toEqual([])
   })
 
+  // A server that crashed and was started once more leaves a green job: the
+  // report is the one place that says it, and without it a server that
+  // crashes every other time would look as healthy as one that never does.
+  test('name every server that was started once more after a crash, or say that none was', () => {
+    const crashed = renderReport(
+      report((inputs) => {
+        job(inputs, 'test-data-sqlserver').servers[0].crash = {
+          exitCode: 1,
+          startedAt: '2026-12-23T11:40:37.478Z',
+          finishedAt: '2026-12-23T11:40:42.338Z',
+          lines: ['This program has encountered a fatal error'],
+        }
+      }),
+    )
+    expect(crashed).toMatch(
+      /^- SQL Server on `mcr\.microsoft\.com\/mssql\/server:2022-latest`, for `packages\/data-sqlserver\/[^`]+` in the job `test-data-sqlserver`: exit code 1, 4\.9 s after it started\.$/m,
+    )
+    expect(crashed).not.toContain('was ready at its first start')
+    expect(renderReport(report())).toContain('Every server a test or a gate started was ready at its first start.')
+  })
+
   // An app whose suite starts no database renders from captured snapshots,
   // and the reader is told from what.
   test('say an environment started no database, and which snapshots it runs on', () => {

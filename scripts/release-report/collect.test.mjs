@@ -35,6 +35,7 @@ const record = (overrides) => ({
   edition: null,
   description: 'PostgreSQL 17.11',
   compatibility: null,
+  crash: null,
   caller: null,
   script: 'test-coverage',
   at: at(1),
@@ -251,6 +252,24 @@ describe('a test job’s results', () => {
     expect(() => collect({ root, job: 'test', pkg: '@formancy/data-host', ...machine })).toThrow(
       /apps\/host\/test-results\/servers\/test-coverage-sqlserver-9-1\.json is not a server record: version is not a string/,
     )
+  })
+
+  // A crash the starter did not write, or wrote as a sentence, would leave
+  // the report saying that every server was ready at its first start (0202).
+  test('refuse a server record whose crash is missing or says no exit code and no moments', () => {
+    const ended = { exitCode: 1, startedAt: at(1), finishedAt: at(2), lines: ['This program has encountered a fatal error'] }
+    const collected = (crash) => {
+      const root = workspace()
+      const { crash: _, ...without } = record({ engine: 'sqlserver', image: 'mcr.microsoft.com/mssql/server:2025-latest', version: '17.0.5015.4' })
+      put(root, 'apps/host/test-results/servers/test-coverage-sqlserver-9-1.json', crash === undefined ? without : { ...without, crash })
+      return collect({ root, job: 'test', pkg: '@formancy/data-host', ...machine })
+    }
+    for (const crash of [undefined, 'exit code 1', { ...ended, exitCode: '1' }, { ...ended, finishedAt: 'later' }]) {
+      expect(() => collected(crash), JSON.stringify(crash)).toThrow(
+        /test-coverage-sqlserver-9-1\.json is not a server record: crash is neither how a container ended nor null/,
+      )
+    }
+    expect(collected(ended).servers.map((server) => server.crash)).toContainEqual(ended)
   })
 
   // data-core's compatibility floor is held to the level each SQL Server

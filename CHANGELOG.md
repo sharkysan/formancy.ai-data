@@ -32,6 +32,10 @@ which are kept unchanged under a heading of their own below it (0171).
   The install gate, which packs, installs and runs the packages as a host
   does, runs Node 22. A clone installs pnpm with npm, since Node 25 and
   later ship no corepack. No package's code changed.
+- **The release report names every SQL Server that crashed as it started**
+  ([0202](docs/decisions/0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md)):
+  SQL Server 2025 sometimes does on CI, for a reason not known. The suites
+  start such a container once more, where it failed the run before.
 
 ## 0.7.1 — 2026-12-22
 

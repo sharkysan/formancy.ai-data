@@ -44,6 +44,7 @@ const record = (engine: ServerRecord['engine'], version: string): ServerRecord =
   version,
   image: 'an image',
   compatibility: null,
+  crash: null,
   updateLevel: null,
   edition: null,
   description: null,

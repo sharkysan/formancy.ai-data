@@ -20,6 +20,16 @@ export interface ServerAnswer {
   description: string | null
 }
 
+/** How the container before this one ended, which crashed before it was ready (0202), in Docker's words and its own. */
+export interface ServerCrash {
+  exitCode: number
+  /** Docker's instants. */
+  startedAt: string
+  finishedAt: string
+  /** The lines it wrote that say most: from its fatal error, where it wrote one (unready.ts). */
+  lines: string[]
+}
+
 export interface ServerRecord extends ServerAnswer {
   engine: DatabaseKind
   /** The image the container was started from, as the starter named it. */
@@ -31,6 +41,8 @@ export interface ServerRecord extends ServerAnswer {
    * has no such level.
    */
   compatibility: number | null
+  /** The crash this server was started again after, or null for one that was ready at its first start. */
+  crash: ServerCrash | null
   /** The absolute path of the file that asked for the server, or null when no frame named one. */
   caller: string | null
   /** The package script that was running (`test-coverage`, `test-browser`), or `direct`. */

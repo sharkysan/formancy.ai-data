@@ -1061,12 +1061,14 @@ select it decides
 ([0178](../decisions/0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md)).
 The images are moving tags
 (0035), and only the adapter suites and data-fixtures run on every image of
-the matrix; every other suite runs the defaults alone (0067). Why two
-SQL Server 2025 containers stopped before they were ready on CI on
-2026-10-17 is not known: a start that fails so now says how Docker says
-it ended, no container's memory is bounded, and the job still fails until
-it is rerun
+the matrix; every other suite runs the defaults alone (0067). Why five
+SQL Server 2025 containers stopped before they were ready on CI, two on
+2026-10-17 and three on 22 and 23 December 2026, is not known. The last three
+crashed by themselves; no container's memory is bounded
 ([0082](../decisions/0082-a-sql-server-container-that-never-becomes-ready-says-how-it-ended-and-is-given-no-memory-bound.md)).
+One that crashes so is started once more, so a green run may hold a crash,
+which its release report names and nothing fails on
+([0202](../decisions/0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md)).
 
 **Licence and notices.** See [§11.4](#114-the-release-gates-still-open) for
 the licence itself. The `@formancy` scope mixes upstream's Apache-2.0

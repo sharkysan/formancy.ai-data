@@ -1,6 +1,7 @@
 # 0082 — A SQL Server container that never becomes ready fails its start with how Docker says it ended, and is given no memory bound
 
-- **Status:** accepted
+- **Status:** accepted; its refusal of a second start and the lines it quotes narrowed by
+  [0202](0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md): a container that crashed by itself is started once more
 - **Date:** 2026-10-17
 - **Deciders:** Daniel Bacher
 - **Verified by:**
