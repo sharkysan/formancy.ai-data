@@ -9,6 +9,10 @@
 # publishing never reaches a pull request here; but for the image's Node, every
 # day.
 #
+# At most three of the other kind stand open for each ecosystem, so that a
+# Monday's do not take every runner from the pull requests of people (0203).
+# GitHub counts security updates apart.
+#
 # Nothing is merged by it. Its pull requests pass the gates every other one
 # does, and are merged by a person or on a person's standing order.
 version: 2
@@ -23,6 +27,7 @@ updates:
       timezone: Europe/Zurich
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 3
     # A range that already admits the new release stays as it is, and only the
     # lockfile moves: the lower bound of a published range is a promise about
     # what a host may keep.
@@ -81,6 +86,7 @@ updates:
       timezone: Europe/Zurich
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types:
@@ -106,6 +112,7 @@ updates:
       timezone: Europe/Zurich
     cooldown:
       default-days: 1
+    open-pull-requests-limit: 3
     groups:
       images:
         patterns:
