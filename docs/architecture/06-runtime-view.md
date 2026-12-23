@@ -296,9 +296,12 @@ line (0059).
    ([0117](../decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)).
 2. The Records panel (`apps/host/src/record-grid.tsx`, `grid-datasource.ts`)
    asks one `POST /v1/forms/:id/records/list` per block of AG Grid's
-   infinite row model, the search sent on Search or Enter, never per key
-   (0047), and with every block the conditions its filter applied -- typed
-   as a line the browser reads into terms (`apps/host/src/filter-line.tsx`,
+   infinite row model, the search applied once the typing stops, or at
+   once by Enter, never per key
+   ([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)),
+   more typing abandoning the list that is out, and with every block the
+   conditions its filter applied -- typed as a line the browser reads into
+   terms (`apps/host/src/filter-line.tsx`,
    data-core's `records/filter-line.ts`:
    [0131](../decisions/0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md)),
    typed in a column header's box (`apps/host/src/header-filter.tsx`:
@@ -801,7 +804,7 @@ and a publisher alone restores any version, unreviewed ones too (0065).
    ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
    On the host page it is Download CSV, in the head of the Records panel
    or of a child section (`apps/host/src/download.tsx`): the panel's
-   submitted search, and the filter and sort the section holds and its
+   applied search, and the filter and sort the section holds and its
    grid's headers show
    ([0105](../decisions/0105-a-forms-list-offers-views-its-administrator-named.md)),
    and a child section's record as the parent

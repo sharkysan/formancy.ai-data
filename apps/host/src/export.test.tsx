@@ -18,6 +18,7 @@ import {
   loaded,
   mount,
   newRecord,
+  searchBox,
   searchRecords,
   showChild,
   signIn,
@@ -187,7 +188,7 @@ describe.each(ENGINES)('Download CSV on $engine', (engine) => {
   // failing with the box's text sent: "search": "<stamp> typed"; with the
   // sort left out: "sort": []; and with Notes left out of the grid's
   // columns: the file's header held a Notes the grid did not).
-  test("sends the search as submitted and the grid's sort, once, and saves the server's file, headed as the grid is", async () => {
+  test("sends the search as applied and the grid's sort, once, and saves the server's file, headed as the grid is", async () => {
     const notes = stamp('export')
     const orders = [await freshOrder(engine, notes), await freshOrder(engine, notes), await freshOrder(engine, notes)].map((token) => token.slice(3))
     const kept = keeping()
@@ -202,8 +203,9 @@ describe.each(ENGINES)('Download CSV on $engine', (engine) => {
     await user.keyboard('{ArrowUp}{ArrowUp}{Enter}{Enter}')
     await waitFor(() => expect(within(grid).getByRole('columnheader', { name: /^Id/ }).getAttribute('aria-sort')).toBe('descending'), ARRIVES)
     await waitFor(() => expect(firstCells('Records')).toEqual([...orders].reverse()), ARRIVES)
-    // Typed and not submitted: not what the grid lists.
-    await user.type(within(screen.getByRole('search', { name: 'Search records' })).getByRole('textbox', { name: 'Search' }), ' typed')
+    // Two spaces more in the box name the list already shown (0199): the file is of the words applied, never of the box's text.
+    await user.click(searchBox())
+    await user.paste('  ')
     plane.sent.length = 0
 
     await pressFromKeyboard(user, 'Records')

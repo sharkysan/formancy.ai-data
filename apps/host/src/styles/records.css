@@ -95,10 +95,6 @@
   font-size: 1rem;
 }
 
-.search .button {
-  flex: none;
-}
-
 .search-hint {
   max-width: 72ch;
   margin: 0;

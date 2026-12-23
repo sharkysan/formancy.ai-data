@@ -28,7 +28,7 @@
 // without a server is choose-column.test.tsx's.
 
 import { landsOn } from './deleting.mjs'
-import { describeFocus, focusedOn, until, WITHIN } from './measure.mjs'
+import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { ACTION_ORDER, CLOSE_ALL_LABEL, FORM } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
 
@@ -84,8 +84,7 @@ export function choosingJourney(plane, { check }, run) {
         at.chosen = await plane.actionOrder(at.note)
         at.other = await plane.actionOrder(at.note)
         await carryOn(page, formLink(page, ACTION_ORDER))
-        await records(page).getByRole('textbox', { name: 'Search' }).fill(at.note)
-        await records(page).getByRole('button', { name: 'Search' }).click()
+        await searchFor(page, at.note)
         await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders')
         const first = await grid(page).getByRole('columnheader').first().textContent()
         check('the boxes are the grid’s first column, headed Choose', first?.trim() === 'Choose' ? null : `the first header says "${String(first)}"`)
@@ -157,8 +156,7 @@ export function choosingJourney(plane, { check }, run) {
       async (page) => {
         at.changed = await plane.actionOrder(at.changing)
         at.stale = await plane.actionOrder(at.changing)
-        await records(page).getByRole('textbox', { name: 'Search' }).fill(at.changing)
-        await records(page).getByRole('button', { name: 'Search' }).click()
+        await searchFor(page, at.changing)
         await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders to change')
         await box(page, at.changed).click()
         await box(page, at.stale).click()
@@ -216,8 +214,7 @@ export function choosingJourney(plane, { check }, run) {
         await bar(page).getByRole('button', { name: 'Clear the choice', exact: true }).click()
         at.gone = await plane.actionOrder(at.deleting)
         at.kept = await plane.actionOrder(at.deleting)
-        await records(page).getByRole('textbox', { name: 'Search' }).fill(at.deleting)
-        await records(page).getByRole('button', { name: 'Search' }).click()
+        await searchFor(page, at.deleting)
         await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders to delete')
         await box(page, at.gone).click()
         await box(page, at.kept).click()

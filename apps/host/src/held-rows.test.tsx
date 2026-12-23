@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import { STANDING_HELP } from './grid-datasource.js'
-import { answer, chooseForm, dataCell, dataRows, gridSection, gridStatus, mount, pane, said, save, shows, signIn, stamp } from './test-host.js'
+import { answer, chooseForm, dataCell, dataRows, gridSection, gridStatus, mount, pane, said, save, searchFor, shows, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { holdingRequests, holdingWrites } from './test-network.js'
 import { ENGINES, startPlane, TOKENS } from './test-plane.js'
@@ -91,9 +91,7 @@ async function searched(fetch: typeof globalThis.fetch, formId: string, words: s
   const user = mount(fetch)
   await signIn(user, TOKENS.clerk)
   await chooseForm(user, formId)
-  const search = screen.getByRole('search', { name: 'Search records' })
-  await user.type(within(search).getByRole('textbox', { name: 'Search' }), words)
-  await user.click(within(search).getByRole('button', { name: 'Search' }))
+  await searchFor(user, words)
   return user
 }
 
@@ -192,9 +190,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await lineSays('Rows 1–3.')
     const before = shown()
     holding.on = true
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), ' none')
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, ' none')
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     expect(shown()).toEqual(before)
     await held.fail()
@@ -215,9 +211,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const user = await searched(held.fetch, engine.formId, notes)
     await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
     holding.on = true
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), ' 5')
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, ' 5')
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await held.fail()
     await lineSays('The data server could not be reached.')
@@ -315,9 +309,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const cell = dataCell(records())
     const key = cell.textContent ?? ''
     holding.on = true
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), ' 2')
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, ' 2')
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await user.pointer({ keys: '[MouseLeft>]', target: cell })
     holding.on = false
@@ -343,9 +335,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await user.click(dataCell(records()))
     const heading = await screen.findByRole('heading', { level: 3, name: /^Order k1:/ }, ARRIVES)
     const record = (heading.textContent ?? '').slice('Order '.length)
-    const search = screen.getByRole('search', { name: 'Search records' })
-    await user.type(within(search).getByRole('textbox', { name: 'Search' }), ' none')
-    await user.click(within(search).getByRole('button', { name: 'Search' }))
+    await searchFor(user, ' none')
     await lineSays(`No records match “${notes} none”.`)
     expect(teal(gridStatus('Records'))?.textContent).toBe(`No records match “${notes} none”.`)
     await user.click(screen.getByRole('button', { name: 'Go to its row' }))

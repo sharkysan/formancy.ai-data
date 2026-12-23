@@ -12,6 +12,15 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **The host page searches its records as you type**
+  ([0199](docs/decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)):
+  once you stop for a quarter of a second, or at once by Enter, and the
+  Search button is gone. A person who types slowly sends more list requests
+  than a press did, each stopped in the database by the next. The host page
+  is in the repository, not in a package.
+
 ## 0.7.1 — 2026-12-22
 
 **A security release of Formancy Data: replace every container that runs

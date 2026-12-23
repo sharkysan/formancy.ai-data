@@ -13,7 +13,7 @@
 // alone, on SQL Server (page.test.tsx).
 
 import { carryOn } from './workspace.mjs'
-import { contrast, describeFocus, focusedOn, paintedWhere, parseColor, until, WITHIN } from './measure.mjs'
+import { contrast, describeFocus, focusedOn, paintedWhere, parseColor, searchFor, until, WITHIN } from './measure.mjs'
 
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
 const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
@@ -84,8 +84,7 @@ async function rowConfirming(page, { plane, check, run, notes }) {
   run.gone = await plane.order(0, notes)
   // What the record's journey left open holds a save that may have been stored: dropped first.
   await carryOn(page, records(page).getByRole('button', { name: 'New record' }))
-  await records(page).getByRole('textbox', { name: 'Search' }).fill(notes)
-  await records(page).getByRole('button', { name: 'Search' }).click()
+  await searchFor(page, notes)
   await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders')
   // The arrow keys along the row, to its last cell: the row's Delete, a real button named for the record.
   await row(page, run.gone.slice(3)).getByRole('gridcell').first().focus()

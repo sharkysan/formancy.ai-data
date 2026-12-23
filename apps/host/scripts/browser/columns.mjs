@@ -21,7 +21,7 @@
 // rather than say where the keyboard went.
 
 import { FORM } from './plane.mjs'
-import { focusedOn, until } from './measure.mjs'
+import { focusedOn, searchFor, until } from './measure.mjs'
 
 const LISTS = `/v1/forms/${FORM}/records/list`
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -63,8 +63,7 @@ const placed = (labels, label, at) => {
 
 /** Search the Records grid for `words`, and wait until its line matches `line`. */
 async function search(page, words, line) {
-  await records(page).getByRole('textbox', { name: 'Search' }).fill(words)
-  await records(page).getByRole('button', { name: 'Search', exact: true }).click()
+  await searchFor(page, words)
   await until(async () => line.test(await lineOf(page)), `the grid never said a line like ${String(line)} for "${words}"`)
 }
 

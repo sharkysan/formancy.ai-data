@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:4595f2ce3bcfce7e2c30220dca561a55824d7d698f230ce5b71005e4be3a4871",
+      "reviewed": "sha256:04d6af7dd62aa03f2c93f4ca6450f0e1abeb6080c18c316380a9c1a6c5f83443",
       "limitations": [
         {
           "area": "host",
@@ -6047,6 +6047,23 @@
         {
           "area": "host",
           "says": "To the eye a person's own view differs from the form's views by its italics alone: the words Your view before its name are heard and not seen."
+        }
+      ]
+    },
+    "0199": {
+      "reviewed": "sha256:5ed7ba3f56afbf201409e1cb31c8dcf0328fbce636b0f0279130bd459e24abe0",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page lists a search each time the typing stops for a quarter of a second, so a person who types slowly, or stops to think, sends a list request for each part of the word they pause at: a statement on the application's database until the next replaces it, a request toward the server's rate limit and a line in its audit log. How many a real search sends was not measured."
+        },
+        {
+          "area": "host",
+          "says": "A choice of records on the host page is cleared by a search, which now takes one letter and a quarter of a second, not a press."
+        },
+        {
+          "area": "host",
+          "says": "For the quarter of a second before a typed search is applied, the box names other records than the grid shows, and a file downloaded then is of the records the grid shows."
         }
       ]
     }

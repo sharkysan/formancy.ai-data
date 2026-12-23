@@ -429,7 +429,9 @@ get*](../../README.md#what-you-get) is the short version, and
   throughs, through the runtime plane and `@formancy/data-client`; the
   [host page](host.md) draws them in an AG Grid Community grid
   ([0044](../decisions/0044-a-forms-records-are-listed-a-page-at-a-time-under-its-read-policy.md),
-  [0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
+  [0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)),
+  searched as the person types
+  ([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)).
   Each page continues after the last row the page before showed, found
   again by its key in the page's own statement, so a row inserted or
   deleted before it moves nothing, and a page deep in an order an index

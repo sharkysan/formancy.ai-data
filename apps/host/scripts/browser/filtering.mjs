@@ -1,4 +1,5 @@
-// A grid's filter in the browser (0104), on the workspace Download CSV's
+// A search typed and listed with no Enter (0199), and a grid's filter in
+// the browser (0104), on the workspace Download CSV's
 // states left open: a condition typed in a column header's box and applied
 // with Enter, the grid narrowed and its line saying so, the request
 // carrying the condition in its body and its words in no URL, and the
@@ -15,7 +16,7 @@
 // page, and no sideways scroll, down to 320 px.
 
 import { FORM, TOKENS } from './plane.mjs'
-import { dataRows, focusedOn, until, WITHIN } from './measure.mjs'
+import { dataRows, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 
 const LISTS = `/v1/forms/${FORM}/records/list`
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -36,14 +37,30 @@ export function filterJourney(plane, { check }) {
   const contains = { field: 'notes', op: 'contains', text: words.toUpperCase() }
   return [
     [
-      'A filter applied (Records)',
+      'A search typed (Records)',
       async (page) => {
         await plane.order(0, words)
         await plane.order(0, words)
-        // Every record, so the filter alone narrows them: no search, as Download CSV's states left it.
-        await control(page, 'textbox', 'Search').fill('')
-        await control(page, 'button', 'Search').click()
-        await until(async () => /^Rows 1–/.test(await lineOf(page)), 'the records were never listed unsearched')
+        // Put in as one edit, and no Enter: typed key by key, a slow runner could pause between two as a person does.
+        const searched = []
+        const heard = (request) => {
+          if (request.method() === 'POST' && new URL(request.url()).pathname === LISTS) searched.push(JSON.parse(request.postData() ?? '{}').search)
+        }
+        page.on('request', heard)
+        const box = control(page, 'textbox', 'Search')
+        await box.fill(words)
+        await until(async () => (await lineOf(page)) === 'Rows 1–2.', 'the grid never listed the two orders the words find')
+        page.off('request', heard)
+        check('a search typed: listed once the typing stops, by one list and no Enter', same(searched, [words]))
+        check('a search typed: the keyboard stays in its box', await focusedOn(page, box))
+      },
+    ],
+    [
+      'A filter applied (Records)',
+      async (page) => {
+        // Every record, so the filter alone narrows them.
+        await searchFor(page, '')
+        await until(async () => /^Rows 1–(?!2\.)/.test(await lineOf(page)), 'the records were never listed unsearched')
         // In another case than the orders' notes: contains finds them in any case.
         const box = control(page, 'textbox', 'Filter Notes')
         await box.fill(`contains ${words.toUpperCase()}`)

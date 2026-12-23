@@ -23,16 +23,18 @@ import type { GridEdit } from './grid-edit-api.js'
 import { useGridState } from './use-grid-state.js'
 import { useLines } from './use-lines.js'
 import { useOwnViews } from './use-own-views.js'
+import { useTypedSearch } from './use-typed-search.js'
 import { ViewPicker } from './view-picker.js'
 
 /**
  * The Records panel (UX-SPEC §5.8): its heading, New record when the person
  * may create and Download CSV where the definition says the records can be
  * listed (0080), the search, the filter, and the grid with its pager. A
- * search is submitted with the Search button or Enter, never per keystroke,
- * and the hint names the fields it looks in -- the server's
- * `list.searchable`, by their labels. No search form when nothing is
- * searchable, and no filter when nothing is filterable (0104). The
+ * search is applied once the typing stops, or at once by Enter, never per
+ * keystroke (0199, use-typed-search.ts), and the hint names the fields it
+ * looks in -- the server's `list.searchable`, by their labels. No search
+ * form when nothing is searchable, and no filter when nothing is filterable
+ * (0104). The
  * views before the filter, a row of buttons where the server offers views
  * or the person keeps some (0105, 0196): the filter and the sort start as
  * the default view's, or empty, and a view pressed sets both. Columns
@@ -40,7 +42,7 @@ import { ViewPicker } from './view-picker.js'
  * and hides the grid's columns. The columns, and the list as a view or a
  * sort, are kept in this browser for the form and start the panel the next
  * time it is opened (use-grid-state.ts). A file is of what the grid lists:
- * the search submitted, never what the box holds, the filter applied, and
+ * the search applied, never what the box holds, the filter applied, and
  * the sort, with every column whatever the grid hides. None of it is
  * written into the address, as no filter is (0104). Where the form serves
  * this person an action over a selection, or a deletion or a change of the
@@ -118,7 +120,7 @@ export function Records({
   /** Space, Enter or a press on the new record's row pinned under the page (0180). */
   onNewRow?: (how: OpenHow) => void
 }): ReactElement {
-  const [typed, setTyped] = useState(search)
+  const box = useTypedSearch(search, onSearch)
   const [shape, setShape] = useState<'grid' | 'tree'>('grid')
   /** The records shown as a tree (0110), where Import CSV starts no run (0185). */
   const treeShown = tree !== null && shape === 'tree'
@@ -178,7 +180,7 @@ export function Records({
           className="search"
           onSubmit={(event) => {
             event.preventDefault()
-            onSearch(typed.trim())
+            box.submit()
           }}
         >
           <label htmlFor="search">Search</label>
@@ -190,15 +192,12 @@ export function Records({
             enterKeyHint="search"
             aria-describedby="search-hint"
             ref={searchRef}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
+            value={box.typed}
+            onChange={(event) => box.type(event.target.value)}
           />
-          <button type="submit" className="button">
-            Search
-          </button>
         </form>
         <p className="hint search-hint" id="search-hint">
-          Looks in {listed(searchable)} when you press Search.
+          Looks in {listed(searchable)}.
         </p>
       </div>
     )
@@ -313,8 +312,7 @@ export function Records({
             onWidths={state.setWidths}
             onFiltered={setUnmatched}
             onClearSearch={() => {
-              setTyped('')
-              onSearch('')
+              box.clear()
               searchRef.current?.focus()
             }}
           />

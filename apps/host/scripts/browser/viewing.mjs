@@ -138,7 +138,7 @@ export function viewJourney(_plane, { check }) {
       'Views offered (Records)',
       async (page) => {
         // From Search, as the filter's states left it: the next Tab is the view pressed, then Columns, then Filter.
-        await records(page).getByRole('button', { name: 'Search', exact: true }).focus()
+        await records(page).getByRole('textbox', { name: 'Search', exact: true }).focus()
         await page.keyboard.press('Tab')
         check('Tab from Search reaches the view pressed', await focusedOn(page, view(page, 'All records')))
         await page.keyboard.press('Tab')
@@ -206,7 +206,7 @@ export function viewJourney(_plane, { check }) {
         check('a sort of your own: the views say so', same(await choices(page), { offered: ['All records', PLACED.name, NOTED.name, OWN], shown: OWN }))
         check('a sort of your own: the view’s columns no longer sorted', same([await sortOf(page, 'Amount'), await sortOf(page, 'Id')], [null, null]))
         // The row's Tab stop is the button pressed now, not the view the keyboard pressed.
-        await records(page).getByRole('button', { name: 'Search', exact: true }).focus()
+        await records(page).getByRole('textbox', { name: 'Search', exact: true }).focus()
         await page.keyboard.press('Tab')
         check('a sort of your own: Tab from Search reaches it', await focusedOn(page, view(page, OWN)))
         // Off it by the arrows and back, then Enter on it: nothing sent, the sort kept.

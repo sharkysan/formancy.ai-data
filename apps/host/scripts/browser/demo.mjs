@@ -32,7 +32,7 @@ import { ACCESSIBILITY_TAGS } from '@formancy/conformance'
 import { contentSecurityPolicy, POLICY } from '../../../../scripts/demo-headers.mjs'
 import { foreignProblem, guardRequests } from '../../../../scripts/browser-gate.mjs'
 import { LIVE_POLICY } from '../../../../scripts/live-demo-headers.mjs'
-import { dataRows } from './measure.mjs'
+import { dataRows, searchFor } from './measure.mjs'
 
 /** A visitor's first start is the container's own start, then the menu: 4.8-11.6 s were measured on 2026-10-16 and 2026-10-17 at basic's share. */
 const STARTED = { timeout: 60_000 }
@@ -162,15 +162,12 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await openOrders(page)
     await records(page).getByRole('button', { name: 'Next rows' }).click()
     await says(records(page), /^Rows 51–100; more follow\.$/)
-    const search = page.getByRole('search', { name: 'Search records' })
-    await search.getByRole('textbox', { name: 'Search' }).fill('dock')
-    await search.getByRole('button', { name: 'Search' }).click()
+    await searchFor(page, 'dock')
     await says(records(page), /^Rows 1–\d+\.$/)
     // Data rows alone: the header's rows, the columns' and the boxes' (0132), are not orders.
     const found = await dataRows(grid(records(page), 'Records'), page).count()
     check('a search narrows the orders to one page', found >= 1 && found <= 50 ? null : `the grid has ${String(found)} rows`)
-    await search.getByRole('textbox', { name: 'Search' }).fill('')
-    await search.getByRole('button', { name: 'Search' }).click()
+    await searchFor(page, '')
     await says(records(page), /^Rows 1–50; more follow\.$/)
 
     // An order, its lines and deliveries in the linked grids, and a change saved.
