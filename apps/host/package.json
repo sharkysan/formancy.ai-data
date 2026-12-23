@@ -29,7 +29,7 @@
     "@formancy/react": "0.15.0",
     "@formancy/spec": "0.15.0",
     "@formancy/themes": "0.15.0",
-    "ag-grid-community": "36.2.0",
+    "ag-grid-community": "37.0.0",
     "ag-grid-react": "36.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
