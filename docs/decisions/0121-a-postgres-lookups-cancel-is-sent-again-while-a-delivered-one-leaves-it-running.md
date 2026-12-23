@@ -1,6 +1,6 @@
 # 0121 — A PostgreSQL lookup's cancel is sent again while a delivered one leaves its statement running
 
-- **Status:** accepted; extends [0061](0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md): once an abandoned lookup's execute is written, a cancel request PostgreSQL received that has not stopped the statement 250 ms later is sent again, four in all
+- **Status:** accepted; extends [0061](0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md): once an abandoned lookup's execute is written, a cancel request PostgreSQL received that has not stopped the statement 250 ms later is sent again, four in all; extended by [0198](0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md): a list's cancel is sent again as a lookup's is, from `sql/cancel.ts`
 - **Date:** 2026-11-01
 - **Deciders:** Daniel Bacher
 - **Verified by:**

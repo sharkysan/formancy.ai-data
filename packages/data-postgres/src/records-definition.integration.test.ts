@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { describedOf, findObject } from '@formancy/data-core'
+import { describedOf, findObject, NEVER_STOPPED } from '@formancy/data-core'
 import type {
   ApiValue,
   ColumnMeta,
@@ -470,7 +470,7 @@ describe('an ALTER that commits while a request waits for it', () => {
             records.insert(stale.insert),
             records.update(stale.update),
             records.read(read),
-            records.list(list),
+            records.list(list, NEVER_STOPPED),
             records.delete(stale.removal),
           ] as const
           await waiting(entry.table, 5)

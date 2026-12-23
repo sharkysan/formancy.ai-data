@@ -1,10 +1,12 @@
 import type { DeleteOutcome, RecordAdapter, RecordFailure } from '@formancy/data-core'
 import { deleteTerms, listTerms, rowFilterTerms, throughTerms } from '@formancy/data-core'
 import type { ConnectionPool } from 'mssql'
+import { stopIfAborted } from '../sql/statement.js'
 import { deleteStatement } from './delete.js'
 import { definitionBytes, describedFrom } from './definition.js'
 import {
   attempt,
+  attemptUntil,
   checkAssigned,
   checkKey,
   DEFINITION_MOVED,
@@ -88,9 +90,11 @@ export function createSqlServerRecords(pool: ConnectionPool): RecordAdapter {
       return { ok: true, described, record: row.found === null ? null : recordFrom(row, request.columns, request.target.concurrency) }
     },
 
-    async list(request) {
+    async list(request, signal) {
+      stopIfAborted(signal)
       const terms = listTerms(request)
-      const rows = await attempt(pool, listStatement(request, terms), 'read')
+      // On the pool the writes use: an attention is in-band, and stops no statement but its own (0061, 0198).
+      const rows = await attemptUntil(pool, listStatement(request, terms), signal)
       if (!Array.isArray(rows)) return rows
       // Always a row: the description's, on the page's first record or beside none.
       const described = describedBy(rows[0] as Row)

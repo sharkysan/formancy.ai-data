@@ -403,4 +403,6 @@ export type {
   RuntimeRefusal,
   UnknownOutcome,
 } from './runtime.js'
+export { NEVER_STOPPED } from './signal.js'
+export type { StatementSignal } from './signal.js'
 export { CROSS_ORIGIN_REQUEST_HEADERS, EXPORT_MAX_BYTES, exportFileName, LIST_PAGE_SIZE, REQUEST_BODY_MAX_BYTES, WRITE_ID_HEADER } from './runtime.js'

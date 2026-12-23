@@ -1,6 +1,7 @@
 import { deleteTerms, listTerms, reachesPast, rowFilterTerms, throughTerms } from '@formancy/data-core'
 import type { DeleteOutcome, DescribedRead, InsertRequest, ListOutcome, ListRequest, RecordAdapter, RecordFailure, RecordOutcome } from '@formancy/data-core'
 import type { Sql } from 'postgres'
+import { stopIfAborted } from '../sql/cancel.js'
 import { run } from '../sql/statement.js'
 import type { TextResult, TextRow } from '../sql/statement.js'
 import { describedFrom, parseDefinition, READ_COMMITTED } from './definition.js'
@@ -9,6 +10,8 @@ import { recordFailure, sqlState } from './errors.js'
 import { attempt, CARDINALITY, DECLINED_INSERT, failedWrite, moved, onlyRow, pathOf, recordOf, untilLost, whyNotDeleted, whyNothingChanged } from './explain.js'
 import type { Ran } from './explain.js'
 import { listStatement } from './list.js'
+import { listRows, lockedListRows } from './list-run.js'
+import type { ListClients } from './list-run.js'
 import { checkInsert, checkKey, checkSupersede, checkUpdate, isVersion } from './requests.js'
 import { savePostgres } from './save.js'
 import { DESCRIBED_COLUMNS, describeStatement, insertStatement, lockStatement, reachLockStatement, readStatement, updateStatement } from './sql.js'
@@ -135,8 +138,14 @@ async function sendWrite(sql: Sql, lock: RecordStatement, path: WritePath, state
  * after the table's lock, and the guard is in the statement. Under any other
  * isolation it does not, so a read that reports one is asked again and a
  * write decided over one is run in a transaction that locks the table first.
+ *
+ * `lists` is a client for lists alone, on which a list whose caller gives up
+ * is stopped in the database (0198, `list-run.ts`). It must be one no other
+ * statement uses, the lookups' included. Without it lists run on `sql`, and
+ * one given up on is answered at once and left to finish.
  */
-export function createPostgresRecords(sql: Sql): RecordAdapter {
+export function createPostgresRecords(sql: Sql, options: { readonly lists?: Sql } = {}): RecordAdapter {
+  const clients: ListClients = { records: sql, lists: options.lists }
   return {
     async describe(table) {
       const ran = await attempt(sql, describeStatement(table), 'read')
@@ -160,14 +169,14 @@ export function createPostgresRecords(sql: Sql): RecordAdapter {
       return readAnswer(request, again.ok ? again : { ok: false, failure: recordFailure(again.error, 'read'), state: sqlState(again.error) }).answer
     },
 
-    async list(request) {
+    async list(request, signal) {
+      stopIfAborted(signal)
       const terms = listTerms(request)
       const statement = listStatement(request, terms)
-      const first = listAnswer(request, await attempt(sql, statement, 'read'))
+      const first = listAnswer(request, await listRows(clients, statement, signal))
       if (first.isolation === undefined || first.isolation === READ_COMMITTED) return first.answer
       // As a read (above): under another isolation the page is asked again after the table's lock.
-      const again = await lockedTransaction(sql, lockStatement(request.target.table, 'access share'), statement)
-      return listAnswer(request, again.ok ? again : { ok: false, failure: recordFailure(again.error, 'read'), state: sqlState(again.error) }).answer
+      return listAnswer(request, await lockedListRows(clients, lockStatement(request.target.table, 'access share'), statement, signal)).answer
     },
 
     async insert(request) {

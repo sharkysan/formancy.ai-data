@@ -1,4 +1,4 @@
-import { generateForm, planSave, planSaveList, recordPage, recordToken, rowsRequired } from '@formancy/data-core'
+import { generateForm, NEVER_STOPPED, planSave, planSaveList, recordPage, recordToken, rowsRequired } from '@formancy/data-core'
 import type {
   DatabaseKind,
   FieldBinding,
@@ -306,7 +306,7 @@ export async function plannedSave(
     if ('update' in body.record) {
       const list = planSaveList(bundle, body.record.update.record, context)
       if (!list.ok) throw new Error(`the rows were not planned: ${list.code}: ${list.message}`)
-      const page = await records.list(list.request)
+      const page = await records.list(list.request, NEVER_STOPPED)
       if (!page.ok) throw new Error(`the rows were not listed: ${page.code}: ${page.message}`)
       inputs.push({
         form: rows.form,

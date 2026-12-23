@@ -5,6 +5,7 @@ import {
   exportHeader,
   exportRecord,
   generateForm,
+  NEVER_STOPPED,
   offers,
   planCreate,
   planList,
@@ -110,7 +111,7 @@ async function described() {
 async function listed(change: Partial<RecordListQuery>, bindings = tickets.bindings): Promise<RecordList> {
   const plan = planList(states, bindings, policyOf(bindings), CLERK, { ...EVERY, ...change })
   if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-  const outcome = await records.list(plan.request)
+  const outcome = await records.list(plan.request, NEVER_STOPPED)
   if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
   return recordPage(bindings, plan, outcome.rows)
 }
@@ -251,7 +252,7 @@ async function exported(readable: readonly string[]): Promise<string[]> {
   })
   const plan = planList(states, tickets.bindings, policy, CLERK, EVERY)
   if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-  const outcome = await records.list(plan.request)
+  const outcome = await records.list(plan.request, NEVER_STOPPED)
   if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}`)
   const page = recordPage(tickets.bindings, plan, outcome.rows)
   const columns = exportColumns(tickets.form, tickets.bindings, plan.fields)

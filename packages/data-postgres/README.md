@@ -34,7 +34,10 @@ withRoutines.routines // each with its parameters by type oid and which have a d
 // Lookups on a client of their own, which no record statement uses (0061, below).
 const lookupSql = connectPostgres({ host, port, database, user, password, tls: { enabled: true, rejectUnauthorized: true }, applicationName: 'formancy-data lookups' })
 const lookups = createPostgresLookups(lookupSql) // LookupAdapter: search, resolve, rejects, byLabel, each with the caller's signal
-const records = createPostgresRecords(sql) // RecordAdapter: describe, read, list, insert, update, delete, save
+
+// Lists on another, so one given up on can be stopped in the database (0198, below).
+const listSql = connectPostgres({ host, port, database, user, password, tls: { enabled: true, rejectUnauthorized: true }, applicationName: 'formancy-data lists' })
+const records = createPostgresRecords(sql, { lists: listSql }) // RecordAdapter: describe, read, list, with the caller's signal, insert, update, delete, save
 
 // Actions on a client of their own, so a run holding its locks stalls no read or write (0160, below).
 const actionSql = connectPostgres({ host, port, database, user, password, tls: { enabled: true, rejectUnauthorized: true }, applicationName: 'formancy-data actions' })
@@ -444,7 +447,7 @@ time.
 [0061](../../docs/decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)
 has the decision; the server aborts a lookup's signal when the browser
 abandons the request or the lookup deadline passes. What this adapter does
-with it, in `lookups/cancel.ts`:
+with it, in `sql/cancel.ts`:
 
 - **The statement is stopped in the database.** The method rejects with the
   signal's own reason at once, never translated, and postgres.js sends
@@ -506,6 +509,20 @@ with it, in `lookups/cancel.ts`:
   `statement_timeout` ends in 57014 too, so a lookup it stops runs twice.
 - **The connection comes back when the driver settles the statement,** as for
   every other, so a cancelled statement still on its way out holds it.
+
+A list is stopped the same way when its request is abandoned, on a client
+of the lists' own
+([0198](../../docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md),
+`records/list-run.ts`): `createPostgresRecords(sql, { lists })`. Nothing
+else may use that client, the lookups included, whose deadline a few slow
+pages would use up. Without `lists`, a list runs on `sql` and is never
+cancelled there, since what a late cancel stopped could be a write: it
+rejects at once and its statement finishes. On a connection whose isolation
+is not READ COMMITTED, where a page is asked again behind the table's lock
+(0041), the cancel ends whichever statement of that transaction is running,
+and the transaction rolls back. `NEVER_STOPPED`, from
+`@formancy/data-core`, is the signal of a caller that never gives up.
+`list-limits.integration.test.ts` holds each.
 
 Measured on 2026-10-14 by a throwaway copy of `lookups-limits.integration.test.ts`
 on a Windows 11 workstation (Intel i9-10900K, Docker 28.3.3, Node 24.21.0)

@@ -10,6 +10,7 @@ import {
   generateForm,
   listCursor,
   listTerms,
+  NEVER_STOPPED,
   planBrowse,
   planList,
   planRead,
@@ -230,7 +231,7 @@ async function listed(
   const query = { ...EVERY, ...change }
   const plan = planList(snapshot, bindings, policy, context, query)
   if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-  const outcome = await adapter.list(plan.request)
+  const outcome = await adapter.list(plan.request, NEVER_STOPPED)
   if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
   return { ...recordPage(bindings, plan, outcome.rows), outcome }
 }
@@ -412,7 +413,7 @@ describe('a varchar under the database collation', covers('sqlserver', listCase(
       const page = async (change: Partial<RecordListQuery>): Promise<RecordList> => {
         const plan = planList(worded, bindings, policy, CLARA, { ...EVERY, ...change })
         if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-        const outcome = await records.list(plan.request)
+        const outcome = await records.list(plan.request, NEVER_STOPPED)
         if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
         return recordPage(bindings, plan, outcome.rows)
       }
@@ -592,7 +593,7 @@ const labelForm = (() => {
       const page = async (change: Partial<RecordListQuery>): Promise<RecordList> => {
         const plan = planList(labelled, bindings, policy, CLARA, { ...EVERY, ...change })
         if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-        const outcome = await records.list(plan.request)
+        const outcome = await records.list(plan.request, NEVER_STOPPED)
         if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
         return recordPage(bindings, plan, outcome.rows)
       }
@@ -706,7 +707,7 @@ describe('a key the table no longer holds', covers('sqlserver', listCase('key'))
     const page = async () => {
       const plan = planList(keyed, bindings, policy, CLARA, EVERY)
       if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-      const outcome = await records.list(plan.request)
+      const outcome = await records.list(plan.request, NEVER_STOPPED)
       if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
       return {
         plan,
@@ -748,7 +749,7 @@ describe('a file of shipments', covers('sqlserver', exportCase('shipments')), ()
   test("is the shipments' values as read, the same text on both engines", async () => {
     const plan = planList(snapshot, shipments.bindings, SHIPMENT_POLICY, CLARA, EVERY)
     if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-    const outcome = await records.list(plan.request)
+    const outcome = await records.list(plan.request, NEVER_STOPPED)
     if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
     const page = recordPage(shipments.bindings, plan, outcome.rows)
     expect(page.hasMore).toBe(false)
@@ -769,7 +770,7 @@ describe('a file of shipments', covers('sqlserver', exportCase('shipments')), ()
 async function browsed(query: Partial<BrowseQuery> & Pick<BrowseQuery, 'object'>, adapter = records, over = snapshot) {
   const plan = planBrowse(over, { equal: [], filter: [], search: '', sort: [], offset: 0, limit: 50, ...query })
   if (!plan.ok) throw new Error(`expected a browse, got ${plan.code}: ${plan.message}`)
-  const outcome = await adapter.list(plan.request)
+  const outcome = await adapter.list(plan.request, NEVER_STOPPED)
   if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
   return { plan, page: browsePage(outcome.rows, plan.request.limit) }
 }

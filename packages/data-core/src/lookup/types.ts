@@ -1,4 +1,5 @@
 import type { NormalizedType, ObjectRef } from '../metadata.js'
+import type { StatementSignal } from '../signal.js'
 
 /**
  * The kinds a lookup's key may have: those whose values have one spelling,
@@ -169,19 +170,8 @@ export type LabelMatch =
  */
 export type RowFilters = { readonly kind: 'unrestricted' } | { readonly kind: 'restricted'; readonly equal: readonly [RowFilterTerm, ...RowFilterTerm[]] }
 
-/**
- * The caller's AbortSignal, as much of it as an adapter reads. Spelled out
- * because data-core is built with no DOM and no Node types (formancy.ai
- * 0008); the platform's `AbortSignal` is assignable to it, and that is
- * what the server passes (0061).
- */
-export interface LookupSignal {
-  readonly aborted: boolean
-  /** What the caller aborted with: a lookup that stopped rejects with exactly this. */
-  readonly reason: unknown
-  addEventListener(type: 'abort', listener: () => void, options?: { once?: boolean }): void
-  removeEventListener(type: 'abort', listener: () => void): void
-}
+/** What stops a lookup's statement (0061): the signal every stoppable read takes, under the name this port gave it first. */
+export type LookupSignal = StatementSignal
 
 /**
  * The lookup half of the database port, which both adapters implement and one

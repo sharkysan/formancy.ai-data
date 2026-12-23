@@ -1,9 +1,9 @@
 import { labelMatches, labelQuery, lookupKeys, lookupPage, rejectedTokens, resolvedRows, rowFilterTerms } from '@formancy/data-core'
 import type { FoundRow, LookupAdapter, LookupConfig, LookupSignal } from '@formancy/data-core'
 import type { Sql } from 'postgres'
+import { runStoppable, stopIfAborted } from '../sql/cancel.js'
 import type { TextRow } from '../sql/statement.js'
 import { decodeCanonical } from '../sql/values.js'
-import { runLookup, stopIfAborted } from './cancel.js'
 import { ENCODING_STATEMENT, keysStatement, labelStatement, PARAMETER_LIMIT, searchStatement } from './sql.js'
 
 /**
@@ -38,9 +38,9 @@ function foundRows(config: LookupConfig, rows: readonly TextRow[]): FoundRow[] {
  * whose membership check throws (formancy.ai 0022), and a search that throws
  * shows the person an error rather than an empty list.
  *
- * Each statement stops when the caller's signal aborts (0061, `cancel.ts`):
- * the method rejects with the signal's reason at once, and PostgreSQL is sent
- * a cancel request for the statement. So `sql` must be a client no record
+ * Each statement stops when the caller's signal aborts (0061,
+ * `sql/cancel.ts`): the method rejects with the signal's reason at once, and
+ * PostgreSQL is sent a cancel request for the statement. So `sql` must be a client no record
  * statement uses. PostgreSQL stops whatever a backend runs when a cancel
  * arrives, and one that arrives after its own statement finished stops the
  * next statement there: on the lookups' own client that is another lookup,
@@ -56,12 +56,13 @@ function foundRows(config: LookupConfig, rows: readonly TextRow[]): FoundRow[] {
  */
 export function createPostgresLookups(sql: Sql): LookupAdapter {
   let unicode: boolean | undefined
-  const isUnicode = async (signal: LookupSignal): Promise<boolean> => (unicode ??= (await runLookup(sql, ENCODING_STATEMENT, signal)).rows[0]?.[0] === 'UTF8')
+  const isUnicode = async (signal: LookupSignal): Promise<boolean> =>
+    (unicode ??= (await runStoppable(sql, ENCODING_STATEMENT, signal)).rows[0]?.[0] === 'UTF8')
   return {
     async search(config, query, filters, signal) {
       stopIfAborted(signal)
       const statement = searchStatement(config, query, rowFilterTerms(filters))
-      const result = await runLookup(sql, statement, signal)
+      const result = await runStoppable(sql, statement, signal)
       return lookupPage(config, foundRows(config, result.rows), query.limit)
     },
 
@@ -71,7 +72,7 @@ export function createPostgresLookups(sql: Sql): LookupAdapter {
       const keys = lookupKeys(config, tokens)
       if (keys.length === 0) return []
       const statement = keysStatement(config, keys, terms, true)
-      const result = await runLookup(sql, statement, signal)
+      const result = await runStoppable(sql, statement, signal)
       return resolvedRows(config, tokens, foundRows(config, result.rows))
     },
 
@@ -81,7 +82,7 @@ export function createPostgresLookups(sql: Sql): LookupAdapter {
       const keys = lookupKeys(config, tokens)
       if (keys.length === 0) return rejectedTokens(tokens, [])
       const statement = keysStatement(config, keys, terms, false)
-      const result = await runLookup(sql, statement, signal)
+      const result = await runStoppable(sql, statement, signal)
       return rejectedTokens(
         tokens,
         foundRows(config, result.rows).map((row) => row.key),
@@ -95,7 +96,7 @@ export function createPostgresLookups(sql: Sql): LookupAdapter {
       const asked = labelQuery(config, labels, PARAMETER_LIMIT - terms.length - 7)
       if (asked.labels.length === 0) return labelMatches(config, labels, asked, [])
       const query = asked.skeletons === null || (await isUnicode(signal)) ? asked : { ...asked, skeletons: null }
-      const result = await runLookup(sql, labelStatement(config, query, terms), signal)
+      const result = await runStoppable(sql, labelStatement(config, query, terms), signal)
       return labelMatches(config, labels, query, foundRows(config, result.rows))
     },
   }
