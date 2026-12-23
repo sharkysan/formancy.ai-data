@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 
-/** A lookup request's signal, aborted when its client leaves before the answer, and the call that stops listening. */
+/** A read's signal, a lookup's (0061) or a page of records' (0198), aborted when its client leaves before the answer, and the call that stops listening. */
 export interface Abandonment {
   readonly signal: AbortSignal
   /** Removes the listeners: called once the route has its answer, whichever way. */
@@ -42,5 +42,27 @@ export function abandonment(request: FastifyRequest, reply: FastifyReply): Aband
       response.off('close', gone)
       socket.off('close', gone)
     },
+  }
+}
+
+/** What a client that left is answered, with 499: nobody reads it, and it exists so the trail's event for the request says what happened (0023, 0033). */
+export const LEFT_REFUSAL = {
+  code: 'abandoned',
+  message: 'The client closed the connection before the answer; the database was told to stop the statement.',
+} as const
+
+/**
+ * What `read` answers, or `undefined` where its client left and it was
+ * stopped (0198): an adapter then rejects with the signal's own reason,
+ * which is told by identity, so that a failure of the database's is never
+ * taken for a client that left.
+ */
+export async function unlessLeft<T extends object>(abandoned: Abandonment, read: (signal: AbortSignal) => Promise<T>): Promise<T | undefined> {
+  const { signal } = abandoned
+  try {
+    return await read(signal)
+  } catch (error) {
+    if (signal.aborted && error === signal.reason) return undefined
+    throw error
   }
 }

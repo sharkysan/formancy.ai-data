@@ -18,13 +18,14 @@ import type { RuntimeAuditEvent } from '../audit.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConnectionConfig, ConnectionRegistry } from '../connections.js'
 import { createConnectionRegistry } from '../connections.js'
-import { DRIVER_FACTORIES, POSTGRES_LOOKUPS_APPLICATION } from '../drivers.js'
+import { DRIVER_FACTORIES, POSTGRES_LISTS_APPLICATION, POSTGRES_LOOKUPS_APPLICATION } from '../drivers.js'
 
 /*
  * A lookup statement stops when its request is abandoned or its deadline
- * passes (0061), over real HTTP, through the real drivers, on real
- * PostgreSQL 17 and SQL Server 2022 (0003). The statement is made to wait
- * in the database behind a table its owner holds locked (`blockTable`), so
+ * passes (0061), and a page of records when its request is (0198), over
+ * real HTTP, through the real drivers, on real PostgreSQL 17 and SQL Server
+ * 2022 (0003). The statement is made to wait in the database behind a table
+ * its owner holds locked (`blockTable`), so
  * "the database finished the scan for nobody" is visible as a statement
  * still waiting, and "the database was told to stop it" as one that stopped
  * waiting while the lock was still held.
@@ -297,6 +298,29 @@ describe.each(ENGINES)('lookup limits on $engine', ({ connection }) => {
     }
   })
 
+  // A page of records is stopped as a search is (0198): before, a grid that
+  // moved on left its page waiting, and then sorting, in the database, on a
+  // connection the next page needed. The trail says the client left, not
+  // that the database failed.
+  test('an abandoned page stops its statement, and the trail says abandoned', async () => {
+    expect((await call('patient', `/v1/forms/${form}/records/list`, {})).status).toBe(200)
+    events.length = 0
+    const blocked = await locked(connection, ORDER)
+    try {
+      const controller = new AbortController()
+      const sent = call('patient', `/v1/forms/${form}/records/list`, {}, clerk, controller.signal)
+      await until(async () => (await blocked.waiting()) === 1, 'the page waited behind the lock')
+      controller.abort()
+      await expect(sent).rejects.toThrow()
+      await until(async () => (await blocked.waiting()) === 0, 'the abandoned page stopped waiting while the lock was held')
+      await until(async () => events.some((event) => event.operation === 'list'), 'the abandoned request was audited')
+      expect(events).toEqual([expect.objectContaining({ operation: 'list', form, status: 499, outcome: 'abandoned' })])
+    } finally {
+      await blocked.release()
+    }
+    expect((await call('patient', `/v1/forms/${form}/records/list`, {})).status).toBe(200)
+  })
+
   // (b) A search past the deadline is refused with a code of its own, alike
   // on both engines: `unavailable` would invite a retry, and a contains
   // search that timed out reads the same rows again (0028). A resolve reads
@@ -410,6 +434,41 @@ describe('the PostgreSQL lookups client', () => {
       expect((await read).status).toBe(200)
     } finally {
       if (!released) await Promise.all([customers.release(), orderTable.release()])
+      await sql.end({ timeout: 5 })
+    }
+  })
+
+  // A page's late cancel must reach neither a write nor a lookup (0198), so
+  // lists have a client of their own too. A list and a read of one record
+  // both wait for the order table: only the list's backend is the lists'.
+  test('runs lists on a client of its own, which pg_stat_activity names', async () => {
+    const created = await call('patient', '/v1/forms/pg-order/records/create', {
+      answers: { customer: await firstCustomer('pg'), order_date: '2026-12-22', status: 'placed', amount: '5', notes: 'listed while locked' },
+    })
+    expect(created.status).toBe(201)
+    const { record } = created.json as { record: string }
+    const orderTable = await locked('pg', ORDER)
+    const sql = pgOwner()
+    let released = false
+    try {
+      const list = call('patient', '/v1/forms/pg-order/records/list', {})
+      await until(async () => (await orderTable.waiting()) === 1, 'the list waited')
+      const waiting = async () =>
+        (
+          await sql<Array<{ application: string }>>`
+            select a.application_name as application from pg_catalog.pg_locks as l join pg_catalog.pg_stat_activity as a on a.pid = l.pid
+            where not l.granted and l.relation = 'sales."order"'::pg_catalog.regclass`
+        ).map((row) => row.application)
+      expect(await waiting()).toEqual([POSTGRES_LISTS_APPLICATION])
+      const read = call('patient', '/v1/forms/pg-order/records/read', { record })
+      await until(async () => (await orderTable.waiting()) === 2, 'the read waited too')
+      expect((await waiting()).filter((application) => application === POSTGRES_LISTS_APPLICATION)).toHaveLength(1)
+      await orderTable.release()
+      released = true
+      expect((await list).status).toBe(200)
+      expect((await read).status).toBe(200)
+    } finally {
+      if (!released) await orderTable.release()
       await sql.end({ timeout: 5 })
     }
   })

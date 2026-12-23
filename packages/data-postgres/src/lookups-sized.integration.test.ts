@@ -1,4 +1,4 @@
-import { buildLookupConfig, encodeKeyToken, generateForm, listCursor, planList, recordPage } from '@formancy/data-core'
+import { buildLookupConfig, encodeKeyToken, generateForm, listCursor, NEVER_STOPPED, planList, recordPage } from '@formancy/data-core'
 import type { FormPolicy, LookupConfig, LookupResult, PolicyContext, RowFilters } from '@formancy/data-core'
 import type { PostgresFixture } from '@formancy/data-fixtures'
 import {
@@ -338,7 +338,7 @@ describe('a page of the sized customers deep in key order (0108)', () => {
   // the tenant's rows from the first to the anchor, as the offset does.
   test('reads the row it continues after and the page, where the offset reads every row before it', async () => {
     const { bindings, plan } = await planned()
-    const keyset = await capture(() => createPostgresRecords(writer).list(plan.request))
+    const keyset = await capture(() => createPostgresRecords(writer).list(plan.request, NEVER_STOPPED))
     if (!keyset.answer.ok) throw new Error(keyset.answer.message)
     expect(keyset.answer.after).toBe('found')
     const page = recordPage(bindings, plan, keyset.answer.rows)
@@ -346,7 +346,7 @@ describe('a page of the sized customers deep in key order (0108)', () => {
     const after = await explain(keyset.statement, 'serial')
     for (const scan of customerScans(after)) expect(scan['Actual Loops'], 'a scan on customer ran more than once').toBe(1)
 
-    const offset = await capture(() => createPostgresRecords(writer).list({ ...plan.request, after: null, offset: deep.before }))
+    const offset = await capture(() => createPostgresRecords(writer).list({ ...plan.request, after: null, offset: deep.before }, NEVER_STOPPED))
     if (!offset.answer.ok) throw new Error(offset.answer.message)
     expect(recordPage(bindings, plan, offset.answer.rows).rows.map((row) => row.answers['customer_no'])).toEqual(deep.page)
     const atOffset = await explain(offset.statement, 'serial')

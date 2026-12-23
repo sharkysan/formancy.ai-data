@@ -1,4 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createSnapshot, describedOf, EMPTY_PRESENTATION, generateForm, recordToken } from '@formancy/data-core'
@@ -18,6 +19,7 @@ import type {
   RecordValue,
   SaveOutcome,
   SaveRequest,
+  StatementSignal,
 } from '@formancy/data-core'
 import type { IdentityVerifier } from '@formancy/data-identity'
 import type { FastifyInstance } from 'fastify'
@@ -215,6 +217,9 @@ function stored(request: SaveRequest): SaveOutcome {
 
 let saves: SaveRequest[]
 let lists: ListRequest[]
+/** What each list was handed to stop it by, and what the fake list waits for before it answers. */
+let signals: StatementSignal[]
+let listing: Promise<void> | undefined
 let reads: number
 let describes: number
 let writes: string[]
@@ -241,8 +246,10 @@ function registry(): ConnectionRegistry {
       reads += 1
       return { ok: true, described: describedAs(request.target.table), record: { values: { id: '7', tenant_id: '1', notes: 'before' }, version: V1 } }
     },
-    list: async (request) => {
+    list: async (request, signal) => {
       lists.push(request)
+      signals.push(signal)
+      await listing
       const line = (no: string) => ({ values: { order_id: '7', line_no: no, quantity: '2', product_id: null }, version: V1 })
       return { ok: true, described: describedAs(request.target.table), rows: [line('1'), line('2')], after: null }
     },
@@ -279,6 +286,8 @@ function bundleOf(request: GenerationRequest, policy: FormPolicy): BundleV2 {
 beforeEach(async () => {
   saves = []
   lists = []
+  signals = []
+  listing = undefined
   reads = 0
   describes = 0
   writes = []
@@ -429,6 +438,38 @@ describe('a save over a saved record', () => {
         ],
       },
     ])
+  })
+
+  // A save goes on after its client leaves (0031), and so does its read of
+  // the rows it is about to change: stopped as a page nobody waits for is
+  // (0198), a browser that closed while its save was on the way would lose
+  // the save, with nobody left to tell.
+  test('reads its rows and saves them though its client left meanwhile', async () => {
+    let answer: () => void = () => {}
+    listing = new Promise((resolve) => {
+      answer = resolve
+    })
+    await app.listen({ host: '127.0.0.1', port: 0 })
+    try {
+      const controller = new AbortController()
+      const sent = fetch(`http://127.0.0.1:${String((app.server.address() as AddressInfo).port)}/v1/forms/order/records/save`, {
+        method: 'POST',
+        headers: { ...as('clerk'), 'content-type': 'application/json' },
+        body: JSON.stringify(SAVED_ORDER([{ delete: { record: LINE_2, version: V1 } }])),
+        signal: controller.signal,
+      })
+      const closed = new Promise<void>((resolve) => app.server.once('connection', (socket) => socket.once('close', () => resolve())))
+      while (lists.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      controller.abort()
+      await expect(sent).rejects.toThrow()
+      await closed
+      expect(signals.map((signal) => signal.aborted)).toEqual([false])
+      answer()
+      while (saves.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      expect(saves[0]?.children[0]).toMatchObject({ deletes: [{ expectedVersion: V1 }] })
+    } finally {
+      await app.close()
+    }
   })
 
   // A row the order's list does not hold -- another order's, or one this

@@ -1,5 +1,6 @@
 import {
   generateForm,
+  NEVER_STOPPED,
   planBrowse,
   planCreate,
   planDelete,
@@ -331,7 +332,7 @@ describe('a refusal worded for the person is only ever a write’s', () => {
   test('a read whose function raises the prefix is refused', async () => {
     const plan = planBrowse(snapshot, { object: { schema: 'declining', name: 'peeked' }, equal: [], filter: [], search: '', sort: [], offset: 0, limit: 50 })
     if (!plan.ok) throw new Error(`expected a browse, got ${plan.code}: ${plan.message}`)
-    const outcome = await records.list(plan.request)
+    const outcome = await records.list(plan.request, NEVER_STOPPED)
     expect(outcome).toMatchObject({ ok: false, code: 'refused' })
     expect(outcome).not.toHaveProperty('reason')
   })

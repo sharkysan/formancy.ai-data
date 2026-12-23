@@ -12,6 +12,16 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **A page of records nobody waits for stops in the database**
+  ([0198](docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)):
+  a form's list, a browse and an export's page, which ran to their end for
+  nobody. PostgreSQL's lists have a client of their own: up to 40
+  connections a database from each server process, where it was 30.
+  `RecordAdapter.list` takes a signal, `createPostgresRecords` that client,
+  `{ lists }`.
+
 ## 0.7.1 — 2026-12-22
 
 **A security release of Formancy Data: replace every container that runs

@@ -4,6 +4,7 @@ import {
   findObject,
   generateForm,
   lookupRowFilter,
+  NEVER_STOPPED,
   planCreate,
   planDelete,
   planList,
@@ -224,7 +225,7 @@ async function listed(actor: PolicyContext, change: Partial<RecordListQuery>): P
   const query = { ...EVERY, ...change }
   const plan = planList(snapshot, deliveries, DELIVERY_POLICY, actor, query)
   if (!plan.ok) throw new Error(`expected a list, got ${plan.code}: ${plan.message}`)
-  const outcome = await records.list(plan.request)
+  const outcome = await records.list(plan.request, NEVER_STOPPED)
   if (!outcome.ok) throw new Error(`expected a page, got ${outcome.code}: ${outcome.message}`)
   return recordPage(deliveries, plan, outcome.rows)
 }

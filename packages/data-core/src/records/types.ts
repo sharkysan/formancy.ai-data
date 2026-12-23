@@ -1,6 +1,7 @@
 import type { ApiValue } from '../codecs/codec.js'
 import type { LookupDisplayColumn, LookupKeyColumn, LookupKeyType, LookupSearchColumn, LookupSearchType, RowFilters, RowFilterType } from '../lookup/types.js'
 import type { ColumnMeta, NormalizedType, ObjectMeta, ObjectRef } from '../metadata.js'
+import type { StatementSignal } from '../signal.js'
 import type { SaveOutcome, SaveRequest } from './save-types.js'
 
 /**
@@ -514,7 +515,7 @@ export type ListOutcome = { ok: true; described: DescribedTable; rows: Array<Omi
  * splits on dots.
  *
  * A database error is translated to a `RecordFailure`, never thrown; only a
- * programming error throws.
+ * programming error throws, and a list stopped at its caller's signal.
  *
  * And the table is described where it is used (0041). `describe` reads the
  * root's definition in one statement, and every read returns it from the
@@ -529,7 +530,17 @@ export type ListOutcome = { ok: true; described: DescribedTable; rows: Array<Omi
 export interface RecordAdapter {
   describe(table: ObjectRef): Promise<Described>
   read(request: ReadRequest): Promise<DescribedRead>
-  list(request: ListRequest): Promise<ListOutcome>
+  /**
+   * One page (0044), until `signal` aborts (0198), under the contract a
+   * lookup's signal has (`LookupAdapter`, 0061): already aborted, nothing is
+   * sent; aborted while the statement runs, the database is told to stop it;
+   * either way this rejects at once with exactly `signal.reason`, the one
+   * rejection here that is not a programming error. A page read before the
+   * abort is returned as it came, and no statement but a stoppable read is
+   * ever stopped by it. Last and required, so the type checker finds every
+   * caller; one that never gives up passes `NEVER_STOPPED`.
+   */
+  list(request: ListRequest, signal: StatementSignal): Promise<ListOutcome>
   insert(request: InsertRequest): Promise<RecordOutcome>
   update(request: UpdateRequest): Promise<RecordOutcome>
   /** A change from a date (0113): the next version as read back, or why nothing was ended. */

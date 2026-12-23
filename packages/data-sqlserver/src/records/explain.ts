@@ -1,7 +1,7 @@
-import type { ClockColumn, RecordColumn, RecordConcurrency, RecordFailure, RecordRead, RecordTarget, RecordValue } from '@formancy/data-core'
+import type { ClockColumn, RecordColumn, RecordConcurrency, RecordFailure, RecordRead, RecordTarget, RecordValue, StatementSignal } from '@formancy/data-core'
 import { decodeRowversion, encodeRowversion } from '@formancy/data-core'
 import type { ConnectionPool } from 'mssql'
-import { prepare, send } from '../sql/statement.js'
+import { prepare, runUntil, send } from '../sql/statement.js'
 import type { Statement } from '../sql/statement.js'
 import { fromCanonicalText } from '../sql/values.js'
 import { failureFor } from './errors.js'
@@ -115,6 +115,23 @@ export function recordFrom(row: Row, columns: readonly RecordColumn[], concurren
       }),
     ),
     version: versionToken(concurrency, row),
+  }
+}
+
+/**
+ * Runs one read until its caller gives up (0198), and turns what the driver
+ * rejected it with into a failure, as `attempt` does. Given up on, the
+ * statement is stopped by an attention on its own connection (`runUntil`),
+ * and this throws exactly `signal.reason`, so a route tells it from a
+ * failure of the database's by identity.
+ */
+export async function attemptUntil(pool: ConnectionPool, statement: Statement, signal: StatementSignal): Promise<Row[] | RecordFailure> {
+  const answer = runUntil<Row>(pool, statement, signal)
+  try {
+    return await answer
+  } catch (error) {
+    if (signal.aborted && error === signal.reason) throw error
+    return failureFor(error, 'read', [])
   }
 }
 

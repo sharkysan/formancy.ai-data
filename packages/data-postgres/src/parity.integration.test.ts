@@ -4,6 +4,7 @@ import {
   encodeKeyToken,
   findObject,
   generateForm,
+  NEVER_STOPPED,
   planCreate,
   planRead,
   rowFilterTerms,
@@ -211,23 +212,26 @@ describe('a row filter compares the canonical value exactly (FILTER_PARITY)', ()
         expect(new Set(await lookups.rejects(items(), named, filters, NEVER))).toEqual(new Set(named.filter((token) => !expected.has(token))))
 
         // A list of the table under the same filter lists exactly those rows (0044).
-        const listed = await createPostgresRecords(owner).list({
-          target: tenantItem(),
-          columns: [col('tenant_item', 'tenant_code'), col('tenant_item', 'item_no')],
-          filters,
-          through: [],
-          related: [],
-          equal: [],
-          filter: [],
-          search: null,
-          sort: [
-            { column: 'tenant_code', direction: 'asc', nulls: null },
-            { column: 'item_no', direction: 'asc', nulls: null },
-          ],
-          after: null,
-          offset: 0,
-          limit: 50,
-        })
+        const listed = await createPostgresRecords(owner).list(
+          {
+            target: tenantItem(),
+            columns: [col('tenant_item', 'tenant_code'), col('tenant_item', 'item_no')],
+            filters,
+            through: [],
+            related: [],
+            equal: [],
+            filter: [],
+            search: null,
+            sort: [
+              { column: 'tenant_code', direction: 'asc', nulls: null },
+              { column: 'item_no', direction: 'asc', nulls: null },
+            ],
+            after: null,
+            offset: 0,
+            limit: 50,
+          },
+          NEVER_STOPPED,
+        )
         if (!listed.ok) throw new Error(`expected a page, got ${listed.code}`)
         expect(new Set(listed.rows.map((row) => tokenOf(String(row.values['tenant_code']), String(row.values['item_no']))))).toEqual(expected)
 

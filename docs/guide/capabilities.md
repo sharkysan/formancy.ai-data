@@ -246,6 +246,9 @@ get*](../../README.md#what-you-get) is the short version, and
   deadline, is stopped in the database rather than left to finish for
   nobody; a search still reads every row the filter admits
   ([0061](../decisions/0061-a-lookup-statement-stops-when-its-request-is-abandoned-or-its-deadline-passes.md)).
+  So is a page of records whose request is abandoned, though one somebody
+  waits for has no deadline
+  ([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
 - **A lookup may offer only some rows to pick.** A generation request
   gives a lookup a condition on its target's columns -- "active customers
   only", an equality, a yes/no or an empty column, the same for every

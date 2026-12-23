@@ -22,6 +22,7 @@ import {
   encodeKeyToken,
   findObject,
   generateForm,
+  NEVER_STOPPED,
   planCreate,
   planRead,
   scopeRowFilters,
@@ -253,23 +254,26 @@ describe('FILTER_PARITY: a row filter compares the canonical value exactly', () 
       expect(named.filter((candidate) => !rejected.includes(candidate)).sort()).toEqual(expected)
 
       // A list of the table under the same filter lists exactly those rows (0044).
-      const listed = await createSqlServerRecords(owner).list({
-        target: versioned(parity, TENANT_ITEM),
-        columns: [columnOf(parity, TENANT_ITEM, 'tenant_code'), columnOf(parity, TENANT_ITEM, 'item_no')],
-        filters,
-        through: [],
-        related: [],
-        equal: [],
-        filter: [],
-        search: null,
-        sort: [
-          { column: 'tenant_code', direction: 'asc', nulls: null },
-          { column: 'item_no', direction: 'asc', nulls: null },
-        ],
-        after: null,
-        offset: 0,
-        limit: 50,
-      })
+      const listed = await createSqlServerRecords(owner).list(
+        {
+          target: versioned(parity, TENANT_ITEM),
+          columns: [columnOf(parity, TENANT_ITEM, 'tenant_code'), columnOf(parity, TENANT_ITEM, 'item_no')],
+          filters,
+          through: [],
+          related: [],
+          equal: [],
+          filter: [],
+          search: null,
+          sort: [
+            { column: 'tenant_code', direction: 'asc', nulls: null },
+            { column: 'item_no', direction: 'asc', nulls: null },
+          ],
+          after: null,
+          offset: 0,
+          limit: 50,
+        },
+        NEVER_STOPPED,
+      )
       if (!listed.ok) throw new Error(`expected a page, got ${listed.code}`)
       expect(listed.rows.map((row) => token([String(row.values['tenant_code']), String(row.values['item_no'])])).sort()).toEqual(expected)
 

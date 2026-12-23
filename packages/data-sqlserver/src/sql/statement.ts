@@ -1,4 +1,4 @@
-import type { LookupSignal } from '@formancy/data-core'
+import type { StatementSignal } from '@formancy/data-core'
 import type { ConnectionPool, ISqlType, Request } from 'mssql'
 
 /** One bound value: a generated name, the driver type it travels as, and the value. */
@@ -68,14 +68,15 @@ export async function run<Row>(pool: ConnectionPool, statement: Statement): Prom
 }
 
 /**
- * Runs one lookup statement until `signal` aborts (0061). Already aborted: it
- * throws `signal.reason` and builds and sends nothing -- the check that also
- * stops a resolve between two key groups, since a listener added to a signal
- * that has already aborted is never called. Aborted while the statement is on
- * its way or running: `request.cancel()` sends a TDS attention on the
- * statement's own connection, and this rejects with exactly `signal.reason`
- * at once, without waiting for the server's acknowledgement. An answer read
- * before the abort is returned as it came.
+ * Runs one read, a lookup's statement (0061) or a list's (0198), until
+ * `signal` aborts. Already aborted: it throws `signal.reason` and builds and
+ * sends nothing -- the check that also stops a resolve between two key
+ * groups, since a listener added to a signal that has already aborted is
+ * never called. Aborted while the statement is on its way or running:
+ * `request.cancel()` sends a TDS attention on the statement's own
+ * connection, and this rejects with exactly `signal.reason` at once, without
+ * waiting for the server's acknowledgement. An answer read before the abort
+ * is returned as it came.
  *
  * Attention is in-band: tedious waits for the server to acknowledge it
  * before the connection takes another request, so a cancel can only ever
@@ -89,14 +90,15 @@ export async function run<Row>(pool: ConnectionPool, statement: Statement): Prom
  * this has rejected, and is dropped: by then nobody is waiting for it. The
  * connection goes back to the pool when it arrives.
  *
- * No `requestTimeout` is set here: the deadline is the caller's signal, one
- * timer the same on both engines that also counts the wait for a pooled
- * connection, which tedious's timer, started at send, does not. mssql's
- * default request timeout of 15 s, which it hands tedious for every request
- * (lib/tedious/connection-pool.js), still bounds every statement, a
- * lookup's included.
+ * No `requestTimeout` is set here: a lookup's deadline is the caller's
+ * signal, one timer the same on both engines that also counts the wait for a
+ * pooled connection, which tedious's timer, started at send, does not.
+ * mssql's default request timeout of 15 s, which it hands tedious for every
+ * request (lib/tedious/connection-pool.js), still bounds every statement, a
+ * lookup's included; a list has no deadline, so that and its caller are all
+ * that bound it.
  */
-export function runUntil<Row>(pool: ConnectionPool, statement: Statement, signal: LookupSignal): Promise<Row[]> {
+export function runUntil<Row>(pool: ConnectionPool, statement: Statement, signal: StatementSignal): Promise<Row[]> {
   stopIfAborted(signal)
   const request = prepare(pool, statement)
   const answer = send<Row>(request, statement)
@@ -120,6 +122,6 @@ export function runUntil<Row>(pool: ConnectionPool, statement: Statement, signal
 }
 
 /** Throws `signal.reason` when the caller has already gone, so nothing is built or sent for it. */
-export function stopIfAborted(signal: LookupSignal): void {
+export function stopIfAborted(signal: StatementSignal): void {
   if (signal.aborted) throw signal.reason
 }

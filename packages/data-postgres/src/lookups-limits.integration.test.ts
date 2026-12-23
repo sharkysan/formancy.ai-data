@@ -6,7 +6,7 @@ import postgres from 'postgres'
 import type { Sql } from 'postgres'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { connectPostgres, createPostgresLookups, discoverPostgres } from './index.js'
-import { runLookup } from './lookups/cancel.js'
+import { runStoppable } from './sql/cancel.js'
 
 /**
  * A lookup statement stops when its caller's signal aborts (0061), against
@@ -376,7 +376,7 @@ describe('a cancel that arrives late', () => {
     const expected = await createPostgresLookups(sql).search(config, muster, TENANT_1, NEVER)
 
     const controller = new AbortController()
-    const abandoned = failure(runLookup(sql, sleeping('limits_late', '1'), controller.signal))
+    const abandoned = failure(runStoppable(sql, sleeping('limits_late', '1'), controller.signal))
     await until(() => asleep(application), 'the abandoned lookup was past its execute')
     const gate = hold()
     const reason = new Error('typed on')
@@ -515,10 +515,10 @@ describe('an abort before PostgreSQL has described the statement', () => {
     await ask(sql, 'search', NEVER)
     hop.delayAnswers(100)
     const ahead = new AbortController()
-    const first = failure(runLookup(sql, sleeping('limits_ahead'), ahead.signal))
+    const first = failure(runStoppable(sql, sleeping('limits_ahead'), ahead.signal))
     await until(async () => (await backendOf(application))?.state === 'active', 'the first sleep held the one connection')
     const controller = new AbortController()
-    const queued = failure(runLookup(sql, sleeping('limits_queued'), controller.signal))
+    const queued = failure(runStoppable(sql, sleeping('limits_queued'), controller.signal))
     await new Promise((resolve) => setImmediate(resolve))
     const reason = new Error('left the queue')
     controller.abort(reason)
@@ -535,7 +535,7 @@ describe('an abort before PostgreSQL has described the statement', () => {
     const expected = await ask(sql, 'search', NEVER)
     hop.delayAnswers(100)
     const controller = new AbortController()
-    const pending = failure(runLookup(sql, sleeping('limits_same_tick'), controller.signal))
+    const pending = failure(runStoppable(sql, sleeping('limits_same_tick'), controller.signal))
     const reason = new Error('aborted at once')
     controller.abort(reason)
     expect(await pending).toBe(reason)
@@ -562,7 +562,7 @@ describe('an abort before PostgreSQL has described the statement', () => {
     // A cancel request's code, 80877102, as it crosses: on no other message.
     const cancels = hop.countSent(Buffer.from([0x04, 0xd2, 0x16, 0x2e]))
     const controller = new AbortController()
-    const pending = failure(runLookup(sql, sleeping('limits_overtaken'), controller.signal))
+    const pending = failure(runStoppable(sql, sleeping('limits_overtaken'), controller.signal))
     await until(async () => sent() === 1, 'the statement was sent')
     const execute = hop.holdOpenConnections()
     gates.push(execute)
@@ -585,7 +585,7 @@ describe('an abort before PostgreSQL has described the statement', () => {
     hop.delayAnswers(100)
     const sent = hop.countSent(Buffer.from('limits_first_trip'))
     const controller = new AbortController()
-    const pending = failure(runLookup(sql, sleeping('limits_first_trip'), controller.signal))
+    const pending = failure(runStoppable(sql, sleeping('limits_first_trip'), controller.signal))
     await until(async () => sent() === 1, 'the statement was sent')
     const reason = new Error('typed on')
     controller.abort(reason)
@@ -613,7 +613,7 @@ describe('a lookup stopped part-way through its answer', () => {
     const sql = lookupClient(application)
     const expected = await ask(sql, operation, NEVER)
     const controller = new AbortController()
-    const pending = failure(runLookup(sql, PART_WAY, controller.signal))
+    const pending = failure(runStoppable(sql, PART_WAY, controller.signal))
     await until(() => asleep(application), 'the statement sent its rows and slept')
     const reason = new Error('typed on')
     controller.abort(reason)
