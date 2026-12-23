@@ -5,7 +5,7 @@
 //   verify-publish.mjs --stage content --report release-report/release-report.json \
 //     --tarballs release-tarballs --notes release-report/RELEASE_NOTES.md --release <r> --version <v>
 //   verify-publish.mjs --stage sbom --report release-report/release-report.json --sbom <file> --installed <package-lock.json>
-//   verify-publish.mjs --stage downloads --report ... --tarballs ... --notes ... --sbom ... --release <r> --version <v>
+//   verify-publish.mjs --stage downloads --report ... --tarballs ... --notes ... --sbom <dir> --release <r> --version <v>
 //
 // `content` refuses, a sentence each: a report with problems, a partial or
 // local one, or one of another commit, run, release or version; tarballs that
@@ -29,8 +29,12 @@
 //
 // `downloads`, in the publish job, refuses any file it downloaded that is not
 // byte for byte one `check` pinned, any pinned file it did not download, and
-// a report that is not this run's, green and whole. publish.mjs applies the
-// same to the report and the tarballs again before its first `npm publish`.
+// a report that is not this run's, green and whole. Each artefact is a
+// directory of its own, read whole: fetched over the checkout, one could
+// replace this file, and be judged by what it brought. The SBOM's pin was
+// written after cdxgen ran, so it speaks for the SBOM's directory and for
+// nothing `content` pinned before. publish.mjs applies the same to the report
+// and the tarballs again before its first `npm publish`.
 // Every job of a run can write to the run's artefacts, `check` included, so
 // the pin is what ties what is published to what was checked.
 
@@ -246,7 +250,7 @@ export function pinned(files) {
  * the JSON of it, as a job output carries it) and the `files` downloaded:
  * each a sentence. A pin that is missing or empty refuses everything.
  */
-function pinProblems(checked, files) {
+export function pinProblems(checked, files) {
   const pins = typeof checked === 'string' ? readPins(checked) : checked
   if (pins === null || pins === undefined || typeof pins !== 'object' || Object.keys(pins).length === 0)
     return ['the check job pinned no file, so nothing downloaded here can be shown to be what it checked']
@@ -292,13 +296,13 @@ export function publishProblems({ sbom, ...inputs }) {
   return [...contentProblems(inputs), ...sbomProblems(inputs.report, sbom)]
 }
 
-/** Every file directly under `dir`, as `{ path, bytes }` with the path as the workflow names it, '/'-separated. */
-function filesIn(dir) {
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
+/** Every file in `dir`, whatever directory of it holds it, as `{ path, bytes }` with the path as the workflow names it, '/'-separated. */
+export function filesIn(dir) {
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
     .sort()
-    .map((name) => ({ path: relative(process.cwd(), join(dir, name)).replaceAll('\\', '/'), bytes: readFileSync(join(dir, name)) }))
+    .map((file) => ({ path: relative(process.cwd(), file).replaceAll('\\', '/'), bytes: readFileSync(file) }))
 }
 
 /** The tarballs under `dir`, as describeTarball() gives them. */
@@ -353,15 +357,11 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release-report/veri
     if (problems.length === 0)
       output('checked', JSON.stringify(pinned([{ path: relative(process.cwd(), file).replaceAll('\\', '/'), bytes: readFileSync(file) }])))
   } else if (stage === 'downloads') {
-    const sbom = resolve(option('--sbom'))
-    // Both of check's pins, or none: a stage whose output is missing pinned nothing.
-    const [content, bom] = [process.env.CHECKED, process.env.CHECKED_SBOM].map(readPins)
-    const files = [
-      ...filesIn(dirname(reportFile)),
-      ...filesIn(resolve(option('--tarballs'))),
-      { path: relative(process.cwd(), sbom).replaceAll('\\', '/'), bytes: readFileSync(sbom) },
+    const files = [...filesIn(dirname(reportFile)), ...filesIn(resolve(option('--tarballs')))]
+    problems = [
+      ...downloadedProblems({ ...run(), checked: process.env.CHECKED, files, report }),
+      ...pinProblems(process.env.CHECKED_SBOM, filesIn(resolve(option('--sbom')))),
     ]
-    problems = downloadedProblems({ ...run(), checked: content === null || bom === null ? null : { ...content, ...bom }, files, report })
   } else throw new Error(`verify-publish.mjs --stage is content, sbom or downloads, not ${stage}`)
   for (const problem of problems) console.error(`::error::${problem}`)
   if (problems.length > 0) process.exit(1)

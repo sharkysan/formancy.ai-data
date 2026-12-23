@@ -30,7 +30,8 @@
   downloads are not merged, no cache is restored in a release, `check` pins
   the report and the tarballs before cdxgen runs and the SBOM after, and
   `publish` checks what it downloads against those pins before signing,
-  and names the `npm` environment, as `npm-token` does, and every script a
+  each artefact fetched into a directory of its own name, and names the
+  `npm` environment, as `npm-token` does, and every script a
   job that installs nothing runs -- `publish.mjs` and `verify-publish.mjs`
   in `publish` among them -- imports only Node's built-ins (watched failing with `check`
   removed from publish's `needs`, `npm-publish` moved above `image`,
@@ -41,6 +42,7 @@
   `secrets: inherit` in ci.yml, `merge-multiple: true`, a second
   `compose: runner`, an upload without `overwrite`, a cache step without
   its condition, cdxgen moved above `report-checked`, the pin step dropped,
+  the SBOM fetched over the checkout,
   the environment missing and `yaml` imported into `verify-publish.mjs`,
   each failing its own case); `scripts/release-report/report.test.mjs` — a green run, local and
   in CI, has no problems, and each defect gives exactly its sentence: a
@@ -83,10 +85,13 @@
   SBOM naming another `mssql`, `tedious`, `fastify` or `@formancy/spec`, or
   no `postgres`; a body missing or too long; and, in the publish job, a
   downloaded file `check` did not pin, pinned otherwise or pinned and did
-  not hand over, an empty pin, and a report of another run (watched failing
+  not hand over, an empty pin, a report of another run, a file that came
+  with the SBOM, and a tarball the SBOM's pin names and the earlier one does
+  not (watched failing
   with the sha256 comparison, the licence checks, the version check, the
   SBOM comparison over drivers only, the partial check, the run check and
-  the pin check each removed);
+  the pin check each removed, with the files directly in a directory read
+  alone, and with the two pins read as one);
   `scripts/release-report/publish.test.mjs` — data-core first and
   data-server last, a version npm holds with these bytes skipped and with
   other bytes refused, the integrity in npm's form, and nothing handed to
@@ -185,6 +190,19 @@ it, all in one job that runs only on the push of a version tag and refuses
 anything it downloaded that is not what was pinned. A `workflow_dispatch`
 rehearses everything but that job. A release restores no Actions cache, and
 the npm token is read only by the jobs that name the `npm` environment.
+
+Each artefact is fetched into a directory of its own name and read whole, and
+the SBOM's pin, written after cdxgen ran, speaks for the SBOM alone. Until 23
+December 2026 the SBOM's artefact was fetched over the checkout. cdxgen, whose
+dependencies nothing locks, runs in the job that uploads it. A
+`scripts/release-report/verify-publish.mjs` beside the SBOM would have
+replaced the script that judges it, in the job that holds the npm token; and a
+`packages/data-server/Dockerfile` would have been built and signed, since no
+check read it. Run on one machine that day, both passed the check; both are
+refused now. 0.1.0 to 0.7.1 were released the old way. The SBOM's artefact of
+each, as GitHub still held it that day, was the SBOM and no other file, the
+same bytes as the one attached to the release
+([formancy.ai-health 0036](https://github.com/sharkysan/formancy.ai-health/blob/main/docs/decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)).
 
 ## Consequences
 
