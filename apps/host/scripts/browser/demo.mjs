@@ -164,7 +164,7 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await says(records(page), /^Rows 51–100; more follow\.$/)
     await searchFor(page, 'dock')
     await says(records(page), /^Rows 1–\d+\.$/)
-    // Data rows alone: the header's rows, the columns' and the boxes' (0132), are not orders.
+    // Data rows alone: the header's row is not an order.
     const found = await dataRows(grid(records(page), 'Records'), page).count()
     check('a search narrows the orders to one page', found >= 1 && found <= 50 ? null : `the grid has ${String(found)} rows`)
     await searchFor(page, '')

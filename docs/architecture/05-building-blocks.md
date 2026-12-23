@@ -613,20 +613,27 @@ floor, measured again by `src/use-header-floors.ts` once the page's fonts
 load -- which the grid draws once and `src/use-grid-sizing.ts` never
 sizes away
 ([0151](../decisions/0151-a-person-sets-a-grid-columns-width-and-the-browser-keeps-it.md));
-`src/grid-filter.tsx` is a grid's filter, seen three ways: `src/filter-line.tsx`
-the line it is typed in and `src/filter-chips.tsx` its conditions as chips,
-with Undo and the way out of a list nothing matches
-([0131](../decisions/0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md)),
-`src/header-filter.tsx` each column header's box in AG Grid's floating row
-([0132](../decisions/0132-each-column-header-filters-its-column.md)), a
-lookup's a combobox over its lookup's search, with `src/known-records.ts`
-the records a grid has heard of, by which the line, the chips and the
-boxes say a lookup's condition
+`src/header-cell.tsx` is the inside of a filterable column's header, its
+name and a funnel; `src/use-filter-panel.tsx` which column's panel is open
+in a grid and where the keyboard goes when it closes, `src/filter-panel.tsx`
+the panel, `src/filter-values.tsx` its controls by what the column's values
+are and `src/filter-draft.ts` the condition they make, read by the line's
+own reader, with `src/header-filter.tsx` what a grid's headers read and
+change of its section's filter
+([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md));
+`src/grid-filter.tsx` the filter in the toolbar: how a column is filtered,
+`src/filter-line.tsx` the line it is typed in, behind As text, and
+`src/filter-chips.tsx` its conditions as chips, with Undo and the way out of
+a list nothing matches
+([0131](../decisions/0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md));
+`src/use-lookup-search.ts` searches a lookup for its panel, with
+`src/known-records.ts` the records a grid has heard of, by which the line,
+the chips and the panels say a lookup's condition
 ([0135](../decisions/0135-a-lookup-field-filters-by-the-record-it-refers-to.md)),
 `src/cell-example.tsx` a cell's value kept as its column's condition
 ([0133](../decisions/0133-a-cell-filters-by-its-value.md)),
-and `src/use-header-filters.ts` a grid's side of the boxes and the cells
--- which columns have a box, a cell's value kept and the keyboard back on
+and `src/use-header-filters.ts` a grid's side of the headers and the cells
+-- which columns have a funnel, a cell's value kept and the keyboard back on
 its row, and the records a page shows heard of --
 with `src/filter-terms.ts` what they offer and say
 ([0104](../decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md)),

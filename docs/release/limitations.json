@@ -3699,7 +3699,7 @@
       ]
     },
     "0131": {
-      "reviewed": "sha256:f66a698a4f9125341117b410bc98336b49bb39116a976c92e81060f79be2ab50",
+      "reviewed": "sha256:36a106d161a27922a22f967b23e9a7e01ebed08b7bfb0da84d6e9b3752409d92",
       "limitations": [
         {
           "area": "host",
@@ -3734,24 +3734,15 @@
       ]
     },
     "0132": {
-      "reviewed": "sha256:3aeba2c5a268c1ab9b0d944b2c033f0995fbab510165e9d699cf9ad8220d2207",
-      "limitations": [
-        {
-          "area": "host",
-          "says": "A box under each column's header applies when it is left as well as on Enter, so text typed into one and clicked away from filters the grid."
-        },
-        {
-          "area": "host",
-          "says": "The header boxes ride on AG Grid's floating filter row and its keys -- Down from a header to the box's cell, Enter into the box, Esc out, Tab on to the next column's box -- which an AG Grid upgrade could change; the host's browser gate holds the path."
-        }
-      ]
+      "reviewed": "sha256:cc0a20c50868b27d9e112ef6023aeb9ee761dbae2c64ca175aa886299f5ebe36",
+      "none": "Superseded by 0205 on the host page, whose headers have no box; the studio's boxes are 0147's, with their costs."
     },
     "0133": {
-      "reviewed": "sha256:4acbdad4c952ba40093f030e8e41f776d9766eb1f86a30eb4edaa76fcb64515d",
+      "reviewed": "sha256:5ed26d4e8bdafd845d118e1102e4137417b0cb2e8ea2652fd47d583737f3ba03",
       "limitations": [
         {
           "area": "host",
-          "says": "Filter by example is the keyboard's alone: = on a focused cell. A pointer types the value into the column's header box instead."
+          "says": "Filter by example is the keyboard's alone: = on a focused cell. A pointer sets the value in the column's panel, or a number or a text exactly in the filter line instead."
         },
         {
           "area": "host",
@@ -3768,7 +3759,7 @@
       "limitations": [
         {
           "area": "host",
-          "says": "A grid's condition is typed in its filter line or a shown column's header box, or taken from a cell; a field not shown as a column is named only in the line, whose completion lists the fields offered."
+          "says": "A grid's condition is set in a shown column's filter panel, typed in the filter line, or taken from a cell; a field not shown as a column is named only in the line, whose completion lists the fields offered."
         },
         {
           "area": "host",
@@ -3776,16 +3767,16 @@
         },
         {
           "area": "host",
-          "says": "A date is typed as YYYY-MM-DD and a number with a point, in the filter line or a header box: the Build a condition panel's date picker and numeric keypads are gone, so a phone shows its letters' keyboard."
+          "says": "In the filter line a date is typed as YYYY-MM-DD and a number with a point; a column's panel has the browser's date control and a phone's number keys (0205)."
         },
         {
           "area": "studio",
-          "says": "The studio's Presentation step still says \"The Filter panel offers\" of the fields the host's filter line and header boxes may name."
+          "says": "The studio's Presentation step still says \"The Filter panel offers\" of the fields the host's filter line and its headers' funnels may name."
         }
       ]
     },
     "0135": {
-      "reviewed": "sha256:b9029c04d20f7e87e40b6cb7098f49697d6bf364541e71417209ebefad8cd341",
+      "reviewed": "sha256:fc571865260792e1c64ea28d22ffa47f425bdbaf90e3a70f4d7a3bb71c022b84",
       "limitations": [
         {
           "area": "forms",
@@ -3801,11 +3792,11 @@
         },
         {
           "area": "host",
-          "says": "The filter line names only the records of a lookup the grid has shown, picked or been given by a view; a record never shown is picked in its column's box, after which the line knows it."
+          "says": "The filter line names only the records of a lookup the grid has shown, picked or been given by a view; a record never shown is picked in its column's filter panel, after which the line knows it."
         },
         {
           "area": "host",
-          "says": "Each keystroke in a lookup column's box asks the server for its records; the request before is abandoned."
+          "says": "Each keystroke in the search of a lookup column's filter panel asks the server for its records; the request before is abandoned."
         },
         {
           "area": "studio",
@@ -3877,7 +3868,7 @@
         },
         {
           "area": "host",
-          "says": "A field through a lookup has no grid column and so no header box: the filter line and its chips alone name one, and no cell offers a condition on one by example."
+          "says": "A field through a lookup has no grid column and so no funnel: the filter line and its chips alone name one, and no cell offers a condition on one by example."
         },
         {
           "area": "databases",
@@ -6098,7 +6089,7 @@
       ]
     },
     "0201": {
-      "reviewed": "sha256:06594e1635295d55b7a95d3a5efc436ae66e714be945acaf32042200da4712d0",
+      "reviewed": "sha256:849a09cfc7d2bcbaa0f19607c705a466acdee56ee192d3fb5cb2277e3a028b2d",
       "limitations": [
         {
           "area": "host",
@@ -6113,6 +6104,33 @@
     "0203": {
       "reviewed": "sha256:c710e305310be015870f5ccb6dd64e08a2280d28b0b28d10d60c734f1e1a6690",
       "none": "How many of the bot's pull requests stand open at once in this repository: nothing a published package holds."
+    },
+    "0205": {
+      "reviewed": "sha256:222406e4574608e515d6572225f03ae23e968b64719266363090ace3c819c45f",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A column's filter panel sets one value of a state, an enum, a check-listed or a boolean column, or one record of a lookup, never several."
+        },
+        {
+          "area": "host",
+          "says": "A bound that leaves out its own value, and a number or a text exactly, are set by the filter line or by = on a cell; a column's panel says such a condition and keeps it.",
+          "heldBy": "apps/host/src/filter-draft.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A hidden column and a column a lookup shows are filtered by the typed line alone, behind As text."
+        },
+        {
+          "area": "host",
+          "says": "The funnel is drawn inside AG Grid's column header and Alt+Down is taken from it, which an AG Grid upgrade could change; the host's browser gate presses both in every browser."
+        },
+        {
+          "area": "host",
+          "says": "Each filterable column of the host page's grids is at least 28 pixels wider than its header's words, padding and sort icon need, for its funnel.",
+          "heldBy": "apps/host/src/widths.test.ts"
+        }
+      ]
     }
   }
 }

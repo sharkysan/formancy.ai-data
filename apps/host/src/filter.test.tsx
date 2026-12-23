@@ -26,8 +26,8 @@ import type { Sent } from './test-fetch.js'
 import type { Engine, Plane } from './test-plane.js'
 
 /*
- * A grid's filter on the host page (0104), set in its columns' header
- * boxes (0132), on both engines, against the real server: that the grid
+ * A grid's filter on the host page (0104), set in its columns'
+ * panels (0205), on both engines, against the real server: that the grid
  * lists exactly the records every condition holds for, each block asked
  * for with the filter in its body and in no URL; that a file is of the
  * filtered records; that a condition is removed on its own and all are

@@ -75,22 +75,25 @@
 //     server answers for the request the page sent, with no anchor of it
 //     left in the document -- the Records' file and an order's lines' --
 //     and a refusal is the server's sentence on the button's line;
-//   - a grid's filter (0104): Enter in a column header's box applies its
-//     condition, the keyboard staying in the box; the grid then says it is
-//     filtered and the condition is a chip, whose request carries it in the
-//     body and its words in no URL; a value the server refuses is its
-//     sentence on the grid's line, the value still in its box and no Ask
-//     again; Clear filter puts the keyboard on its Undo; the filter line
-//     completes the field begun in a listbox over the grid and applies what
-//     it reads with Enter, in the body and in no URL, and a chip removed
-//     gives the keyboard to its Undo; a header's box is reached from its
-//     header with Down and Enter, Tab goes on to the next and Esc gives an
-//     edit up (0132); a lookup column's box offers the records its search
-//     finds, drawn over the page inside the window, and applies the one
-//     picked by its token, said by its label (0135); and = on a cell keeps
-//     its value, the keyboard back on a cell after (0133);
+//   - a grid's filter (0104, 0205): a funnel in a column's header, or
+//     Alt+Down on it in every browser, opens the column's panel with the
+//     keyboard in it, sorting nothing, inside the window at every width with
+//     nothing drawn over it; Enter applies its condition, the keyboard back
+//     on the header and the funnel saying it is filtered; the grid then says
+//     so too and the condition is a chip, whose request carries it in the
+//     body and its words in no URL; what a panel cannot read is said in it,
+//     on the box it is about, and Escape gives it up; `/` shows the filter
+//     line and goes to it; a value the server refuses is its sentence on
+//     the grid's line, the value still in the filter line and no Ask again;
+//     Clear filter puts the keyboard on its Undo; the line completes the
+//     field begun in a listbox over the grid and applies what it reads with
+//     Enter, in the body and in no URL, and a chip removed gives the keyboard
+//     to its Undo; a day is set in the browser's own date control; a
+//     lookup's panel offers the records its search finds inside it and
+//     applies the one picked by its token, said by its label (0135); and =
+//     on a cell keeps its value, the keyboard back on a cell after (0133);
 //   - a form's list views (0105, 0196): a row of buttons, one Tab stop
-//     between Search and Filter on the button pressed; the Left and Right
+//     between Search and the filter on the button pressed; the Left and Right
 //     arrows, Home and End move along it and send nothing; Enter on a view
 //     asks for exactly one first page, its filter and its sort in the body
 //     and nothing of it in the address, the keyboard staying on its button

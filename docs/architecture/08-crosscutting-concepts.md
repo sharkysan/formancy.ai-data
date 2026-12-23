@@ -889,6 +889,13 @@ user interface is the rule, and this is what each part of it rests on.
   and changes them only after one that says each field and its value,
   "cleared" for one left empty, and that each record moves from its own
   state, never which will be refused ([0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).
+  A column's filter opens from its header, the grid's one stop there: the
+  funnel is a button out of the Tab order, pressed by Alt+Down on the
+  header, which names that key and is named for its column alone. The panel
+  is a dialog that is no modal, named for its column, the keyboard on its
+  first control and Tab going round inside it; closed, the keyboard is on
+  the header again; and its refusal describes the box it is about
+  ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).
   A choice of records is a column of real checkboxes, never the grid's
   own selection, which stays the open row: each box in a cell the arrow
   keys reach, out of the Tab order so the grid stays one stop, its Space

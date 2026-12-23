@@ -300,12 +300,12 @@ line (0059).
    once by Enter, never per key
    ([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)),
    more typing abandoning the list that is out, and with every block the
-   conditions its filter applied -- typed as a line the browser reads into
-   terms (`apps/host/src/filter-line.tsx`,
-   data-core's `records/filter-line.ts`:
+   conditions its filter applied -- set in the panel a funnel in the
+   column's header opens (`apps/host/src/filter-panel.tsx`:
+   [0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)),
+   typed as a line the browser reads into terms
+   (`apps/host/src/filter-line.tsx`, data-core's `records/filter-line.ts`:
    [0131](../decisions/0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md)),
-   typed in a column header's box (`apps/host/src/header-filter.tsx`:
-   [0132](../decisions/0132-each-column-header-filters-its-column.md)),
    or taken from a cell's value (`apps/host/src/cell-example.tsx`:
    [0133](../decisions/0133-a-cell-filters-by-its-value.md)), over the
    fields `list.filterable` names -- a lookup by the record it refers to,
@@ -314,7 +314,7 @@ line (0059).
    and a column a lookup shows, `customer.name`, which it plans as an
    EXISTS over the lookup's target under the lookup's read filter, the key
    matched as the label is
-   ([0139](../decisions/0139-a-lookups-shown-columns-filter-its-records.md)) -- the line and the boxes over those
+   ([0139](../decisions/0139-a-lookups-shown-columns-filter-its-records.md)) -- the line and the funnels over those
    `offered`, which the presentation's `unfiltered` decides:
    [0123](../decisions/0123-an-administrator-chooses-the-fields-a-forms-filter-panel-offers.md)) and the section's sort -- a lookup's by its first display column, read
    in a lateral join of its own under the lookup's read filter

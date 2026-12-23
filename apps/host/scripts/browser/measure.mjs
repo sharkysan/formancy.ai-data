@@ -12,10 +12,8 @@ import { decideGradients } from '../../../../scripts/gradient-contrast.mjs'
 export const WITHIN = { timeout: 20_000 }
 
 /**
- * A grid's data rows: the rows with cells, less the row of its header
- * boxes (0132), whose cells hold controls named Filter and a column, and
- * less the rows pinned under its page (0180), which are of no page -- a DOM
- * read, by the `row-index` AG Grid writes on a pinned row, `b-` and its
+ * A grid's data rows: the rows with cells, less the rows pinned under its
+ * page (0180), which are of no page -- a DOM read, by the `row-index` AG Grid writes on a pinned row, `b-` and its
  * place: the tree names a row by its cells' text alone.
  */
 export const dataRows = (grid, page) =>
@@ -23,8 +21,6 @@ export const dataRows = (grid, page) =>
     .getByRole('row')
     .and(page.locator(':not([row-index^="b-"])'))
     .filter({ has: page.getByRole('gridcell') })
-    .filter({ hasNot: page.getByRole('textbox', { name: /^Filter / }) })
-    .filter({ hasNot: page.getByRole('combobox', { name: /^Filter / }) })
 
 /** Search the Records grid for `words`, put into Search over what it held, and Enter, which applies them at once (0199). Nothing is waited for. */
 export async function searchFor(page, words) {
