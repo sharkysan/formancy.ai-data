@@ -1,0 +1,93 @@
+/* ------------------------------------------------- a column's filter panel */
+
+/*
+ * A column's filter, opened from its header (0205): over the page, under
+ * the header, on the room's ground, since what it covers is a grid of text.
+ * Where it stands and how tall it may be are its own style attribute's
+ * (filter-panel.tsx), so on a phone it stays inside the window and scrolls.
+ */
+.filter-panel {
+  position: fixed;
+  z-index: 6;
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 0.75rem 1rem 1rem;
+  overflow-y: auto;
+  border: 1px solid var(--edge-strong);
+  border-radius: 14px;
+  background: var(--ground);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 45%);
+}
+
+.filter-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.filter-panel-title {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.filter-panel .hint {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.filter-panel .actions {
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.filter-panel .filter-problem:empty + .actions {
+  margin-top: 0.75rem;
+}
+
+.filter-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.75rem;
+}
+
+.filter-choices {
+  min-width: 0;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter-choices legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* A choice's whole row takes the press, 32 pixels of it. */
+.filter-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.filter-choice input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--client);
+}
+
+/* A lookup's records, in the panel's own flow: it grows, and its list is never cut off by its edge. */
+.filter-records {
+  position: static;
+  max-height: 12rem;
+  margin-top: 0.25rem;
+}
