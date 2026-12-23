@@ -60,15 +60,17 @@ describe('the limitations a run shows', () => {
   // A server that crashed and was started once more leaves a green job: the
   // report is the one place that says it, and without it a server that
   // crashes every other time would look as healthy as one that never does.
+  const crash = {
+    exitCode: 1,
+    provoked: false,
+    startedAt: '2026-12-23T11:40:37.478Z',
+    finishedAt: '2026-12-23T11:40:42.338Z',
+    lines: ['This program has encountered a fatal error'],
+  }
   test('name every server that was started once more after a crash, or say that none was', () => {
     const crashed = renderReport(
       report((inputs) => {
-        job(inputs, 'test-data-sqlserver').servers[0].crash = {
-          exitCode: 1,
-          startedAt: '2026-12-23T11:40:37.478Z',
-          finishedAt: '2026-12-23T11:40:42.338Z',
-          lines: ['This program has encountered a fatal error'],
-        }
+        job(inputs, 'test-data-sqlserver').servers[0].crash = crash
       }),
     )
     expect(crashed).toMatch(
@@ -76,6 +78,31 @@ describe('the limitations a run shows', () => {
     )
     expect(crashed).not.toContain('was ready at its first start')
     expect(renderReport(report())).toContain('Every server a test or a gate started was ready at its first start.')
+  })
+
+  // The test of the start again crashes a server on every image of the
+  // matrix, in every run. Listed with the others, six crashes stood in the
+  // first report of a run in which no server had crashed (51355237628), and
+  // one that had would have been the seventh.
+  test('count the servers a test crashed on purpose, and list none of them as a crash', () => {
+    const provoked = (inputs) => {
+      for (const [at, name] of [
+        [0, 'test-data-sqlserver'],
+        [0, 'test-data-postgres'],
+      ])
+        job(inputs, name).servers[at].crash = { ...crash, provoked: true }
+    }
+    const said = renderReport(report(provoked))
+    expect(said).toContain('Every server a test or a gate started was ready at its first start, but for 2 a test crashed on purpose.')
+    expect(said).not.toContain('Crashed before it was ready')
+    const both = renderReport(
+      report((inputs) => {
+        provoked(inputs)
+        job(inputs, 'test-data-sqlserver').servers[0].crash = crash
+      }),
+    )
+    expect(both.match(/^- .* s after it started\.$/gm)).toHaveLength(1)
+    expect(both).toContain('1 more a test crashed on purpose.')
   })
 
   // An app whose suite starts no database renders from captured snapshots,

@@ -138,13 +138,16 @@ export function reportingUnready(strategy: WaitStrategy): WaitStrategy {
   return reporting
 }
 
+/** A crash as Docker and the container say it: that somebody meant it, only its starter knows. */
+type Ended = Omit<ServerCrash, 'provoked'>
+
 /**
  * How the container of a failed start crashed, or null when it did not: it
  * ended by itself, with an exit code of its own. One a signal from outside
  * ended -- 137 a kill, the OOM killer's among them, 143 a stop -- did not
  * crash, nor did one that still runs or that Docker no longer knows.
  */
-function crashOf(error: unknown): ServerCrash | null {
+function crashOf(error: unknown): Ended | null {
   if (!(error instanceof UnreadyContainerError) || error.inspection === null) return null
   const { Running, OOMKilled, ExitCode, StartedAt, FinishedAt } = error.inspection.State
   if (Running || OOMKilled || ExitCode === 0 || ExitCode > 128) return null
@@ -158,7 +161,7 @@ function crashOf(error: unknown): ServerCrash | null {
  * to be started twice says so (0202). A second crash fails with both, and
  * every other failure is the first one's own.
  */
-export async function startedOnceMore<Started>(start: () => Promise<Started>): Promise<{ started: Started; crash: ServerCrash | null }> {
+export async function startedOnceMore<Started>(start: () => Promise<Started>): Promise<{ started: Started; crash: Ended | null }> {
   try {
     return { started: await start(), crash: null }
   } catch (error) {

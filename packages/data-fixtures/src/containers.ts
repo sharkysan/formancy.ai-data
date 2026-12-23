@@ -242,6 +242,8 @@ export interface SqlServerStart {
    * 2026-10-17, data-sqlserver's entra.integration.test.ts).
    */
   certificate?: boolean
+  /** The caller crashes the container before it is ready, to see it started once more (0202): its record says so, and the release report calls it no crash. */
+  provoked?: boolean
 }
 
 /** Where a container started with a certificate keeps it, and its key: the server's own directory, which its user owns. */
@@ -283,13 +285,14 @@ async function launchSqlServer(
   start: SqlServerStart,
   caller: string | null,
 ): Promise<{ container: StartedMSSQLServerContainer; answer: ServerAnswer; crash: ServerCrash | null; certificate: string | undefined }> {
-  const { started: container, crash } = await startedOnceMore(() =>
+  const { started: container, crash: ended } = await startedOnceMore(() =>
     (start.certificate === true ? new MSSQLServerContainer(image).withCommand(WITH_CERTIFICATE) : new MSSQLServerContainer(image))
       .withWaitStrategy(reportingUnready(Wait.forLogMessage(/.*Recovery is complete.*/, 1)))
       .withLabels(labelled(caller))
       .acceptLicense()
       .start(),
   )
+  const crash = ended === null ? null : { ...ended, provoked: start.provoked === true }
   try {
     const answer = await askSqlServer(ownerOf(container, 'master'))
     if (start.certificate !== true) return { container, answer, crash, certificate: undefined }

@@ -16,7 +16,7 @@
   report quotes": from the crash where SQL Server wrote one.
   `scripts/release-report/collect.test.mjs` and `render.test.mjs`: a server
   record without its crash is refused, and the report names every server
-  started once more. Watched failing on 2026-12-23 with each undone.
+  started once more, and counts apart those a test crashed. Watched failing on 2026-12-23 with each undone.
 
 ## Context
 
@@ -50,7 +50,9 @@ once more, and the run says so.**
 - **The run says it three times.** The job's log as it happens; the server's
   record, with the exit code, the moments and the lines; and the release
   report's *Tested on*, which names the image, the file and the job of every
-  server started once more, or says that none was.
+  server started once more, or says that none was. The ones data-fixtures'
+  own test crashes on purpose, on every image in every run, are counted
+  there and not listed: a real one would be lost among them.
 - **A report quotes a crash from where it begins:** forty lines from SQL
   Server's "This program has encountered a fatal error", and the last forty
   of a container that wrote none.

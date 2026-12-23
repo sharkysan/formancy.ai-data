@@ -23,6 +23,8 @@ export interface ServerAnswer {
 /** How the container before this one ended, which crashed before it was ready (0202), in Docker's words and its own. */
 export interface ServerCrash {
   exitCode: number
+  /** Whether the test that started it crashed it on purpose: the release report counts those apart. */
+  provoked: boolean
   /** Docker's instants. */
   startedAt: string
   finishedAt: string

@@ -85,9 +85,12 @@ const METHOD = [
   ],
 ]
 
-/** Which servers were started once more after a crash (0202), each as a sentence, or that none was. */
-function crashedSection(crashes) {
-  if (crashes.length === 0) return 'Every server a test or a gate started was ready at its first start.'
+/** Which servers were started once more after a crash (0202), each as a sentence, or that none was; those a test crashed on purpose are counted. */
+function crashedSection(all) {
+  const crashes = all.filter((crash) => !crash.provoked)
+  const provoked = all.length - crashes.length
+  if (crashes.length === 0)
+    return `Every server a test or a gate started was ready at its first start${provoked === 0 ? '' : `, but for ${String(provoked)} a test crashed on purpose`}.`
   const each = crashes.map(
     (crash) =>
       `- ${engineName(crash.engine)} on ${code(crash.image)}, for ${crash.caller === null ? 'a file no record names' : code(crash.caller)} in the job ${code(crash.job)}: exit code ${String(crash.exitCode)}, ${seconds(crash.afterMs)} after it started.`,
@@ -96,6 +99,7 @@ function crashedSection(crashes) {
     'Crashed before it was ready, and started once more, which then answered; what it wrote is in its job’s log and its server record:',
     '',
     ...each,
+    ...(provoked === 0 ? [] : ['', `${String(provoked)} more a test crashed on purpose.`]),
   ].join('\n')
 }
 

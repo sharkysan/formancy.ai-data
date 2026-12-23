@@ -132,7 +132,12 @@ export function checkedRecord(record, file) {
   if (!(record?.compatibility === null || Number.isInteger(record?.compatibility))) problems.push('compatibility is neither a whole number nor null')
   // The crash a SQL Server was started once more after (0202), which Tested on says; null for a server ready at its first start.
   const crash = record?.crash
-  if (!(crash === null || (Number.isInteger(crash?.exitCode) && [crash.startedAt, crash.finishedAt].every((at) => !Number.isNaN(Date.parse(at))))))
+  if (!(
+    crash === null ||
+    (Number.isInteger(crash?.exitCode) &&
+      typeof crash.provoked === 'boolean' &&
+      [crash.startedAt, crash.finishedAt].every((at) => !Number.isNaN(Date.parse(at))))
+  ))
     problems.push('crash is neither how a container ended nor null')
   if (string('at') && Number.isNaN(Date.parse(record.at))) problems.push('at is not an instant')
   if (problems.length > 0) throw new Error(`${file} is not a server record: ${problems.join(', ')}`)

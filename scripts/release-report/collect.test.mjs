@@ -257,14 +257,14 @@ describe('a test job’s results', () => {
   // A crash the starter did not write, or wrote as a sentence, would leave
   // the report saying that every server was ready at its first start (0202).
   test('refuse a server record whose crash is missing or says no exit code and no moments', () => {
-    const ended = { exitCode: 1, startedAt: at(1), finishedAt: at(2), lines: ['This program has encountered a fatal error'] }
+    const ended = { exitCode: 1, provoked: false, startedAt: at(1), finishedAt: at(2), lines: ['This program has encountered a fatal error'] }
     const collected = (crash) => {
       const root = workspace()
       const { crash: _, ...without } = record({ engine: 'sqlserver', image: 'mcr.microsoft.com/mssql/server:2025-latest', version: '17.0.5015.4' })
       put(root, 'apps/host/test-results/servers/test-coverage-sqlserver-9-1.json', crash === undefined ? without : { ...without, crash })
       return collect({ root, job: 'test', pkg: '@formancy/data-host', ...machine })
     }
-    for (const crash of [undefined, 'exit code 1', { ...ended, exitCode: '1' }, { ...ended, finishedAt: 'later' }]) {
+    for (const crash of [undefined, 'exit code 1', { ...ended, exitCode: '1' }, { ...ended, finishedAt: 'later' }, { ...ended, provoked: undefined }]) {
       expect(() => collected(crash), JSON.stringify(crash)).toThrow(
         /test-coverage-sqlserver-9-1\.json is not a server record: crash is neither how a container ended nor null/,
       )

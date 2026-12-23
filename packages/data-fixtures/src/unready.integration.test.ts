@@ -84,7 +84,7 @@ test('a SQL Server container that crashes before it is ready is started once mor
   const image = selectedImage('sqlserver')
   const runtime = await getContainerRuntimeClient()
   const docker = runtime.container.dockerode
-  const starting = startSqlServerContainer(image)
+  const starting = startSqlServerContainer(image, { provoked: true })
   // Awaited below: a start that fails while the crash is being made is that failure, not an unhandled one.
   starting.catch(() => {})
   const { id } = await whenSqlServerHasWritten(docker)
@@ -95,7 +95,7 @@ test('a SQL Server container that crashes before it is ready is started once mor
   try {
     expect(container.getId()).not.toBe(id)
     expect(server.version).toMatch(/^\d+\./)
-    expect(server.crash).toMatchObject({ exitCode: 1 })
+    expect(server.crash).toMatchObject({ exitCode: 1, provoked: true })
     expect(server.crash?.lines[0]).toMatch(/^This program has encountered a fatal error/)
     expect(server.crash?.lines.join('\n')).toContain('SIGABRT')
   } finally {

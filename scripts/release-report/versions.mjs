@@ -38,7 +38,7 @@ const answersOf = (records) => byJson(records.map(({ version, updateLevel, editi
  * Every server that was started once more because the container before it
  * crashed (0202): the image, who asked, in which job, and how it ended. A
  * start again is not a failure, and unsaid it would hide a server that
- * crashes.
+ * crashes. One a test crashed on purpose is `provoked`, and no crash.
  */
 const crashesOf = (servers) =>
   servers
@@ -49,6 +49,7 @@ const crashesOf = (servers) =>
       caller,
       job,
       exitCode: crash.exitCode,
+      provoked: crash.provoked,
       afterMs: Date.parse(crash.finishedAt) - Date.parse(crash.startedAt),
     }))
 
