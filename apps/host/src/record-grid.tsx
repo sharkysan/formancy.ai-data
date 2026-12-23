@@ -508,6 +508,8 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         />
       </div>
       {props.aboveWell}
+      {/* Before the grid, where AG Grid's own stood in what is read of the page (0201). */}
+      <RowVoice ref={voice} />
       {/* Dimmed by the room's stylesheet while a page is asked for: the rows on screen stay (0146). */}
       {/* The parent AG Grid places a popup in (`popupParent`): a positioned box, as AG Grid measures one. */}
       <div
@@ -519,7 +521,6 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
       >
         <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} />
       </div>
-      <RowVoice ref={voice} />
       {after}
     </>
   )

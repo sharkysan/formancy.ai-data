@@ -11,7 +11,7 @@ import type { ReactElement } from 'react'
  *
  * It has no role and no name, as AG Grid's has none: a `status` would be
  * one more beside the grid's line, which is the one a person is sent to,
- * and a `<p>` with nothing to say is an empty paragraph after every grid
+ * and a `<p>` with nothing to say is an empty paragraph before every grid
  * for whoever reads the page line by line.
  */
 

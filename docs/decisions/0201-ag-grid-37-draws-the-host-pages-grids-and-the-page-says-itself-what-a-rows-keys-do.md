@@ -11,11 +11,15 @@
     again as the open one, and not once the keyboard has left the grid;
     a row that cannot be opened, and one pinned under the page, say
     nothing and leave no words of the row before; and the region with
-    nothing to say is nothing in the tree, no empty paragraph after every
-    grid, as CI's check of the README's pictures found it. Watched failing on
+    nothing to say is nothing in the tree. Watched failing on
     2026-12-23 with each rule taken out: each cell said as it came, the
     element kept, the selection unheard, the keyboard's place not asked,
     and every row and every pinned row said.
+  - `pnpm test:pictures`: what is read of the page in the README's and
+    the guide's pictures is what was read with AG Grid saying the words,
+    each in its place. It failed in CI on 2026-12-23 with the region a
+    paragraph, empty beside every grid at rest, and again with it after
+    the grid.
   - `apps/host/src/choose-column.test.tsx` and `cell-editors.test.tsx`:
     the words of a box, a Delete and a cell F2 edits, which failed on
     37.0.0 with AG Grid saying nothing, and a row being edited saying
@@ -104,9 +108,8 @@ measured.
 - The workspace's chunk is larger: 1,697 kB minified and 494 kB gzipped
   with 37.0.0, against 1,524 kB and 441 kB for the same source built with
   36.2.0, on 2026-12-23. It is loaded after sign-in, as before.
-- The words sit after the grid in the page, where AG Grid's sat inside
-  its root, so a screen reader read line by line past a grid meets the
-  last of them there. They were not listened to with a screen reader.
+- The words are said by a region of the page's own, which stands before
+  the grid as AG Grid's did, and were not listened to with a screen reader.
 - A row's hover, its tint and its rule now reach the well's edge past the
   last column, which is AG Grid's and not the page's choice.
 - React 16 and TypeScript before 5.9.3 are out of the grid's range, which

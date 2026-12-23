@@ -6098,11 +6098,11 @@
       ]
     },
     "0201": {
-      "reviewed": "sha256:ec20d86ee0d2facfe2b879afb6fdf55736f4ebbd74511c7e14eb521cb280f22c",
+      "reviewed": "sha256:5c28e23e3ff4464221c698c12161527350628ad79db876463a5d62bc1bb66c23",
       "limitations": [
         {
           "area": "host",
-          "says": "What Space, Enter and F2 do on a row of a record grid is said by the page in a live region after the grid, once the keyboard has rested on a cell for a fifth of a second; it was not listened to with a screen reader."
+          "says": "What Space, Enter and F2 do on a row of a record grid is said by the page in a live region of its own, once the keyboard has rested on a cell for a fifth of a second; it was not listened to with a screen reader."
         }
       ]
     },
