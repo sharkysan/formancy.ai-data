@@ -23,7 +23,8 @@
 // named for its field and record, inside the well; ArrowDown opening its
 // list with the keyboard still in the box, the active option drawn where
 // a person sees it -- inside the window, nothing over it, no ancestor
-// clipping it, the page scrolling nothing sideways -- at every width; axe
+// clipping it, the page scrolling nothing sideways -- at every width, and
+// so every option of a list long enough to hang over the record's panel; axe
 // over the page while it is open, and the contrast of the list's own text
 // decided over the popup alone, what it covers being the measure's after
 // the state, with the list closed; Enter taking another customer than
@@ -147,6 +148,40 @@ const optionShown = (page, name) =>
       ? null
       : `the option's middle shows ${hit === null ? 'nothing' : `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 40)}`}`
   }, name)
+
+/**
+ * Whether every option the open list of the combobox named `name` shows is
+ * drawn where a person sees it, and there are at least `least` of them: the
+ * element at each one's middle is the option, for each whose middle the
+ * list's own scrolling shows. The active one alone, near the cell, says
+ * nothing of the rest: at a narrow width the list hangs out of the Records
+ * panel over the record's, which was drawn over all but its first two.
+ */
+const optionsShown = (page, name, least) =>
+  page.evaluate(
+    ([wanted, atLeast]) => {
+      const box = [...document.querySelectorAll('[role="combobox"]')].find((each) => each.getAttribute('aria-label') === wanted)
+      const list = document.getElementById(box?.getAttribute('aria-controls') ?? '')
+      if (list === null) return 'no list'
+      const seen = list.getBoundingClientRect()
+      const shown = [...list.children].map((option) => {
+        const at = option.getBoundingClientRect()
+        return { option, x: at.left + at.width / 2, y: at.top + at.height / 2 }
+      })
+      const inView = shown.filter(({ y }) => y > seen.top && y < seen.bottom)
+      if (inView.length < atLeast) return `the list shows ${String(inView.length)} of its ${String(shown.length)} options, and this asks for ${String(atLeast)}`
+      const under = inView.flatMap(({ option, x, y }) => {
+        const hit = document.elementFromPoint(x, y)
+        if (hit !== null && option.contains(hit)) return []
+        return [`"${option.textContent}" is under ${hit === null ? 'nothing' : `${hit.tagName.toLowerCase()}.${String(hit.className).slice(0, 40)}`}`]
+      })
+      return under.length === 0 ? null : under.join('; ')
+    },
+    [name, least],
+  )
+
+/** How many customers the longer list holds: more than hang inside the Records panel at a narrow width, and no more than the list shows unscrolled. */
+const CUSTOMERS_LISTED = 5
 
 /** The states, in order; `run` holds this width's pass. */
 export function editingJourney(plane, gate, run) {
@@ -303,6 +338,16 @@ export function editingJourney(plane, gate, run) {
           'and the contrast of its list’s text measured and decided, on the pixels at 4.5:1 or more',
           !own.measured.includes('color-contrast') ? 'its contrast was measured over nothing' : faint.length === 0 ? null : faint.join('; '),
         )
+        // The same list, longer than the panel: customers numbered past every pass's own, searched for by their name and gone again
+        // at once. The search's answer may still be on its way.
+        const listed = Array.from({ length: CUSTOMERS_LISTED }, (_, index) => run.customer * 10 + index)
+        for (const no of listed) await plane.insertCustomer(no, `Gelistete Kundin ${String(no)}`)
+        await page.keyboard.press('ControlOrMeta+A')
+        await page.keyboard.type('Gelistete Kundin')
+        const everyOption = () => optionsShown(page, editor('Customer'), CUSTOMERS_LISTED)
+        await until(async () => (await everyOption()) === null, 'an option was not shown').catch(() => null)
+        check('a longer list, which hangs past the Records panel’s edge: every option it shows is drawn where a person sees it', await everyOption())
+        for (const no of listed) await plane.deleteCustomer(no)
         // The list opened on the customer the cell holds, the plane's tenant's one: another, of the pass's own -- numbered after
         // the record's and Drill down's, and gone again at the state's end, so that every pass audits the list above alike -- is
         // searched for by its name and moved to, so that what Enter takes changes the box.
