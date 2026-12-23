@@ -9,8 +9,10 @@
     keyboard rests on are said; the same words said of the next row are a
     new element; a row whose record opens under the keyboard is said
     again as the open one, and not once the keyboard has left the grid;
-    and a row that cannot be opened, and one pinned under the page, say
-    nothing and leave no words of the row before. Watched failing on
+    a row that cannot be opened, and one pinned under the page, say
+    nothing and leave no words of the row before; and the region with
+    nothing to say is nothing in the tree, no empty paragraph after every
+    grid, as CI's check of the README's pictures found it. Watched failing on
     2026-12-23 with each rule taken out: each cell said as it came, the
     element kept, the selection unheard, the keyboard's place not asked,
     and every row and every pinned row said.

@@ -73,6 +73,8 @@ describe('the region', () => {
     expect(region().firstElementChild).not.toBe(first)
     say('')
     expect(region().childNodes).toHaveLength(0)
+    // Nor is the region itself anything to a reader then (watched failing as a `<p>`: an empty paragraph after every grid).
+    expect(screen.queryByRole('paragraph')).toBeNull()
   })
 })
 

@@ -10,7 +10,9 @@ import type { ReactElement } from 'react'
  * page's, so AG Grid says nothing of it.
  *
  * It has no role and no name, as AG Grid's has none: a `status` would be
- * one more beside the grid's line, which is the one a person is sent to.
+ * one more beside the grid's line, which is the one a person is sent to,
+ * and a `<p>` with nothing to say is an empty paragraph after every grid
+ * for whoever reads the page line by line.
  */
 
 /**
@@ -42,8 +44,8 @@ export const RowVoice = forwardRef<RowVoiceHandle, object>(function RowVoice(_, 
   )
   useEffect(() => () => clearTimeout(waiting.current), [])
   return (
-    <p className="row-voice" aria-live="polite" aria-atomic="true">
+    <div className="row-voice" aria-live="polite" aria-atomic="true">
       {said.words === '' ? null : <span key={said.time}>{said.words}</span>}
-    </p>
+    </div>
   )
 })
