@@ -50,6 +50,9 @@ const PADDING = ROOM_GRID.cellHorizontalPadding
 /** What a sortable header's icon takes beside its words. */
 const SORT_ICON = 22
 
+/** What a filterable header's funnel takes beside its words (0205): its 24 pixels and the gap before it (header-cell.tsx). */
+const FUNNEL = 28
+
 /** What a header's floor allows beyond its words, its padding and its icon. */
 const SLACK = 4
 
@@ -73,10 +76,10 @@ export function headerFace(): string {
  * The narrowest a column may be, by a drag, a press or its content: its
  * header's widest word, so a header wraps between words and never cuts one
  * (WCAG 1.4.12), with that criterion's letter spacing allowed for, the
- * cell's padding, and the sort's icon. Measured in the header's face where
+ * cell's padding, the sort's icon and the filter's funnel. Measured in the header's face where
  * the page can draw text; estimated where it cannot.
  */
-export function headerFloor(label: string, sortable: boolean): number {
+export function headerFloor(label: string, sortable: boolean, filterable = false): number {
   const words = label.split(/\s+/)
   let widest = Math.max(...words.map((word) => word.length * 8))
   // jsdom has no 2D canvas: the estimate stands there.
@@ -85,7 +88,7 @@ export function headerFloor(label: string, sortable: boolean): number {
     context.font = headerFace()
     widest = Math.max(...words.map((word) => context.measureText(word).width + word.length * 0.12 * ROOM_GRID.headerFontSize))
   }
-  return Math.ceil(widest) + 2 * PADDING + (sortable ? SORT_ICON : 0) + SLACK
+  return Math.ceil(widest) + 2 * PADDING + (sortable ? SORT_ICON : 0) + (filterable ? FUNNEL : 0) + SLACK
 }
 
 const inRange = (width: number): number => Math.min(WIDEST, Math.max(NARROWEST, Math.round(width)))

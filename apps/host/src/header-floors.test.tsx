@@ -24,11 +24,13 @@ const COLUMNS: GridColumn[] = [
   { key: 'approved_by', label: 'Approved by', sortable: false, source: null },
 ]
 
+const FUNNELS: ReadonlySet<string> = new Set(['id'])
+
 /** What each render of the probe gave: the floors, by identity. */
 let given: Array<ReadonlyMap<string, number>> = []
 
 function Probe(): ReactElement {
-  given.push(useHeaderFloors(COLUMNS))
+  given.push(useHeaderFloors(COLUMNS, FUNNELS))
   return <p>floors</p>
 }
 

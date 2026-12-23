@@ -150,25 +150,26 @@ export function Records({
   const { filter, sort } = state
   const labels = new Map(columns.map((column) => [column.key, column.label]))
   const searchable = (definition.list?.searchable ?? []).map((key) => labels.get(key) ?? key)
-  /** The records each lookup field has heard of (0135), with which the line, the chips and the boxes say a lookup's condition. */
+  /** The records each lookup field has heard of (0135), with which the line, the chips and the panels say a lookup's condition. */
   const records = useKnownRecords(client, formId, definition, filter)
   const offers = useMemo(() => panelFields(definition), [definition])
   const filterable = useMemo(() => withRecords(offers, records.known), [offers, records.known])
   /** Whether the grid's first page under the filter came back with no rows. */
   const [unmatched, setUnmatched] = useState(false)
-  /** What each column header's box reads and changes (0132): the line's fields, the filter, the grid's line for a refusal, and a lookup's search (0135). */
-  const boxFields = useMemo(() => lineFields(filterable, definition.moves), [filterable, definition.moves])
+  /** What each column header's funnel reads and changes (0205): the line's fields and their words, the filter, the grid's line for a refusal of `=`, and a lookup's search (0135). */
+  const named = useMemo(() => lineFields(filterable, definition.moves), [filterable, definition.moves])
   const headerFilters = useMemo<HeaderFilters>(
     () => ({
-      fields: boxFields,
+      fields: named,
+      offers: filterable,
       filter,
       onFilter: state.setFilter,
       refused: (message) => grid.current?.say([message]),
-      hint: 'records-filter-line-hint',
+      hint: 'records-filter-hint',
       records: records.records,
       heard: records.heard,
     }),
-    [boxFields, filter, state.setFilter, grid, records.records, records.heard],
+    [named, filterable, filter, state.setFilter, grid, records.records, records.heard],
   )
 
   const searchBlock =

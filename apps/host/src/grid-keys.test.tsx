@@ -166,8 +166,8 @@ describe.each(ENGINES)('the record grid on $engine', (engine) => {
   test('resizes and keeps a column by Alt and an arrow on its header', async () => {
     const user = await inTheGrid(formId)
     const order = headers()
-    // Up twice: through the row of the header boxes (0132) to the column's header.
-    await user.keyboard('{ArrowUp}{ArrowUp}')
+    // Up from the first row: the column's header.
+    await user.keyboard('{ArrowUp}')
     expect(document.activeElement?.getAttribute('role')).toBe('columnheader')
     const header = document.activeElement as HTMLElement
     const width = Number.parseFloat(header.style.width)

@@ -185,11 +185,11 @@ only enforcement is "we remember" says so plainly.
 | [0128](0128-the-grids-of-an-open-form-share-a-persons-own-views.md) | The grids of an open form share a person's own views | accepted |
 | [0129](0129-an-administrator-labels-a-state-fields-states.md) | An administrator labels a state field's states | accepted |
 | [0130](0130-a-filters-range-may-leave-out-either-bounds-own-value.md) | A filter's range may leave out either bound's own value | accepted |
-| [0131](0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md) | A person types a grid's filter as a line, and sees each condition as a chip | accepted; extended by 0132, 0135; amended by 0134 |
-| [0132](0132-each-column-header-filters-its-column.md) | Each column header filters its column | accepted; extended by 0133; amended by 0135, 0147; amended by 0201 |
-| [0133](0133-a-cell-filters-by-its-value.md) | A cell filters by its value | accepted; amended by 0135 |
+| [0131](0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md) | A person types a grid's filter as a line, and sees each condition as a chip | accepted; extended by 0132, 0135; amended by 0134; amended by 0205 |
+| [0132](0132-each-column-header-filters-its-column.md) | Each column header filters its column | superseded by 0205 on the host page; extended by 0133; amended by 0135, 0147; amended by 0201 |
+| [0133](0133-a-cell-filters-by-its-value.md) | A cell filters by its value | accepted; amended by 0135; amended by 0205 |
 | [0134](0134-the-build-a-condition-panel-is-retired.md) | The Build a condition panel is retired | accepted |
-| [0135](0135-a-lookup-field-filters-by-the-record-it-refers-to.md) | A lookup field filters by the record it refers to | accepted; amended by 0136; extended by 0139 |
+| [0135](0135-a-lookup-field-filters-by-the-record-it-refers-to.md) | A lookup field filters by the record it refers to | accepted; amended by 0136; extended by 0139; amended by 0205 |
 | [0136](0136-a-lookup-field-sorts-by-what-it-shows.md) | A lookup field sorts by what it shows | accepted |
 | [0137](0137-two-lookups-into-one-table-are-told-apart-by-their-columns.md) | Two lookups into one table are told apart by their columns | accepted |
 | [0138](0138-the-studio-offers-every-lookup-it-can-by-default.md) | The studio offers every lookup it can by default | accepted |
@@ -255,7 +255,8 @@ only enforcement is "we remember" says so plainly.
 | [0198](0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md) | A page of records nobody waits for stops in the database, on a PostgreSQL client of the lists' own | accepted |
 | [0199](0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md) | A search is applied when the typing stops, and has no button | accepted |
 | [0200](0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md) | CI and the release run Node 26, and the install gate the lowest major the workspace's floor admits | accepted; narrowed by 0204 |
-| [0201](0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md) | AG Grid 37 draws the host page's grids, and the page says itself what a row's keys do | accepted |
+| [0201](0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md) | AG Grid 37 draws the host page's grids, and the page says itself what a row's keys do | accepted; amended by 0205 |
 | [0202](0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md) | A SQL Server container that crashes before it is ready is started once more, and the release report says so | accepted |
 | [0203](0203-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md) | Dependabot is asked for at most three open pull requests for ordinary updates an ecosystem, so that they do not take every runner; a security fix is not counted | accepted |
 | [0204](0204-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md) | `.github/node-version` holds `^26.15.1`, the lowest Node 26 CI may run, and not `26`, which is whatever the runner's image has cached: it had 26.15.0, with a critical flaw | accepted |
+| [0205](0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md) | A column is filtered from a funnel in its header, and the typed line is behind As text | accepted |

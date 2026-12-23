@@ -3,7 +3,6 @@ import {
   ColumnApiModule,
   ColumnAutoSizeModule,
   CustomEditorModule,
-  CustomFilterModule,
   InfiniteRowModelModule,
   ModuleRegistry,
   PaginationModule,
@@ -26,7 +25,7 @@ import type { GridRow } from './grid-datasource.js'
 import { keyOptions } from './grid-keys.js'
 import type { KeyCallbacks } from './grid-keys.js'
 import { roomGrid, ROW_HEIGHT } from './grid-theme.js'
-import { boxKeys, HeaderBox, NO_FILTER } from './header-filter.js'
+import { funnelKey, HeaderCell } from './header-cell.js'
 import type { GridEdit } from './grid-edit-api.js'
 import { changedWidths, headerFloor, WIDEST } from './widths.js'
 import type { ColumnWidth, WidthChange } from './widths.js'
@@ -82,8 +81,7 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  * ColumnAutoSizeModule for sizing columns to the first page -- a header's
  * edge and Alt with an arrow are the core module's own (0151) --
  * ColumnApiModule for reading the headers' sort and showing the section's
- * on them (0105), CustomFilterModule for the floating row that holds each header's box
- * (0132), CustomEditorModule for the open record's cells' editors (0179),
+ * on them (0105), CustomEditorModule for the open record's cells' editors (0179),
  * PinnedRowModule for the new record's row and those created under the
  * page (0180);
  * grid-keys.test.tsx fails on the console error AG Grid writes for an
@@ -98,7 +96,6 @@ export const GRID_MODULES: readonly Module[] = [
   RowApiModule,
   ColumnAutoSizeModule,
   ColumnApiModule,
-  CustomFilterModule,
   CustomEditorModule,
   PinnedRowModule,
 ]
@@ -192,7 +189,8 @@ export function headerSort(grid: GridApi<GridRow>): ListSortTerm[] {
 export function columnDefsOf(
   columns: readonly ArrangedColumn[],
   remove?: RowDelete,
-  boxed: ReadonlySet<string> = new Set(),
+  /** The columns with a funnel in their header: the fields the section's filter offers (0205). */
+  funnels: ReadonlySet<string> = new Set(),
   widths: readonly ColumnWidth[] = [],
   floors: ReadonlyMap<string, number> = new Map(),
   /** The column of the boxes a person chooses records with (choose-column.tsx, 0166): first, where the form offers this person an action over a selection or a deletion or a change of chosen records (0174, 0176). */
@@ -212,7 +210,7 @@ export function columnDefsOf(
       unSortIcon: column.sortable,
       hide: !column.shown,
       resizable: true,
-      minWidth: floors.get(column.key) ?? headerFloor(column.label, column.sortable),
+      minWidth: floors.get(column.key) ?? headerFloor(column.label, column.sortable, funnels.has(column.key)),
       maxWidth: WIDEST,
       // A width kept is the column's when it is made, and only then: drawn
       // again from the definitions -- a column moved, a width told a moment
@@ -231,18 +229,8 @@ export function columnDefsOf(
             // would be cut off by the row.
             ...(column.source === null ? {} : { cellEditorPopup: true }),
           }),
-      // A box under the header where the filter line may name the column (0132): the page's, never AG Grid's filter or its button.
-      // Shown only: a hidden column's box would keep a row of empty cells under the headers.
-      ...(boxed.has(column.key) && column.shown
-        ? {
-            filter: NO_FILTER,
-            floatingFilter: true,
-            floatingFilterComponent: HeaderBox,
-            suppressFloatingFilterButton: true,
-            suppressHeaderFilterButton: true,
-            suppressHeaderKeyboardEvent: boxKeys,
-          }
-        : {}),
+      // A funnel in the header where the filter offers the column (0205): the page's, the header around it AG Grid's.
+      ...(funnels.has(column.key) ? { headerComponentParams: { innerHeaderComponent: HeaderCell }, suppressHeaderKeyboardEvent: funnelKey } : {}),
     }
   })
   const chosen = choose === undefined ? fields : [choose, ...fields]
@@ -310,8 +298,6 @@ export function gridOptionsFor({ labelledBy, firstColumn, on }: { labelledBy: st
     maxBlocksInCache: 1,
     maxConcurrentDatasourceRequests: 1,
     getRowId: (params) => params.data.id,
-    // The boxes under the headers (0132) are drawn by the filter handlers' API, AG Grid's own from 37 on (0201).
-    enableFilterHandlers: true,
     rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: false, isRowSelectable: (node) => node.data?.record != null },
     suppressOverlays: ['loading', 'noRows', 'noMatchingRows'],
     loadingCellRenderer: EmptyCell,

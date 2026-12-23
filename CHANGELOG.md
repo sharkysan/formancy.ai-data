@@ -42,6 +42,12 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0202](docs/decisions/0202-a-sql-server-container-that-crashes-before-it-is-ready-is-started-once-more-and-the-report-says-so.md)):
   SQL Server 2025 sometimes does on CI, for a reason not known. The suites
   start such a container once more, where it failed the run before.
+- **A column is filtered from a funnel in its header on the host page**
+  ([0205](docs/decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)):
+  from and to, a value of a list, a search for a lookup's record, a date
+  picker. The boxes under the headers are gone, and the typed filter is
+  behind As text, which `/` still opens. The filter line's refusal of an
+  unknown record, `@formancy/data-core`'s, now says filter where it said box.
 
 ### Fixed
 

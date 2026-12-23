@@ -158,37 +158,46 @@ In every layout Back goes on past the open form's earlier views and
 levels, one press each, to the form before
 ([0097](../decisions/0097-back-goes-on-past-the-open-forms-own-entries-in-every-layout.md)).
 
-Filter, under the search and in each child section, is a line you type
-the grid's filter in -- `status = placed and amount > 1000` -- over the
-fields the server offers a filter on, each named by its label as you
-would type it (`order_date`), or by its key where two labels would say
-one name. A condition is a name, `=`, `>`, `>=`, `<`, `<=` or `contains`
-and a value, quoted where it holds a space, or a name and `is empty` or
-`is not empty`, and conditions are joined by `and`; two comparisons on one
-field are one range. As you type, a list under the line offers what may
-come next: the fields with their labels, a field's operators, a state's
-labels, yes or no. Enter applies the line and lists the grid again from
-its first row, and a line the page cannot read keeps what you typed,
-marks what it is about and says why -- `1'000` is written `1000`; an
-edit you leave unapplied is dropped when the filter changes elsewhere. `/`
-puts the keyboard on the Records line, and Esc twice gives it back to the
-grid
+A column is filtered from its header: the funnel beside its name, or
+Alt+Down with the keyboard on the header, opens a small panel under it with
+what fits the column. Text is found by what it contains; a number or a day
+by From and To, a day in your browser's own date control, a time by whole
+days, on the clock the panel names; a state, a list or a yes or no by one
+of its values; a lookup by searching for its record, which Enter takes and
+the next Enter applies. A column that may be empty also offers Empty and
+Not empty. Done or Enter applies it and lists the grid again from its first
+row, and Clear takes the column's condition away; Escape, Close or a press
+outside changes nothing. The keyboard then is back on the header, and the
+funnel is filled while its column is filtered. A value the panel cannot
+read is said in the panel, on its box, and a condition no control of it
+shows -- over 1000, where From means at least -- is said there and kept
+until you set your own
+([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).
+
+As text, beside the hint, shows the whole filter as a line you can type --
+`status = placed and amount > 1000` -- and `/` shows it and puts the
+keyboard there, in the Records panel. Each field the server offers a filter
+on is named by its label as you would type it (`order_date`), or by its key
+where two labels would say one name. A condition is a name, `=`, `>`, `>=`,
+`<`, `<=` or `contains` and a value, quoted where it holds a space, or a
+name and `is empty` or `is not empty`, and conditions are joined by `and`;
+two comparisons on one field are one range. As you type, a list under the
+line offers what may come next: the fields with their labels, a field's
+operators, a state's or a list's values, yes or no. Enter applies the line,
+and a line the page cannot read keeps what you typed, marks what it is
+about and says why -- `1'000` is written `1000`; an edit you leave
+unapplied is dropped when the filter changes elsewhere. Esc twice gives the
+keyboard back to the grid. The line alone filters by a column you have
+hidden or by what a lookup shows
 ([0131](../decisions/0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md)).
-Under each column's header a box takes the line's condition on that
-column without its name -- `> 1000`, or a bare value, found anywhere in
-text and equal to anything else -- applied with Enter or on leaving it,
-and a select of its values for a state or a yes-or-no column; the
-keyboard reaches it from the header with Down and Enter
-([0132](../decisions/0132-each-column-header-filters-its-column.md)).
 `=` on a cell keeps the rows with its value, and the keyboard comes back
 to that cell to point at the next
 ([0133](../decisions/0133-a-cell-filters-by-its-value.md)).
 Each condition applied is a chip in words -- "Amount is over 1000" -- with
 its own Remove, and Clear filter removes them all; either offers Undo
 until the filter changes some other way, and a list nothing matches
-offers to try it without its last condition. A lookup's column searches
-its lookup in its box, and the line names a record by the label the grid
-shows (`approved_by = grace`) or by whether there is one (`approved_by is
+offers to try it without its last condition. The line names a lookup's
+record by the label the grid shows (`approved_by = grace`) or by whether there is one (`approved_by is
 empty`); `=` on a lookup's cell takes its record
 ([0135](../decisions/0135-a-lookup-field-filters-by-the-record-it-refers-to.md)),
 and its header sorts by what it shows, its first display column
@@ -200,7 +209,7 @@ chip saying "Customer › Name contains “muster”"; a column of the
 customer the form does not show is no field, `is empty` is never asked
 through a lookup, and a published view cannot name one yet
 ([0139](../decisions/0139-a-lookups-shown-columns-filter-its-records.md)).
-The line and the boxes offer
+The line and the funnels offer
 every field the server offers a filter on, less any the form's
 administrator left out in the studio's List views, though a view may
 still filter on one, which is then a chip and not in the line
@@ -208,7 +217,7 @@ still filter on one, which is then a chip and not in the line
 a timestamp's range is whole days, in UTC for an instant, as the grid
 shows times, and its chip says so. The grid's line says which fields
 filter it. A value the server cannot hold is its sentence on the grid's
-line, with what you typed still in the line or its box. The panel that
+line, with what you typed still in the filter line. The panel that
 built one condition from menus is retired
 ([0134](../decisions/0134-the-build-a-condition-panel-is-retired.md)). A child section's
 filter is its own, and opening another parent starts without one; the
@@ -257,7 +266,7 @@ sentence on the line under the row, and you keep at most twenty of a
 form. Your browser keeps none of them
 ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md)).
 
-Columns, between the views and Filter, lists the grid's columns: Show one
+Columns, between the views and the filter, lists the grid's columns: Show one
 or not, move it up or down, all by keyboard, or Reset columns for the
 form's order; the last one shown stays, since a row opens through its
 cells. Your browser keeps, for each form, the columns you arranged, the view you
@@ -714,13 +723,13 @@ the one table that is its own child, and a picture draws a select closed
 <details>
 <summary>More: Your own view, Columns</summary>
 
-<img src="../images/readme/host-views.webp" width="1165" alt="The Records panel of the order form: the row of views, All records, Online orders and her view Placed orders, the last pressed, with Remove your view beside it and the line that her view was saved; the filter line holding status = placed, its chip Status is placed and Clear filter; and the grid, Rows 1–3, the placed orders 10422 of Muster AG, marked as the record open below, 10421 of Beispiel Logistik KG and 10420 of Café Entwurf GmbH, newest first.">
+<img src="../images/readme/host-views.webp" width="1165" alt="The Records panel of the order form: the row of views, All records, Online orders and her view Placed orders, the last pressed, with Remove your view beside it and the line that her view was saved; the hint that a column is filtered by its funnel, As text beside it, the chip Status is placed and Clear filter; and the grid, Rows 1–3, the placed orders 10422 of Muster AG, marked as the record open below, 10421 of Beispiel Logistik KG and 10420 of Café Entwurf GmbH, newest first.">
 
-*Over Online orders, the view an administrator named, clara typed `status = placed` into the filter line in place of the view's own condition, and its chip came below it; the order stayed the view's, newest first ([0105](../decisions/0105-a-forms-list-offers-views-its-administrator-named.md), [0131](../decisions/0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md)). That made the filter and the sort her own, and she kept them as a view of hers, “Placed orders”, which the row of views now shows pressed, with “Remove your view” beside it ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)); order 10422 is marked as the record open below the grid, out of the picture, where the workspace left it. The server keeps it for her alone and offers it in every grid of the form, on any device she signs in from; this browser keeps none of it ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md)).*
+*Over Online orders, the view an administrator named, clara cleared the view's own condition and chose *placed* from the funnel in the Status column's header, which is filled while the column is filtered; its chip says so above the grid, and the order stayed the view's, newest first ([0105](../decisions/0105-a-forms-list-offers-views-its-administrator-named.md), [0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)). That made the filter and the sort her own, and she kept them as a view of hers, “Placed orders”, which the row of views now shows pressed, with “Remove your view” beside it ([0196](../decisions/0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)); order 10422 is marked as the record open below the grid, out of the picture, where the workspace left it. The server keeps it for her alone and offers it in every grid of the form, on any device she signs in from; this browser keeps none of it ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md)).*
 
 <img src="../images/readme/host-columns.webp" width="518" alt="The Records grid's Columns panel: a Show box, Up, Down, a minus, a plus and Fit for each of Id, Customer, Order date, Status, Amount, Notes and Group, all shown, and for Created by and Approved by, not shown; Reset columns; and the line Customer is 237 pixels wide.">
 
-*Columns, under Search and above the filter line, lists the grid's columns: Show each or not, move it up or down, and make it narrower, wider or fit to its content, every one a press of a key. clara hid Created by and Approved by, the employees' numbers, and pressed Customer's plus once, which the panel's line says in pixels: “Customer is 237 pixels wide.” Her browser keeps the arrangement and the widths for the form, and the server keeps none of it ([0106](../decisions/0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md), [0151](../decisions/0151-a-person-sets-a-grid-columns-width-and-the-browser-keeps-it.md)).*
+*Columns, under Search and above the filter, lists the grid's columns: Show each or not, move it up or down, and make it narrower, wider or fit to its content, every one a press of a key. clara hid Created by and Approved by, the employees' numbers, and pressed Customer's plus once, which the panel's line says in pixels: “Customer is 237 pixels wide.” Her browser keeps the arrangement and the widths for the form, and the server keeps none of it ([0106](../decisions/0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md), [0151](../decisions/0151-a-person-sets-a-grid-columns-width-and-the-browser-keeps-it.md)).*
 
 </details>
 

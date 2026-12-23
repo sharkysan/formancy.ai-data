@@ -1,211 +1,320 @@
-import { afterAll, afterEach, describe, expect, test } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { AgGridReact } from 'ag-grid-react'
 import { useState } from 'react'
 import type { ReactElement } from 'react'
-import type { LineField, ListFilterTerm } from '@formancy/data-client'
-import type { ArrangedColumn } from './columns.js'
-import type { GridRow } from './grid-datasource.js'
-import { columnDefsOf } from './grid-options.js'
+import type { LineField, ListFilterTerm, ListSortTerm, LookupRow, PublishedForm } from '@formancy/data-client'
+import type { ColumnChoice } from './columns.js'
+import type { GridColumn, ListClient } from './grid-datasource.js'
+import type { PanelField } from './filter-terms.js'
 import { HeaderFilterContext } from './header-filter.js'
-import { quietOptions } from './test-grid-options.js'
+import { RecordGrid } from './record-grid.js'
+import { audit, focusedName, unnamed } from './test-accessible.js'
 
 /*
- * Each column header's filter box (0132), without a server: AG Grid's
- * floating filter row holding the page's own control, named for its
- * column, that reads what is typed as the filter line would with the
- * column's name in front, and shows whatever condition the column has.
- * What the server lists for it is the page's against it
- * (filter-line.test.tsx).
+ * The funnel in a column's header, and the panel it opens (0205), on the
+ * page's own record grid over rows from memory, without a server: which
+ * headers have one, that it opens and closes the panel and never sorts,
+ * that Alt+Down on the header does the same, where the keyboard is after,
+ * and that what the panel applies is the section's filter. What a panel
+ * draws and does is filter-panel.test.tsx's, and what the server lists for
+ * a filter the page's against it (filter.test.tsx).
+ *
+ * Found by role and accessible name. One read the accessibility tree cannot
+ * answer: the sort AG Grid shows, by `aria-sort`, which no name says.
  */
 
-afterEach(cleanup)
-
-/**
- * Every warning of the file's, from its first grid: AG Grid writes each once
- * a page, so a case that listened for itself would hear one only if it ran
- * first. Kept here and not by a spy, whose calls Vitest clears before each case.
- */
-const warned: string[] = []
-const warn = console.warn
-console.warn = (...args: unknown[]) => {
-  warned.push(String(args[0]))
-  warn(...args)
-}
-afterAll(() => {
-  console.warn = warn
+afterEach(() => {
+  cleanup()
+  document.title = ''
 })
 
-const column = (key: string, label: string): ArrangedColumn => ({ key, label, sortable: true, source: null, shown: true })
-const COLUMNS = [column('notes', 'Notes'), column('amount', 'Amount'), column('status', 'Status'), column('customer', 'Customer')]
-const FIELDS: LineField[] = [
-  { field: 'notes', label: 'Notes', operators: ['equals', 'contains', 'null', 'not-null'], input: 'text' },
-  { field: 'amount', label: 'Amount', operators: ['equals', 'range'], input: 'decimal' },
-  { field: 'status', label: 'Status', operators: ['equals'], input: 'text', values: [{ value: 'on_hold', label: 'On hold' }] },
+const column = (key: string, label: string): GridColumn => ({ key, label, sortable: true, source: key === 'customer' ? 'customers' : null })
+const COLUMNS = [column('notes', 'Notes'), column('amount', 'Amount'), column('status', 'Status'), column('customer', 'Customer'), column('secret', 'Secret')]
+const offer = (field: string, label: string, input: PanelField['input'], operators: PanelField['operators'], over: Partial<PanelField> = {}): PanelField => ({
+  field,
+  label,
+  offered: true,
+  operators,
+  input,
+  days: null,
+  ...over,
+})
+const OFFERS: PanelField[] = [
+  offer('notes', 'Notes', 'text', ['equals', 'contains', 'null', 'not-null']),
+  offer('amount', 'Amount', 'decimal', ['equals', 'range']),
+  offer('status', 'Status', 'text', ['equals'], { choices: [{ value: 'on_hold', label: 'On hold' }] }),
+  offer('customer', 'Customer', 'lookup', ['equals'], { records: [] }),
 ]
+/** What the line may name: the offers, each with its values. Secret is one the filter does not offer. */
+const FIELDS: LineField[] = OFFERS.map(({ field, label, operators, input, choices, records }) => ({
+  field,
+  label,
+  operators,
+  input,
+  ...(choices === undefined ? {} : { values: choices }),
+  ...(records === undefined ? {} : { values: records }),
+}))
+const FORM = { form: { model: { fields: [] } }, list: null, operations: ['read'] } as unknown as PublishedForm
+const GRACE: LookupRow = { token: 'k1:2', label: 'Grace Trading' }
 
-/** A grid's headers over `start`, every filter they send kept in `sent` and every refusal in `refusals`; Elsewhere sets the filter as the line would. */
-function Grid({
-  start = [],
-  sent,
-  refusals = [],
-  elsewhere = [],
-  columns = COLUMNS,
-}: {
-  start?: ListFilterTerm[]
-  sent: ListFilterTerm[][]
-  refusals?: string[]
-  elsewhere?: ListFilterTerm[]
-  columns?: ArrangedColumn[]
-}): ReactElement {
+/** What the section heard: each filter, each sort, each record picked. */
+interface Heard {
+  filters: ListFilterTerm[][]
+  sorts: ListSortTerm[][]
+  records: LookupRow[]
+}
+
+/** Two rows from memory, whatever is asked. */
+const client: ListClient = {
+  list: async () => ({
+    ok: true,
+    value: {
+      rows: [
+        { record: 'k1:1', version: '1', answers: { notes: 'rush', amount: '12.50', status: 'on_hold', customer: null, secret: 'x' } },
+        { record: 'k1:2', version: '1', answers: { notes: 'later', amount: '3.00', status: 'on_hold', customer: null, secret: 'y' } },
+      ],
+      hasMore: false,
+      next: null,
+    },
+  }),
+  resolve: async () => ({ ok: true, value: [] }),
+} as unknown as ListClient
+
+const NO_SORT: ListSortTerm[] = []
+const NO_WIDTHS: [] = []
+
+function Section({ heard, start = [], title = 'Records' }: { heard: Heard; start?: ListFilterTerm[]; title?: string }): ReactElement {
   const [filter, setFilter] = useState(start)
-  const [options] = useState(quietOptions)
+  const [choices, setChoices] = useState<ColumnChoice[]>(COLUMNS.map(({ key }) => ({ field: key, shown: true })))
   const onFilter = (next: ListFilterTerm[]): void => {
-    sent.push(next)
+    heard.filters.push(next)
     setFilter(next)
   }
+  const id = title.toLowerCase()
   return (
-    <HeaderFilterContext.Provider value={{ fields: FIELDS, filter, onFilter, refused: (message) => refusals.push(message) }}>
-      <button type="button" onClick={() => setFilter(elsewhere)}>
-        Elsewhere
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <button type="button" onClick={() => setChoices((last) => last.map((each) => (each.field === 'amount' ? { ...each, shown: !each.shown } : each)))}>
+        Amount shown or hidden
       </button>
-      <div style={{ width: 800, height: 300 }}>
-        <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefsOf(columns, undefined, new Set(FIELDS.map((field) => field.field)))} />
-      </div>
-    </HeaderFilterContext.Provider>
+      <HeaderFilterContext.Provider
+        value={{
+          fields: FIELDS,
+          offers: OFFERS,
+          filter,
+          onFilter,
+          refused: () => {},
+          records: async (_, text) => (GRACE.label.toLowerCase().includes(text) ? [GRACE] : []),
+          heard: (_, rows) => heard.records.push(...rows),
+        }}
+      >
+        <RecordGrid
+          client={client}
+          formId="orders"
+          definition={FORM}
+          columns={COLUMNS}
+          choices={choices}
+          widths={NO_WIDTHS}
+          labelledBy={id}
+          parent={null}
+          search=""
+          filter={filter}
+          sort={NO_SORT}
+          openToken={null}
+          canCreate={false}
+          bench="master-bench"
+          onOpen={() => {}}
+          onSort={(sort) => heard.sorts.push(sort)}
+          onWidths={() => {}}
+        />
+      </HeaderFilterContext.Provider>
+    </section>
   )
 }
 
-const box = async (name: string) => screen.findByRole<HTMLInputElement>('textbox', { name })
+async function mount(start?: ListFilterTerm[]): Promise<Heard> {
+  document.title = 'Records'
+  document.documentElement.lang = 'en'
+  const heard: Heard = { filters: [], sorts: [], records: [] }
+  render(
+    <main>
+      <h1>Orders</h1>
+      <Section heard={heard} {...(start === undefined ? {} : { start })} />
+    </main>,
+  )
+  await screen.findByRole('gridcell', { name: 'rush' })
+  await funnel('Notes')
+  return heard
+}
 
-describe('a column header’s filter box', () => {
-  // A box per column the line may name, by its column's label; none for
-  // one it may not -- Customer here, a field the filter does not offer --
-  // where a box would offer a condition the server refuses (watched
-  // failing with no floating row at all). A lookup the filter offers has
-  // a box of its own (lookup-box.test.tsx, 0135).
-  test('is offered on each column the line may name, by its label', async () => {
-    render(<Grid sent={[]} />)
-    expect((await box('Filter Notes')).value).toBe('')
-    expect(await box('Filter Amount')).toBeTruthy()
-    expect(await screen.findByRole('combobox', { name: 'Filter Status' })).toBeTruthy()
-    expect(screen.queryByRole('textbox', { name: 'Filter Customer' })).toBeNull()
-  })
+const header = (name: string): HTMLElement => screen.getByRole('columnheader', { name })
+const funnel = (name: string): Promise<HTMLElement> => screen.findByRole('button', { name: new RegExp(`^Filter ${name}(, filtered)?$`) })
+const panel = (name: string): HTMLElement | null => screen.queryByRole('dialog', { name: `Filter ${name}` })
+/** Long enough for AG Grid to tell a sort, which it does a moment after the press. */
+const moment = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 100))
 
-  // Enter or leaving the box applies it, as the line would read it with
-  // the column's name in front; a bare value is found anywhere in text.
-  test('applies what is typed, on Enter or on leaving it', async () => {
-    const sent: ListFilterTerm[][] = []
-    render(<Grid sent={sent} />)
-    const user = userEvent.setup()
-    await user.type(await box('Filter Amount'), '> 1000{Enter}')
-    expect(sent.at(-1)).toEqual([{ field: 'amount', op: 'range', from: '1000', to: null, exclusive: 'from' }])
-    await user.type(await box('Filter Notes'), 'urgent')
-    await user.tab()
-    expect(sent.at(-1)).toEqual([
-      { field: 'amount', op: 'range', from: '1000', to: null, exclusive: 'from' },
-      { field: 'notes', op: 'contains', text: 'urgent' },
+describe('a header’s funnel', () => {
+  // On each column the filter offers and no other: Secret's would offer a
+  // condition the server refuses (0123). And a header is still named for
+  // its column alone: with the funnel's name in it, "Amount Filter Amount"
+  // would be read before every cell.
+  test('is in each header the filter offers, whose name is its column’s', async () => {
+    await mount()
+    const names = screen.getAllByRole('columnheader').map((each) => [each.getAttribute('aria-label'), within(each).queryAllByRole('button').length])
+    expect(names).toEqual([
+      ['Notes', 1],
+      ['Amount', 1],
+      ['Status', 1],
+      ['Customer', 1],
+      [null, 0],
     ])
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter Status' }), 'On hold')
-    expect(sent.at(-1)?.at(-1)).toEqual({ field: 'status', op: 'equals', value: 'on_hold' })
-    await user.clear(await box('Filter Amount'))
-    await user.keyboard('{Enter}')
-    expect(sent.at(-1)?.map((term) => term.field)).toEqual(['notes', 'status'])
+    expect(header('Secret')).toBeTruthy()
+    expect(header('Amount').getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowDown')
+    expect(await audit()).toEqual([])
+    expect(unnamed()).toEqual([])
   })
 
-  // A box the line would refuse sends nothing, says why where the grid
-  // speaks, and keeps what was typed to correct.
-  test('refuses what the line refuses, keeping what was typed', async () => {
-    const sent: ListFilterTerm[][] = []
-    const refusals: string[] = []
-    render(<Grid sent={sent} refusals={refusals} />)
+  // A press opens the panel and does not sort; the same press closes it.
+  // AG Grid sorts from a click anywhere in the header, so a funnel that let
+  // it through would ask for the list again in another order.
+  test('opens its panel and closes it, and never sorts', async () => {
     const user = userEvent.setup()
-    await user.type(await box('Filter Amount'), '1000,50{Enter}')
-    expect(sent).toEqual([])
-    expect(refusals).toEqual(['Write numbers with a point and no separators: 1000.50.'])
-    expect((await box('Filter Amount')).value).toBe('1000,50')
+    const heard = await mount()
+    await user.click(await funnel('Amount'))
+    expect(panel('Amount')).not.toBeNull()
+    expect((await funnel('Amount')).getAttribute('aria-expanded')).toBe('true')
+    expect(focusedName()).toBe('From')
+    await user.click(await funnel('Amount'))
+    expect(panel('Amount')).toBeNull()
+    expect((await funnel('Amount')).getAttribute('aria-expanded')).toBe('false')
+    await moment()
+    expect(heard.sorts).toEqual([])
+    await user.click(within(header('Amount')).getByText('Amount'))
+    await waitFor(() => expect(heard.sorts).toEqual([[{ field: 'amount', direction: 'asc' }]]))
+    expect(panel('Amount')).toBeNull()
   })
 
-  // A condition applied some other way -- the line, a chip, a view -- is
-  // what the box shows once it is left: the three are one filter.
-  test('shows the condition its column has, however it was applied', async () => {
+  // One panel at a time: another column's funnel moves it there.
+  test('of another column takes the panel over', async () => {
+    const user = userEvent.setup()
+    await mount()
+    await user.click(await funnel('Amount'))
+    await user.click(await funnel('Status'))
+    expect(panel('Amount')).toBeNull()
+    expect(panel('Status')).not.toBeNull()
+  })
+})
+
+describe('by keyboard', () => {
+  // The header is the grid's one stop, so Alt+Down there opens the panel;
+  // Escape and Done give the keyboard back to the header it came from. Lost
+  // to the page, it would start at the top again.
+  test('Alt+Down on the header opens the panel, which gives the keyboard back', async () => {
+    const user = userEvent.setup()
+    const heard = await mount()
+    header('Amount').focus()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(focusedName()).toBe('From')
+    await user.keyboard('{Escape}')
+    expect(panel('Amount')).toBeNull()
+    expect(document.activeElement).toBe(header('Amount'))
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await user.keyboard('10{Enter}')
+    expect(panel('Amount')).toBeNull()
+    expect(document.activeElement).toBe(header('Amount'))
+    expect(heard.filters).toEqual([[{ field: 'amount', op: 'range', from: '10', to: null }]])
+    await moment()
+    expect(heard.sorts).toEqual([])
+  })
+
+  // On a header with no funnel the key is AG Grid's, which goes down to the rows with it.
+  test('Alt+Down opens nothing on a header with no funnel', async () => {
+    await mount()
+    header('Secret').focus()
+    await userEvent.setup().keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('what a panel applies', () => {
+  // In place of its column's condition, the others as they were; the
+  // funnel then says that its column is filtered, for the ear as its fill
+  // does for the eye.
+  test('is the section’s filter, one condition a column', async () => {
+    const user = userEvent.setup()
+    const heard = await mount([
+      { field: 'notes', op: 'contains', text: 'rush' },
+      { field: 'amount', op: 'range', from: '1', to: null },
+    ])
+    expect((await funnel('Notes')).getAttribute('aria-label')).toBe('Filter Notes, filtered')
+    expect((await funnel('Status')).getAttribute('aria-label')).toBe('Filter Status')
+    await user.click(await funnel('Notes'))
+    await user.clear(screen.getByRole('textbox', { name: 'Contains' }))
+    await user.keyboard('later{Enter}')
+    expect(heard.filters.at(-1)).toEqual([
+      { field: 'notes', op: 'contains', text: 'later' },
+      { field: 'amount', op: 'range', from: '1', to: null },
+    ])
+    await user.click(await funnel('Amount'))
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(heard.filters.at(-1)).toEqual([{ field: 'notes', op: 'contains', text: 'later' }])
+    await waitFor(async () => expect((await funnel('Amount')).getAttribute('aria-label')).toBe('Filter Amount'))
+  })
+
+  // A record picked is heard of before the filter that holds it, so its
+  // chip says it by its label and not by its token.
+  test('tells the page of a lookup’s record it picked', async () => {
+    const user = userEvent.setup()
+    const heard = await mount()
+    await user.click(await funnel('Customer'))
+    await user.keyboard('grace')
+    await screen.findByRole('option', { name: 'Grace Trading' })
+    await user.keyboard('{ArrowDown}{Enter}{Enter}')
+    expect(heard.records).toEqual([GRACE])
+    expect(heard.filters).toEqual([[{ field: 'customer', op: 'equals', value: 'k1:2' }]])
+  })
+
+  // Said in the chips' words, with the bound the panel cannot show.
+  test('says a condition no control shows in the chips’ words', async () => {
+    await mount([{ field: 'amount', op: 'range', from: '1000', to: null, exclusive: 'from' }])
+    await userEvent.setup().click(await funnel('Amount'))
+    expect(within(panel('Amount') as HTMLElement).getByText(/^Amount is over 1000\. Done keeps it/)).toBeTruthy()
+  })
+})
+
+describe('a panel open', () => {
+  // Its column hidden, a panel would hang over another one; and shown again,
+  // the column must not open it by itself.
+  test('is gone with its column, and stays gone when the column is back', async () => {
+    const user = userEvent.setup()
+    await mount()
+    await user.click(await funnel('Amount'))
+    // Pressed without a pointer, which would close it as a press outside.
+    fireEvent.click(screen.getByRole('button', { name: 'Amount shown or hidden' }))
+    await waitFor(() => expect(panel('Amount')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Amount shown or hidden' }))
+    await funnel('Amount')
+    expect(panel('Amount')).toBeNull()
+  })
+
+  // Two grids on a page, a record's and its rows': a press on the other's
+  // funnel is a press outside this one, whose panel closes.
+  test('closes for another grid’s', async () => {
+    const heard: Heard = { filters: [], sorts: [], records: [] }
     render(
-      <Grid
-        sent={[]}
-        start={[{ field: 'notes', op: 'equals', value: 'rush' }]}
-        elsewhere={[{ field: 'amount', op: 'range', from: '1', to: '9', exclusive: 'both' }]}
-      />,
+      <main>
+        <h1>Orders</h1>
+        <Section heard={heard} />
+        <Section heard={heard} title="Lines" />
+      </main>,
     )
-    expect((await box('Filter Notes')).value).toBe('= rush')
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Elsewhere' }))
-    await waitFor(async () => expect((await box('Filter Amount')).value).toBe('> 1 and < 9'))
-    expect((await box('Filter Notes')).value).toBe('')
-  })
-
-  // Esc gives up an edit: the box shows its column's condition again and
-  // nothing is sent. AG Grid takes the keyboard back to the cell on Esc,
-  // which blurs the box before the box hears the key (watched failing:
-  // "urgent" then Esc sent contains urgent).
-  test('gives up an edit on Esc, sending nothing', async () => {
-    const sent: ListFilterTerm[][] = []
-    const refusals: string[] = []
-    render(<Grid sent={sent} refusals={refusals} />)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Filter Amount' })).toHaveLength(2))
     const user = userEvent.setup()
-    await user.type(await box('Filter Notes'), 'urgent')
-    await user.keyboard('{Escape}')
-    await user.type(await box('Filter Amount'), '1000,50')
-    await user.keyboard('{Escape}')
-    expect(sent).toEqual([])
-    expect(refusals).toEqual([])
-    expect([(await box('Filter Notes')).value, (await box('Filter Amount')).value]).toEqual(['', ''])
-  })
-
-  // While an input method composes a word, Enter and Esc are its: half a
-  // word is never applied (watched failing with Enter applying "ur").
-  test('leaves Enter and Esc to an input method while it composes', async () => {
-    const sent: ListFilterTerm[][] = []
-    render(<Grid sent={sent} />)
-    await userEvent.setup().type(await box('Filter Notes'), 'ur')
-    fireEvent.keyDown(await box('Filter Notes'), { key: 'Enter', isComposing: true, keyCode: 229 })
-    fireEvent.keyDown(await box('Filter Notes'), { key: 'Escape', isComposing: true, keyCode: 229 })
-    expect(sent).toEqual([])
-    expect((await box('Filter Notes')).value).toBe('ur')
-  })
-
-  // An edit left unapplied in a box is dropped when the filter changes
-  // elsewhere -- Clear filter, a view -- as the line's is: kept, the box
-  // would say a condition the line and the chips do not; and a refusal is
-  // said once, not again when the box is left (watched failing with
-  // "1000,50" still in the box after the filter was cleared).
-  test('drops an edit left in it when the filter changes elsewhere, and refuses it once', async () => {
-    const refusals: string[] = []
-    render(<Grid sent={[]} refusals={refusals} start={[{ field: 'notes', op: 'contains', text: 'x' }]} />)
-    const user = userEvent.setup()
-    await user.type(await box('Filter Amount'), '1000,50{Enter}')
-    await user.tab()
-    expect(refusals).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
-    await waitFor(async () => expect((await box('Filter Amount')).value).toBe(''))
-  })
-
-  // Only a column that is shown has a box: with every boxed column hidden,
-  // the row of boxes is not drawn, rather than drawn empty (watched
-  // failing with an empty row of cells under the headers).
-  test('draws no row of boxes when no boxed column is shown', async () => {
-    render(<Grid sent={[]} columns={COLUMNS.map((each) => ({ ...each, shown: each.key === 'customer' }))} />)
-    await screen.findByRole('columnheader', { name: 'Customer' })
-    expect(screen.queryAllByRole('gridcell')).toEqual([])
-  })
-
-  // The boxes are drawn by the filter handlers' API (0201): by the one it
-  // replaces, AG Grid 37 warns in the person's console once for the
-  // column's filter and once for its box, and says it will stop drawing
-  // them so (watched failing without `enableFilterHandlers`: "warning
-  // #343" and "warning #344").
-  test('are drawn with nothing for AG Grid to warn of', async () => {
-    render(<Grid sent={[]} />)
-    await box('Filter Notes')
-    expect(warned.filter((words) => words.startsWith('AG Grid'))).toEqual([])
+    const [first, second] = screen.getAllByRole('button', { name: 'Filter Amount' })
+    await user.click(first as HTMLElement)
+    await user.click(second as HTMLElement)
+    expect(screen.getAllByRole('dialog', { name: 'Filter Amount' })).toHaveLength(1)
+    expect([first, second].map((each) => each?.getAttribute('aria-expanded'))).toEqual(['false', 'true'])
   })
 })

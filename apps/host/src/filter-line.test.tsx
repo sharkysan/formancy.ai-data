@@ -3,7 +3,7 @@ import { cleanup, waitFor, within } from '@testing-library/react'
 import type { ListFilterTerm, PublishedForm } from '@formancy/data-client'
 import { REFUSED_FILTER_HELP } from './grid-datasource.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
-import { applied, chipRemove, filterLine, listsApplied, listsSent, typeFilter } from './test-filter.js'
+import { applied, applyCondition, chipRemove, filterLine, funnel, listsApplied, listsSent, openFilter, showLine, typeFilter } from './test-filter.js'
 import { chooseForm, dataCell, dataRows, gridSection, gridStatus, keeping, mount, pickView, recordKeys, searchFor, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
@@ -201,7 +201,7 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
   // operators.
   test('completes the line from the keyboard', async () => {
     const user = await workspace(engine.formId)
-    const line = filterLine('Records')
+    const line = await showLine(user, 'Records')
     await user.click(line)
     await user.keyboard('not')
     const options = within(gridSection('Records')).getByRole('listbox')
@@ -241,51 +241,58 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
     expect(document.activeElement?.getAttribute('role')).toBe('gridcell')
   })
 
-  // A column's header box is the line's condition on that column: typed
-  // there it is applied as the line would send it, and the line and the
-  // chips say it; a chip removed empties the box (watched failing with no
-  // box under the headers).
-  test('filters a column from its header’s box, the line and the chips saying it', async () => {
-    const notes = stamp('box')
+  // A column's panel is the line's condition on that column: applied there,
+  // the line and the chips say it, and the funnel is filled; a chip removed
+  // empties it again. Two filters that did not know of each other would
+  // each undo what the other had asked.
+  test('filters a column from its header’s panel, the line and the chips saying it', async () => {
+    const notes = stamp('panel')
     const orders = await freshOrders(engine, notes, ['1', '2'])
     const user = await workspace(engine.formId)
     await typeFilter(user, 'Records', `notes contains ${notes}`)
     await waitFor(() => expect(recordKeys()).toEqual(orders), ARRIVES)
     plane.sent.length = 0
-    const amount = within(gridSection('Records')).getByRole<HTMLInputElement>('textbox', { name: 'Filter Amount' })
-    await user.type(amount, '> 1{Enter}')
+    await applyCondition(user, 'Records', { field: 'Amount', condition: 'is between', from: '2' })
     await waitFor(() => expect(recordKeys()).toEqual(orders.slice(1)), ARRIVES)
     expect(filtersSent(engine.formId)).toEqual([
       [
         { field: 'notes', op: 'contains', text: notes },
-        { field: 'amount', op: 'range', from: '1', to: null, exclusive: 'from' },
+        { field: 'amount', op: 'range', from: '2', to: null },
       ],
     ])
-    expect(filterLine('Records').value).toBe(`notes contains ${notes} and amount > 1`)
-    await listsApplied('Records', [`Notes contains “${notes}”`, 'Amount is over 1'])
-    expect(within(gridSection('Records')).getByRole<HTMLInputElement>('textbox', { name: 'Filter Notes' }).value).toBe(notes)
-    expect(await floor('a header box applied')).toEqual(CLEAN('a header box applied'))
-    await user.click(chipRemove('Records', 'Amount is over 1'))
-    await waitFor(() => expect(within(gridSection('Records')).getByRole<HTMLInputElement>('textbox', { name: 'Filter Amount' }).value).toBe(''), ARRIVES)
+    expect(filterLine('Records').value).toBe(`notes contains ${notes} and amount >= 2`)
+    await listsApplied('Records', [`Notes contains “${notes}”`, 'Amount is at least 2'])
+    const opened = within(await openFilter(user, 'Records', 'Notes'))
+    expect(opened.getByLabelText<HTMLInputElement>('Contains').value).toBe(notes)
+    expect(await floor('a panel over a condition')).toEqual(CLEAN('a panel over a condition'))
+    await user.keyboard('{Escape}')
+    expect((await funnel('Records', 'Amount')).getAttribute('aria-label')).toBe('Filter Amount, filtered')
+    await user.click(chipRemove('Records', 'Amount is at least 2'))
+    await waitFor(async () => expect((await funnel('Records', 'Amount')).getAttribute('aria-label')).toBe('Filter Amount'), ARRIVES)
   })
 
-  // A box the line would refuse sends nothing, is said on the grid's line
-  // -- where the grid speaks, through its handle -- and keeps what was
-  // typed. Unwired, the refusal would be said nowhere, and a person would
-  // not know why the grid did not change.
-  test('says a header box’s refusal on the grid’s line, keeping what was typed', async () => {
+  // A column whose field is chosen from a list in the form is filtered by
+  // that list: the values its CHECK allows, as the form offers them, each
+  // one the server takes. Typed, a value spelled otherwise lists nothing.
+  test('offers a check-listed column’s own values', async () => {
+    const notes = stamp('listed')
+    const orders = await freshOrders(engine, notes, ['1'])
     const user = await workspace(engine.formId)
-    plane.sent.length = 0
-    const amount = within(gridSection('Records')).getByRole<HTMLInputElement>('textbox', { name: 'Filter Amount' })
-    await user.type(amount, '1000,50{Enter}')
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Write numbers with a point and no separators: 1000.50.'), ARRIVES)
-    expect(amount.value).toBe('1000,50')
-    expect(listsSent(plane.sent, engine.formId)).toEqual([])
-    expect(await floor('a header box refused')).toEqual(CLEAN('a header box refused'))
+    await typeFilter(user, 'Records', `notes contains ${notes}`)
+    await waitFor(() => expect(recordKeys()).toEqual(orders), ARRIVES)
+    const status = (await definitionOf(engine.formId)).form.model.fields.find((field) => field.key === 'status')
+    const values = status?.type === 'select' ? (status.options ?? []).map((option) => option.value) : []
+    expect(values).toContain('placed')
+    const panel = within(await openFilter(user, 'Records', 'Status'))
+    expect(panel.getAllByRole<HTMLInputElement>('radio').map((radio) => radio.labels?.[0]?.textContent)).toEqual(expect.arrayContaining(['Any', ...values]))
+    await user.click(panel.getByRole('radio', { name: 'placed' }))
+    await user.click(panel.getByRole('button', { name: 'Done' }))
+    await listsApplied('Records', [`Notes contains “${notes}”`, 'Status is “placed”'])
+    await waitFor(() => expect(recordKeys()).toEqual(orders), ARRIVES)
   })
 
   // A cell's value is its column's condition on `=` (0133): the list
-  // asked for with it in the body, the chip and the box saying it, and the
+  // asked for with it in the body, the chip and the funnel saying it, and the
   // keyboard back on the row it was pressed on, in its column, so a person
   // can point at one value after another. Without the key a person would
   // retype what they are looking at; without the keyboard put back, it
@@ -316,7 +323,7 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
       ],
     ])
     await listsApplied('Records', [`Notes contains “${notes}”`, `Amount is ${value}`])
-    expect(within(gridSection('Records')).getByRole<HTMLInputElement>('textbox', { name: 'Filter Amount' }).value).toBe(value)
+    expect((await funnel('Records', 'Amount')).getAttribute('aria-label')).toBe('Filter Amount, filtered')
     await waitFor(() => expect([document.activeElement?.getAttribute('role'), document.activeElement?.textContent]).toEqual(['gridcell', value]), ARRIVES)
     expect(await floor('a cell’s example applied')).toEqual(CLEAN('a cell’s example applied'))
   })
@@ -361,7 +368,7 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
     await pickView(user, 'Records', 'Your view Kept')
     await waitFor(() => expect(recordKeys()).toEqual(orders), ARRIVES)
     expect(applied('Records')).toEqual([`Notes contains “${notes}”`])
-    expect(filterLine('Records').value).toBe('')
+    expect((await showLine(user, 'Records')).value).toBe('')
 
     plane.sent.length = 0
     await typeFilter(user, 'Records', 'amount > 1')

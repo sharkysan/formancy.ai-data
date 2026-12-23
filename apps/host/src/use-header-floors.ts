@@ -3,8 +3,8 @@ import type { GridColumn } from './grid-datasource.js'
 import { headerFloor } from './widths.js'
 
 /** Each column's floor, by its key (widths.ts's `headerFloor`). */
-const measured = (columns: readonly GridColumn[]): Map<string, number> =>
-  new Map(columns.map((column) => [column.key, headerFloor(column.label, column.sortable)]))
+const measured = (columns: readonly GridColumn[], funnels: ReadonlySet<string>): Map<string, number> =>
+  new Map(columns.map((column) => [column.key, headerFloor(column.label, column.sortable, funnels.has(column.key))]))
 
 const same = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean =>
   a.size === b.size && [...a].every(([key, floor]) => b.get(key) === floor)
@@ -19,10 +19,10 @@ const same = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): b
  * (header-floors.test.tsx says what was measured).
  * Nothing waits where the document has no FontFaceSet, as jsdom has none.
  */
-export function useHeaderFloors(columns: readonly GridColumn[]): ReadonlyMap<string, number> {
-  const [floors, setFloors] = useState(() => ({ columns, floors: measured(columns) }))
-  // The columns changed: their floors, measured now, in this render.
-  const current = floors.columns === columns ? floors : { columns, floors: measured(columns) }
+export function useHeaderFloors(columns: readonly GridColumn[], funnels: ReadonlySet<string>): ReadonlyMap<string, number> {
+  const [floors, setFloors] = useState(() => ({ columns, funnels, floors: measured(columns, funnels) }))
+  // The columns changed, or which have a funnel: their floors, measured now, in this render.
+  const current = floors.columns === columns && floors.funnels === funnels ? floors : { columns, funnels, floors: measured(columns, funnels) }
   if (current !== floors) setFloors(current)
   const now = useRef(current)
   now.current = current
@@ -32,8 +32,9 @@ export function useHeaderFloors(columns: readonly GridColumn[]): ReadonlyMap<str
     let live = true
     const again = (): void => {
       if (!live) return
-      const next = measured(now.current.columns)
-      if (!same(next, now.current.floors)) setFloors({ columns: now.current.columns, floors: next })
+      const { columns: drawn, funnels: filterable } = now.current
+      const next = measured(drawn, filterable)
+      if (!same(next, now.current.floors)) setFloors({ columns: drawn, funnels: filterable, floors: next })
     }
     void fonts.ready.then(again)
     fonts.addEventListener('loadingdone', again)

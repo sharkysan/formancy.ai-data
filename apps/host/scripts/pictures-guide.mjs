@@ -55,8 +55,8 @@ const WIDER = 'Customer'
 /** The order form's columns left shown, in the grid's order. */
 const SHOWN = ['Id', 'Customer', 'Order date', 'Status', 'Amount', 'Notes', 'Group']
 
-/** What clara types into the Records filter line over Online orders, and the name she keeps it under. */
-const CONDITION = 'status = placed'
+/** What clara chooses in the Status column's filter over Online orders, and the name she keeps it under. */
+const CHOSEN = 'placed'
 const MINE = 'Placed orders'
 
 /**
@@ -92,9 +92,12 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       // The columns as the form orders them, and the panel closed: host-columns' arrangement is its own.
       await records(page).getByRole('button', { name: 'Reset columns', exact: true }).click()
       await records(page).getByRole('button', { name: 'Columns', exact: true }).click()
-      const line = records(page).getByRole('combobox', { name: 'Filter', exact: true })
-      await line.fill(CONDITION)
-      await line.press('Enter')
+      // The view's own condition cleared, and another chosen in its column's header (0205).
+      await records(page).getByRole('button', { name: 'Clear filter', exact: true }).click()
+      await records(page).getByRole('button', { name: 'Filter Status', exact: true }).click()
+      const panel = page.getByRole('dialog', { name: 'Filter Status', exact: true })
+      await panel.getByRole('radio', { name: CHOSEN, exact: true }).check()
+      await panel.getByRole('button', { name: 'Done', exact: true }).click()
       await records(page).getByRole('status').filter({ hasText: 'Rows 1–3.' }).waitFor()
       await records(page).getByRole('textbox', { name: 'Name of your view', exact: true }).fill(MINE)
       await records(page).getByRole('button', { name: 'Save as view', exact: true }).click()

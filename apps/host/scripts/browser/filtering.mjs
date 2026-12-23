@@ -1,15 +1,17 @@
 // A search typed and listed with no Enter (0199), and a grid's filter in
 // the browser (0104), on the workspace Download CSV's
-// states left open: a condition typed in a column header's box and applied
-// with Enter, the grid narrowed and its line saying so, the request
-// carrying the condition in its body and its words in no URL, and the
-// condition a chip; a value the server refuses said on the grid's line,
-// with what was typed still in its box and no Ask again; Clear filter
-// giving the keyboard to its Undo; the filter line -- its completion open
-// over the grid, a line typed and applied with Enter, and a chip removed; a
-// column header's box, reached from its header by the keyboard, Tab on to
-// the next box and Esc giving an edit up; a lookup column's box offering
-// the records its search finds over the page, and the one picked applied
+// states left open: a condition set in the panel its column's funnel opens
+// and applied with Enter, the grid narrowed and its line saying so, the
+// request carrying the condition in its body and its words in no URL, and
+// the condition a chip; a panel opened by Alt+Down on a header, inside the
+// window and over everything, refusing what it cannot read, and Escape
+// giving it up with the keyboard back on the header (0205); the filter line
+// shown and reached by `/`, a value the server refuses said on the grid's
+// line, with what was typed still in the line and no Ask again; Clear filter
+// giving the keyboard to its Undo; the line's completion open over the
+// grid, a line typed and applied with Enter, and a chip removed; a day set
+// in the browser's own date control; a lookup's panel offering the records
+// its search finds, and the one picked applied
 // by its token and said by its label (0135); and = on a cell. Each state is
 // measured by the gate's `measured` on the way: the colours and target
 // sizes, the chips wrapping inside their row, the completion inside the
@@ -30,6 +32,23 @@ const same = (got, want) => (JSON.stringify(got) === JSON.stringify(want) ? null
 
 /** The list request the page sends next, for the gate to read its body and URL. */
 const nextList = (page) => page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === LISTS, WITHIN)
+
+/** A column's funnel, whether or not the column is filtered, and the panel it opens. */
+const funnel = (page, name) => records(page).getByRole('button', { name: new RegExp(`^Filter ${name}(, filtered)?$`) })
+const panel = (page, name) => page.getByRole('dialog', { name: `Filter ${name}`, exact: true })
+const header = (page, name) => records(page).getByRole('columnheader', { name, exact: true })
+
+/** Null when the open panel is inside the window, top and bottom, and nothing is drawn over its Done; its sides are the gate's own measure. */
+const inWindow = (page, name) =>
+  panel(page, name).evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    if (box.top < 0 || box.bottom > window.innerHeight) return `it is at ${Math.round(box.top)}..${Math.round(box.bottom)} of ${window.innerHeight}`
+    const done = [...element.querySelectorAll('button')].at(-1)
+    done.scrollIntoView({ block: 'nearest' })
+    const at = done.getBoundingClientRect()
+    const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)
+    return hit === done ? null : `its Done shows ${hit === null ? 'nothing' : `${hit.tagName.toLowerCase()}.${String(hit.className)}`}`
+  })
 
 /** The states, in order. Each pass makes two orders noted with words of its own, which the filter finds. */
 export function filterJourney(plane, { check }) {
@@ -62,17 +81,57 @@ export function filterJourney(plane, { check }) {
         await searchFor(page, '')
         await until(async () => /^Rows 1–(?!2\.)/.test(await lineOf(page)), 'the records were never listed unsearched')
         // In another case than the orders' notes: contains finds them in any case.
-        const box = control(page, 'textbox', 'Filter Notes')
-        await box.fill(`contains ${words.toUpperCase()}`)
+        await funnel(page, 'Notes').click()
+        const box = panel(page, 'Notes').getByRole('textbox', { name: 'Contains' })
+        check('a funnel pressed: the keyboard is on its panel’s first control', await focusedOn(page, box))
+        await box.fill(words.toUpperCase())
         const sent = nextList(page)
         await box.press('Enter')
         const request = await sent
         check('a filter applied: the condition is in the list request’s body', same(JSON.parse(request.postData() ?? '{}').filter, [contains]))
         check('a filter applied: its words are in no URL', request.url().toLowerCase().includes(words) ? `the URL is ${request.url()}` : null)
         await until(async () => (await lineOf(page)) === 'Rows 1–2. Filtered by Notes.', 'the grid never said it listed the two orders, filtered')
-        check('a filter applied: the keyboard stays in its box', await focusedOn(page, box))
+        check('a filter applied: the panel is gone', (await panel(page, 'Notes').count()) === 0 ? null : 'it is still open')
+        check('a filter applied: the keyboard is on its column’s header', await focusedOn(page, header(page, 'Notes')))
+        check('a filter applied: its funnel says so', same(await funnel(page, 'Notes').getAttribute('aria-label'), 'Filter Notes, filtered'))
         const listed = await control(page, 'list', 'Filtered by').getByRole('listitem').allTextContents()
         check('a filter applied: it is a chip', same(listed, [`Notes contains “${words.toUpperCase()}”`]))
+      },
+    ],
+    [
+      'A filter panel open (Records)',
+      async (page) => {
+        // From the keyboard: a header is the grid's stop, and Alt+Down there opens its panel, in every browser.
+        await header(page, 'Amount').focus()
+        const sorted = await header(page, 'Amount').getAttribute('aria-sort')
+        await page.keyboard.press('Alt+ArrowDown')
+        const from = panel(page, 'Amount').getByRole('textbox', { name: 'From' })
+        check('Alt+Down on a header: the keyboard is in its panel', await focusedOn(page, from))
+        check('Alt+Down on a header: it sorts nothing', same(await header(page, 'Amount').getAttribute('aria-sort'), sorted))
+        check('a panel open: it is inside the window, and nothing is over it', await inWindow(page, 'Amount'))
+      },
+    ],
+    [
+      'A filter panel refused (Records)',
+      async (page) => {
+        const from = panel(page, 'Amount').getByRole('textbox', { name: 'From' })
+        await from.fill('1000,50')
+        await from.press('Enter')
+        const said = panel(page, 'Amount').getByRole('status')
+        await until(async () => (await said.textContent()) === 'Write numbers with a point and no separators: 1000.50.', 'the panel never said why it refused')
+        check('a panel refused: the keyboard is on the box it is about', await focusedOn(page, from))
+        check('a panel refused: what was typed is kept', same(await from.inputValue(), '1000,50'))
+      },
+    ],
+    [
+      'A filter panel given up (Records)',
+      async (page) => {
+        await panel(page, 'Amount').getByRole('textbox', { name: 'From' }).focus()
+        await page.keyboard.press('Escape')
+        check('a panel given up: it is gone', (await panel(page, 'Amount').count()) === 0 ? null : 'it is still open')
+        check('a panel given up: the keyboard is on its header', await focusedOn(page, header(page, 'Amount')))
+        const listed = await control(page, 'list', 'Filtered by').getByRole('listitem').allTextContents()
+        check('a panel given up: the filter is as it was', same(listed, [`Notes contains “${words.toUpperCase()}”`]))
       },
     ],
     [
@@ -87,11 +146,16 @@ export function filterJourney(plane, { check }) {
         })
         check('the server refuses 12x for an id as not-filterable', same([reply.statusCode, reply.json().code], [400, 'not-filterable']))
         const sentence = reply.json().message
-        const box = control(page, 'textbox', 'Filter Id')
-        await box.fill('12x')
-        await box.press('Enter')
+        // The line is behind As text until it is asked for; `/` shows it and goes there in one press.
+        const line = control(page, 'combobox', 'Filter')
+        check('the filter line is not shown until it is asked for', (await line.count()) === 0 ? null : 'it is there')
+        await header(page, 'Amount').focus()
+        await page.keyboard.press('/')
+        check('/ shows the filter line and puts the keyboard on it', await focusedOn(page, line))
+        await line.fill(`notes contains ${words.toUpperCase()} and id = 12x`)
+        await line.press('Enter')
         await until(async () => (await lineOf(page)) === sentence, `the grid never said the server's sentence "${sentence}"`)
-        check('a filter refused: what was typed is still in its box', same(await box.inputValue(), '12x'))
+        check('a filter refused: what was typed is still in the line', same(await line.inputValue(), `notes contains ${words.toUpperCase()} and id = 12x`))
         check('a filter refused: nothing offers to ask again', (await control(page, 'button', 'Ask again').count()) === 0 ? null : 'Ask again is there')
       },
     ],
@@ -145,58 +209,50 @@ export function filterJourney(plane, { check }) {
       },
     ],
     [
-      'A header box applied (Records)',
+      'A day filtered (Records)',
       async (page) => {
-        // From the keyboard: a header, Down to its box's cell, Enter into the box.
-        await records(page).getByRole('columnheader', { name: 'Amount' }).focus()
-        await page.keyboard.press('ArrowDown')
-        await page.keyboard.press('Enter')
-        const box = control(page, 'textbox', 'Filter Amount')
-        check('a header box: Down from its header and Enter put the keyboard in it', await focusedOn(page, box))
-        await page.keyboard.type('> 0')
+        // The browser's own date control, in every browser: the day set is the condition's, as the form writes one.
+        await header(page, 'Order date').focus()
+        await page.keyboard.press('Alt+ArrowDown')
+        const from = panel(page, 'Order date').getByLabel('From')
+        check('a day’s panel: the keyboard is on its From', await focusedOn(page, from))
+        await from.fill('2000-01-01')
         const sent = nextList(page)
-        await page.keyboard.press('Enter')
+        await panel(page, 'Order date').getByRole('button', { name: 'Done' }).click()
         const request = await sent
         check(
-          'a header box applied: its condition is in the list request’s body',
-          same(JSON.parse(request.postData() ?? '{}').filter, [{ field: 'amount', op: 'range', from: '0', to: null, exclusive: 'from' }]),
+          'a day filtered: it is the condition in the list request’s body',
+          same(JSON.parse(request.postData() ?? '{}').filter, [{ field: 'order_date', op: 'range', from: '2000-01-01', to: null }]),
         )
-        check('a header box applied: the line says it', same(await control(page, 'combobox', 'Filter').inputValue(), 'amount > 0'))
-        // Tab goes on to the next column's box, as AG Grid's floating row walks.
-        await page.keyboard.press('Tab')
-        check('a header box: Tab reaches the next column’s box', await focusedOn(page, control(page, 'textbox', 'Filter Notes')))
-        // Esc gives an edit up: the box shows its column's condition again, and the filter is as it was.
-        await page.keyboard.type('given up')
-        await page.keyboard.press('Escape')
-        check('a header box: Esc gives up what was typed', same(await control(page, 'textbox', 'Filter Notes').inputValue(), ''))
-        check('a header box: and the filter is as it was', same(await control(page, 'combobox', 'Filter').inputValue(), 'amount > 0'))
+        await until(async () => /Filtered by Order date\./.test(await lineOf(page)), 'the grid never said the list filtered by the day')
+        check('a day filtered: the line says it', same(await control(page, 'combobox', 'Filter').inputValue(), 'order_date >= 2000-01-01'))
       },
     ],
     [
       'A lookup’s records offered (Records)',
       async (page) => {
-        // From the keyboard: Customer's header, Down to its box, Enter into it, and part of a name (0135).
-        await records(page).getByRole('columnheader', { name: 'Customer' }).focus()
-        await page.keyboard.press('ArrowDown')
-        await page.keyboard.press('Enter')
-        const box = control(page, 'combobox', 'Filter Customer')
-        check('a lookup’s box: Down from its header and Enter put the keyboard in it', await focusedOn(page, box))
+        // From the keyboard: Customer's header, its panel, and part of a name (0135).
+        await header(page, 'Customer').focus()
+        await page.keyboard.press('Alt+ArrowDown')
+        const box = panel(page, 'Customer').getByRole('combobox', { name: 'Is' })
+        check('a lookup’s panel: the keyboard is in its search', await focusedOn(page, box))
         await page.keyboard.type('Muster')
-        // Drawn over the page, under the box: measured open for sideways scroll
-        // and the window's edges, down to 320 px. Axe runs once the gate has
-        // left the box, which closes the list and reads "Muster" as the line
-        // would -- no record is called that -- saying so on the grid's line.
-        await page.getByRole('listbox', { name: 'Records of Customer' }).getByRole('option', { name: 'Muster AG' }).waitFor(WITHIN)
-        check('a lookup’s box: the keyboard stays in it while it offers records', await focusedOn(page, box))
+        // Drawn in the panel, under the box: measured open for sideways scroll and the window's edges, down to 320 px.
+        await panel(page, 'Customer').getByRole('listbox', { name: 'Records of Customer' }).getByRole('option', { name: 'Muster AG' }).waitFor(WITHIN)
+        check('a lookup’s panel: the keyboard stays in its search while it offers records', await focusedOn(page, box))
+        check('a lookup’s panel: it is inside the window with its records, and nothing is over it', await inWindow(page, 'Customer'))
       },
     ],
     [
       'A lookup’s record applied (Records)',
       async (page) => {
-        // Back into the box the gate's measure left, its search still found: Down offers it again.
-        await control(page, 'combobox', 'Filter Customer').focus()
-        const sent = nextList(page)
+        // Back into the box the gate's measure left, its search still found: Down offers it again, Enter takes it, and the next applies it.
+        const box = panel(page, 'Customer').getByRole('combobox', { name: 'Is' })
+        await box.focus()
         await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Enter')
+        check('a lookup’s record taken: the box says it by its label', same(await box.inputValue(), 'Muster AG'))
+        const sent = nextList(page)
         await page.keyboard.press('Enter')
         const request = await sent
         const filter = JSON.parse(request.postData() ?? '{}').filter
@@ -205,10 +261,9 @@ export function filterJourney(plane, { check }) {
           'a lookup’s record applied: its token is the condition in the list request’s body',
           customer?.op === 'equals' && /^k1:/.test(customer.value) ? null : `it sent ${JSON.stringify(filter)}`,
         )
-        check('a lookup’s record applied: the box says it by its label', same(await control(page, 'combobox', 'Filter Customer').inputValue(), 'Muster AG'))
         check(
           'a lookup’s record applied: the line says it by its label',
-          same(await control(page, 'combobox', 'Filter').inputValue(), 'amount > 0 and customer = "Muster AG"'),
+          same(await control(page, 'combobox', 'Filter').inputValue(), 'order_date >= 2000-01-01 and customer = "Muster AG"'),
         )
         // Measured once the list it asked for has answered: measured while it
         // was on its way, its rows were drawn between axe's audit and the
@@ -250,9 +305,9 @@ export function filterJourney(plane, { check }) {
             .allTextContents()
           return amounts.length > 0 && amounts.every((text) => text.trim() === value)
         }, `the grid never drew only the rows whose Amount is ${value}`)
-        // The keyboard back on a data cell once the grid lists again, to point at the next value: a gridcell outside the header's row of boxes, read from the DOM, which says where a cell is.
+        // The keyboard back on a data cell once the grid lists again, to point at the next value.
         const back = await until(
-          () => page.evaluate(() => document.activeElement?.getAttribute('role') === 'gridcell' && document.activeElement.closest('.ag-header') === null),
+          () => page.evaluate(() => document.activeElement?.getAttribute('role') === 'gridcell'),
           'the keyboard never came back to a cell of the grid after =',
         )
           .then(() => null)
@@ -261,12 +316,15 @@ export function filterJourney(plane, { check }) {
       },
     ],
     [
-      'A header box cleared (Records)',
+      'The headers’ filters cleared (Records)',
       async (page) => {
-        // Cleared again, as the journeys after this one found the filter.
+        // Cleared again, and the line put away, as the journeys after this one found the filter.
         await control(page, 'button', 'Clear filter').click()
         await until(async () => /^Rows 1–\d+(; more follow)?\.$/.test(await lineOf(page)), 'the grid never listed the records once the filter was cleared')
-        check('a header box cleared: the box is empty', same(await control(page, 'textbox', 'Filter Amount').inputValue(), ''))
+        check('the filters cleared: no funnel says its column is filtered', same(await funnel(page, 'Amount').getAttribute('aria-label'), 'Filter Amount'))
+        const asText = control(page, 'button', 'As text')
+        await asText.click()
+        check('As text pressed again: the line is put away', (await control(page, 'combobox', 'Filter').count()) === 0 ? null : 'it is still shown')
       },
     ],
   ]

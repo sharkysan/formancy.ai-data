@@ -137,14 +137,14 @@ export function viewJourney(_plane, { check }) {
     [
       'Views offered (Records)',
       async (page) => {
-        // From Search, as the filter's states left it: the next Tab is the view pressed, then Columns, then Filter.
+        // From Search, as the filter's states left it: the next Tab is the view pressed, then Columns, then the filter's As text.
         await records(page).getByRole('textbox', { name: 'Search', exact: true }).focus()
         await page.keyboard.press('Tab')
         check('Tab from Search reaches the view pressed', await focusedOn(page, view(page, 'All records')))
         await page.keyboard.press('Tab')
         check('the next Tab Columns', await focusedOn(page, records(page).getByRole('button', { name: 'Columns', exact: true })))
         await page.keyboard.press('Tab')
-        check('and the next Tab Filter', await focusedOn(page, records(page).getByRole('combobox', { name: 'Filter', exact: true })))
+        check('and the next Tab the filter’s As text', await focusedOn(page, records(page).getByRole('button', { name: 'As text', exact: true })))
         check(
           'views offered: every view, and the grid on every record',
           same(await choices(page), { offered: ['All records', PLACED.name, NOTED.name], shown: 'All records' }),

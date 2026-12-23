@@ -12,10 +12,8 @@ import { decideGradients } from '../../../../scripts/gradient-contrast.mjs'
 export const WITHIN = { timeout: 20_000 }
 
 /**
- * A grid's data rows: the rows with cells, less the row of its header
- * boxes (0132), whose cells hold controls named Filter and a column, and
- * less the rows pinned under its page (0180), which are of no page -- a DOM
- * read, by the `row-index` AG Grid writes on a pinned row, `b-` and its
+ * A grid's data rows: the rows with cells, less the rows pinned under its
+ * page (0180), which are of no page -- a DOM read, by the `row-index` AG Grid writes on a pinned row, `b-` and its
  * place: the tree names a row by its cells' text alone.
  */
 export const dataRows = (grid, page) =>
@@ -23,8 +21,6 @@ export const dataRows = (grid, page) =>
     .getByRole('row')
     .and(page.locator(':not([row-index^="b-"])'))
     .filter({ has: page.getByRole('gridcell') })
-    .filter({ hasNot: page.getByRole('textbox', { name: /^Filter / }) })
-    .filter({ hasNot: page.getByRole('combobox', { name: /^Filter / }) })
 
 /** Search the Records grid for `words`, put into Search over what it held, and Enter, which applies them at once (0199). Nothing is waited for. */
 export async function searchFor(page, words) {
@@ -352,6 +348,12 @@ async function reveal(page, at) {
  * heading after a row's Delete scrolled it, and a refused filter's lines at
  * its foot, in all three browsers.
  *
+ * Partially overlapping other elements is what it says of a text in a panel
+ * over the page -- a column's filter (0205) -- that is drawn in more than
+ * one piece: it compares all that lies under each, the grid behind the
+ * panel's own ground among it. Such a text is read as a grid's is, on the
+ * pixels beside its first line, where the window shows the panel there.
+ *
  * A select behind the arrow Blueprint draws, which axe leaves undecided for
  * "a background gradient", is scripts/gradient-contrast.mjs's, first: what
  * that rule leaves undecided is `left`, and what it measures below what axe
@@ -372,6 +374,28 @@ export async function decide(page, undecided) {
         const revealed = await reveal(page, node.at)
         if (revealed.verdict === 'passes') continue
         left.push(`${node.html} (${revealed.verdict === 'violation' ? `shown whole in the pane that cut it, at ${String(revealed.ratio)}:1` : revealed.why})`)
+        continue
+      }
+      if (/partially overlaps other elements/.test(node.reason)) {
+        const at = await paintedWhere(page, () =>
+          page.evaluate((index) => {
+            const element = window.formancyGateUndecided?.[index]
+            const over = element?.closest('[role="dialog"]')
+            if (element === undefined || over === null || over === undefined) return null
+            const words = document.createRange()
+            words.selectNodeContents(element)
+            const [line] = words.getClientRects()
+            if (line === undefined) return null
+            const point = { x: line.left - 6, y: (line.top + line.bottom) / 2 }
+            const hit = document.elementFromPoint(point.x, point.y)
+            return hit !== null && over.contains(hit)
+              ? { color: getComputedStyle(element).color, points: [point], name: (element.textContent ?? '').trim().slice(0, 30) }
+              : null
+          }, node.at),
+        )
+        const text = at === null ? null : parseColor(at.color)
+        if (text === null || text.alpha !== 1) left.push(`${node.html} (${node.reason}, and the gate read no pixel of a panel beside it)`)
+        else decided.push({ name: at.name, ratio: contrast(text.rgb, at.colours[0]) })
         continue
       }
       if (!/pseudo element|overlapped by another element/.test(node.reason)) {

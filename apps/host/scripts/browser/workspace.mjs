@@ -153,9 +153,8 @@ export function workspaceJourney(plane, { check }, run) {
         // form's order.
         const headers = async () => (await grid(page, 'Records').getByRole('columnheader').allTextContents()).map((text) => text.trim())
         const order = await headers()
-        // A data row's cell, then up through the row of the header boxes (0132) to its header.
+        // The first data row's cell, then up to its header.
         await dataRows(grid(page, 'Records'), page).first().getByRole('gridcell').nth(1).focus()
-        await page.keyboard.press('ArrowUp')
         await page.keyboard.press('ArrowUp')
         const onHeader = await page.evaluate(() => document.activeElement?.getAttribute('role') === 'columnheader')
         await page.keyboard.press('Shift+ArrowRight')
@@ -178,9 +177,7 @@ export function workspaceJourney(plane, { check }, run) {
         // header's, and the grid stayed 40 px to the side, its first column
         // cut, in 3 of 130 WebKit runs of the state on 2026-10-16 and in none
         // of Chromium's or Firefox's; a person's keys are frames apart.
-        // Down twice: from the header through the row of its boxes (0132) to the first row.
-        await page.keyboard.press('ArrowDown')
-        await settled(page)
+        // Down from the header to the first row.
         await page.keyboard.press('ArrowDown')
         await settled(page)
         await page.keyboard.press('Home')
@@ -362,7 +359,7 @@ export function workspaceJourney(plane, { check }, run) {
       'A line open',
       async (page) => {
         const lines = page.getByRole('region', { name: 'Order line', exact: true })
-        // The first data row's cell: the row of the header boxes (0132) holds cells too.
+        // The first data row's cell.
         await dataRows(lines.getByRole('grid', { name: 'Order line' }), page)
           .first()
           .getByRole('gridcell')

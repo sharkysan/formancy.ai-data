@@ -8,7 +8,7 @@ import { GridFilter } from './grid-filter.js'
 import type { PanelField } from './filter-terms.js'
 
 /*
- * A grid's filter -- its line, its hint and its chips --
+ * A grid's filter -- its hint, its line behind As text and its chips --
  * without a server: what each offers, what each sends to the one filter,
  * and how each shows it whatever changed it. What the server lists for a
  * filter, and that the terms reach it in the body alone, is the page's
@@ -40,12 +40,16 @@ function Section({
   empty = false,
   sent,
   elsewhere = [],
+  slash = false,
+  onLeave = () => {},
 }: {
   fields: PanelField[]
   start?: ListFilterTerm[]
   empty?: boolean
   sent: ListFilterTerm[][]
   elsewhere?: ListFilterTerm[][]
+  slash?: boolean
+  onLeave?: () => void
 }): ReactElement {
   const [filter, setFilter] = useState<ListFilterTerm[]>(start)
   return (
@@ -61,6 +65,8 @@ function Section({
         moves={MOVES}
         filter={filter}
         empty={empty}
+        slash={slash}
+        onLeave={onLeave}
         onFilter={(next) => {
           sent.push(next)
           setFilter(next)
@@ -71,6 +77,13 @@ function Section({
 }
 
 const line = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Filter' })
+const asText = () => screen.getByRole('button', { name: 'As text' })
+
+/** The filter drawn with its line shown, as a person who wants to type it shows it. */
+function typing(element: ReactElement): void {
+  render(element)
+  fireEvent.click(asText())
+}
 const chips = () =>
   within(screen.getByRole('list', { name: 'Filtered by' }))
     .getAllByRole('listitem')
@@ -81,7 +94,7 @@ describe('the filter over fields left out of it (0123)', () => {
   // the administrator left out (watched failing with every field the list
   // is filtered by offered: Notes was an option).
   test('offers in the line only the fields it offers', async () => {
-    render(<Section fields={[STATUS, NOTES]} sent={[]} />)
+    typing(<Section fields={[STATUS, NOTES]} sent={[]} />)
     const user = userEvent.setup()
     await user.click(line())
     await user.keyboard('{ArrowDown}')
@@ -104,13 +117,63 @@ describe('the filter over fields left out of it (0123)', () => {
   })
 })
 
+describe('As text', () => {
+  // The line is the page's one syntax to learn, so it is not in a person's
+  // way until they ask for it: closed, it is nowhere for the keyboard or a
+  // screen reader either. What says how to filter is there without it, and
+  // the grid is described by it.
+  test('keeps the line out of the way until it is asked for', async () => {
+    render(<Section fields={[STATUS, AMOUNT]} sent={[]} />)
+    expect(screen.queryByRole('combobox', { name: 'Filter' })).toBeNull()
+    expect(asText().getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById('grid-hint')?.textContent).toBe(
+      'Filter a column by its funnel, or by Alt+Down on its header. On a cell, = keeps the rows with its value.',
+    )
+    const user = userEvent.setup()
+    await user.click(asText())
+    expect(asText().getAttribute('aria-expanded')).toBe('true')
+    expect(line()).toBeTruthy()
+    await user.click(asText())
+    expect(screen.queryByRole('combobox', { name: 'Filter' })).toBeNull()
+  })
+
+  // `/` shows it and puts the keyboard there in one press, as it did when
+  // the line was always shown; Esc gives the keyboard to the grid and hides
+  // nothing the person had asked for.
+  test('is shown by /, with the keyboard on the line, and left shown by Esc', async () => {
+    const left: string[] = []
+    render(<Section fields={[STATUS, AMOUNT]} sent={[]} slash onLeave={() => left.push('left')} />)
+    const user = userEvent.setup()
+    await user.keyboard('/')
+    expect(document.activeElement).toBe(line())
+    expect(line().value).toBe('')
+    await user.keyboard('{Escape}')
+    expect(left).toEqual(['left'])
+    expect(asText().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  // A line refused and hidden says why again when it is shown: the typing
+  // and its refusal are kept, not dropped with the disclosure.
+  test('keeps what was typed while it is closed', async () => {
+    const sent: ListFilterTerm[][] = []
+    typing(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
+    const user = userEvent.setup()
+    await user.type(line(), 'amount >{Enter}')
+    await user.click(asText())
+    await user.click(asText())
+    expect(line().value).toBe('amount >')
+    expect(line().getAttribute('aria-invalid')).toBe('true')
+    expect(sent).toEqual([])
+  })
+})
+
 describe('the filter line', () => {
   // Enter sends what the line reads, after a condition on a field the line
   // does not offer, which it keeps; the line then shows the filter applied,
   // written as the reader writes it (watched failing with no line).
   test('sends what it reads, keeping a condition it does not offer', async () => {
     const sent: ListFilterTerm[][] = []
-    render(<Section fields={[STATUS, AMOUNT, NOTES]} start={[{ field: 'notes', op: 'contains', text: 'urgent' }]} sent={sent} />)
+    typing(<Section fields={[STATUS, AMOUNT, NOTES]} start={[{ field: 'notes', op: 'contains', text: 'urgent' }]} sent={sent} />)
     const user = userEvent.setup()
     expect(line().value).toBe('')
     await user.type(line(), 'Status = "On hold" and amount>1000{Enter}')
@@ -130,7 +193,7 @@ describe('the filter line', () => {
   // again: a line sent half-read would filter by what nobody asked for.
   test('says why it cannot read a line, and sends nothing', async () => {
     const sent: ListFilterTerm[][] = []
-    render(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
+    typing(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
     const user = userEvent.setup()
     await user.type(line(), 'amount > 1000,50{Enter}')
     expect(sent).toEqual([])
@@ -150,7 +213,7 @@ describe('the filter line', () => {
   // would offer a value the server never stores (watched failing with the
   // moves' order: "placed" came first).
   test('completes from the keyboard', async () => {
-    render(<Section fields={[STATUS, AMOUNT]} sent={[]} />)
+    typing(<Section fields={[STATUS, AMOUNT]} sent={[]} />)
     const user = userEvent.setup()
     await user.type(line(), 'status = ')
     const options = within(screen.getByRole('listbox', { name: 'What may come next' })).getAllByRole('option')
@@ -188,6 +251,7 @@ describe('the chips', () => {
     await user.click(screen.getByRole('button', { name: 'Clear filter' }))
     expect(screen.queryByRole('list', { name: 'Filtered by' })).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo clearing the filter' }))
+    await user.click(asText())
     await user.type(line(), 'amount = 5{Enter}')
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
   })
@@ -216,7 +280,7 @@ describe('the line and the filter it shows', () => {
   test('shows a filter changed elsewhere, and says an edit is not applied yet', async () => {
     const sent: ListFilterTerm[][] = []
     const view: ListFilterTerm[] = [{ field: 'status', op: 'equals', value: 'on_hold' }]
-    render(<Section fields={[STATUS, AMOUNT]} start={[{ field: 'status', op: 'equals', value: 'placed' }]} sent={sent} elsewhere={[view]} />)
+    typing(<Section fields={[STATUS, AMOUNT]} start={[{ field: 'status', op: 'equals', value: 'placed' }]} sent={sent} elsewhere={[view]} />)
     const user = userEvent.setup()
     await user.type(line(), ' and amount > 5')
     expect(screen.getByText('Not applied yet: Enter applies it, Esc puts back the filter.')).toBeTruthy()
@@ -233,7 +297,7 @@ describe('the line and the filter it shows', () => {
   // failing that way).
   test('lets a person go on typing after a refusal', async () => {
     const sent: ListFilterTerm[][] = []
-    render(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
+    typing(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
     const user = userEvent.setup()
     await user.type(line(), 'amount >{Enter}')
     expect(screen.getByRole('status', { name: 'Filter' }).textContent).toContain('Amount > needs a value.')
@@ -248,7 +312,7 @@ describe('the line and the filter it shows', () => {
   // with Enter applying "status = pla").
   test('leaves Enter and Esc to an input method while it composes', async () => {
     const sent: ListFilterTerm[][] = []
-    render(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
+    typing(<Section fields={[STATUS, AMOUNT]} sent={sent} />)
     await userEvent.setup().type(line(), 'status = pla')
     fireEvent.keyDown(line(), { key: 'Enter', isComposing: true, keyCode: 229 })
     fireEvent.keyDown(line(), { key: 'Escape', isComposing: true, keyCode: 229 })
@@ -262,7 +326,7 @@ describe('the line and the filter it shows', () => {
   test('offers Undo when the line is cleared and applied', async () => {
     const sent: ListFilterTerm[][] = []
     const start: ListFilterTerm[] = [{ field: 'status', op: 'equals', value: 'placed' }]
-    render(<Section fields={[STATUS, AMOUNT]} start={start} sent={sent} />)
+    typing(<Section fields={[STATUS, AMOUNT]} start={start} sent={sent} />)
     const user = userEvent.setup()
     await user.clear(line())
     await user.keyboard('{Enter}')
@@ -276,7 +340,7 @@ describe('the line and the filter it shows', () => {
   // one that is gone (watched failing with aria-activedescendant naming
   // an option no longer drawn).
   test('points at no option once the caret moves', async () => {
-    render(<Section fields={[STATUS, AMOUNT]} sent={[]} />)
+    typing(<Section fields={[STATUS, AMOUNT]} sent={[]} />)
     const user = userEvent.setup()
     await user.type(line(), 'st')
     await user.keyboard('{ArrowDown}')
@@ -293,7 +357,7 @@ describe('the line and the filter it shows', () => {
       { field: 'status', op: 'equals', value: 'placed' },
       { field: 'amount', op: 'equals', value: '5' },
     ]
-    render(<Section fields={[STATUS, AMOUNT]} start={start} sent={[]} elsewhere={[[], start.slice(1)]} />)
+    typing(<Section fields={[STATUS, AMOUNT]} start={start} sent={[]} elsewhere={[[], start.slice(1)]} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Remove Status is “placed”' }))
     expect(screen.getByRole('button', { name: 'Undo removing Status is “placed”' })).toBeTruthy()

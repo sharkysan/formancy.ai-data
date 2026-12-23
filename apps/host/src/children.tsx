@@ -182,22 +182,23 @@ export function ChildSection({
   const mine = useOwnViews(client, child.form, definition)
   const state = useGridState({ formId: child.form, section: { kind: 'child', field: child.field }, columns, list: definition.list })
   const { filter, sort } = state
-  /** The records each lookup field has heard of (0135), with which the line, the chips and the boxes say a lookup's condition. */
+  /** The records each lookup field has heard of (0135), with which the line, the chips and the panels say a lookup's condition. */
   const records = useKnownRecords(client, child.form, definition, filter)
   const filterable = useMemo(() => withRecords(offers, records.known), [offers, records.known])
-  /** What each column header's box reads and changes (0132): the line's fields, the filter, and the grid's line for a refusal. */
-  const boxFields = useMemo(() => lineFields(filterable, definition.moves), [filterable, definition.moves])
+  /** What each column header's funnel reads and changes (0205): the line's fields and their words, the filter, the grid's line for a refusal of `=`, and a lookup's search (0135). */
+  const named = useMemo(() => lineFields(filterable, definition.moves), [filterable, definition.moves])
   const headerFilters = useMemo<HeaderFilters>(
     () => ({
-      fields: boxFields,
+      fields: named,
+      offers: filterable,
       filter,
       onFilter: state.setFilter,
       refused: (message) => grid.current?.say([message]),
-      hint: `${headingId}-filter-line-hint`,
+      hint: `${headingId}-filter-hint`,
       records: records.records,
       heard: records.heard,
     }),
-    [boxFields, filter, state.setFilter, headingId, records.records, records.heard],
+    [named, filterable, filter, state.setFilter, headingId, records.records, records.heard],
   )
   const canDelete = menu.operations.includes('delete') && definition.operations.includes('delete') && definition.deleting !== null
   const removal = useDeleteFlow({
