@@ -1,6 +1,7 @@
 # 0200 — CI and the release run Node 26, and the install gate the lowest major the workspace's floor admits
 
-- **Status:** accepted
+- **Status:** accepted; what `.github/node-version` holds is narrowed by
+  [0204](0204-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md)
 - **Date:** 2026-12-23
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/node-floor.test.mjs`, "the Node each job runs (0200)", in

@@ -47,8 +47,9 @@ describe('the Node versions this repository names (0148)', () => {
   // workspace's floor, so the build stages' tools accept it (0188). The jobs
   // whose results are a package's suite run the image's major, so the
   // server's suites run on the line it ships on; every other job asks for a
-  // major the floor admits, as a bare major (0190), and which of the two
-  // files it reads it from is the next describe's. A newer release than the
+  // major the floor admits, as a bare major or as the lowest release of one
+  // (0190, 0204), and which of the two files it reads it from is the next
+  // describe's. A newer release than the
   // pin is not seen here: that needs the network (watched failing with the
   // images on Node 26 and the test job's legs on 22; with test-images' legs
   // alone on 22; and with the verify job on Node 23).
@@ -65,14 +66,15 @@ describe('the Node versions this repository names (0148)', () => {
 
     const suites = suiteJobs(readWorkflow())
     expect(suites, "no job of the gates keeps a package's suite").not.toEqual([])
+    const majorOf = (version) => /^(?:\^(\d+)\.\d+\.\d+|(\d+))$/u.exec(version)?.slice(1).find(Boolean)
     const steps = setupNodeVersions()
     const suiteSteps = steps.filter((step) => step.workflow === 'gates.yml' && suites.includes(step.job))
     expect(suiteSteps.map((step) => step.job).sort(), "a job that runs a package's suite names no Node of its own").toEqual([...suites].sort())
-    expect(new Set(suiteSteps.map((step) => step.version)), "the suites' jobs run another major than the images").toEqual(new Set([pinned[1]]))
-    const majors = admitted(floor, Math.max(...steps.map((step) => Number.parseInt(step.version, 10)).filter(Number.isFinite), 0)).map(
+    expect(new Set(suiteSteps.map((step) => majorOf(step.version))), "the suites' jobs run another major than the images").toEqual(new Set([pinned[1]]))
+    const majors = admitted(floor, Math.max(...steps.map((step) => Number(majorOf(step.version))).filter(Number.isFinite), 0)).map(
       (release) => release.split('.')[0],
     )
-    expect(steps.filter((step) => !majors.includes(step.version))).toEqual([])
+    expect(steps.filter((step) => !majors.includes(majorOf(step.version)))).toEqual([])
   })
 
   // Node 25 and later bundle no corepack, so `corepack enable` on the
@@ -117,7 +119,7 @@ describe('the Node each job runs (0200)', () => {
     )
   const commands = (job) => job.steps.map((step) => String(step?.run ?? ''))
   const running = (pattern) => jobs.filter((job) => commands(job).some((run) => pattern.test(run)))
-  const major = (path) => read(path).trim()
+  const major = (path) => /^\^?(\d+)/u.exec(read(path))?.[1]
 
   // A job left on a Node its tools no longer run on fails for that and says
   // something else, and a floor nothing runs on is a promise nothing holds.
@@ -135,6 +137,17 @@ describe('the Node each job runs (0200)', () => {
     expect(Object.fromEntries(found.map((job) => [job.name, files(job)]))).toEqual(
       Object.fromEntries(found.map((job) => [job.name, [job.name === 'gates.yml install' ? '.node-version' : '.github/node-version']])),
     )
+  })
+
+  // A bare major is whatever 26 the runner's image has cached, and it had
+  // 26.15.0 a week after 26.15.1 mended the critical flaw in JSON.parse
+  // (CVE-2026-143945): every job ran it, and the next release's would have
+  // (0204). The next flaw's release is written here and in the file.
+  test('is no release with a known critical flaw, and a later one of its major by itself', () => {
+    const asked = /^\^(\d+)\.(\d+)\.(\d+)$/u.exec(read('.github/node-version').trim())
+    expect(asked, 'the file names a lowest release, as ^26.15.1').not.toBeNull()
+    const [major, minor, patch] = asked.slice(1).map(Number)
+    expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(26_015_001)
   })
 
   // Node 25 and later ship no corepack. A job that took the newest pnpm in
