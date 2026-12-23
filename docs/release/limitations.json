@@ -6047,7 +6047,7 @@
       ]
     },
     "0197": {
-      "reviewed": "sha256:0a8e38ae41742cc8a6a8e1a1c36fa7622576380cd54ed75471bca53de9775aa1",
+      "reviewed": "sha256:ff762bbdacfbc3062ac46d5ee21f128dd326c6a23056514089a4f51c0713fdcd",
       "none": "How this repository learns of its dependencies' advisories and updates: a published package or image changes only by what is merged and released, as before."
     },
     "0198": {
@@ -6103,6 +6103,10 @@
     "0202": {
       "reviewed": "sha256:6b930214ed02b48d3605cdbd437a7392cc23f60f2dd4eeefc24420ffc6b67fb9",
       "none": "Test support for this repository's suites: nobody who installs, integrates or operates the module starts its containers, and the release report's Tested on names every server that was started once more."
+    },
+    "0203": {
+      "reviewed": "sha256:c710e305310be015870f5ccb6dd64e08a2280d28b0b28d10d60c734f1e1a6690",
+      "none": "How many of the bot's pull requests stand open at once in this repository: nothing a published package holds."
     }
   }
 }

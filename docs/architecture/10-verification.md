@@ -1015,9 +1015,11 @@ outside every block of the file -- or nginx's default where none is set
 
 **What Dependabot is asked for.** `scripts/dependabot.test.mjs` holds that
 one of its pull requests can be green here, the bot exempt from the CLA by
-its own address alone; that no security fix is ignored; and that every image
+its own address alone; that no security fix is ignored; that every image
 is among what it keeps up
-([0197](../decisions/0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
+([0197](../decisions/0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md));
+and that at most three stand open at a time for each ecosystem
+([0203](../decisions/0203-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md)).
 
 ## 10.5 The browser gates
 
