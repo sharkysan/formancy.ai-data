@@ -4,7 +4,7 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.7.1, a security release, out on 2026-12-22.** It is 0.7.0 with
+**Status: 0.7.1, a security release, out on 2026-12-23.** It is 0.7.0 with
 every image on Node 26.15.1, the first 26 without a critical flaw in
 `JSON.parse` that 0.7.0's server image has
 ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)): a

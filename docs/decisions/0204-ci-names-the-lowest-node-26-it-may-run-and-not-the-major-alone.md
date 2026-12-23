@@ -42,7 +42,9 @@ image holds.
   them. Nobody is told by this repository when Node mends the next flaw:
   Dependabot offers it for the image, a day after its release, and that pull
   request is the sign to raise this too.
-- **A download in each job,** until the runner's image holds 26.15.1 or later.
+- **A download in each job,** until the runner's image holds 26.15.1 or later,
+  and until then of the newest 26 there is: a release of that day is not kept
+  out.
 
 ## Alternatives considered
 

@@ -44,7 +44,7 @@ which are kept unchanged under a heading of their own below it (0171).
   list of a lookup edited in its cell hung behind the record's panel: at 641
   pixels two customers could be seen and pressed, and the rest could not.
 
-## 0.7.1 — 2026-12-22
+## 0.7.1 — 2026-12-23
 
 **A security release of Formancy Data: replace every container that runs
 0.7.0's server image.** That image runs Node 26.15.0, which has a critical
