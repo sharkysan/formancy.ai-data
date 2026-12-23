@@ -372,7 +372,7 @@ function recordOf(field: LineField, token: LineToken): string | LineRefusal {
   const named = known.filter((entry) => entry.label.toLowerCase() === token.value.toLowerCase())
   if (named.length === 1) return (named[0] as { value: string }).value
   const which = named.length === 0 ? `No record of ${field.label} shown here is called` : `Two records of ${field.label} shown here are called`
-  return refuse(token, `${which} ${token.value}: pick one in its column's box.`)
+  return refuse(token, `${which} ${token.value}: pick one in its column's filter.`)
 }
 
 /**

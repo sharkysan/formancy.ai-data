@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { ListFilterTerm, PublishedForm, RecordExportQuery, RecordListQuery } from '@formancy/data-client'
 import { REFUSED_FILTER_HELP } from './grid-datasource.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
-import { applied, applyCondition, filterLine, headerBox, listsApplied, listsSent } from './test-filter.js'
+import { applied, applyCondition, filterLine, funnel, listsApplied, listsSent, openFilter, showLine, typeFilter } from './test-filter.js'
 import {
   answeredOnce,
   chooseForm,
@@ -250,8 +250,7 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     expect(focusedName()).toBe(`Undo removing Notes contains “${notes}”`)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow)?\.$/), ARRIVES)
 
-    await applyCondition(user, 'Records', { field: 'Notes', condition: 'contains', value: notes })
-    await applyCondition(user, 'Records', { field: 'Amount', condition: 'is', value: '3' })
+    await typeFilter(user, 'Records', `notes contains ${notes} and amount = 3`)
     await waitFor(() => expect(recordKeys()).toEqual(orders.slice(2)), ARRIVES)
     plane.sent.length = 0
     await user.click(within(records).getByRole('button', { name: 'Clear filter' }))
@@ -263,11 +262,11 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
 
   // A value the column cannot hold is the server's to refuse: its
   // sentence on the grid's line, with what to do instead of Ask again --
-  // which would be refused the same -- and the value still in its box to
+  // which would be refused the same -- and the value still in the line to
   // correct; applying the corrected value takes the refused one's place.
-  // A box that is no condition at all is said on the grid's line and sends
-  // nothing (watched failing with Ask again offered: a button that asked
-  // again for the same refusal).
+  // What a panel cannot read is said in the panel and sends nothing
+  // (watched failing with Ask again offered: a button that asked again for
+  // the same refusal).
   test('says a refusal in the server’s words and keeps what was typed', async () => {
     const [order] = await freshOrders(engine, stamp('refused'), ['1'])
     const user = await workspace(plane.fetch, engine.formId)
@@ -276,16 +275,16 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     expect(refused.code).toBe('not-filterable')
     plane.sent.length = 0
 
-    await applyCondition(user, 'Records', { field: 'Id', condition: 'is', value: '12x' })
+    await typeFilter(user, 'Records', 'id = 12x')
     await says('Records', refused.message)
     const records = gridSection('Records')
     expect(within(records).getByText(REFUSED_FILTER_HELP)).toBeTruthy()
     expect(within(records).queryByRole('button', { name: 'Ask again' })).toBeNull()
-    expect(headerBox('Records', 'Id').value).toBe('12x')
+    expect(filterLine('Records').value).toBe('id = 12x')
     await listsApplied('Records', ['Id is 12x'])
     expect(await floor('a filter refused')).toEqual(CLEAN('a filter refused'))
 
-    await applyCondition(user, 'Records', { field: 'Id', condition: 'is', value: String(order) })
+    await typeFilter(user, 'Records', `id = ${String(order)}`)
     await waitFor(() => expect(recordKeys()).toEqual([order]), ARRIVES)
     await listsApplied('Records', [`Id is ${String(order)}`])
     expect(filtersSent(plane.sent, engine.formId)).toEqual([
@@ -294,9 +293,11 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     ])
 
     plane.sent.length = 0
-    await user.clear(headerBox('Records', 'Amount'))
-    await user.type(headerBox('Records', 'Amount'), '>{Enter}')
-    await says('Records', 'Amount > needs a value.')
+    const amount = within(await openFilter(user, 'Records', 'Amount'))
+    await user.type(amount.getByLabelText('From'), '1000,50{Enter}')
+    expect(amount.getByRole('status').textContent).toBe('Write numbers with a point and no separators: 1000.50.')
+    expect(await floor('a panel refused')).toEqual(CLEAN('a panel refused'))
+    await user.keyboard('{Escape}')
     expect(listsSent(plane.sent, engine.formId)).toEqual([])
     await listsApplied('Records', [`Id is ${String(order)}`])
   })
@@ -388,9 +389,9 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
   })
 
   // A field the administrator left out of the filter (0123) is not offered
-  // by the line's completion nor given a header box, against the real
-  // server that says so; the rest are. Last of its engine's cases, because
-  // it publishes the order form's version 2. Its completion and box are
+  // by the line's completion nor given a funnel, against the real server
+  // that says so; the rest are. Last of its engine's cases, because it
+  // publishes the order form's version 2. Its completion and funnel are
   // lineFields' (grid-filter.test.tsx, watched failing there with every
   // field the list is filtered by offered).
   test('offers no condition on a field its administrator left out', async () => {
@@ -401,14 +402,14 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     expect(definition.list?.filterable.find((offer) => offer.field === 'notes')?.offered).toBe(false)
     const user = await workspace(plane.fetch, engine.formId)
     const section = gridSection('Records')
-    await user.click(filterLine('Records'))
+    await user.click(await showLine(user, 'Records'))
     await user.keyboard('{ArrowDown}')
     const names = within(within(section).getByRole('listbox', { name: 'What may come next' }))
       .getAllByRole('option')
       .map((option) => option.textContent)
     expect(names.some((name) => name?.startsWith('notes'))).toBe(false)
     expect(names.some((name) => name?.startsWith('status'))).toBe(true)
-    expect(within(section).queryByRole('textbox', { name: 'Filter Notes' })).toBeNull()
-    expect(within(section).getByRole('textbox', { name: 'Filter Amount' })).toBeTruthy()
+    expect(await funnel('Records', 'Amount')).toBeTruthy()
+    expect(within(section).queryByRole('button', { name: 'Filter Notes' })).toBeNull()
   })
 })

@@ -359,13 +359,13 @@ describe('a lookup in the line (0135)', () => {
       ok: false,
       at: 11,
       length: 5,
-      message: "No record of Employee shown here is called Linus: pick one in its column's box.",
+      message: "No record of Employee shown here is called Linus: pick one in its column's filter.",
     })
     expect(read('employee = "Grace Hopper"')).toEqual({
       ok: false,
       at: 11,
       length: 14,
-      message: "Two records of Employee shown here are called Grace Hopper: pick one in its column's box.",
+      message: "Two records of Employee shown here are called Grace Hopper: pick one in its column's filter.",
     })
   })
 

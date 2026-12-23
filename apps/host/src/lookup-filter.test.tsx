@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { ListFilterTerm, PublishedForm } from '@formancy/data-client'
 import { audit, unnamed } from './test-accessible.js'
-import { applyCondition, filterLine, listsApplied, listsSent } from './test-filter.js'
+import { applyCondition, listsApplied, listsSent, openFilter, showLine } from './test-filter.js'
 import { chooseForm, dataRows, gridSection, mount, recordKeys, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
@@ -91,28 +91,29 @@ async function serverLists(engine: Engine, filter: ListFilterTerm[]): Promise<st
 const lastFilter = (engine: Engine): ListFilterTerm[] | undefined => listsSent(plane.sent, engine.staff).at(-1)?.body.filter
 
 describe.each(ENGINES)("a lookup field's filter on $engine", (engine) => {
-  // The column's box searches the lookup and the record picked is the
+  // The column's panel searches the lookup and the record picked is the
   // condition, by its token: the page lists the orders the server lists
-  // for it, and the chip says the record by its label (watched failing
-  // with a lookup given no box: there was no "Filter Approved by").
-  test('filters by the record picked in its column’s box, said by its label', async () => {
+  // for it, and the chip and the panel say the record by its label.
+  test('filters by the record picked in its column’s panel, said by its label', async () => {
     const notes = stamp('picked')
     const [approved] = await approvedAndNot(engine, notes)
     const { user, field } = await staffOrders(engine, notes)
-    const box = within(gridSection('Records')).getByRole('combobox', { name: 'Filter Approved by' })
-    await user.type(box, 'Gra')
+    const panel = within(await openFilter(user, 'Records', 'Approved by'))
+    await user.type(panel.getByRole('combobox', { name: 'Is' }), 'Gra')
     await waitFor(
       () => expect(within(screen.getByRole('listbox', { name: 'Records of Approved by' })).getAllByRole('option').length).toBeGreaterThan(0),
       ARRIVES,
     )
     expect(await floor('a lookup’s records offered')).toEqual(CLEAN('a lookup’s records offered'))
-    await user.keyboard('{ArrowDown}{Enter}')
+    // The first Enter takes the record, the second applies it.
+    await user.keyboard('{ArrowDown}{Enter}{Enter}')
     await waitFor(() => expect(recordKeys()).toEqual([approved]), ARRIVES)
     const sent = lastFilter(engine)
     expect(sent?.find((term) => term.field === field)).toEqual({ field, op: 'equals', value: 'k1:2' })
     expect(await serverLists(engine, sent ?? [])).toEqual([approved])
     await listsApplied('Records', [`Notes contains “${notes}”`, 'Approved by is “Grace”'])
-    expect(box).toHaveProperty('value', 'Grace')
+    const again = within(await openFilter(user, 'Records', 'Approved by'))
+    expect(again.getByRole<HTMLInputElement>('combobox', { name: 'Is' }).value).toBe('Grace')
     expect(await floor('a lookup’s record applied')).toEqual(CLEAN('a lookup’s record applied'))
   })
 
@@ -125,7 +126,7 @@ describe.each(ENGINES)("a lookup field's filter on $engine", (engine) => {
     const [approved, unapproved] = await approvedAndNot(engine, notes)
     const { user, field } = await staffOrders(engine, notes)
     await waitFor(() => expect(recordKeys().sort()).toEqual([approved, unapproved].sort()), ARRIVES)
-    const line = filterLine('Records')
+    const line = await showLine(user, 'Records')
     await user.click(line)
     await user.keyboard(`{End} and approved_by = grace{Enter}`)
     await waitFor(() => expect(recordKeys()).toEqual([approved]), ARRIVES)
@@ -141,7 +142,7 @@ describe.each(ENGINES)("a lookup field's filter on $engine", (engine) => {
     await user.clear(line)
     await user.type(line, `approved_by = Linus{Enter}`)
     await waitFor(() =>
-      expect(within(gridSection('Records')).getByText("No record of Approved by shown here is called Linus: pick one in its column's box.")).toBeTruthy(),
+      expect(within(gridSection('Records')).getByText("No record of Approved by shown here is called Linus: pick one in its column's filter.")).toBeTruthy(),
     )
     expect(listsSent(plane.sent, engine.staff)).toEqual([])
     expect(await floor('a lookup’s label refused')).toEqual(CLEAN('a lookup’s label refused'))

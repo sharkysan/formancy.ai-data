@@ -49,7 +49,7 @@ describe('exampleTerm', () => {
     expect(exampleTerm(row({ customer: null }), CUSTOMER)).toBeNull()
   })
 
-  // The example takes the column's place in the filter, as a header box
+  // The example takes the column's place in the filter, as a panel
   // does, so a person can point at one value after another.
   test('replaces the condition the column had', () => {
     const sent: ListFilterTerm[][] = []

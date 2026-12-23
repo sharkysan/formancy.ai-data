@@ -196,7 +196,7 @@ describe.each(ENGINES)("a form's list views on $engine", (engine) => {
     await user.tab()
     expect(focusedName()).toBe('Columns')
     await user.tab()
-    expect(focusedName()).toBe('Filter')
+    expect(focusedName()).toBe('As text')
   })
 
   // The row is one Tab stop, on the button pressed, wherever it stands in
@@ -641,7 +641,7 @@ describe('a form whose list offers no views', () => {
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, engine.lines)
     expect((await definitionOf(engine.lines)).list?.views).toEqual([])
-    expect(within(gridSection('Records')).getByRole('combobox', { name: 'Filter' })).toBeTruthy()
+    expect(within(gridSection('Records')).getByRole('button', { name: 'As text' })).toBeTruthy()
     expect(within(gridSection('Records')).queryByRole('toolbar', { name: 'Views' })).toBeNull()
     expect(viewButtons('Records')).toEqual([])
   })

@@ -280,8 +280,8 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await screen.findByRole('heading', { level: 3, name: /^Order k1:/ }, ARRIVES)
     await shows('React', 'Notes', `${notes} 1`)
     holding.on = true
-    // Id ascending, from the keyboard: from the cell clicked, up through the header boxes' row to its header.
-    await user.keyboard('{ArrowUp}{ArrowUp}{Enter}')
+    // Id ascending, from the keyboard: from the cell clicked, up to its header.
+    await user.keyboard('{ArrowUp}{Enter}')
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await answer(user, 'React', 'Notes', `${notes} saved`)
     await save(user, 'React')
