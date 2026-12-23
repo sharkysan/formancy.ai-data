@@ -159,7 +159,7 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
     >
       <div className="filter-panel-head">
         <p className="filter-panel-title" id={`${idBase}-title`}>
-          Filter {field.label}
+          {`Filter ${field.label}`}
         </p>
         <button type="button" className="button quiet" onClick={() => onClose('back')}>
           Close

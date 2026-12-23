@@ -206,8 +206,9 @@ export function widthsJourney(plane, { check }, run) {
         )
         const broken = await header(page, label).evaluate((element) => {
           const text = element.querySelector('.ag-header-cell-text')
-          const node = text?.firstChild
-          if (text === null || node?.nodeType !== Node.TEXT_NODE) return ['no label is drawn']
+          // The label is in the header's own text or, beside a funnel, in the page's element inside it (0205).
+          const node = text === null ? null : document.createTreeWalker(text, NodeFilter.SHOW_TEXT).nextNode()
+          if (text === null || node === null) return ['no label is drawn']
           const box = text.getBoundingClientRect()
           const words = [...node.textContent.matchAll(/\S+/g)]
           return words.flatMap((match) => {

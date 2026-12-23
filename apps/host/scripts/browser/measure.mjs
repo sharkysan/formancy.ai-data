@@ -348,6 +348,12 @@ async function reveal(page, at) {
  * heading after a row's Delete scrolled it, and a refused filter's lines at
  * its foot, in all three browsers.
  *
+ * Partially overlapping other elements is what it says of a text in a panel
+ * over the page -- a column's filter (0205) -- that is drawn in more than
+ * one piece: it compares all that lies under each, the grid behind the
+ * panel's own ground among it. Such a text is read as a grid's is, on the
+ * pixels beside its first line, where the window shows the panel there.
+ *
  * A select behind the arrow Blueprint draws, which axe leaves undecided for
  * "a background gradient", is scripts/gradient-contrast.mjs's, first: what
  * that rule leaves undecided is `left`, and what it measures below what axe
@@ -368,6 +374,28 @@ export async function decide(page, undecided) {
         const revealed = await reveal(page, node.at)
         if (revealed.verdict === 'passes') continue
         left.push(`${node.html} (${revealed.verdict === 'violation' ? `shown whole in the pane that cut it, at ${String(revealed.ratio)}:1` : revealed.why})`)
+        continue
+      }
+      if (/partially overlaps other elements/.test(node.reason)) {
+        const at = await paintedWhere(page, () =>
+          page.evaluate((index) => {
+            const element = window.formancyGateUndecided?.[index]
+            const over = element?.closest('[role="dialog"]')
+            if (element === undefined || over === null || over === undefined) return null
+            const words = document.createRange()
+            words.selectNodeContents(element)
+            const [line] = words.getClientRects()
+            if (line === undefined) return null
+            const point = { x: line.left - 6, y: (line.top + line.bottom) / 2 }
+            const hit = document.elementFromPoint(point.x, point.y)
+            return hit !== null && over.contains(hit)
+              ? { color: getComputedStyle(element).color, points: [point], name: (element.textContent ?? '').trim().slice(0, 30) }
+              : null
+          }, node.at),
+        )
+        const text = at === null ? null : parseColor(at.color)
+        if (text === null || text.alpha !== 1) left.push(`${node.html} (${node.reason}, and the gate read no pixel of a panel beside it)`)
+        else decided.push({ name: at.name, ratio: contrast(text.rgb, at.colours[0]) })
         continue
       }
       if (!/pseudo element|overlapped by another element/.test(node.reason)) {
