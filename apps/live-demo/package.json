@@ -24,7 +24,7 @@
     "@formancy/data-core": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261001.1",
+    "@cloudflare/workers-types": "5.20261214.1",
     "@formancy/data-fixtures": "workspace:*",
     "@formancy/data-server": "workspace:*",
     "@types/node": "catalog:",
