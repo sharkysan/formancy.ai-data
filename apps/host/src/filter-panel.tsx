@@ -28,7 +28,7 @@ const GAP = 4
 /** The widest the panel is: narrower only in a window that has no room for it. */
 const WIDEST = 320
 /** The least room under a header for the panel to open there, where there is more above it. */
-const ROOM = 240
+const ROOM = 320
 
 /** Where the panel stands for a header at `box`: under it, or over it where there is more room; from the header's left edge, or as near it as keeps the panel in the window. */
 function placeOf(box: DOMRect): CSSProperties {
