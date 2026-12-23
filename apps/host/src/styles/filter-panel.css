@@ -3,14 +3,13 @@
 /*
  * A column's filter, opened from its header (0205): over the page, under
  * the header, on the room's ground, since what it covers is a grid of text.
- * Where it stands and how tall it may be are its own style attribute's
+ * Where it stands, how wide and how tall it may be are its own style attribute's
  * (filter-panel.tsx), so on a phone it stays inside the window and scrolls.
  */
 .filter-panel {
   position: fixed;
   z-index: 6;
   box-sizing: border-box;
-  width: min(20rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem 1rem;
   overflow-y: auto;
   border: 1px solid var(--edge-strong);
@@ -83,6 +82,18 @@
   margin: 0;
   padding: 0;
   accent-color: var(--client);
+}
+
+/* How a column is filtered, and the line's disclosure at the end of it. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.filter-bar .filter-hint {
+  flex: 1 1 16rem;
 }
 
 /* A lookup's records, in the panel's own flow: it grows, and its list is never cut off by its edge. */

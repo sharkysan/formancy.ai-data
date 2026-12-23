@@ -25,20 +25,22 @@ import type { LookupFind } from './use-lookup-search.js'
 /** What the panel keeps from the window's edges, and stands off its header, in CSS pixels. */
 const MARGIN = 16
 const GAP = 4
+/** The widest the panel is: narrower only in a window that has no room for it. */
+const WIDEST = 320
 /** The least room under a header for the panel to open there, where there is more above it. */
 const ROOM = 240
 
-/** Where the panel stands for a header at `box`: under it, or over it where there is more room; from the header's nearer edge, inside the window. */
+/** Where the panel stands for a header at `box`: under it, or over it where there is more room; from the header's left edge, or as near it as keeps the panel in the window. */
 function placeOf(box: DOMRect): CSSProperties {
   const under = window.innerHeight - box.bottom - GAP - MARGIN
   const over = box.top - GAP - MARGIN
   const below = under >= ROOM || under >= over
+  const width = Math.min(WIDEST, window.innerWidth - 2 * MARGIN)
   return {
+    width: `${String(width)}px`,
+    left: `${String(Math.max(MARGIN, Math.min(box.left, window.innerWidth - MARGIN - width)))}px`,
     ...(below ? { top: `${String(box.bottom + GAP)}px` } : { bottom: `${String(window.innerHeight - box.top + GAP)}px` }),
     maxHeight: `${String(Math.max(0, below ? under : over))}px`,
-    ...(box.left > window.innerWidth / 2
-      ? { right: `${String(Math.max(MARGIN, window.innerWidth - box.right))}px` }
-      : { left: `${String(Math.max(MARGIN, box.left))}px` }),
   }
 }
 
@@ -80,13 +82,17 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
 
   const [place, setPlace] = useState<CSSProperties>(() => placeOf(anchor.getBoundingClientRect()))
   useEffect(() => {
+    let frame = 0
+    // In the next frame: AG Grid moves its header after its rows have scrolled.
     const follow = (event: Event): void => {
       if (event.target instanceof Node && panel.current?.contains(event.target) === true) return
-      setPlace(placeOf(anchor.getBoundingClientRect()))
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => setPlace(placeOf(anchor.getBoundingClientRect())))
     }
     window.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
     return () => {
+      cancelAnimationFrame(frame)
       window.removeEventListener('scroll', follow, true)
       window.removeEventListener('resize', follow)
     }

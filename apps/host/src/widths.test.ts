@@ -169,6 +169,8 @@ describe('the floor a header sets', () => {
     expect(headerFloor('Order date', true)).toBeGreaterThan(headerFloor('Order date', false))
     expect(headerFloor('Customer', false)).toBeGreaterThan(headerFloor('Id', false))
     expect(headerFloor('', false)).toBe(NARROWEST)
+    // The funnel's 24 pixels and its gap (0205): not counted, a narrow column would cut it off.
+    expect(headerFloor('Order date', true, true) - headerFloor('Order date', true)).toBe(28)
   })
 })
 

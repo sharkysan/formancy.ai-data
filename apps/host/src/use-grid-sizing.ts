@@ -39,7 +39,6 @@ export function useGridSizing({
   refit,
   arranged,
   widths,
-  boxedKeys,
 }: {
   api: RefObject<GridApi<GridRow> | null>
   well: RefObject<HTMLDivElement | null>
@@ -49,8 +48,6 @@ export function useGridSizing({
   arranged: readonly ArrangedColumn[]
   /** The widths the person set (0151). */
   widths: readonly ColumnWidth[]
-  /** The keys of the columns with a box under their header (0132), as one string: a change of them changes the header's height. */
-  boxedKeys: string
 }): {
   fit: () => void
   room: () => number
@@ -66,9 +63,7 @@ export function useGridSizing({
 
   /**
    * The well as tall as its page, never past its cap. A DOM read: the
-   * header's height is laid out by AG Grid, and is its every row -- the
-   * columns' and, where the line may name a column, the boxes' (0132),
-   * which counted as the first alone left the last row under the scrollbar.
+   * header's height is laid out by AG Grid, as tall as its longest label wraps.
    */
   const fit = useCallback(() => {
     const container = well.current
@@ -79,9 +74,8 @@ export function useGridSizing({
     const height = wellHeight(header, shown.current.loaded ? shown.current.rows : 0, Number.parseFloat(getComputedStyle(container).maxHeight), pinned)
     container.style.height = `${String(height)}px`
     // Never shorter than its header and one whole row: a panel short of
-    // room shrinks the well to its least (records.css), which was a row
-    // under one header row, and less than one under the boxes' row (0132) --
-    // and the rows pinned under the page, the new one among them (0180).
+    // room shrinks the well to its least (records.css) -- and the rows
+    // pinned under the page, the new one among them (0180).
     container.style.minHeight = `${String(Math.ceil(header + ROW_HEIGHT + 18 + pinned * (ROW_HEIGHT + 1)))}px`
   }, [api, well, shown])
 
@@ -201,16 +195,16 @@ export function useGridSizing({
     sizeColumns(added)
   }, [arranged, widths, sizeColumns])
 
-  // The header's height changes after the well is fitted -- its row of
-  // boxes laid out (0132), a label wrapping -- and a well fitted to the
-  // header as it was leaves less than a row under it: fitted again each time.
+  // The header's height changes after the well is fitted -- a label
+  // wrapping -- and a well fitted to the header as it was leaves less than a
+  // row under it: fitted again each time.
   useEffect(() => {
     const header = well.current?.querySelector('.ag-header')
     if (header === null || header === undefined || typeof ResizeObserver !== 'function') return undefined
     const observer = new ResizeObserver(() => fit())
     observer.observe(header)
     return () => observer.disconnect()
-  }, [well, fit, boxedKeys])
+  }, [well, fit])
 
   return { fit, room, sizeOnce, sizeWaiting, sizeColumns }
 }

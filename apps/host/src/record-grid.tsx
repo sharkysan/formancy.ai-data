@@ -15,10 +15,12 @@ import type { OpenHow } from './grid-keys.js'
 import { columnDefsOf, drawWidths, gridOptionsFor, select, took } from './grid-options.js'
 import type { SizeState } from './grid-sizing.js'
 import type { Said } from './leave.js'
+import { FunnelContext } from './header-cell.js'
 import { Pager } from './pager.js'
 import { RowVoice } from './row-voice.js'
 import type { RowVoiceHandle } from './row-voice.js'
 import { focusAt, placeOf, rowNode } from './grid-rows.js'
+import { useFilterPanel } from './use-filter-panel.js'
 import { useGridLine } from './use-grid-line.js'
 import { useGridSizing } from './use-grid-sizing.js'
 import type { GridEdit } from './grid-edit-api.js'
@@ -41,8 +43,9 @@ export type { OpenHow } from './grid-keys.js'
  * AG Grid is configured is grid-options.tsx's, what a key or a press does
  * on it grid-keys.ts's, what a row says as the keyboard reaches it
  * row-voice.tsx's, what is asked and said grid-datasource.ts's, what the line says and where the pager is
- * use-grid-line.ts's, the sort on the headers use-grid-sort.ts's, the boxes
- * under them and `=` on a cell use-header-filters.ts's, and the columns'
+ * use-grid-line.ts's, the sort on the headers use-grid-sort.ts's, which of
+ * them have a funnel and `=` on a cell use-header-filters.ts's, the panel a
+ * funnel opens use-filter-panel.tsx's, and the columns'
  * widths and the well's height use-grid-sizing.ts's. Where the form offers
  * this person an action over a selection or a deletion or a change of
  * chosen records (0174, 0176), the boxes a person chooses the
@@ -238,8 +241,9 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
     if (changed.length > 0 && first !== '') grid.refreshCells({ rowNodes: changed, columns: [first], force: true })
   }, [])
 
-  const { boxedKeys, headers } = useHeaderFilters(api)
-  const { fit, room, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths, boxedKeys })
+  const { funnels, headers, filters } = useHeaderFilters(api)
+  const filtering = useFilterPanel(api, filters, arranged)
+  const { fit, room, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths })
   const { showSort, sorted } = useGridSort(api, sort, (told) => props.onSort(told))
   const { status, pager, asking, retryRef, line } = useGridLine({ quiet, parent: parent?.record, noun: props.noun })
 
@@ -285,7 +289,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
           ...(noun === undefined ? {} : { noun }),
         })
         const fromRetry = line.answered(start, said, hasMore)
-        // The records the page shows, by the labels the line, the chips and the boxes then say a lookup's condition by (0135).
+        // The records the page shows, by the labels the line, the chips and the panels then say a lookup's condition by (0135).
         headers.heard(shownColumns, rows)
         latest.current.onFiltered?.(start === 0 && rows.length === 0 && asked.length > 0)
         applySelection()
@@ -412,20 +416,20 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
   const removeHeading = props.remove?.heading
   const { choose, edit } = props
   // Each header's floor, measured again where the page's fonts loading changed one (0151).
-  const floors = useHeaderFloors(columns)
+  const floors = useHeaderFloors(columns, funnels)
   const columnDefs = useMemo(
     () =>
       columnDefsOf(
         arranged,
         removeNoun === undefined ? undefined : liveDelete(() => latest.current.remove, removeNoun, removeWorded, removeHeading),
-        new Set(boxedKeys === '' ? [] : boxedKeys.split('\n')),
+        funnels,
         // Read, not a dependency: a kept width is drawn when its column is made, and a width set since is the grid's already (0151).
         latest.current.widths,
         floors,
         choose === undefined ? undefined : chooseColumn(choose),
         edit,
       ),
-    [arranged, removeNoun, removeWorded, removeHeading, boxedKeys, floors, choose, edit],
+    [arranged, removeNoun, removeWorded, removeHeading, funnels, floors, choose, edit],
   )
 
   const options = useMemo(
@@ -519,8 +523,11 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         data-waiting={status.kind === 'loading' ? '' : undefined}
         onPointerDown={() => held.press(true)}
       >
-        <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} />
+        <FunnelContext.Provider value={filtering.funnels}>
+          <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} />
+        </FunnelContext.Provider>
       </div>
+      {filtering.panel}
       {after}
     </>
   )

@@ -159,6 +159,33 @@ describe('a lookup’s records (0135)', () => {
   })
 })
 
+// An enum's and a check's values are in the form, as the select a person
+// fills it in with: the filter chooses from the same ones (0205), and the
+// line completes them, where both had a box to spell them in. A lookup's
+// select says no value of its own, and a state's are its moves' and labels'.
+test('a column whose field is chosen from a list is filtered by that list', () => {
+  const chosen: PublishedForm = {
+    ...definition,
+    form: {
+      ...definition.form,
+      model: {
+        fields: definition.form.model.fields.map((each) =>
+          each.key === 'carrier'
+            ? { key: 'carrier', type: 'select', label: 'Carrier', options: [{ value: 'post', label: 'Swiss Post' }] }
+            : each.key === 'notes'
+              ? { key: 'notes', type: 'select', label: 'Notes', options: [] }
+              : each,
+        ),
+      },
+    },
+  } as unknown as PublishedForm
+  const given = lineFields(panelFields(chosen), null)
+  expect(given.find((each) => each.field === 'carrier')?.values).toEqual([{ value: 'post', label: 'Swiss Post' }])
+  expect(given.filter((each) => each.values !== undefined).map((each) => each.field)).toEqual(['carrier'])
+  const state = lineFields(panelFields(chosen), { field: 'carrier', moves: [{ from: null, to: 'sent' }], labels: [] })
+  expect(state.find((each) => each.field === 'carrier')?.values).toEqual([{ value: 'sent', label: 'sent' }])
+})
+
 describe('a condition applied', () => {
   // Each field is named once (0104): applying a condition on a field that
   // has one puts it in that one's place, and anywhere else it comes last

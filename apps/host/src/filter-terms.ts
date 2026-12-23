@@ -5,7 +5,7 @@ import type { Known } from './known-records.js'
 /*
  * What a grid's filter offers and says (0104), as data: the fields a list
  * may be filtered by, with their labels, the fields the filter line and the
- * header boxes may name (0131, 0132), and the sentences that name a
+ * headers' panels may name (0131, 0205), and the sentences that name a
  * condition, which the chips show. What a grid asks with its filter is
  * grid-datasource.ts's.
  *
@@ -22,9 +22,10 @@ const NO_VALUE_WORDS: Readonly<Record<'null' | 'not-null', string>> = {
   'not-null': 'has a value',
 }
 
-/** A field the filter offers: the server's offer, the field's label in the form, and a lookup's records the grid has heard of (0135). */
+/** A field the filter offers: the server's offer, the field's label in the form, the values its select in the form is chosen from -- an enum's, a check's list -- and a lookup's records the grid has heard of (0135). */
 export interface PanelField extends FilterableField {
   label: string
+  choices?: ReadonlyArray<{ value: string; label: string }>
   records?: ReadonlyArray<{ value: string; label: string }>
 }
 
@@ -44,22 +45,34 @@ export function withRecords(fields: readonly PanelField[], known: Known): PanelF
  */
 export function panelFields(definition: PublishedForm): PanelField[] {
   const headings = new Map(definition.form.model.fields.map((field) => [field.key, fieldHeading(field)]))
-  return (definition.list?.filterable ?? []).map((offer) => ({
-    ...offer,
-    label:
-      offer.related === undefined
-        ? (headings.get(offer.field) ?? offer.field)
-        : `${headings.get(offer.related.lookup) ?? offer.related.lookup} › ${offer.related.column}`,
-  }))
+  const choices = new Map(definition.form.model.fields.map((field) => [field.key, chosenFrom(field)]))
+  return (definition.list?.filterable ?? []).map((offer) => {
+    const values = offer.related === undefined && offer.input !== 'lookup' ? (choices.get(offer.field) ?? []) : []
+    return {
+      ...offer,
+      label:
+        offer.related === undefined
+          ? (headings.get(offer.field) ?? offer.field)
+          : `${headings.get(offer.related.lookup) ?? offer.related.lookup} › ${offer.related.column}`,
+      ...(values.length === 0 ? {} : { choices: values }),
+    }
+  })
+}
+
+/** The values a field's select is chosen from in the form -- an enum's, a check's list (0205) -- and none for any other control, or a lookup's, whose options the server holds. */
+function chosenFrom(field: PublishedForm['form']['model']['fields'][number]): Array<{ value: string; label: string }> {
+  if (field.type !== 'select') return []
+  return (field.options ?? []).map(({ value, label }) => ({ value, label: typeof label === 'string' ? label : value }))
 }
 
 /**
- * The fields the filter line and the header boxes may name: those the
+ * The fields the filter line and the headers' panels may name: those the
  * form's filter offers (0123), each with its label, and the state field with its states
  * by the labels an administrator gave them (0129), in the presentation's
- * order, then any other state its moves name, as it is spelled; and a
- * lookup with the records the grid has heard of (0135). A boolean's yes
- * and no are the line's own.
+ * order, then any other state its moves name, as it is spelled; an enum or
+ * a check-listed column with the values its field in the form is chosen
+ * from (0205); and a lookup with the records the grid has heard of (0135).
+ * A boolean's yes and no are the line's own.
  */
 export function lineFields(fields: readonly PanelField[], moves: StateMoves | null): LineField[] {
   const states = moves === null ? [] : [...new Set([...moves.labels.map((entry) => entry.state), ...moves.moves.flatMap((move) => [move.from, move.to])])]
@@ -68,12 +81,18 @@ export function lineFields(fields: readonly PanelField[], moves: StateMoves | nu
   )
   return fields
     .filter((field) => field.offered)
-    .map(({ field, label, operators, input, records }) => ({
+    .map(({ field, label, operators, input, records, choices }) => ({
       field,
       label,
       operators,
       input,
-      ...(input === 'lookup' ? { values: records ?? [] } : field === moves?.field && values.length > 0 ? { values } : {}),
+      ...(input === 'lookup'
+        ? { values: records ?? [] }
+        : field === moves?.field && values.length > 0
+          ? { values }
+          : choices !== undefined
+            ? { values: choices }
+            : {}),
     }))
 }
 

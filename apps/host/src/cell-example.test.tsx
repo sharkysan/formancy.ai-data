@@ -55,6 +55,7 @@ describe('exampleTerm', () => {
     const sent: ListFilterTerm[][] = []
     const headers: HeaderFilters = {
       fields: FIELDS,
+      offers: [],
       filter: [
         { field: 'status', op: 'equals', value: 'shipped' },
         { field: 'amount', op: 'range', from: '1', to: null },
@@ -79,6 +80,7 @@ describe('exampleTerm', () => {
     const heard: Array<[string, unknown]> = []
     const headers: HeaderFilters = {
       fields: FIELDS,
+      offers: [],
       filter: [],
       onFilter: () => {},
       refused: () => {},
@@ -97,6 +99,7 @@ function Grid({ sent }: { sent: ListFilterTerm[][] }): ReactElement {
   const [filter, setFilter] = useState<ListFilterTerm[]>([])
   const headers: HeaderFilters = {
     fields: FIELDS,
+    offers: [],
     filter,
     onFilter: (next) => {
       sent.push(next)

@@ -32,6 +32,7 @@ export function FilterLine({
   onFilter,
   onClear,
   slash = false,
+  onReveal,
   onLeave,
 }: {
   /** What every element id of the line starts with: one line per grid. */
@@ -45,6 +46,8 @@ export function FilterLine({
   onClear?: () => void
   /** Whether `/`, pressed outside a text box, puts the keyboard on this line: the Records grid's. */
   slash?: boolean
+  /** The line shown, where the disclosure around it is closed, before `/` puts the keyboard on it (0205). */
+  onReveal?: () => void
   /** Where the keyboard goes when Esc leaves the line: the grid. */
   onLeave?: () => void
 }): ReactElement {
@@ -76,6 +79,8 @@ export function FilterLine({
   const shown = open && completion.options.length > 0
   const optionId = (index: number) => `${idBase}-option-${String(index)}`
 
+  const reveal = useRef(onReveal)
+  reveal.current = onReveal
   // Before the paint that shows the line, not after it: `/` pressed in between would do nothing (slash-key.test.tsx).
   useLayoutEffect(() => {
     if (!slash) return undefined
@@ -86,6 +91,7 @@ export function FilterLine({
       const line = box.current
       if (line === null) return
       event.preventDefault()
+      reveal.current?.()
       line.focus()
       line.setSelectionRange(line.value.length, line.value.length)
       setCaret(line.value.length)
@@ -215,9 +221,7 @@ export function FilterLine({
         </ul>
       </div>
       <p className="hint filter-hint" id={`${idBase}-hint`}>
-        {pending
-          ? 'Not applied yet: Enter applies it, Esc puts back the filter.'
-          : 'Conditions joined by and, applied with Enter. On a cell, = keeps the rows with its value.'}
+        {pending ? 'Not applied yet: Enter applies it, Esc puts back the filter.' : 'Conditions joined by and, applied with Enter.'}
       </p>
       <p role="status" id={`${idBase}-problem`} className="status filter-problem" data-kind="refused" aria-labelledby={`${idBase}-label`}>
         {refusal === null ? '' : refusal.message}
