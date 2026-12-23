@@ -22,7 +22,8 @@
     over rows from memory: a funnel in each header the filter offers and no
     other, the header still named for its column; a press on it never
     sorts; Alt+Down opens the panel, and closing it gives the keyboard back
-    to the header; one panel at a time, gone with its column.
+    to the header; one panel at a time, gone with its column. Watched
+    failing with five faults, a funnel that sorts among them.
   - `apps/host/src/grid-filter.test.tsx`: the line behind As text, shown by
     `/` with the keyboard on it, its typing kept while it is closed.
   - On both engines against the real server: `filter.test.tsx`,
