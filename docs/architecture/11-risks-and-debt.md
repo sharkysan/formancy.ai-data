@@ -1026,10 +1026,12 @@ declares, never to what it needs. Every image runs one exact Node 26 at
 its digest, inside the floor, which nothing moves when Node publishes a
 security release
 ([0188](../decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md));
-the packages' suites run on 26 and on no other Node the floor admits,
-and the toolchain's jobs, the release's and `.node-version` stay on 22,
-which ends on 2027-04-30
-([0190](../decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)). Two security
+the packages' suites run on 26 and on no other Node the floor admits
+([0190](../decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)),
+and so does every other job but the install gate, which runs the packed
+packages on 22, by Node's release schedule until 2027-04-30; nothing
+runs on 24
+([0200](../decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)). Two security
 advisories stay open under development tools alone, glob 10 beneath
 testcontainers' archiver and minimatch 9 and 10 beneath it and ESLint,
 with no fix in their major lines, and `oxc-parser`'s WebAssembly binding,

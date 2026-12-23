@@ -49,8 +49,9 @@
       demo's Worker and this repository, as data-core's manifest names it,
       and so is every Worker and repository its steps for creating the
       Worker name; their build and deploy commands are
-      `pnpm demo:deploy`'s two halves. `.node-version` is the Node every
-      gate and the release run on. No workflow runs the deploy or names a
+      `pnpm demo:deploy`'s two halves. `.node-version` is the Node the
+      install gate builds on
+      ([0200](0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)). No workflow runs the deploy or names a
       Cloudflare token.
     - README's *Try it* and *Examples* name the address the route serves,
       and *Examples* only the page's port.

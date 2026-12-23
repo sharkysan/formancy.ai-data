@@ -23,7 +23,7 @@ import { serveDemo } from './demo-serve.mjs'
 import { fontPackages } from './fonts.mjs'
 import { NOTICES_FILE } from './third-party-notices.mjs'
 import { setupNodeVersions } from './release-report/tested-on.mjs'
-import { readWorkflow, suiteJobs } from './release-report/workflows.mjs'
+import { readWorkflow } from './release-report/workflows.mjs'
 
 /**
  * The examples page as a demo on formancy.ai (0069): the Worker's config,
@@ -306,16 +306,13 @@ describe('the demo on formancy.ai (0069)', () => {
 
   // Workers Builds picks Node from .node-version and defaults to another
   // major; without it the demo would be built on a Node no gate builds on.
-  // Every gate but the jobs that run the packages' suites, which run the
-  // images' Node (0190), builds and checks on it, the verify job's `pnpm
-  // build` among them, and so does every job of the release (watched
-  // failing with the verify job on Node 24).
-  test('Cloudflare builds the demo on the Node the gates build on and the release runs on', () => {
+  // The install gate reads the same file and runs `pnpm build`, the demo's
+  // among it; every other job runs .github/node-version's (0200).
+  test('Cloudflare builds the demo on the Node the install gate builds on', () => {
     const pinned = read('.node-version').trim()
-    const suites = suiteJobs(readWorkflow())
-    const steps = setupNodeVersions().filter((step) => step.workflow === 'release.yml' || (step.workflow === 'gates.yml' && !suites.includes(step.job)))
-    expect(steps.map((step) => step.job)).toContain('verify')
-    expect(steps.filter((step) => step.version !== pinned)).toEqual([])
+    const install = setupNodeVersions().filter((step) => step.workflow === 'gates.yml' && step.job === 'install')
+    expect(install.map((step) => step.version)).toEqual([pinned])
+    expect(readWorkflow().jobs.install.steps.map((step) => String(step.run ?? ''))).toContain('pnpm build')
   })
 
   // The record says GitHub holds no Cloudflare token and never deploys. A

@@ -883,12 +883,13 @@ and each of these fails on the change that breaks what it holds:
   and every Node stage of every image on one exact release at its digest,
   inside that floor
   ([0188](../decisions/0188-every-image-runs-one-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)),
-  of the major the jobs that keep a package's suite ask setup-node for,
-  every other job's a bare major the floor admits, and pnpm started by
-  the corepack its Node bundles or by npm at the root's pin
+  of the major the jobs that keep a package's suite set up, and an
+  image's pnpm at the root's pin
   ([0190](../decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
-  `scripts/demo.test.mjs` holds `.node-version`, which Workers Builds
-  builds the demos on, to every other job's Node (0190).
+  Every job sets up `.github/node-version`, 26, and installs pnpm with npm
+  at the root's pin; the install gate alone sets up `.node-version`, the
+  lowest major the floor admits, which Workers Builds builds the demos on
+  ([0200](../decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
 - **Size and look.** `scripts/source-size.test.mjs`: no source file past
   the budget `CLAUDE.md` sets. `scripts/palette.test.mjs`: every app that
   draws with the admin's palette imports `@formancy/themes/room.css`, and no

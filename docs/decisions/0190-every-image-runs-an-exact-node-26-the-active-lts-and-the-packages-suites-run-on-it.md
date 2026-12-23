@@ -1,6 +1,8 @@
 # 0190 — Every image runs an exact Node 26, the active LTS, and the packages' suites run on it
 
-- **Status:** accepted; the pin moved to 26.15.1 on 2026-12-22, under "Moved since"
+- **Status:** accepted; the pin moved to 26.15.1 on 2026-12-22, under "Moved since"; the Node of
+  the other jobs, how a job installs pnpm and the tests that held both superseded by
+  [0200](0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)
 - **Date:** 2026-12-16
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/node-floor.test.mjs`, in `pnpm test:repo`, "every image builds and

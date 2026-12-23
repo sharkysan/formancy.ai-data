@@ -278,8 +278,8 @@ describe('testedOn()', () => {
     for (const entry of [...facts.runtime, ...facts.upstream]) expect(entry.version ?? entry.loaded, entry.name).toMatch(version)
     expect(facts.node.ci.length).toBeGreaterThan(0)
     // The Development page sends a reader to the table for pnpm's
-    // version: corepack runs the one the root's packageManager pins, and
-    // npm installs it where Node bundles no corepack (0190).
+    // version: npm installs the one the root's packageManager pins
+    // (0200).
     expect(facts.packageManager).toEqual({ name: 'pnpm', version: expect.stringMatching(version), declared: expect.stringMatching(/^pnpm@/) })
     expect(facts.engines).toEqual(Object.keys(facts.images))
   })

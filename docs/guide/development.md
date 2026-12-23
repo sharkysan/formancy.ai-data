@@ -5,13 +5,14 @@ images of each engine, the browser gates, the pictures and the performance
 harness.
 
 Node and pnpm at the versions [*What it is tested on*](tested-on.md)
-names -- pnpm through corepack, which runs the one the root's
-`packageManager` pins, or on Node 25 and later, which bundle no corepack,
-installed by `npm install --global pnpm@<that version>` -- and Docker for
-the tests, whose version each run's report names for every job.
+names -- pnpm from npm, which runs the version the root's
+`packageManager` pins -- and Docker for the tests, whose version each
+run's report names for every job. CI runs Node 26, and the install gate
+Node 22, the lowest major the floor admits
+([0200](../decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
 
 ```bash
-corepack enable pnpm
+npm install --global pnpm   # it runs the version package.json pins; Node 25 and later ship no corepack
 pnpm install
 pnpm build
 pnpm test        # starts each engine's default image, through testcontainers

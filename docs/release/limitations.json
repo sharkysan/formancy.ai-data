@@ -2206,7 +2206,7 @@
       ]
     },
     "0069": {
-      "reviewed": "sha256:03ca79ef4f630b974cbea4958cea7b51352cf91f51c40d536cf5fcdb46f6f9f2",
+      "reviewed": "sha256:aef23315ece95ef712e042c4d975f6a6edc2709255549a88d5cf2b1c60b083c5",
       "limitations": [
         {
           "area": "operations",
@@ -5927,7 +5927,7 @@
       ]
     },
     "0190": {
-      "reviewed": "sha256:cb9733c09ebbaa87c5e50ee055a47683aed70e9c384bb25e934ee77171db5716",
+      "reviewed": "sha256:015adc907fbe6730e77cbab54d515b6d9b5cc0de44e8e8189e7b8f54a18a99c7",
       "limitations": [
         {
           "area": "operations",
@@ -5935,15 +5935,11 @@
         },
         {
           "area": "testing",
-          "says": "Every package's suite runs on Node 26 alone: a host on Node 22 or 24, which the workspace's floor admits, runs packages whose suites did not run there, though the install gate runs the packed packages and the browser gates start the server on 22."
+          "says": "Every package's suite runs on Node 26 alone: a host on Node 22 or 24, which the workspace's floor admits, runs packages whose suites did not run there, though the install gate runs the packed packages on 22 (0200)."
         },
         {
           "area": "operations",
           "says": "An image built FROM the server's image finds no corepack in it: Node 25 and later ship none, so a Dockerfile that ran corepack on top of it installs it first."
-        },
-        {
-          "area": "testing",
-          "says": "CI's other jobs, the release's and the Node Workers Builds builds the demos on stay on Node 22, which reaches its end of life on 2027-04-30, by Node's release schedule; moving them is a change of its own before then."
         }
       ]
     },
@@ -6071,6 +6067,15 @@
           "area": "operations",
           "says": "An embedder that hands `createPostgresRecords` no client for lists is answered at once when a list is given up on, and the statement still runs to its end in the database.",
           "heldBy": "packages/data-postgres/src/list-limits.integration.test.ts"
+        }
+      ]
+    },
+    "0200": {
+      "reviewed": "sha256:e2886b56a7445c0c47081aefdebd828999059cdd57ee3873470771eec8ffd443",
+      "limitations": [
+        {
+          "area": "testing",
+          "says": "On Node 22, the lowest major the workspace's floor admits, the packages are only packed, installed, typechecked and run by the install gate, which reaches what its consumers call and not every branch a suite does; on Node 24, which the floor admits too, nothing runs."
         }
       ]
     }
