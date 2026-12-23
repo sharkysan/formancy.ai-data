@@ -1007,6 +1007,12 @@ statement still running after it, is not below every forwarding location's
 outside every block of the file -- or nginx's default where none is set
 ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)).
 
+**What Dependabot is asked for.** `scripts/dependabot.test.mjs` holds that
+one of its pull requests can be green here, the bot exempt from the CLA by
+its own address alone; that no security fix is ignored; and that every image
+is among what it keeps up
+([0197](../decisions/0197-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
+
 ## 10.5 The browser gates
 
 jsdom applies no CSS and performs no layout, so what a page looks like to a
