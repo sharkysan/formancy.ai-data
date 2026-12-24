@@ -14,6 +14,10 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The Cloudflare overlay runs cloudflared 2026.12.2, where it ran
+  2026.10.0.** Take it if you deploy with it: since 2026.11.0 a path with
+  matrix parameters no longer goes past Access (cloudflared's VULN-170057),
+  and 2026.12.2 speaks TLS 1.3 alone to Cloudflare's edge.
 - **A page of records nobody waits for stops in the database**
   ([0198](docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)):
   a form's list, a browse and an export's page, which ran to their end for

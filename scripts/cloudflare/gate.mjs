@@ -54,8 +54,8 @@ function flagValue(command, flag) {
  * - cloudflared publishes a port, runs an image not pinned by tag and
  *   digest, or one the tools' Dockerfile does not copy its binary from;
  * - its command lacks the generated configuration or `run`, takes a token,
- *   logs below info, serves metrics past loopback, or leaves the management
- *   service's diagnostics on;
+ *   logs below info, serves metrics past loopback, leaves the management
+ *   service's diagnostics on, or may replace its own binary;
  * - a TUNNEL_* setting on any overlay service, a secret in the environment;
  * - the tunnel's volume mounted by any service but the three that need it,
  *   or writable by cloudflared;
@@ -96,6 +96,7 @@ export function cloudflareProblems(config, base, dockerfile) {
     problems.push('cloudflared serves its metrics past loopback, or does not say where: the default is every interface')
   if (!command.includes('--management-diagnostics=false'))
     problems.push('cloudflared leaves the management service’s diagnostics on, which serve pprof and metrics')
+  if (!command.includes('--no-autoupdate')) problems.push('cloudflared may replace its own binary, which is then not the one that checked the configuration')
 
   for (const [name, service] of Object.entries(overlay)) {
     for (const setting of Object.keys(service.environment ?? {})) {

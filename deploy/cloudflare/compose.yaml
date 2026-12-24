@@ -24,8 +24,9 @@
 
 services:
   # The tunnel, pinned by tag and digest. Outbound only -- port 7844 to
-  # Cloudflare's edge -- and no published port. The image's entrypoint is
-  # `cloudflared --no-autoupdate`; each flag below has its reason:
+  # Cloudflare's edge -- and no published port. Each flag has its reason:
+  #   --no-autoupdate: the binary that runs is the one that checked the
+  #     configuration. Said here, since how the image says it has changed;
   #   --loglevel info: debug writes every request header to this container's
   #     log, every host token in it;
   #   --metrics 127.0.0.1:20241: the default listens on every interface,
@@ -37,8 +38,8 @@ services:
   # included, which the guide says.
   cloudflared:
     profiles: [cloudflare]
-    image: cloudflare/cloudflared:2026.10.0@sha256:9b49eed8f62806d5d45ddf59ecefb5710429598ea6d3fcccd2af938f621b2b07
-    command: ["tunnel", "--loglevel", "info", "--metrics", "127.0.0.1:20241", "--management-diagnostics=false", "--config", "/etc/formancy-cloudflare/config.yml", "run"]
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: ["tunnel", "--no-autoupdate", "--loglevel", "info", "--metrics", "127.0.0.1:20241", "--management-diagnostics=false", "--config", "/etc/formancy-cloudflare/config.yml", "run"]
     # compose.yaml's `edge` alone, beside the web front and nothing else of
     # the stack: whatever its ingress says, and whatever private network
     # route anybody adds to the tunnel, it reaches neither the server past
