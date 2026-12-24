@@ -228,12 +228,15 @@ export const LIST_PARITY = {
     /**
      * Over the label case's tables, a condition on the lookup's `name` and
      * the children it finds, in key order: Gamma's child alone, never the
-     * one naming `c`; Beta, hidden by the lookup's filter, finds none.
+     * one naming `c`; Beta, hidden by the lookup's filter, finds none,
+     * alone or beside Alpha as one of several values (0206), where an `or`
+     * with no parentheses would find every child for it.
      */
     found: [
       [{ op: 'contains', text: 'am' }, ['1']],
       [{ op: 'equals', value: 'Alpha' }, ['2']],
       [{ op: 'contains', text: 'et' }, []],
+      [{ op: 'any-of', values: ['Alpha', 'Beta'] }, ['2']],
     ],
     /** Two conditions through the lookup, held together: Gamma's child, not Alpha's, which holds the first alone. */
     together: {

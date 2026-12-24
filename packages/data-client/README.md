@@ -73,7 +73,8 @@ The reply types — `FormMenu`, `FormMenuEntry`, `FormMenuChild`,
 `LookupResult`, `LookupRow`, `FieldError`, and the filter line's
 `LineField`, `FilterLineRead`, `LineRefusal`, `LineCompletion` and
 `LineOption` — and `LIST_PAGE_SIZE`, `EXPORT_MAX_BYTES`, `exportFileName`,
-`fieldHeading`, and `parseFilterLine`, `printFilterLine`,
+`fieldHeading`, `ANY_OF_MAX_VALUES`, `conditionText`, a condition as one
+text, the same for two that ask the same, and `parseFilterLine`, `printFilterLine`,
 `completeFilterLine` and `lineNames`, which read a grid's filter typed as a
 line into its terms in the browser and write it back, and `headerCondition`
 and `headerText`, a column header's box read and written the same way
@@ -121,7 +122,9 @@ page after it is asked for as `after` (0108); a page without one, from a
 server older than that, is `unexpected`, and a page after a row that is
 gone is refused `cursor-gone`, the first page being where to start again. `filter` is a
 list of `{ field, op, … }`, each field once, every condition holding:
-`{ op: 'equals', value }`, `{ op: 'range', from, to, exclusive? }` with
+`{ op: 'equals', value }`, `{ op: 'any-of', values }` for one of several
+(0206), at most `ANY_OF_MAX_VALUES` in the whole filter,
+`{ op: 'range', from, to, exclusive? }` with
 either bound `null`, each inclusive unless `exclusive` -- `from`, `to` or
 `both` -- leaves it out (0130), `{ op: 'contains', text }`, `{ op: 'null' }` or
 `{ op: 'not-null' }`, every value as the text a person typed. The server

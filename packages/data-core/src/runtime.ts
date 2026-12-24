@@ -21,7 +21,7 @@ import type { TogetherChild } from './records/together.js'
  */
 
 /** What a filter's condition asks of its column (0104). */
-export type FilterOp = 'equals' | 'range' | 'contains' | 'null' | 'not-null'
+export type FilterOp = 'equals' | 'any-of' | 'range' | 'contains' | 'null' | 'not-null'
 
 /**
  * Which bounds of a range leave out their own value (0130): `from` is
@@ -32,7 +32,9 @@ export type RangeExclusive = 'from' | 'to' | 'both'
 /**
  * One condition on one column, as a request carries it (0104): values as
  * the text a person typed, which the planner checks and spells as the
- * column holds them (`records/filter.ts`). A range has a `from`, a `to` or
+ * column holds them (`records/filter.ts`). `any-of` holds where one of its
+ * `values` would by `equals` (0206): at least one, none twice, in any
+ * order. A range has a `from`, a `to` or
  * both, each inclusive unless `exclusive` names it (0130), and `exclusive`
  * is left out where neither is; a timestamp's bounds are dates, and its
  * range whole days. `null` is the column holding NULL, and text of no
@@ -40,6 +42,7 @@ export type RangeExclusive = 'from' | 'to' | 'both'
  */
 export type FilterCondition =
   | { op: 'equals'; value: string }
+  | { op: 'any-of'; values: string[] }
   | { op: 'range'; from: string | null; to: string | null; exclusive?: RangeExclusive }
   | { op: 'contains'; text: string }
   | { op: 'null' }
@@ -106,9 +109,10 @@ export interface ListView {
  */
 export type ViewValue = string | { today: number } | { attribute: string }
 
-/** A stored view's condition: a request's, with a value or a bound that may be relative (0125). */
+/** A stored view's condition: a request's, with a value or a bound that may be relative (0125). The values of an `any-of` are typed, never relative (0206). */
 export type ViewCondition =
   | { op: 'equals'; value: ViewValue }
+  | { op: 'any-of'; values: string[] }
   | { op: 'range'; from: ViewValue | null; to: ViewValue | null; exclusive?: RangeExclusive }
   | { op: 'contains'; text: string }
   | { op: 'null' }

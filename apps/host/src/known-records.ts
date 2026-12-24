@@ -49,9 +49,11 @@ export function useKnownRecords(client: DataClient, formId: string, definition: 
   const heard = useCallback((field: string, rows: readonly LookupRow[]) => setKnown((before) => withHeard(before, field, rows)), [])
 
   // The filter's records the page has no label for: a view's, a person's own view's.
-  const unheard = filter.flatMap((term) =>
-    term.op === 'equals' && sources.has(term.field) && known.get(term.field)?.has(term.value) !== true ? [[term.field, term.value] as const] : [],
-  )
+  const unheard = filter.flatMap((term) => {
+    if (!sources.has(term.field)) return []
+    const tokens = term.op === 'equals' ? [term.value] : term.op === 'any-of' ? term.values : []
+    return tokens.filter((token) => known.get(term.field)?.has(token) !== true).map((token) => [term.field, token] as const)
+  })
   // Compared as text, so a render that asks the same is no new request.
   const asked = JSON.stringify(unheard)
   useEffect(() => {

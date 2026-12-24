@@ -108,6 +108,32 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
     expect(await floor('a line applied')).toEqual(CLEAN('a line applied'))
   })
 
+  // Several values after one `=` (0206) are one condition of the list and
+  // one chip, and the server keeps the rows with any of them, each amount
+  // spelled as its column holds it, beside the other condition, which
+  // holds too: read as two conditions, `3 or 1` would keep no row.
+  test('keeps the rows with one of several values', async () => {
+    const notes = stamp('several')
+    const orders = await freshOrders(engine, notes, ['1', '2', '3'])
+    const user = await workspace(engine.formId)
+    plane.sent.length = 0
+
+    await typeFilter(user, 'Records', `amount = 3 or 1 and notes contains ${notes}`)
+    await waitFor(() => expect(recordKeys()).toEqual([orders[0], orders[2]]), ARRIVES)
+    const filter: ListFilterTerm[] = [
+      { field: 'amount', op: 'any-of', values: ['3', '1'] },
+      { field: 'notes', op: 'contains', text: notes },
+    ]
+    expect(filtersSent(engine.formId)).toEqual([filter])
+    await listsApplied('Records', ['Amount is 3 or 1', `Notes contains “${notes}”`])
+    expect(filterLine('Records').value).toBe(`amount = 3 or 1 and notes contains ${notes}`)
+    expect(await floor('several values applied')).toEqual(CLEAN('several values applied'))
+
+    // A value the column cannot hold refuses the condition: the rows are not quietly fewer.
+    await typeFilter(user, 'Records', `amount = 3 or many`)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('A value given for amount is not one it can hold.'), ARRIVES)
+  })
+
   // A condition through a lookup (0139): the line names it after the
   // lookup, `customer.name`, sends it as that field, and the server keeps
   // the rows whose customer's name holds it -- every fresh order's, whose

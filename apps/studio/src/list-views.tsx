@@ -61,7 +61,7 @@ export function SavedView({ view, label }: { view: StoredListView; label: (key: 
 export function buildableOffers(filterable: readonly FilterableField[], draft: ViewDraft): FilterableField[] {
   return filterable.flatMap((offer) => {
     if (offer.input !== 'lookup') return [offer]
-    if (draft.filter.some((row) => row.field === offer.field && row.op === 'equals')) return []
+    if (draft.filter.some((row) => row.field === offer.field && (row.op === 'equals' || row.op === 'any-of'))) return []
     const operators = offer.operators.filter((op) => op === 'null' || op === 'not-null')
     return operators.length === 0 ? [] : [{ ...offer, operators, input: null }]
   })

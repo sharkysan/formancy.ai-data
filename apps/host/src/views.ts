@@ -1,5 +1,5 @@
 import type { ListFilterTerm, ListSortTerm, ListView } from '@formancy/data-client'
-import { canonicalize } from '@formancy/spec'
+import { conditionText } from '@formancy/data-client'
 
 /*
  * A form's list views on the host page (0105), as data: which view a grid's
@@ -18,14 +18,15 @@ export function sameSort(a: readonly ListSortTerm[], b: readonly ListSortTerm[])
   return a.length === b.length && a.every((term, index) => term.field === b[index]?.field && term.direction === b[index]?.direction)
 }
 
-/** A filter's conditions in one spelling, whatever order they were applied in: each whole, in canonical JSON, sorted. */
-const spelled = (filter: readonly ListFilterTerm[]): string[] => filter.map((term) => canonicalize(term)).sort()
+/** A filter's conditions in one spelling, whatever order they were applied in: each as the server tells two views apart by it (`conditionText`), sorted. */
+const spelled = (filter: readonly ListFilterTerm[]): string[] => filter.map(conditionText).sort()
 
 /**
  * Two filters are one when they hold the same conditions, whatever order
  * they were applied in: a filter names each field once (0104), so it is a
  * set by field, and a condition is its whole term -- another bound, another
- * operator or text as typed is another request.
+ * operator or text as typed is another request, and several values in
+ * another order are the same one (0206).
  */
 function sameFilter(a: readonly ListFilterTerm[], b: readonly ListFilterTerm[]): boolean {
   if (a.length !== b.length) return false

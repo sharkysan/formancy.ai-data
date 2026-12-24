@@ -270,13 +270,15 @@ function rangeOrder(type: Extract<RecordFilter, { op: 'range' }>['type'], value:
 /**
  * Whether a row a test put in holds one condition of the person's filter
  * (0104), as `RecordFilter` says: `equals` the canonical value exactly, unit
- * for unit, or the boolean spelled `true` or `false`; `range` at least
+ * for unit, or the boolean spelled `true` or `false`; `any-of` one of
+ * several (0206); `range` at least
  * `from`, above `above`, at most `to`, below `before` -- the line's `>` and
  * `<` (0130, 0147); `contains` the text anywhere, case
  * folded; `null` and `not-null` NULL or not, where text of no characters is
  * a value. A column a row leaves out is NULL, as the page shows it.
  */
 function holds(values: Record<string, ApiValue>, condition: RecordFilter): boolean {
+  if (condition.op === 'any-of') return condition.values.some((matches) => matches.every((match) => holds(values, match)))
   const value = values[condition.column] ?? null
   switch (condition.op) {
     case 'null':

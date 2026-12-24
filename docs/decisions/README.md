@@ -158,7 +158,7 @@ only enforcement is "we remember" says so plainly.
 | [0101](0101-a-host-token-is-refused-unless-it-is-its-compact-form-exactly.md) | A host token is refused unless it is its compact form exactly | accepted |
 | [0102](0102-the-server-image-gives-its-user-the-store-and-not-its-code.md) | The server image gives its user the store, and not its code | accepted |
 | [0103](0103-a-browsed-row-follows-its-foreign-keys-either-way.md) | A browsed row follows its foreign keys either way, each follow a browse narrowed to the row's values | accepted; extended by 0104 |
-| [0104](0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md) | A list and a browse are filtered by a person's conditions on their columns, each value spelled as its column holds it | accepted; extended by 0105, 0123; amended by 0106; extended by 0130, 0131; amended by 0134, 0135; extended by 0139, 0147 |
+| [0104](0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md) | A list and a browse are filtered by a person's conditions on their columns, each value spelled as its column holds it | accepted; extended by 0105, 0123; amended by 0106; extended by 0130, 0131; amended by 0134, 0135; extended by 0139, 0147, 0206 |
 | [0105](0105-a-forms-list-offers-views-its-administrator-named.md) | A form's list offers views its administrator named, each one a filter and a sort a person could have built | accepted; extended by 0106, 0123, 0124, 0125, 0126, 0136; amended by 0196 |
 | [0106](0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md) | A host's grid lets a person choose its columns, and keeps them, its sort and its view in the viewer's browser | accepted; extended by 0126; narrowed by 0151; amended by 0196 |
 | [0107](0107-a-record-is-duplicated-into-a-new-one-of-the-fields-the-server-names.md) | A record is duplicated into a new one, of the fields the server names, without its key | accepted; extended by 0180, 0191 |
@@ -185,11 +185,11 @@ only enforcement is "we remember" says so plainly.
 | [0128](0128-the-grids-of-an-open-form-share-a-persons-own-views.md) | The grids of an open form share a person's own views | accepted |
 | [0129](0129-an-administrator-labels-a-state-fields-states.md) | An administrator labels a state field's states | accepted |
 | [0130](0130-a-filters-range-may-leave-out-either-bounds-own-value.md) | A filter's range may leave out either bound's own value | accepted |
-| [0131](0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md) | A person types a grid's filter as a line, and sees each condition as a chip | accepted; extended by 0132, 0135; amended by 0134; amended by 0205 |
+| [0131](0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md) | A person types a grid's filter as a line, and sees each condition as a chip | accepted; extended by 0132, 0135; amended by 0134; amended by 0205; extended by 0206 |
 | [0132](0132-each-column-header-filters-its-column.md) | Each column header filters its column | superseded by 0205 on the host page; extended by 0133; amended by 0135, 0147; amended by 0201 |
 | [0133](0133-a-cell-filters-by-its-value.md) | A cell filters by its value | accepted; amended by 0135; amended by 0205 |
 | [0134](0134-the-build-a-condition-panel-is-retired.md) | The Build a condition panel is retired | accepted |
-| [0135](0135-a-lookup-field-filters-by-the-record-it-refers-to.md) | A lookup field filters by the record it refers to | accepted; amended by 0136; extended by 0139; amended by 0205 |
+| [0135](0135-a-lookup-field-filters-by-the-record-it-refers-to.md) | A lookup field filters by the record it refers to | accepted; amended by 0136; extended by 0139; amended by 0205; extended by 0206 |
 | [0136](0136-a-lookup-field-sorts-by-what-it-shows.md) | A lookup field sorts by what it shows | accepted |
 | [0137](0137-two-lookups-into-one-table-are-told-apart-by-their-columns.md) | Two lookups into one table are told apart by their columns | accepted |
 | [0138](0138-the-studio-offers-every-lookup-it-can-by-default.md) | The studio offers every lookup it can by default | accepted |
@@ -260,3 +260,4 @@ only enforcement is "we remember" says so plainly.
 | [0203](0203-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md) | Dependabot is asked for at most three open pull requests for ordinary updates an ecosystem, so that they do not take every runner; a security fix is not counted | accepted |
 | [0204](0204-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md) | `.github/node-version` holds `^26.15.1`, the lowest Node 26 CI may run, and not `26`, which is whatever the runner's image has cached: it had 26.15.0, with a critical flaw | accepted |
 | [0205](0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md) | A column is filtered from a funnel in its header, and the typed line is behind As text | accepted |
+| [0206](0206-a-filters-condition-may-hold-several-values-of-a-field.md) | A filter's condition may hold several values of a field, one of which a row holds | accepted |

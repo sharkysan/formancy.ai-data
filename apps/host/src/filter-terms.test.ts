@@ -155,6 +155,7 @@ describe('a lookup’s records (0135)', () => {
     expect(lineFields(fields, null).find((offered) => offered.field === 'carrier')).not.toHaveProperty('values')
     expect(summaryOf({ field: 'order', op: 'equals', value: 'k1:7' }, fields[0])).toBe('Order is “Order of 2026-10-08”')
     expect(summaryOf({ field: 'order', op: 'equals', value: 'k1:9' }, fields[0])).toBe('Order is “k1:9”')
+    expect(summaryOf({ field: 'order', op: 'any-of', values: ['k1:7', 'k1:9'] }, fields[0])).toBe('Order is “Order of 2026-10-08” or “k1:9”')
     expect(lineFields(withRecords([ORDER], new Map()), null)[0]?.values).toEqual([])
   })
 })
@@ -217,6 +218,16 @@ describe('what a condition says', () => {
     expect(summaryOf({ field: 'notes', op: 'contains', text: 'zug' }, field('notes'))).toBe('Notes contains “zug”')
     expect(summaryOf({ field: 'notes', op: 'null' }, field('notes'))).toBe('Notes has no value')
     expect(summaryOf({ field: 'weight', op: 'not-null' }, field('weight'))).toBe('Weight has a value')
+  })
+
+  // Several values (0206) are said as the line reads them, by `or`: joined
+  // by commas alone, "Carrier is Post, DHL" would read as both at once.
+  test('names each of several values', () => {
+    const carriers = (values: string[]) => summaryOf({ field: 'carrier', op: 'any-of', values }, field('carrier'))
+    expect(carriers(['Post'])).toBe('Carrier is “Post”')
+    expect(carriers(['Post', 'DHL'])).toBe('Carrier is “Post” or “DHL”')
+    expect(carriers(['Post', 'DHL', 'UPS'])).toBe('Carrier is “Post”, “DHL” or “UPS”')
+    expect(summaryOf({ field: 'parcels', op: 'any-of', values: ['1', '7'] }, field('parcels'))).toBe('Parcels is 1 or 7')
   })
 
   // A time's range is whole days on its clock (0104): the chip says so,

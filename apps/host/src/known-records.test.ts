@@ -60,4 +60,25 @@ describe('the records a filter names', () => {
     await waitFor(() => expect(result.current.known.get('approved_by')?.get('k1:2')).toBe('Grace'))
     expect(asked).toEqual([['k1:1'], ['k1:2']])
   })
+
+  // A condition may name several records (0206), of which the page has
+  // heard some: the rest are asked for together, in the lookup's one
+  // request, never one request a record.
+  test('are resolved together where one condition names several', async () => {
+    const asked: string[][] = []
+    const client = {
+      resolve: (_form: string, _source: string, request: { tokens: readonly string[] }) => {
+        asked.push([...request.tokens])
+        return Promise.resolve({ ok: true, value: request.tokens.map((token) => ({ token, label: `Record ${token}` })) })
+      },
+    } as unknown as DataClient
+    const definition = {
+      form: { model: { fields: [{ key: 'approved_by', type: 'select', optionsSource: 'pg-order.approved_by' }] } },
+    } as unknown as PublishedForm
+    const filter: ListFilterTerm[] = [{ field: 'approved_by', op: 'any-of', values: ['k1:1', 'k1:2'] }]
+    const { result } = renderHook(() => useKnownRecords(client, 'pg-order', definition, filter))
+    await waitFor(() => expect(result.current.known.get('approved_by')?.get('k1:2')).toBe('Record k1:2'))
+    expect(result.current.known.get('approved_by')?.get('k1:1')).toBe('Record k1:1')
+    expect(asked).toEqual([['k1:1', 'k1:2']])
+  })
 })

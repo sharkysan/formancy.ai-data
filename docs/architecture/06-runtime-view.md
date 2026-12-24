@@ -381,7 +381,10 @@ line (0059).
    column field, its values spelled as the column holds them -- a range's
    exclusive bounds as the column's strict comparison, a timestamp's as the
    midnight they mean
-   ([0130](../decisions/0130-a-filters-range-may-leave-out-either-bounds-own-value.md))
+   ([0130](../decisions/0130-a-filters-range-may-leave-out-either-bounds-own-value.md)),
+   several values of a field as the equality of each, joined by `or` in
+   parentheses of their own
+   ([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md))
    -- or refuses it 400 `not-filterable`
    ([0104](../decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md));
    `decodeListCursor` (`records/cursor.ts`) reads the key a page continues

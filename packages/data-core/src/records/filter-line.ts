@@ -7,7 +7,8 @@ import type { FilterInput, FilterOp, ListFilterTerm, RangeExclusive } from '../r
  * sees it, so it can say nothing the terms could not.
  *
  *   line      := condition ("and" condition)*
- *   condition := name ("=" | ">" | ">=" | "<" | "<=" | "contains") value
+ *   condition := name "=" value ("or" value)*
+ *              | name (">" | ">=" | "<" | "<=" | "contains") value
  *              | name "is" ["not"] "empty"
  *   value     := a run of characters with no space, quote, <, > or =,
  *                or a "quoted" one, \" and \\ escaped
@@ -16,8 +17,10 @@ import type { FilterInput, FilterOp, ListFilterTerm, RangeExclusive } from '../r
  * a contains, `is empty` NULL and `is not empty` not; a comparison bounds
  * a range, `>` and `<` leaving their own value out (0130), and a lower and
  * an upper comparison on one field are one range, since a field is named
- * once in a filter. There is no `or`, no `not` and no parenthesis: a
- * filter's conditions all hold.
+ * once in a filter. `or` joins the values of one `=` and nothing else
+ * (0206): `status = placed or shipped` is one condition, any-of. Between
+ * conditions there is no `or`, no `not` and no parenthesis: a filter's
+ * conditions all hold.
  */
 
 /** A field the line may name: the server's offer for it, its label, and the values it says: a state field's (0129), or a lookup's records the page has heard of (0135). */
@@ -49,13 +52,22 @@ export interface LineToken {
   open?: true
 }
 
-/** What may come next where the reading stands, and for which field. */
+/** The `=` a further value may follow by `or` (0206), and the values it has. */
+export interface LineEquals {
+  field: LineField
+  name: LineToken
+  operator: LineToken
+  given: readonly string[]
+}
+
+/** What may come next where the reading stands, and for which field: after a value, `and`, and after one of `=` an `or` too. */
 export type LineState =
   | { want: 'name'; after: LineToken | null }
   | { want: 'operator'; field: LineField; name: LineToken }
   | { want: 'is' | 'is-not'; field: LineField; name: LineToken; is: LineToken }
   | { want: 'value'; field: LineField; name: LineToken; operator: LineToken }
-  | { want: 'and' }
+  | { want: 'or-value'; equals: LineEquals; or: LineToken }
+  | { want: 'and'; equals?: LineEquals }
 
 export interface Bound {
   value: string
@@ -71,9 +83,10 @@ const OPERATORS = ['>=', '<=', '!=', '=', '>', '<'] as const
 /** What each operator a value follows asks for. */
 const ASKS: Readonly<Record<string, FilterOp>> = { '=': 'equals', '>': 'range', '>=': 'range', '<': 'range', '<=': 'range', contains: 'contains' }
 
-/** What the line writes for each operator a field may be offered. */
+/** What the line writes for each operator a field may be offered; nothing of its own for `any-of`, which is `=` and an `or` after its value. */
 export const LINE_OPERATORS: Readonly<Record<FilterOp, readonly string[]>> = {
   equals: ['='],
+  'any-of': [],
   range: ['>', '>=', '<', '<='],
   contains: ['contains'],
   null: ['is empty'],
@@ -301,10 +314,15 @@ function step(state: LineState, token: LineToken, context: Context, rest: readon
       return refuse(token, 'After is not comes empty.')
     case 'value':
       return valued(state, token, context)
+    case 'or-value':
+      return anotherValue(state, token, context, rest[0])
     case 'and':
       if (word === 'and') return { want: 'name', after: token }
-      if (word === 'or') return refuse(token, 'There is no or: conditions are joined by and, and every one holds.')
-      return refuse(token, 'Join conditions with and.')
+      if (word !== 'or') return refuse(token, 'Join conditions with and.')
+      if (state.equals === undefined) return refuse(token, 'Only values after = are joined by or: conditions are joined by and, and every one holds.')
+      if (!state.equals.field.operators.includes('any-of'))
+        return refuse(token, `${state.equals.field.label} equals one value: conditions are joined by and, and every one holds.`)
+      return { want: 'or-value', equals: state.equals, or: token }
   }
 }
 
@@ -324,8 +342,10 @@ function valued(state: Extract<LineState, { want: 'value' }>, token: LineToken, 
   if (typeof value !== 'string') return value
   const span = { at: operator.at, end: token.end }
   switch (operator.value.toLowerCase()) {
-    case '=':
-      return added(context, field, name, { op: 'equals', value }, span)
+    case '=': {
+      const next = added(context, field, name, { op: 'equals', value }, span)
+      return 'ok' in next ? next : { want: 'and', equals: { field, name, operator, given: [value] } }
+    }
     case 'contains':
       // The server finds no text in spaces alone, and refuses it.
       if (value.trim() === '') return refuse(token, `${field.label} ${operator.text} needs text to find.`)
@@ -336,6 +356,33 @@ function valued(state: Extract<LineState, { want: 'value' }>, token: LineToken, 
     default:
       return added(context, field, name, { op: 'upper', bound: { value, exclusive: operator.text === '<' } }, span)
   }
+}
+
+/**
+ * One more value of the `=` before the `or` (0206), kept with the others as
+ * one condition. A second condition typed there, as SQL joins two --
+ * `status = placed or amount > 5` -- is told from a value by the operator
+ * after it, and refused with what `or` does.
+ */
+function anotherValue(
+  state: Extract<LineState, { want: 'or-value' }>,
+  token: LineToken,
+  context: Context,
+  next: LineToken | undefined,
+): LineState | LineRefusal {
+  const { equals, or } = state
+  const { field, name, given } = equals
+  if (token.kind === 'operator') return refuse(or, `After or comes another value of ${field.label}.`)
+  const follows = next?.kind === 'operator' || (next?.kind === 'word' && ['is', 'contains'].includes(next.value.toLowerCase()))
+  if (follows && token.kind === 'word' && (next.kind === 'operator' || fieldNamed(token.value, context) !== undefined))
+    return refuse({ at: or.at, end: token.end }, `or joins more values of ${field.label}, as in ${name.text} = a or b: conditions are joined by and.`)
+  const value = spelled(field, true, token)
+  if (typeof value !== 'string') return value
+  if (given.includes(value)) return refuse(token, `${field.label} names ${token.text} twice: keep one.`)
+  const values = [...given, value]
+  const at = context.entries.findIndex((entry) => entry.field === field.field)
+  context.entries[at] = { kind: 'term', field: field.field, term: { field: field.field, op: 'any-of', values } }
+  return { want: 'and', equals: { ...equals, given: values } }
 }
 
 /**
@@ -437,6 +484,8 @@ function unfinished(state: LineState): LineRefusal | null {
       return refuse(state.is, 'After is not comes empty.')
     case 'value':
       return refuse(state.operator, `${state.field.label} ${state.operator.text} needs a value.`)
+    case 'or-value':
+      return refuse(state.or, `After or comes another value of ${state.equals.field.label}.`)
     case 'and':
       return null
   }
@@ -490,6 +539,8 @@ export function conditionsOf(term: ListFilterTerm, name: string, field: LineFiel
       return [
         `${name} = ${field.input === 'boolean' && (term.value === 'true' || term.value === 'false') ? (term.value === 'true' ? 'yes' : 'no') : written(shownValue(field, term.value))}`,
       ]
+    case 'any-of':
+      return [`${name} = ${term.values.map((value) => written(shownValue(field, value))).join(' or ')}`]
     case 'contains':
       return [`${name} contains ${written(term.text)}`]
     case 'null':

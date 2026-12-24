@@ -1,7 +1,8 @@
+import { canonicalize } from '@formancy/spec'
 import { checkSearch, MAX_SEARCH_LENGTH } from '../lookup/search.js'
 import { isKeyValue } from '../lookup/values.js'
 import type { ColumnMeta, NormalizedTypeKind } from '../metadata.js'
-import type { FilterCondition, FilterOffer, FilterOp } from '../runtime.js'
+import type { FilterCondition, FilterOffer, FilterOp, ViewFilterTerm } from '../runtime.js'
 import type { EqualsFilterType, RangeFilterType, RecordFilter } from './types.js'
 
 /*
@@ -30,17 +31,31 @@ import type { EqualsFilterType, RangeFilterType, RecordFilter } from './types.js
  * equality with one of its labels, typed as text, and nothing else (0170):
  * the engine compares its labels in the type's own order, which a range
  * typed as text would not say, and has no LIKE for `contains`.
+ *
+ * `any-of` (0206) stands beside every `equals` but a boolean's: a yes or no
+ * has two values, one of them is `equals`, and both are `not-null`.
  */
 const OWN: Partial<Record<NormalizedTypeKind, Omit<FilterOffer, 'days'>>> = {
-  text: { operators: ['equals', 'contains'], input: 'text' },
-  enum: { operators: ['equals'], input: 'text' },
-  integer: { operators: ['equals', 'range'], input: 'integer' },
-  decimal: { operators: ['equals', 'range'], input: 'decimal' },
-  date: { operators: ['equals', 'range'], input: 'date' },
+  text: { operators: ['equals', 'any-of', 'contains'], input: 'text' },
+  enum: { operators: ['equals', 'any-of'], input: 'text' },
+  integer: { operators: ['equals', 'any-of', 'range'], input: 'integer' },
+  decimal: { operators: ['equals', 'any-of', 'range'], input: 'decimal' },
+  date: { operators: ['equals', 'any-of', 'range'], input: 'date' },
   timestamp: { operators: ['range'], input: 'date' },
-  uuid: { operators: ['equals'], input: 'uuid' },
+  uuid: { operators: ['equals', 'any-of'], input: 'uuid' },
   boolean: { operators: ['equals'], input: 'boolean' },
 }
+
+/**
+ * How many values the `any-of` conditions of one filter name, all together
+ * (0206). SQL Server takes 2100 parameters in one request; a value binds
+ * one, and a lookup's record one per column of its key, of which a SQL
+ * Server foreign key has at most 16. A hundred records of the widest key
+ * bind 1600, and the rest is the statement's own: the policy's filters, the
+ * search, the page. Counted over the filter, since two conditions bind what
+ * both name.
+ */
+export const ANY_OF_MAX_VALUES = 100
 
 /**
  * What a column offers a filter, from its type and whether it holds NULLs:
@@ -221,6 +236,22 @@ function rangeOf(
 }
 
 /**
+ * One of several values on a column (0206): each planned as `equals` plans
+ * it, two that spell one value -- `7` and `07` -- compared once, and one
+ * value left an `equals` like any other. A value the column cannot hold
+ * refuses the whole: left out, a person would see fewer rows than they
+ * asked for, and not be told.
+ */
+function anyOf(name: string, type: EqualsFilterType, given: readonly string[], label: string): FilterPlanning {
+  const values = given.map((value) => valueOf(type, value))
+  if (values.some((value) => value === null)) return unheld(label)
+  const matches = [...new Set(values as string[])].map((value) => ({ op: 'equals' as const, column: name, type, value }))
+  const [only, ...more] = matches
+  if (only === undefined) return { ok: false, message: `An any-of condition on ${label} has at least one value.` }
+  return { ok: true, filter: more.length === 0 ? only : { op: 'any-of', values: matches.map((match) => [match]) } }
+}
+
+/**
  * `condition` on `column`, planned for an adapter -- or why not: an
  * operator `filterOffer` does not offer the column, or a value or a bound
  * it cannot hold. `label` is what the message calls the column: a form's
@@ -245,6 +276,9 @@ export function columnFilter(column: Pick<ColumnMeta, 'name' | 'type' | 'nullabl
       const value = valueOf(type as EqualsFilterType, condition.value)
       return value === null ? unheld(label) : { ok: true, filter: { op: 'equals', column: name, type: type as EqualsFilterType, value } }
     }
+    case 'any-of':
+      // filterOffer offers any-of where it offers equals.
+      return anyOf(name, type as EqualsFilterType, condition.values, label)
     case 'range':
       // filterOffer offers a range on these kinds alone.
       return rangeOf({ name, type: type as RangeFilterType }, condition, label)
@@ -255,12 +289,19 @@ export function columnFilter(column: Pick<ColumnMeta, 'name' | 'type' | 'nullabl
  * A filter as a request carried it, read, or why it is not one: `malformed`
  * for a body not shaped as a filter, `not-filterable` for what `contains`
  * would find that a search could not -- the filter's to correct, not the
- * search's.
+ * search's -- and for more values than one filter names (0206).
  */
 export type FilterRead<Term> = { ok: true; filter: Term[] } | { ok: false; code: 'malformed' | 'not-filterable'; message: string }
 
 /** The properties of each condition besides its name and its operator. */
-const SHAPES: Readonly<Record<FilterOp, readonly string[]>> = { equals: ['value'], range: ['from', 'to'], contains: ['text'], null: [], 'not-null': [] }
+const SHAPES: Readonly<Record<FilterOp, readonly string[]>> = {
+  equals: ['value'],
+  'any-of': ['values'],
+  range: ['from', 'to'],
+  contains: ['text'],
+  null: [],
+  'not-null': [],
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const malformed = (message: string): { ok: false; code: 'malformed'; message: string } => ({ ok: false, code: 'malformed', message })
@@ -307,6 +348,14 @@ function conditionOf(
       if (typeof value !== 'string') return malformed(`The value ${name} equals is text.`)
       return { ok: true, condition: { op, value } }
     }
+    case 'any-of': {
+      const values = entry['values']
+      if (!Array.isArray(values) || !(values as unknown[]).every((value) => typeof value === 'string'))
+        return malformed(`The values of an any-of condition on ${name} are a list of text.`)
+      if (values.length === 0) return malformed(`An any-of condition on ${name} has at least one value.`)
+      if (new Set(values).size !== values.length) return malformed(`An any-of condition on ${name} names a value twice.`)
+      return { ok: true, condition: { op, values: [...(values as string[])] } }
+    }
     case 'range': {
       const { from, to } = entry
       if ((typeof from !== 'string' && from !== null) || (typeof to !== 'string' && to !== null))
@@ -335,8 +384,9 @@ function conditionOf(
 /**
  * A filter from a request's body: a list of conditions, each
  * `{ <key>, op, … }` with exactly the properties its operator has -- a
- * `value` to equal, a `from` and a `to` of a range and, where one leaves
- * out its own value, `exclusive` naming it (0130), the `text` a column
+ * `value` to equal, the `values` one of which it equals (0206), a `from`
+ * and a `to` of a range and, where one leaves out its own value,
+ * `exclusive` naming it (0130), the `text` a column
  * contains, nothing more for `null` and `not-null` -- and each `key` named
  * once. Left out, it is `[]`. What `contains` finds is read as a search is
  * (`checkSearch`), trimmed; a value or a bound is read as text and checked
@@ -349,12 +399,13 @@ export function readFilter(given: unknown, key: 'field' | 'column'): FilterRead<
   if (!Array.isArray(given)) return malformed(`The filter is a list of { ${key}, op, … }.`)
   const seen = new Set<string>()
   const filter: Array<Record<string, unknown>> = []
+  let named = 0
   for (const entry of given as unknown[]) {
     if (!isRecord(entry)) return malformed(`Each filter condition is { ${key}, op, … }.`)
     const name = entry[key]
     const op = entry['op']
     if (typeof name !== 'string' || name === '') return malformed(`A filter condition names a ${key}.`)
-    if (typeof op !== 'string' || !Object.hasOwn(SHAPES, op)) return malformed(`${name} is filtered by equals, range, contains, null or not-null.`)
+    if (typeof op !== 'string' || !Object.hasOwn(SHAPES, op)) return malformed(`${name} is filtered by equals, any-of, range, contains, null or not-null.`)
     // A range's `exclusive` is there only where a bound leaves out its own value (0130).
     const shape = [key, 'op', ...SHAPES[op as FilterOp], ...(op === 'range' && Object.hasOwn(entry, 'exclusive') ? ['exclusive'] : [])]
     if (!hasExactly(entry, shape)) return malformed(`A ${op} condition on ${name} is { ${shape.join(', ')} } and nothing else.`)
@@ -362,7 +413,25 @@ export function readFilter(given: unknown, key: 'field' | 'column'): FilterRead<
     seen.add(name)
     const condition = conditionOf(op as FilterOp, entry, name)
     if (!condition.ok) return condition
+    if (condition.condition.op === 'any-of') named += condition.condition.values.length
     filter.push({ [key]: name, ...condition.condition })
   }
+  if (named > ANY_OF_MAX_VALUES)
+    return {
+      ok: false,
+      code: 'not-filterable',
+      message: `A filter names at most ${String(ANY_OF_MAX_VALUES)} values in its any-of conditions, and this one names ${String(named)}.`,
+    }
   return { ok: true, filter }
+}
+
+/**
+ * A condition as one text, the same for two that ask the same: canonical
+ * JSON, with the values of an `any-of` in one order, since a row holds it
+ * for any of them (0206). What tells two views apart (`asked`) and what
+ * tells a page which view its grid is on, so neither offers as another view
+ * what the other calls the same.
+ */
+export function conditionText(term: ViewFilterTerm): string {
+  return canonicalize(term.op === 'any-of' ? { ...term, values: [...term.values].sort() } : term)
 }

@@ -4,11 +4,12 @@ import type { LookupSearchColumn, LookupSearchType, RowFilterTerm } from '../loo
 import { isKeyValue, isLookupKeyType } from '../lookup/values.js'
 import type { NormalizedType } from '../metadata.js'
 import { LIST_PAGE_SIZE } from '../runtime.js'
+import { ANY_OF_MAX_VALUES } from './filter.js'
 import { readLabelSort, readReach } from './sort-label.js'
 import type { LabelSortTerm, LookupReach } from './sort-label.js'
 import { throughTerms } from './through.js'
 import type { ThroughTerms } from './through.js'
-import type { EqualsFilterType, ListRequest, RangeFilterType, RecordColumn, RecordFilter, RecordSort, RecordValue } from './types.js'
+import type { EqualsFilterType, ListRequest, RangeFilterType, RecordColumn, RecordFilter, RecordSort, RecordValue, ValueMatch } from './types.js'
 
 /**
  * A list request as an adapter builds its statement from it (0044): the
@@ -97,6 +98,31 @@ function boundOf(type: RangeFilterType, value: unknown, column: string): string 
 }
 
 /**
+ * One of several values, fresh (0206). It is the one `or` a list statement
+ * holds, so what stands on either side is held here: an equality on one
+ * column, or a record's whole key, each value over the same columns as the
+ * first and compared the same way -- never two columns either of which
+ * would let a row in -- at least two values, as the planner writes them,
+ * and no more than one filter names.
+ */
+function anyOfTerm(given: unknown): RecordFilter {
+  if (!Array.isArray(given) || given.length < 2 || given.length > ANY_OF_MAX_VALUES)
+    throw refuse(`compares with one of at least two values, at most ${String(ANY_OF_MAX_VALUES)}`)
+  const compared = (matches: readonly ValueMatch[]): string => JSON.stringify(matches.map(({ op, column }) => [op, column]))
+  const values = (given as unknown[]).map((value): ValueMatch[] => {
+    if (!Array.isArray(value) || value.length === 0) throw refuse('compares each of several values by at least one column')
+    return (value as unknown[]).map((entry) => {
+      const match = filterTerm(entry)
+      if (match.op !== 'equals' && match.op !== 'refers') throw refuse('compares several values by equality alone')
+      return match
+    })
+  })
+  const first = compared(values[0] as ValueMatch[])
+  if (!values.every((matches) => compared(matches) === first)) throw refuse('compares each of several values over the same columns')
+  return { op: 'any-of', values }
+}
+
+/**
  * One condition of the person's filter, fresh, holding what `columnFilter`
  * would have planned and nothing else: an operator from the closed set, a
  * named column, and for each operator the type it compares and values
@@ -106,6 +132,7 @@ function boundOf(type: RangeFilterType, value: unknown, column: string): string 
  * `before` alone, each a midnight.
  */
 function filterTerm(entry: unknown): RecordFilter {
+  if (isRecord(entry) && entry['op'] === 'any-of') return anyOfTerm(entry['values'])
   if (!isRecord(entry) || !isName(entry['column'])) throw refuse('names the column of each filter condition')
   const column = entry['column']
   switch (entry['op']) {
@@ -150,7 +177,7 @@ function filterTerm(entry: unknown): RecordFilter {
       return { op: 'range', column, type, from, above, to, before }
     }
     default:
-      throw refuse('filters by equals, refers, range, contains, null or not-null')
+      throw refuse('filters by equals, refers, any-of, range, contains, null or not-null')
   }
 }
 
@@ -261,6 +288,7 @@ function seekOf(sort: readonly SortTerm[], terms: readonly RowFilterTerm[], equa
   const held = new Set([
     ...terms.map((term) => term.column),
     ...equal.map((value) => value.name),
+    // One value alone holds a column: several, one of which it is (0206), leave its order to compare.
     ...filter.filter((term) => term.op === 'equals').map((term) => term.column),
   ])
   // A lookup's label is never held: the scope holds a column, never what a label shows (0136).

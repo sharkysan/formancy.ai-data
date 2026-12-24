@@ -3067,11 +3067,11 @@
       ]
     },
     "0104": {
-      "reviewed": "sha256:b5b846321e4df3824ee15b5eff96698dccdd6d5c5bd7e484719a69546f9c5e76",
+      "reviewed": "sha256:6745b2e212330b73f7fd191b88bff77835f4246538f1762e280c5f2840743f88",
       "limitations": [
         {
           "area": "forms",
-          "says": "A filter's conditions are joined by AND: there is no OR, no not-equal, no starts-with and no range over text, and a field takes one condition, so a range is the way to say two things about one column.",
+          "says": "A filter's conditions are joined by AND: there is no OR between two fields, no not-equal, no starts-with and no range over text, and a field takes one condition, which may name several values (0206), so a range is the way to say two things about one column.",
           "heldBy": "packages/data-core/src/records/filter.test.ts"
         },
         {
@@ -3699,7 +3699,7 @@
       ]
     },
     "0131": {
-      "reviewed": "sha256:36a106d161a27922a22f967b23e9a7e01ebed08b7bfb0da84d6e9b3752409d92",
+      "reviewed": "sha256:90af1d10fd3c0fa4e4721f4f0a4420e0fde197caea75230c6c54b600e81f2215",
       "limitations": [
         {
           "area": "host",
@@ -3708,7 +3708,7 @@
         },
         {
           "area": "host",
-          "says": "The filter line's words -- and, contains, is empty -- are English, and it has no or, no not and no parentheses: every condition holds."
+          "says": "The filter line's words -- and, or, contains, is empty -- are English; or joins the values after one = (0206) and nothing else, and there is no not and no parentheses: every condition holds."
         },
         {
           "area": "host",
@@ -3776,7 +3776,7 @@
       ]
     },
     "0135": {
-      "reviewed": "sha256:fc571865260792e1c64ea28d22ffa47f425bdbaf90e3a70f4d7a3bb71c022b84",
+      "reviewed": "sha256:ac1676a72fb69c7388c1999bd2b1384428288cdc9bef71464099522ca74d1c5a",
       "limitations": [
         {
           "area": "forms",
@@ -6133,6 +6133,47 @@
           "area": "host",
           "says": "Each filterable column of the host page's grids is at least 28 pixels wider than its header's words, padding and sort icon need, for its funnel.",
           "heldBy": "apps/host/src/widths.test.ts"
+        }
+      ]
+    },
+    "0206": {
+      "reviewed": "sha256:07b45bdffc98d0f26fa0757f99ae885208d313d63ac50fa7f84c2cde67c02928",
+      "limitations": [
+        {
+          "area": "server",
+          "says": "@formancy/data-client of an earlier release refuses, as unexpected, every form whose list offers any-of, which any list of a text, a number, a date or a lookup now does: upgrade the clients before their server.",
+          "heldBy": "packages/data-client/src/transport.test.ts"
+        },
+        {
+          "area": "server",
+          "says": "A server of an earlier release refuses a filter or a stored view that names several values of a field."
+        },
+        {
+          "area": "operations",
+          "says": "A server rolled back past this release refuses, on every read, a published version holding a view that names several values of a field, so that form is not served, and a person's views file holding one, so their own views are not offered."
+        },
+        {
+          "area": "forms",
+          "says": "A filter names at most 100 values in its conditions of several values, all together, on both engines: worked out from the parameters one SQL Server request takes, not measured.",
+          "heldBy": "packages/data-core/src/records/any-of.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "One of several values or empty cannot be asked: NULL equals nothing, and a field takes one condition."
+        },
+        {
+          "area": "forms",
+          "says": "The values of such a condition in a list view are typed: none is relative to today or to the signed-in person.",
+          "heldBy": "packages/data-core/src/records/any-of.test.ts"
+        },
+        {
+          "area": "databases",
+          "says": "No plan of a condition of several values is measured on either engine."
+        },
+        {
+          "area": "host",
+          "says": "Several values are asked in the filter line or by a view: a column's filter panel says such a condition and keeps it, and sets one value.",
+          "heldBy": "apps/host/src/filter-draft.test.ts"
         }
       ]
     }

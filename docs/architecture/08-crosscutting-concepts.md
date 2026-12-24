@@ -179,6 +179,10 @@ column and an operator from a closed set, and reaches an adapter as a
 column the snapshot spells, the operator's own predicate and values bound
 as the column's type, never as text of a query
 ([0104](../decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md));
+the `or` between the several values of one condition stands in parentheses
+of its own, since beside the policy's filters an open one would admit rows
+they do not
+([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md));
 and a form names a connection only by an id the allowlist holds
 ([0019](../decisions/0019-a-published-form-is-checked-every-time-it-is-read.md)).
 A routine's parameter carries the engine's own identity for its type --

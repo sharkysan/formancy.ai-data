@@ -227,7 +227,7 @@ describe('making a view', () => {
     const first = await addCondition(user, 'Order date', 'is in a range')
     expect(options(first, 'Field')).toEqual(['Id', 'Order date', 'State', 'Amount', 'Notes', 'Group', 'Created by', 'Approved by'])
     // A date that holds no NULL: two bounds, typed as dates, both included.
-    expect(options(first, 'Condition')).toEqual(['equals', 'is in a range'])
+    expect(options(first, 'Condition')).toEqual(['equals', 'is any of', 'is in a range'])
     expect(within(first).getByLabelText('From')).toHaveProperty('type', 'date')
     expect(within(first).getByLabelText('To')).toHaveProperty('type', 'date')
     expect(computeAccessibleDescription(within(first).getByLabelText('From'))).toBe('From and To are both included, and either may be left empty.')
@@ -235,7 +235,7 @@ describe('making a view', () => {
     // Text that holds NULLs: equality is the whole value, and text of no characters is a value.
     const second = await addCondition(user, 'Notes', 'is NULL')
     expect(options(second, 'Field')).not.toContain('Order date')
-    expect(options(second, 'Condition')).toEqual(['equals', 'contains', 'is NULL', 'is not NULL'])
+    expect(options(second, 'Condition')).toEqual(['equals', 'is any of', 'contains', 'is NULL', 'is not NULL'])
     expect(paragraphs(second)).toContain('Text of no characters is a value, not NULL.')
     await user.selectOptions(within(second).getByRole('combobox', { name: 'Condition' }), 'equals')
     expect(paragraphs(second)).toContain('The whole value, exactly: case and spaces count.')
@@ -251,6 +251,28 @@ describe('making a view', () => {
     await nameView(user, 'This year')
     await pressSave(user)
     expect(savedViews()).toEqual(['This year: where Order date from 2026-01-01 and Notes = “”; sorted by State descending.'])
+  })
+})
+
+describe('a view of several values', () => {
+  // Typed a line each (0206), as an administrator pastes them, said in the
+  // list as the filter line writes them, and opened again as they were
+  // typed. The box is named and described like every other: one drawn
+  // without its label would be a field a screen reader calls nothing.
+  test('takes a value on each line, says it, and opens it again', async () => {
+    const user = await toViews()
+    await nameView(user, 'Open')
+    const row = await addCondition(user, 'Status', 'is any of')
+    const values = within(row).getByRole('textbox', { name: 'Values' })
+    expect(computeAccessibleDescription(values)).toBe(
+      'One value on each line; a record holds one of them. Each is the whole value, exactly: case and spaces count.',
+    )
+    expect(await audit()).toEqual([])
+    await user.type(values, 'placed{Enter}shipped{Enter}')
+    await pressSave(user)
+    expect(savedViews()).toEqual(['Open: where Status = placed or shipped.'])
+    await pressEnter(user, within(viewsPanel()).getByRole('button', { name: 'Edit view 1' }))
+    expect(within(viewsPanel()).getByRole('textbox', { name: 'Values' })).toHaveProperty('value', 'placed\nshipped')
   })
 })
 
@@ -459,6 +481,10 @@ describe('a view holding a lookup’s record', () => {
     const stored: StoredListView = { name: 'Grace’s', filter: [{ field: 'employee', op: 'equals', value: 'k1:2' }], sort: [] }
     const draft = { ...draftOfView(stored), name: 'Approved by Grace' }
     expect(viewOf(draft, buildableOffers(offers, draft)).filter).toEqual(stored.filter)
+    // One of several records (0206) is kept as one is.
+    const several: StoredListView = { ...stored, filter: [{ field: 'employee', op: 'any-of', values: ['k1:1', 'k1:2'] }] }
+    const renamed = { ...draftOfView(several), name: 'Approved by either' }
+    expect(viewOf(renamed, buildableOffers(offers, renamed)).filter).toEqual(several.filter)
     const unapproved = draftOfView({ ...stored, filter: [{ field: 'employee', op: 'null' }] })
     expect(buildableOffers(offers, unapproved)).toEqual([{ ...offers[0], operators: ['null', 'not-null'], input: null }])
   })

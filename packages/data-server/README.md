@@ -386,7 +386,11 @@ existed would be documented and inert.
   A list's `filter` is the person's own conditions on its fields
   ([0104](../../docs/decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md)): a
   list of `{ field, op, … }`, each field once, every condition holding --
-  `{ op: 'equals', value }`, `{ op: 'range', from, to, exclusive? }` with
+  `{ op: 'equals', value }`, `{ op: 'any-of', values }`, which holds where
+  one of its values would by equals, at least one, none twice and at most
+  100 in the whole filter
+  ([0206](../../docs/decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)),
+  `{ op: 'range', from, to, exclusive? }` with
   either bound `null` and not both, each inclusive unless `exclusive` --
   `from`, `to` or `both` -- leaves it out
   ([0130](../../docs/decisions/0130-a-filters-range-may-leave-out-either-bounds-own-value.md)),
@@ -398,15 +402,17 @@ existed would be documented and inert.
   contains on text; equals and range on an integer, a decimal or a date;
   range alone on a timestamp, whose bounds are days and whose range is
   whole days, in UTC for an instant and on the wall clock for a timestamp
-  in no zone; equals on a uuid or a boolean; and null and not-null where
+  in no zone; equals on a uuid or a boolean; any-of beside every equals but
+  a boolean's; and null and not-null where
   the snapshot says the column holds NULLs. `input` is what a value is
   typed as, `null` where only null and not-null are offered, and `days`
   whose clock a timestamp's days are on -- `utc` or `wall` -- `null` for
   any other field, so a page says it without guessing from the control the
-  form draws. A lookup
-  field offers none -- it holds a token, not the label a person reads --
-  and neither does a field the person may not read, which a condition at
-  a time would disclose. Text equals unit for unit, as a row filter
+  form draws. A lookup field offers equals and any-of by a record's token,
+  and null and not-null where its key is one column that holds NULLs
+  ([0135](../../docs/decisions/0135-a-lookup-field-filters-by-the-record-it-refers-to.md)).
+  A field the person may not read offers none, since a condition at
+  a time would disclose it. Text equals unit for unit, as a row filter
   compares it (0028); contains matches as the search does, a `%` or a `_`
   as itself, folded as the search folds on each engine; text of no characters is a value, not NULL.
   The planner spells each value as its column holds it -- a number without

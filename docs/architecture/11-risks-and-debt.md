@@ -562,10 +562,15 @@ number, so a decimal comma is refused; its text is the caller's to
 decode as UTF-8, its separator a
 comma or a semicolon, one apostrophe comes off every cell, and a quote out
 of place refuses the whole file ([0182](../decisions/0182-a-file-of-records-reads-back-to-the-answers-it-was-made-from-and-a-map-gives-any-csv-files-columns-their-fields.md)).
-A filter's conditions are joined by AND, one per field, with no OR, no
-"not equal", no "starts with" and no range over text; a float and a time
-are filtered by NULL alone, a timestamp by whole days, and a lookup field
-not at all.
+A filter's conditions are joined by AND, one per field, with no OR between
+two fields, no "not equal", no "starts with" and no range over text; a
+float and a time are filtered by NULL alone, a timestamp by whole days,
+and a lookup field by its records and what it shows. One condition may
+hold several values of its field, at most 100 in a whole filter, a bound
+worked out from the parameters SQL Server takes and not measured; "one of
+these or empty" cannot be said; and a data client of an earlier release
+takes no form that offers it, so clients are upgraded before their server
+([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)).
 Equality on text is exact on both engines, so `muster ag` does not find
 `Muster AG` under a case-insensitive collation, where `contains` does. An
 instant's range is whole days of UTC, which is shifted for a person in
@@ -911,8 +916,8 @@ lost on a reload; and the audit names the object followed to, never the
 values
 ([0103](../decisions/0103-a-browsed-row-follows-its-foreign-keys-either-way.md)).
 On the host page a column is filtered by one value of its list, or by a
-from and a to that hold their own values: more than one value is asked
-nowhere, and a bound without its value, a number exactly, a hidden column
+from and a to that hold their own values: several values, a bound without
+its value, a number exactly, a hidden column
 and a condition through a lookup are the typed line's, behind As text. The
 funnel is drawn inside AG Grid's header and Alt+Down taken from it, both to
 be read again at AG Grid's next release

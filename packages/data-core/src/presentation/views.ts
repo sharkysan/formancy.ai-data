@@ -1,11 +1,11 @@
 import { canonicalize } from '@formancy/spec'
 import type { FormBindings } from '../generate/types.js'
-import { columnFilter, readFilter } from '../records/filter.js'
+import { columnFilter, conditionText, readFilter } from '../records/filter.js'
 import { lookupConditionProblem } from '../records/lookup-filter.js'
 import { readSort } from '../records/list-query.js'
 import type { RelatedField } from '../records/related-filter.js'
 import type { PolicyContext } from '../policy/types.js'
-import type { ListColumns, ListFilterTerm, ListView, StoredListView } from '../runtime.js'
+import type { ListColumns, ListFilterTerm, ListView, StoredListView, ViewFilterTerm } from '../runtime.js'
 import { relativeShape, resolveTerm, standIn } from './view-values.js'
 
 /*
@@ -97,7 +97,7 @@ export function asked(filter: readonly unknown[], sort: readonly unknown[]): str
     const [a, b] = [(left as { field: string }).field, (right as { field: string }).field]
     return a < b ? -1 : a > b ? 1 : 0
   })
-  return canonicalize({ filter: byField, sort })
+  return canonicalize({ filter: byField.map((term) => conditionText(term as ViewFilterTerm)), sort })
 }
 
 /** Every reason one view is not shaped as one, at `at`; its name and what it asks, when it has them, for the caller's checks across views. */

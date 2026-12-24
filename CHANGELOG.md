@@ -12,6 +12,15 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Added
+
+- **A filter's condition may hold several values of a field**
+  ([0206](docs/decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)):
+  `{ op: 'any-of', values }`, at most 100 in a filter, on both engines, in a
+  view and in the filter line, `status = placed or shipped`. Upgrade
+  `@formancy/data-client` before the server: an earlier client takes no
+  form whose list offers it.
+
 ### Changed
 
 - **A page of records nobody waits for stops in the database**

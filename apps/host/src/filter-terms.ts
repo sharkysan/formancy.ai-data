@@ -144,15 +144,21 @@ function bound(side: 'from' | 'to', input: FilterInput | null, exclusive: boolea
 /** What a time's range is whole days on, said after it: the one place a condition is shown in words (0104). */
 const DAYS: Readonly<Record<FilterDays, string>> = { utc: ', whole days in UTC', wall: ', whole days as stored' }
 
+/** `a`, `a or b`, `a, b or c`: what a condition of several values holds one of (0206). */
+const either = (values: readonly string[]): string => (values.length < 2 ? (values[0] ?? '') : `${values.slice(0, -1).join(', ')} or ${values.at(-1) ?? ''}`)
+
 /** A condition as a sentence, by its field's label: what a chip says and its Remove names. */
 export function summaryOf(term: ListFilterTerm, field: (Pick<PanelField, 'label' | 'input' | 'records'> & { days?: FilterDays | null }) | undefined): string {
   const label = field?.label ?? term.field
   const input = field?.input ?? null
+  // A lookup's record by the label the grid heard for it, or its token where it heard none (0135).
+  const said = (value: string): string =>
+    input === 'lookup' ? `“${field?.records?.find((record) => record.value === value)?.label ?? value}”` : quoted(value, input)
   switch (term.op) {
     case 'equals':
-      // A lookup's record by the label the grid heard for it, or its token where it heard none (0135).
-      if (input === 'lookup') return `${label} is “${field?.records?.find((record) => record.value === term.value)?.label ?? term.value}”`
-      return `${label} is ${quoted(term.value, input)}`
+      return `${label} is ${said(term.value)}`
+    case 'any-of':
+      return `${label} is ${either(term.values.map(said))}`
     case 'range': {
       const days = field?.days === undefined || field.days === null ? '' : DAYS[field.days]
       if (term.from !== null && term.to !== null && term.exclusive === undefined) return `${label} is between ${term.from} and ${term.to}${days}`

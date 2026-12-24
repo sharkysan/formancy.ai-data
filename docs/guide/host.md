@@ -170,8 +170,8 @@ row, and Clear takes the column's condition away; Escape, Close or a press
 outside changes nothing. The keyboard then is back on the header, and the
 funnel is filled while its column is filtered. A value the panel cannot
 read is said in the panel, on its box, and a condition no control of it
-shows -- over 1000, where From means at least -- is said there and kept
-until you set your own
+shows -- over 1000, where From means at least, or several values -- is said
+there and kept until you set your own
 ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).
 
 As text, beside the hint, shows the whole filter as a line you can type --
@@ -181,7 +181,11 @@ on is named by its label as you would type it (`order_date`), or by its key
 where two labels would say one name. A condition is a name, `=`, `>`, `>=`,
 `<`, `<=` or `contains` and a value, quoted where it holds a space, or a
 name and `is empty` or `is not empty`, and conditions are joined by `and`;
-two comparisons on one field are one range. As you type, a list under the
+two comparisons on one field are one range. `or` joins several values after
+one `=`, and nothing else: `status = placed or shipped` keeps the rows with
+either, at most 100 values in the whole filter
+([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)).
+As you type, a list under the
 line offers what may come next: the fields with their labels, a field's
 operators, a state's or a list's values, yes or no. Enter applies the line,
 and a line the page cannot read keeps what you typed, marks what it is
