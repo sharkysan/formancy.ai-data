@@ -289,9 +289,14 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   white-space: nowrap;
 }
 
-.list-foot .button:not(:hover) {
+/* Quiet beside the list they are of: an outline comes with the pointer. */
+.list-foot .button {
   border-color: transparent;
   background: transparent;
+}
+
+.list-foot .button:hover {
+  border-color: var(--edge-strong);
 }
 
 /* Display, and any dialog a control of the page opens over it, as a column's
