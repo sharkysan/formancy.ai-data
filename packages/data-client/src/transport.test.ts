@@ -1464,7 +1464,7 @@ describe('a run of an action (0161)', () => {
       expect(isUnknownAction(outcome)).toBe(false)
     }
     const write = { ok: false, status: 502, code: 'unknown-outcome', message: 'a write’s', operation: 'update', origin: 'database' }
-    expect(isUnknownAction(write as { ok: boolean })).toBe(false)
+    expect(isUnknownAction(write)).toBe(false)
   })
 
   // A run over a selection (0165) is one POST of every record chosen, in
