@@ -95,9 +95,13 @@ async function signInAsClara(page) {
   await page.getByRole('navigation', { name: 'Forms' }).waitFor(STARTED)
 }
 
-/** Opens the orders, waiting for their first page. */
+/** Opens the orders, on the view of those to ship they open on (0212), and then every one, waiting for each list's first page. */
 async function openOrders(page) {
   await page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: 'Order order', exact: true }).click()
+  await says(records(page), /^Rows 1–\d+\. Filtered by Status\.$/)
+  const views = records(page).getByRole('toolbar', { name: 'Views', exact: true })
+  await views.getByRole('button', { name: 'To ship', exact: true, pressed: true }).waitFor(WITHIN)
+  await views.getByRole('button', { name: 'All records', exact: true }).click()
   await says(records(page), /^Rows 1–50; more follow\.$/)
 }
 

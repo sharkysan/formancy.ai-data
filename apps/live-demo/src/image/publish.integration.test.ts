@@ -206,6 +206,30 @@ describe('the demo forms, published over the demo account', () => {
     expect(labels).toContain('Approved by')
     expect(labels).not.toContain('Employee')
   })
+
+  // The list a visitor meets first (0212): opened on another view, or on
+  // one that lists the other tenant's orders too, or in the order of their
+  // numbers, it is not a clerk's morning.
+  test('opens the orders on those to ship, the one that has waited longest first', async () => {
+    const opened = (await call(as('clara'), '/v1/forms/order')).json as {
+      list: { views: Array<{ name: string; filter: unknown[]; sort: unknown[]; default?: true }> }
+    }
+    expect(opened.list.views.map((view) => [view.name, view.default === true])).toEqual([
+      ['To ship', true],
+      ['Shipped', false],
+      ['Drafts', false],
+    ])
+    const [toShip] = opened.list.views
+    const listed = (await call(as('clara'), '/v1/forms/order/records/list', { filter: toShip?.filter, sort: toShip?.sort })).json as {
+      rows: Array<{ answers: { id: string; status: string; order_date: string } }>
+      hasMore: boolean
+    }
+    const placed = data.orders.filter((order) => order.tenantId === 1 && order.status === 'placed')
+    expect(listed.hasMore).toBe(false)
+    expect(listed.rows.map((row) => row.answers.id).toSorted()).toEqual(placed.map((order) => String(order.id)).toSorted())
+    const dates = listed.rows.map((row) => row.answers.order_date)
+    expect(dates).toEqual(dates.toSorted())
+  })
 })
 
 describe("a clerk's day on the demo's data", () => {

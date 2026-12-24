@@ -8,8 +8,8 @@
  *
  * Nothing here chooses by field key. The generator's keys renumber -- the
  * order's two employee lookups are `employee` and `employee_2` -- so every
- * filter, through and label is chosen by foreign key and mapped onto
- * whatever key the bindings give it (0030). Who may do what is
+ * filter, through and label is chosen by foreign key, and every view by
+ * column, and mapped onto whatever key the bindings give it (0030). Who may do what is
  * personas.ts's ROLE_GRANTS; the fields' roles are the studio's "Fill
  * every field from the operations".
  */
@@ -26,6 +26,7 @@ import type {
   PolicyOperation,
   PresentationOverrides,
   RowFilterRule,
+  StoredListView,
 } from '@formancy/data-core'
 import { ROLE_GRANTS } from '../personas.js'
 import type { DemoFormId, DemoRole } from '../personas.js'
@@ -55,6 +56,17 @@ export interface DemoLookup {
   label?: string
 }
 
+/** One view a demo form's list offers (0105): the rows whose `column` holds `value`, by `sortBy`. */
+export interface DemoView {
+  name: string
+  column: string
+  value: string
+  sortBy: string
+  direction: 'asc' | 'desc'
+  /** The view the list opens on. */
+  default?: true
+}
+
 export interface DemoFormSpec {
   id: DemoFormId
   title: string
@@ -66,6 +78,8 @@ export interface DemoFormSpec {
   rowFilters: readonly RowFilterRule[]
   /** Every key a delete of a record acts through, with its action (0051): what the fixture declares. */
   cascades: readonly CascadeRule[]
+  /** The views its list offers, in the order they are drawn. */
+  views?: readonly DemoView[]
 }
 
 const cascade = (table: string, foreignKey: string): CascadeRule => ({ table: { schema: SCHEMA, name: table }, foreignKey, onDelete: 'cascade' })
@@ -97,6 +111,13 @@ export const DEMO_FORM_SPECS: readonly DemoFormSpec[] = [
     versionColumn: 'row_version',
     rowFilters: TENANT,
     cascades: [cascade('delivery', 'fk_delivery_order'), cascade('order_line', 'fk_order_line_order'), cascade('parcel', 'fk_parcel_delivery')],
+    // What a clerk opens the page for, the order that has waited longest
+    // first (0212); the rest is a press away, and All records before them.
+    views: [
+      { name: 'To ship', column: 'status', value: 'placed', sortBy: 'order_date', direction: 'asc', default: true },
+      { name: 'Shipped', column: 'status', value: 'shipped', sortBy: 'order_date', direction: 'desc' },
+      { name: 'Drafts', column: 'status', value: 'draft', sortBy: 'order_date', direction: 'desc' },
+    ],
   },
   {
     id: 'order-line',
@@ -210,7 +231,22 @@ export function demoPolicy(spec: DemoFormSpec, bindings: FormBindings): FormPoli
   return { ...policy, fields: fieldsFromOperations(policy, bindings) }
 }
 
-/** The labels the demo gives its lookups, each on the field its foreign key has in the base, in the base's field order (0030). */
+/** The demo's views over the fields its columns have in the base; refuses one over a column the generated form has no field for. */
+function demoViews(spec: DemoFormSpec, bindings: FormBindings): StoredListView[] {
+  const fieldOf = (view: DemoView, column: string): string => {
+    const binding = bindings.fields.find((candidate) => candidate.kind === 'column' && candidate.column === column)
+    if (binding === undefined) throw new Error(`${spec.id}: the demo's view "${view.name}" names ${column}, and the generated form has no field for it`)
+    return binding.field
+  }
+  return (spec.views ?? []).map((view) => ({
+    name: view.name,
+    filter: [{ field: fieldOf(view, view.column), op: 'equals', value: view.value }],
+    sort: [{ field: fieldOf(view, view.sortBy), direction: view.direction }],
+    ...(view.default === undefined ? {} : { default: view.default }),
+  }))
+}
+
+/** The labels the demo gives its lookups, each on the field its foreign key has in the base, in the base's field order (0030), and the views its list offers (0105). */
 export function demoPresentation(spec: DemoFormSpec, base: GeneratedForm['form'], bindings: FormBindings): PresentationOverrides {
   const labelled = new Map(
     chosenLookups(spec, bindings).flatMap(({ binding, choice }) =>
@@ -222,7 +258,9 @@ export function demoPresentation(spec: DemoFormSpec, base: GeneratedForm['form']
     const entry = labelled.get(field.key)
     return entry === undefined || entry.label === field.label ? [] : [{ field: field.key, anchor: fieldAnchor(entry.binding), label: entry.label }]
   })
-  return { version: PRESENTATION_VERSION, fields, sections: [] }
+  const views = demoViews(spec, bindings)
+  // Left out when there are none, never [] (0105).
+  return { version: PRESENTATION_VERSION, fields, sections: [], ...(views.length === 0 ? {} : { views }) }
 }
 
 /** What `POST /v1/form-proposals` answers. */

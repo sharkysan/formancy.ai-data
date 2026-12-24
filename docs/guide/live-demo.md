@@ -22,8 +22,12 @@ from what the forms' policies grant:
 
 Each tenant has 120 customers and 420 orders, with their lines and
 deliveries, generated from a fixed seed and dated back from a fixed day, so
-every build holds the same rows (`apps/live-demo/src/data/`). Search the
-orders and page through them, open
+every build holds the same rows (`apps/live-demo/src/data/`). The page is
+the everyday one
+([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)),
+and the orders open on those to ship, the one that has waited longest first
+([0212](../decisions/0212-the-live-demos-orders-open-on-those-to-ship.md)). Press
+All records, search the orders and page through them, open
 one with its lines and deliveries in tabs beside it, find a customer with
 the typeahead, change an order, add one with a line and delete it again.
 An order offers only active customers, while an older order of a customer
