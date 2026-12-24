@@ -905,6 +905,10 @@ user interface is the rule, and this is what each part of it rests on.
   them, which is what bounds a dense row, and every control is 44 in a
   phone's window whatever the density
   ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+  A page's two frames hold the same controls under the same names, the
+  keyboard on the choice of a page in the frame just drawn, and violet is
+  filled on the everyday one for Save alone and what must be answered
+  ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
   A choice of records is a column of real checkboxes, never the grid's
   own selection, which stays the open row: each box in a cell the arrow
   keys reach, out of the Tab order so the grid stays one stop, its Space

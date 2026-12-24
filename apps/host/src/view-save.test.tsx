@@ -245,6 +245,19 @@ describe('a person’s own views in the row of views (0126)', () => {
     expect(unnamed()).toEqual([])
   })
 
+  // "Saved your view" is about the view shown then. Left standing over the
+  // next one it reads as that one's, and on the everyday page it holds a row
+  // over the list for as long as the page is open (0210).
+  test('takes back what it said of a view once another is shown', async () => {
+    const user = userEvent.setup()
+    render(<Section views={[PLACED]} />)
+    await user.type(screen.getByRole('textbox', { name: 'Name of your view' }), 'Mine')
+    await user.click(screen.getByRole('button', { name: 'Save as view' }))
+    await waitFor(() => expect(line()).toBe('Saved your view “Mine”.'))
+    await user.click(screen.getByRole('button', { name: 'Placed' }))
+    await waitFor(() => expect(line()).toBe(''))
+  })
+
   // A view of theirs is pressed as an administrator's is: a press sends its
   // filter and its sort together. Watched failing, when the views were a
   // select, with "Your views" read as the form's views by place: the

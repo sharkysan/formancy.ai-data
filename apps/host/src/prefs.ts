@@ -6,7 +6,7 @@ import type { Layout } from './layout.js'
  * renderer draws the record, and where the split between the records and
  * the record sits (0047, the person's decisions of 2026-10-10), the layout
  * they chose last and where Stacked's line sits (0145), how close together
- * the page is drawn (0209), whether the demo's controls are shown (0146), and for each form a
+ * the page is drawn (0209) and which page it is (0210), whether the demo's controls are shown (0146), and for each form a
  * grid's columns and the list it shows, one value per kind of section
  * (0106, columns.ts). Kept in `localStorage` for that viewer alone; every
  * call is wrapped, because a browser with site data blocked throws on each
@@ -30,6 +30,7 @@ export const PREFERENCES = {
   split: 'formancy-data-host.split',
   stack: 'formancy-data-host.stack',
   density: 'formancy-data-host.density',
+  page: 'formancy-data-host.page',
   demo: 'formancy-data-host.demo',
   grid: 'formancy-data-host.grid.',
 } as const

@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:70d99cc02d451952729c3c31223a73f9455e39a113dbd4dcda899270fbdb8149",
+      "reviewed": "sha256:e30ec72cef6720225063264f2e6ccfbdc6b253721ea64c6ea93840dbb97c8987",
       "limitations": [
         {
           "area": "host",
@@ -4061,7 +4061,7 @@
       ]
     },
     "0145": {
-      "reviewed": "sha256:cccc8cf35b8fb5210a2d2193af740b94621da565cb261c0971c2c48d4bb53ef2",
+      "reviewed": "sha256:92f61f121d04af901d1add61b92dabe711421d421224c47dd00d470e832d5fd5",
       "limitations": [
         {
           "area": "host",
@@ -6196,7 +6196,7 @@
       ]
     },
     "0209": {
-      "reviewed": "sha256:082c357ce301c1c8368533a7c326f3552bded84d00f94de1c1440350e482e3f0",
+      "reviewed": "sha256:f71a4f42c2664fb72d2ccc570b500dcb651639b2aa72f170dbb718ad0a170f2c",
       "limitations": [
         {
           "area": "host",
@@ -6218,6 +6218,32 @@
         {
           "area": "host",
           "says": "Where a browser draws scrollbars over what scrolls, the page moves AG Grid's horizontal one under the rows by styles set on AG Grid's own elements, which an AG Grid upgrade could undo; the host's browser gate presses the last row's controls in every browser."
+        }
+      ]
+    },
+    "0210": {
+      "reviewed": "sha256:2dcce3842ce030a9f9e4fde0d0072a6e08976a9befe47cd30c9235504e88e6e5",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page is the classic page until a host application says otherwise or a person chooses the everyday one, a choice kept in their browser: the last viewer's on a shared machine.",
+          "heldBy": "apps/host/src/everyday.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "The everyday page shows neither the hints of Search and the filter, which are heard there, nor the form's id and what the person may do with it."
+        },
+        {
+          "area": "host",
+          "says": "The everyday page offers no step beside a record's state, and no undo of a save or an action."
+        },
+        {
+          "area": "host",
+          "says": "The everyday page's record is as large as on the classic page and on white paper: its look is its theme's."
+        },
+        {
+          "area": "host",
+          "says": "The everyday page is laid out by CSS subgrid, which the browser gate's Chromium, Firefox and WebKit have; a browser without it was not tried."
         }
       ]
     },

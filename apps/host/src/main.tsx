@@ -33,6 +33,6 @@ const base = demo ? demoBase(window.location.pathname) : ''
 
 createRoot(root).render(
   <StrictMode>
-    <Host fetch={fetch} base={base} session={demo ? demoSession(fetch, base) : undefined} />
+    <Host fetch={fetch} base={base} session={demo ? demoSession(fetch, base) : undefined} page={demo ? 'everyday' : undefined} />
   </StrictMode>,
 )

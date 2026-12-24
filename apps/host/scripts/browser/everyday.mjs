@@ -1,0 +1,117 @@
+// The everyday page (0210) in the browser: the orders drawn as it, from the
+// classic page's own choice, with every tool in one bar -- then Display
+// open, a record beside the list, and the classic page again for the states
+// after. Each is measured by the gate's `measured` on the way, at every
+// width: no sideways scroll, nothing past either edge, contrast and target
+// size. And what only a real browser shows: on a window wide enough for the
+// sidebar the page itself does not scroll, the bar lies over the list and
+// the record both, and the first record begins within `HEAD` pixels of the
+// window's top, which is what the page is for; from main the keyboard is in
+// the list within `STOPS` presses of Tab; and the page changed by a person
+// puts the keyboard on the choice in the frame that is drawn.
+//
+// Reads the accessibility tree cannot answer, made where they are: where a
+// row, the bar and the record's lane stand, and how far the window scrolls,
+// from their boxes; the lane and the bar by the page's own classes, since a
+// lane has no role.
+//
+// What jsdom holds instead (src/everyday.test.tsx, src/display.test.tsx):
+// that the page changes under a record half typed and asks the server for
+// nothing, a name on every control, and Display's keyboard.
+
+import { focusedOn, until, WITHIN } from './measure.mjs'
+
+/** How far down the first record begins at compact, in CSS pixels: 90 measured in Chromium on 2026-12-24, the bar and a header whose label wraps. */
+const HEAD = 100
+/** From main to the list, in presses of Tab: the views, Search, As text, Display and New, and room for one more. */
+const STOPS = 7
+/** Wider than the tier that puts the forms above the page (narrow.css, 80rem). */
+const SIDEBAR = 1280
+
+const display = (page) => page.getByRole('button', { name: 'Display', exact: true })
+const panel = (page) => page.getByRole('dialog', { name: 'Display', exact: true })
+const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
+const choice = (page) => page.getByRole('button', { name: 'Everyday page', exact: true })
+
+/** Where the page's parts stand: DOM reads, said above. */
+const drawn = (page) =>
+  grid(page).evaluate((element) => {
+    window.scrollTo(0, 0)
+    const box = (part) => part?.getBoundingClientRect()
+    const row = [...element.querySelectorAll('[role="row"]')].find((each) => each.querySelector('[role="gridcell"]') !== null)
+    const [bar, lanes, detail] = ['.bar', '.lanes', '.detail'].map((part) => box(document.querySelector(part)))
+    return {
+      row: Math.round(box(row)?.top ?? -1),
+      scrolls: document.documentElement.scrollHeight - window.innerHeight,
+      short: Math.round((lanes?.width ?? 0) - (bar?.width ?? 0)),
+      under: Math.round((detail?.top ?? 0) - (bar?.bottom ?? 0)),
+    }
+  })
+
+export function everydayJourney({ check }) {
+  return [
+    [
+      'The everyday page (Records)',
+      async (page) => {
+        const wide = page.viewportSize().width > SIDEBAR
+        await choice(page).click()
+        await display(page).waitFor(WITHIN)
+        check('the everyday page chosen: the keyboard is on Display, where the choice is now', await focusedOn(page, display(page)))
+        let at
+        // The well is fitted a moment after the frame is drawn.
+        await until(async () => (at = await drawn(page)).row > 0 && (!wide || at.row <= HEAD), 'never').catch(() => undefined)
+        check(
+          `the everyday page: the first record begins within ${String(HEAD)} pixels of the window’s top`,
+          !wide || at.row <= HEAD ? null : `it begins at ${String(at.row)}`,
+        )
+        check('the everyday page: beside the sidebar the window does not scroll', !wide || at.scrolls <= 0 ? null : `it scrolls ${String(at.scrolls)} pixels`)
+        check(
+          'the everyday page: its bar lies over the list and the record both',
+          !wide || (Math.abs(at.short) <= 1 && Math.abs(at.under) <= 1)
+            ? null
+            : `it is ${String(at.short)} pixels short, the record ${String(at.under)} below it`,
+        )
+        await page.locator('#host-main').focus()
+        let stops = 0
+        while (stops <= STOPS && !(await grid(page).evaluate((element) => element.contains(document.activeElement)))) {
+          await page.keyboard.press('Tab')
+          stops += 1
+        }
+        check(`the everyday page: from main, Tab reaches the list within ${String(STOPS)} presses`, stops <= STOPS ? null : 'it did not')
+      },
+    ],
+    [
+      'Display on the everyday page',
+      async (page) => {
+        await display(page).focus()
+        await page.keyboard.press('Enter')
+        await panel(page).waitFor(WITHIN)
+        await panel(page).getByRole('button', { name: 'Columns', exact: true }).click()
+        const inside = await panel(page).evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          return { left: box.left, over: box.right - document.documentElement.clientWidth, below: box.bottom - window.innerHeight }
+        })
+        check('Display, its columns open, is inside the window', inside.left >= 0 && inside.over <= 0 && inside.below <= 0 ? null : JSON.stringify(inside))
+      },
+    ],
+    [
+      'A record on the everyday page',
+      async (page) => {
+        await page.keyboard.press('Escape')
+        // The state's measuring took the focus away, as a press on a button does in Safari.
+        check('Escape with the keyboard nowhere closes Display: it is back on its button', await focusedOn(page, display(page)))
+        await grid(page).getByRole('gridcell').first().click()
+        await page.getByRole('region', { name: 'React', exact: true }).getByRole('form').waitFor(WITHIN)
+      },
+    ],
+    [
+      'The classic page again (Records)',
+      async (page) => {
+        await display(page).click()
+        await panel(page).getByRole('radio', { name: 'Classic', exact: true }).click()
+        await page.getByRole('heading', { level: 3, name: 'Records', exact: true }).waitFor(WITHIN)
+        check('the classic page chosen: the keyboard is on Everyday page, the way back', await focusedOn(page, choice(page)))
+      },
+    ],
+  ]
+}

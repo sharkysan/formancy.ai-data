@@ -129,6 +129,10 @@ describe('arriving with an address', () => {
   test('takes the layout from the fragment, else from the window', () => {
     expect(arrival({ hash: '', menu, phone: true, kept: null })).toEqual({ form: null, layout: 'separate', view: 'records' })
     expect(arrival({ hash: '', menu, phone: false, kept: null }).layout).toBe('stacked')
+    // The everyday page is drawn for the record beside the list (0210); a phone has room for neither beside the other.
+    expect(arrival({ hash: '', menu, phone: false, kept: null, page: 'everyday' }).layout).toBe('side-by-side')
+    expect(arrival({ hash: '', menu, phone: true, kept: null, page: 'everyday' }).layout).toBe('separate')
+    expect(arrival({ hash: '', menu, phone: false, kept: 'stacked', page: 'everyday' }).layout).toBe('stacked')
     expect(arrival({ hash: '#layout=stacked', menu, phone: true, kept: null }).layout).toBe('stacked')
   })
 

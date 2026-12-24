@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ReactElement } from 'react'
 import { useActionFlow } from './action-flow.js'
 import type { ActionFlow, ActionFlowOptions } from './action-flow.js'
@@ -75,9 +75,19 @@ export function useActions(options: ActionsOptions): { running: ActionFlow; sele
 }
 
 /** The bar above the records grid, and the regions a run over the records chosen and their deletion or change are drawn in. */
-export function SelectionBar({ selection, idBase }: { selection: Selection; idBase: string }): ReactElement {
+export function SelectionBar({
+  selection,
+  idBase,
+  foot = false,
+}: {
+  selection: Selection
+  idBase: string
+  /** In the everyday page's foot (0210): what may be done with the records chosen is offered once some are. */
+  foot?: boolean
+}): ReactElement {
   const { flow, request, rows, now } = selection
   const none = now.chosen.size === 0
+  const all = useRef<HTMLButtonElement>(null)
   const hint = `${idBase}-hint`
   /** What a press of a button over the choice does while nothing is chosen: says what to do first, sending nothing. */
   const first = (): void => rows.clear(`${NONE_CHOSEN} ${CHOOSE_FIRST}`)
@@ -85,7 +95,7 @@ export function SelectionBar({ selection, idBase }: { selection: Selection; idBa
   return (
     <>
       <div className="choice-bar" role="group" aria-label="Chosen records">
-        {flow.actions.map((action) => (
+        {(foot && none ? [] : flow.actions).map((action) => (
           <button
             key={action.name}
             type="button"
@@ -97,31 +107,37 @@ export function SelectionBar({ selection, idBase }: { selection: Selection; idBa
             {flow.label(action)}
           </button>
         ))}
-        {request.changes.length > 0 ? (
+        {request.changes.length > 0 && !(foot && none) ? (
           <button type="button" className="button" ref={request.changeRef} {...waiting} onClick={() => (none ? first() : request.askChange())}>
             {CHANGE_CHOSEN}
           </button>
         ) : null}
-        {request.deletes ? (
+        {request.deletes && !(foot && none) ? (
           <button type="button" className="button" ref={request.deleteRef} {...waiting} onClick={() => (none ? first() : request.askDelete())}>
             {DELETE_CHOSEN}
           </button>
         ) : null}
-        <p role="status" id={`${idBase}-status`} className="choice-status">
+        <p role="status" id={`${idBase}-status`} className={foot && none ? 'unseen' : 'choice-status'}>
           <span key={now.count}>{now.said}</span>
         </p>
-        <button type="button" className="button quiet" onClick={() => rows.all()}>
+        <button type="button" className="button quiet" ref={all} onClick={() => rows.all()}>
           Choose every record on this page
         </button>
-        <button
-          type="button"
-          className="button quiet"
-          aria-disabled={none ? 'true' : undefined}
-          onClick={() => rows.clear(none ? `${NONE_CHOSEN} ${NOTHING_TO_CLEAR}` : undefined)}
-        >
-          Clear the choice
-        </button>
-        {none ? (
+        {foot && none ? null : (
+          <button
+            type="button"
+            className="button quiet"
+            aria-disabled={none ? 'true' : undefined}
+            onClick={() => {
+              // Gone with the choice it cleared: the keyboard goes to the button that chooses again.
+              if (foot) all.current?.focus()
+              rows.clear(none ? `${NONE_CHOSEN} ${NOTHING_TO_CLEAR}` : undefined)
+            }}
+          >
+            Clear the choice
+          </button>
+        )}
+        {none && !foot ? (
           <p id={hint} className="hint choice-hint">
             {CHOOSE_FIRST}
           </p>

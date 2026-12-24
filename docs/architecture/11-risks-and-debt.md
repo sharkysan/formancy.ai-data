@@ -860,6 +860,11 @@ stylesheet; and the page moves AG Grid's own horizontal scrollbar under the
 rows where a browser would draw it over them, by two styles set on AG
 Grid's elements, to be read again at its next release
 ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+The workspace has two frames, so a control added to a list is placed twice;
+the everyday one shows neither the hints nor what a person may do with the
+form, offers no step beside a record's state and no undo of a save or an
+action, and is laid out by CSS subgrid, untried in a browser without it
+([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
 While a sort or a new list is asked for, a grid shows the last list's
 rows, dimmed, under headers and a line that already say the new one, and
 after a new list is refused those rows stay while Previous rows and Next

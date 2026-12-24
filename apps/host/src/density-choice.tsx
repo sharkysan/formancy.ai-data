@@ -1,8 +1,6 @@
 import type { ReactElement } from 'react'
-import { DENSITIES } from './density.js'
+import { DENSITIES, DENSITY_LABELS } from './density.js'
 import type { Density } from './density.js'
-
-const DENSITY_LABELS: Readonly<Record<Density, string>> = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' }
 
 /**
  * Density (0209), at the foot of Forms beside Sign out: it is the viewer's

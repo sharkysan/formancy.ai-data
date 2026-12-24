@@ -84,3 +84,6 @@ export const ROOM_GRID = {
 export const CONTROL_CELL = { display: 'flex', alignItems: 'center', height: '100%' } as const
 
 export const roomGrid = themeQuartz.withParams(ROOM_GRID)
+
+/** The same grid with no frame of its own: the everyday page's list reaches its lane's edges, which are ruled (0210). */
+export const edgelessGrid = roomGrid.withParams({ wrapperBorder: false, wrapperBorderRadius: 0 })

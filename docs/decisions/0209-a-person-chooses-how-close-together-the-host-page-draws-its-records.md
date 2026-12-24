@@ -1,6 +1,6 @@
 # 0209 — A person chooses how close together the host page draws its records
 
-- **Status:** accepted
+- **Status:** accepted; amended by [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md): on the everyday page Density is in Display
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:**

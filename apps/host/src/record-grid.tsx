@@ -14,6 +14,7 @@ import { answered, createDatasource } from './grid-datasource.js'
 import type { DatasourceHooks, GridColumn, GridRow, GridSource, ListClient } from './grid-datasource.js'
 import type { OpenHow } from './grid-keys.js'
 import { columnDefsOf, drawWidths, gridOptionsFor, select, took } from './grid-options.js'
+import { edgelessGrid, roomGrid } from './grid-theme.js'
 import type { SizeState } from './grid-sizing.js'
 import type { Said } from './leave.js'
 import { FunnelContext } from './header-cell.js'
@@ -161,6 +162,13 @@ export interface RecordGridProps {
   quiet?: boolean
   /** What the toolbar holds before the pager: the master's search. */
   toolbarStart?: ReactNode
+  /**
+   * The everyday page's frame (0210): the line, the pager and what
+   * `aboveWell` holds under the well, with this after them. The well keeps
+   * its place among the grid's elements in both frames, so that AG Grid is
+   * never made again and keeps its page, its place and an edit.
+   */
+  foot?: ReactNode
   /**
    * How many times the separator between the records and the record has
    * been let go: each time, the columns are sized again, to the rows shown
@@ -489,32 +497,36 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
     [labelledBy, fit, room, watch, showSort, sorted, line, headers],
   )
 
+  const below = props.foot !== undefined
+  const pagerDrawn = (
+    <Pager
+      alone={props.alone === true}
+      status={status}
+      first={pager.page === 0}
+      last={!pager.hasMore}
+      waits={held.standing}
+      asking={asking}
+      retryRef={retryRef}
+      onClear={onClearSearch}
+      onRetry={() => {
+        if (!line.askAgain()) return
+        if (!held.again()) api.current?.purgeInfiniteCache()
+      }}
+      onPrevious={() => {
+        if (pager.page > 0 && !held.standing) held.turn(-1)
+      }}
+      onNext={() => {
+        if (pager.hasMore && !held.standing) held.turn(1)
+      }}
+    />
+  )
   return (
     <>
       <div className="toolbar">
         {toolbarStart}
-        <Pager
-          alone={props.alone === true}
-          status={status}
-          first={pager.page === 0}
-          last={!pager.hasMore}
-          waits={held.standing}
-          asking={asking}
-          retryRef={retryRef}
-          onClear={onClearSearch}
-          onRetry={() => {
-            if (!line.askAgain()) return
-            if (!held.again()) api.current?.purgeInfiniteCache()
-          }}
-          onPrevious={() => {
-            if (pager.page > 0 && !held.standing) held.turn(-1)
-          }}
-          onNext={() => {
-            if (pager.hasMore && !held.standing) held.turn(1)
-          }}
-        />
+        {below ? null : pagerDrawn}
       </div>
-      {props.aboveWell}
+      {below ? null : props.aboveWell}
       {/* Before the grid, where AG Grid's own stood in what is read of the page (0201). */}
       <RowVoice ref={voice} />
       {/* Dimmed by the room's stylesheet while a page is asked for: the rows on screen stay (0146). */}
@@ -527,9 +539,25 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         onPointerDown={() => held.press(true)}
       >
         <FunnelContext.Provider value={filtering.funnels}>
-          <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} rowHeight={heights.row} headerHeight={heights.header} />
+          <AgGridReact<GridRow>
+            gridOptions={options}
+            columnDefs={columnDefs}
+            datasource={held.source}
+            rowHeight={heights.row}
+            headerHeight={heights.header}
+            theme={below ? edgelessGrid : roomGrid}
+          />
         </FunnelContext.Provider>
       </div>
+      {below ? (
+        <div className="list-foot">
+          <div className="list-line">
+            {pagerDrawn}
+            {props.foot}
+          </div>
+          {props.aboveWell}
+        </div>
+      ) : null}
       {filtering.panel}
       {after}
     </>

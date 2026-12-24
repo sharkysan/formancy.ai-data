@@ -188,10 +188,12 @@
 //     refused one alone; the records created on the outcome's heading; and
 //     Close back on Import CSV -- each state measured as every state is;
 //   - the density (0209): the orders' Records drawn dense and comfortable,
-//     every other state being compact, the page's own with a mouse -- each
-//     row as tall as its density says, nothing pressed in one past its
-//     cell's edge, the Records panel sticking where it is drawn beside the
-//     sidebar, the choice kept, and each state measured as every state is;
+//     every other state being compact -- each row as tall as its density
+//     says and what is pressed in it whole, and the panel sticking where it
+//     is drawn;
+//   - the everyday page (0210): its bar over the list and the record, the
+//     first record near the window's top, few presses of Tab to the list,
+//     and the keyboard on the choice of a page in either frame;
 //   - Drill down (0090): a customer, one of its orders and that order's
 //     line three levels down, the trail naming each; Tab reaches the
 //     trail's buttons in order, Enter on a crumb puts the keyboard on its
@@ -314,6 +316,7 @@ import { deleteJourney } from './browser/deleting.mjs'
 import { densityJourney } from './browser/density.mjs'
 import { drillJourney } from './browser/drilling.mjs'
 import { editingJourney } from './browser/editing.mjs'
+import { everydayJourney } from './browser/everyday.mjs'
 import { exportJourney } from './browser/exporting.mjs'
 import { filterJourney } from './browser/filtering.mjs'
 import { recordJourney } from './browser/journey.mjs'
@@ -499,6 +502,8 @@ async function run(gate, browser) {
           ...linesJourney(plane, gate),
           // Every state before these is drawn compact, as those after are.
           ...densityJourney(gate),
+          // From the classic page to the everyday one, and back.
+          ...everydayJourney(gate),
           ...moreJourney(plane, gate),
         ]) {
           await act(page)

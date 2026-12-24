@@ -782,7 +782,16 @@ row and header, which every grid reads from its context, and which one is
 drawn; `src/density-choice.tsx` is the choice at the foot of Forms, and
 `src/styles/density.css` the three lengths the page's other stylesheets
 read
-([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)). `src/host.tsx`
+([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+The workspace is drawn in one of two frames, which `src/page.ts` keeps for
+the viewer: `src/use-records.ts` holds the Records grid's list -- its search,
+filter, sort, columns, views and a run of a CSV file -- and `src/records.tsx`
+places its controls as the classic page or the everyday one does, the grid at
+one place of the tree in both; `src/everyday-bar.tsx` is the everyday page's
+bar, `src/display.tsx` its Display, a dialog whose place and keys are
+`src/use-over.ts`'s, as a column's filter panel's are, `src/page-choice.tsx`
+the classic page's way to it, and `src/styles/everyday.css` its look
+([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)). `src/host.tsx`
 loads the workspace, AG Grid with it, only after sign-in.
 `src/plane.test.tsx` reads every request off the wire against the server's
 own `ROUTE_OPERATIONS`, fails on any other and on any it never sent; the
