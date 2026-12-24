@@ -246,6 +246,15 @@ describe('release.yml', () => {
     expect(step.with.fail_on_unmatched_files).toBe(true)
     expect(step.with.body_path).toBe('release-report/RELEASE_NOTES.md')
   })
+
+  // The installer's fourth major installs Cosign 3 where its third installed
+  // 2, unless it is told which. No pull request signs anything, so a new
+  // major of what signs would come with a green update of what installs it,
+  // and sign for the first time in a release, with the image pushed (0207).
+  test('signs with a Cosign named by its version, and not whichever the installer takes by default', () => {
+    const installs = steps(release).filter(({ step }) => String(step.uses).startsWith('sigstore/cosign-installer@'))
+    expect(installs.map(({ job, step }) => [job, step.with?.['cosign-release']])).toEqual([['publish', expect.stringMatching(/^v2\.\d+\.\d+$/)]])
+  })
 })
 
 describe('gates.yml', () => {

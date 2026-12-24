@@ -63,7 +63,9 @@ as a consumer installs them, held to npm's lockfile of that install and to
 the report through its dependency graph
 ([0092](../decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)).
 Only then does `publish`, the one job with write permissions, push the image
-with build provenance, sign it with cosign keylessly, by digest, attach the
+with build provenance, sign it with cosign keylessly, by digest -- the
+version the workflow names
+([0207](../decisions/0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md)) --, attach the
 CycloneDX SBOM as an attestation, and publish the tarballs. The report labels
 the `container` job's image as the gate's, never as the published one.
 

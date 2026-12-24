@@ -6176,6 +6176,10 @@
           "heldBy": "apps/host/src/filter-draft.test.ts"
         }
       ]
+    },
+    "0207": {
+      "reviewed": "sha256:e2392c4e706215a11f3d6f496ebc459538ca22731f29f102c3f457ccdacce9b4",
+      "none": "Which tool the release signs with: a signature is made and checked as it was in every release before."
     }
   }
 }

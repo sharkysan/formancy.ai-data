@@ -114,7 +114,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job verify
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -251,7 +251,7 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
           SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -331,7 +331,7 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
           IMAGE: ${{ matrix.image }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -512,7 +512,7 @@ jobs:
         run: node scripts/release-report/collect.mjs --job browser --variant "$BROWSER"
         env:
           BROWSER: ${{ matrix.browser }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -569,7 +569,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job pictures
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -624,14 +624,14 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job install
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
           path: release-results/
           if-no-files-found: error
           overwrite: true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-tarballs
           path: release-tarballs/
@@ -1230,7 +1230,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job container --image formancy/data-server:ci
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1302,7 +1302,7 @@ jobs:
         run: node scripts/release-report/collect.mjs --job getting-started --variant "$COMPOSE"
         env:
           COMPOSE: ${{ matrix.compose }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1385,7 +1385,7 @@ jobs:
         run: node scripts/release-report/collect.mjs --job cloudflare --variant "$COMPOSE"
         env:
           COMPOSE: ${{ matrix.compose }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1456,7 +1456,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job live-demo
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1529,7 +1529,7 @@ jobs:
       - name: The report, in the run's summary
         if: ${{ !cancelled() }}
         run: cat release-report/release-report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: release-report

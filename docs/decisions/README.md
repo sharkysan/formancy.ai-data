@@ -261,3 +261,4 @@ only enforcement is "we remember" says so plainly.
 | [0204](0204-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md) | `.github/node-version` holds `^26.15.1`, the lowest Node 26 CI may run, and not `26`, which is whatever the runner's image has cached: it had 26.15.0, with a critical flaw | accepted |
 | [0205](0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md) | A column is filtered from a funnel in its header, and the typed line is behind As text | accepted |
 | [0206](0206-a-filters-condition-may-hold-several-values-of-a-field.md) | A filter's condition may hold several values of a field, one of which a row holds | accepted |
+| [0207](0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md) | The release names the Cosign it signs with, and stays on 2 | accepted |
