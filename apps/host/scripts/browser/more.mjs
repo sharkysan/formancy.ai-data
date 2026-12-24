@@ -21,7 +21,7 @@
 // the open list's box covers the sentence's -- which fails the day a
 // release draws them apart, and the cost is to be read again -- and that
 // every text axe could not decide lies under the open list, so a text left
-// undecided for any other reason still fails, but a select behind the
+// undecided for any other reason still fails, but a control behind the
 // arrow Blueprint draws whose text 0178's rule measures at the contrast axe
 // asks; and it prints what the window shows there, nothing when the
 // sentence is below the window.
@@ -98,7 +98,7 @@ function listSaysMore(name, { check }) {
       `a list that goes on (${name}): the open list covers the sentence, as 0085 says formancy 0.6.0 to 0.17.0 draw it`,
       under.within ? null : 'the sentence lies outside the open list: read 0085’s cost again',
     )
-    // A select outside the list, behind the arrow Blueprint draws, is decided by 0178's rule while the list is open; any other text is not.
+    // A control outside the list, behind the arrow Blueprint draws, is decided by 0178's rule while the list is open; any other text is not.
     const gradients = await decideGradients(
       page,
       open.undecided.filter((node) => under.elsewhere.includes(node.at)),
@@ -108,7 +108,7 @@ function listSaysMore(name, { check }) {
       ...gradients.failing.map((text) => `below AA elsewhere: ${text}`),
     ]
     check(
-      `a list that goes on (${name}): every text on the paper whose contrast axe left undecided lies under the open list, or is a select whose text 0178’s rule measures at the contrast axe asks`,
+      `a list that goes on (${name}): every text on the paper whose contrast axe left undecided lies under the open list, or is a control whose text 0178’s rule measures at the contrast axe asks`,
       elsewhere.length === 0 ? null : elsewhere.slice(0, 4).join('; '),
     )
     console.log(

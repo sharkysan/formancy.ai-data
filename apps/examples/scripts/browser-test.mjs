@@ -15,9 +15,9 @@
 //   - the colours have enough contrast and the targets are big enough -- the
 //     two rules @formancy/conformance switches off in jsdom because they are
 //     measurements, run here where they can be measured -- and a text axe
-//     cannot decide fails, but a select's behind the arrow Blueprint draws,
+//     cannot decide fails, but a control's behind the arrow Blueprint draws,
 //     which scripts/gradient-contrast.mjs decides once its probe, run before
-//     the first pass, has shown that this browser clips a select's text to
+//     the first pass, has shown that this browser clips a control's text to
 //     its content box, and fails by a check of its own when it measures it
 //     below AA (0178);
 //   - every web font the built page declares had loaded by the end of each
@@ -62,7 +62,7 @@ import { afterEveryPass, canary, canaryProblem, guardRequests, hearViolations, v
 import { contentSecurityPolicy, headerRules, headersFile, headersFor, parseHeadersFile } from '../../../scripts/demo-headers.mjs'
 import { serveDemo } from '../../../scripts/demo-serve.mjs'
 import { noticesProblem } from '../../../scripts/getting-started/stack.mjs'
-import { decideGradients, selectTextClipped } from '../../../scripts/gradient-contrast.mjs'
+import { decideGradients, controlTextClipped } from '../../../scripts/gradient-contrast.mjs'
 import { recordedPerBrowser } from '../../../scripts/release-report/gate-results.mjs'
 import { NOTICES_FILE } from '../../../scripts/third-party-notices.mjs'
 
@@ -228,7 +228,7 @@ async function audit(page, target) {
   //
   // What axe left undecided is kept, as axe answered, in
   // `window.formancyGateUndecided`, for scripts/gradient-contrast.mjs to
-  // decide a select behind its drawn arrow by (0178); every other text axe
+  // decide a control behind its drawn arrow by (0178); every other text axe
   // left undecided still fails, with axe's reason.
   const result = await subject.evaluate(
     async (context, tags) => {
@@ -302,14 +302,14 @@ async function run(gate, browser) {
       expected.every((id) => result.measured.includes(id)) ? null : `only ${result.measured.join(', ') || 'nothing'} had anything to measure`,
     )
     check(`${state}, and decided the contrast of every text`, result.undecided.length === 0 ? null : `undecided: ${result.undecided.join('; ')}`)
-    check(`${state}, and every select’s text behind its drawn arrow at the contrast axe asks`, result.failing.length === 0 ? null : result.failing.join('; '))
+    check(`${state}, and every control’s text behind its drawn arrow at the contrast axe asks`, result.failing.length === 0 ? null : result.failing.join('; '))
   }
 
   try {
     const list = widths()
-    // What 0178's rule for a select's drawn arrow rests on, in this browser, on a page of its own: before the first pass, since
+    // What 0178's rule for a control's drawn arrow rests on, in this browser, on a page of its own: before the first pass, since
     // the rule decides no select in a browser until its probe has held there.
-    check('a select draws its chosen text inside its content box, as 0178’s rule for its arrow takes it', await selectTextClipped(browser))
+    check('a select and a text box draw their text inside their content box, as 0178’s rule for a drawn arrow takes it', await controlTextClipped(browser))
     for (const { label, width, refuseFonts = false } of list) {
       gate.pass({ label, width })
       const page = await browser.newPage({ viewport: { width, height: 900 } })

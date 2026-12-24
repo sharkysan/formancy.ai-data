@@ -1,6 +1,6 @@
 # 0214 — The apps are light, as formancy's room is, and no stylesheet writes a colour of its own
 
-- **Status:** accepted; extends [0096](0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md): beside importing the palette, an app writes no colour of its own off the paper, and its browser bar is the palette's ground; narrows [0146](0146-the-page-says-what-the-server-did.md): the rows kept on screen while the next are asked for are dimmed to 0.9, where it was 0.8; amends [0172](0172-the-readme-is-a-short-pitch-page-and-how-it-works-opens-with-a-sketch-drawn-by-hand.md): the sketch stands on a light ground
+- **Status:** accepted; extends [0096](0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md): beside importing the palette, an app writes no colour of its own off the paper, and its browser bar is the palette's ground; narrows [0146](0146-the-page-says-what-the-server-did.md): the rows kept on screen while the next are asked for are dimmed to 0.9, where it was 0.8; amends [0172](0172-the-readme-is-a-short-pitch-page-and-how-it-works-opens-with-a-sketch-drawn-by-hand.md): the sketch stands on a light ground; extends [0178](0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md): a text box's text behind a drawn arrow is decided as a select's is
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:**
@@ -20,6 +20,13 @@
     axe's colour contrast in every state they reach, the dimmed grid's texts
     composed at its opacity, and the frames and focus rings they read in
     painted pixels.
+  - `scripts/gradient-contrast.test.mjs` and the gates' check *a select and a
+    text box draw their text inside their content box*, once in every browser:
+    what the rule for a drawn arrow rests on (watched failing with the content
+    box measured 20 pixels short, in Chromium 153 and Firefox 155). On
+    2026-12-24 a page of six made-up fields was read by the host's gate in both:
+    an empty one with an arrow was decided, whole and cut by its pane, and one
+    whose text is too light, or lies under its arrow, was not passed.
   - `scripts/upstream-deps.test.mjs`: every `@formancy/*` dependency exact.
   - **Not mechanically enforced:** a colour written in a `.ts` or `.tsx` file's
     inline style but the grid's, and that a surface can be told from the one
@@ -79,6 +86,14 @@ settles in 6.51:1. All worked out on 2026-12-24 from 0.17.0's `room.css` and
 **The guard is the lesson.** 0096 held that nobody copies the palette's
 variables; nothing held that nobody draws beside them, which is how ninety
 colours stayed behind. Now a stylesheet that writes one fails.
+
+**The gates learn the typeahead's arrow.** From 0.17.0 the reference themes draw
+the arrow of a typeahead, which another rule of theirs had hidden since 0.2.0,
+and axe cannot decide a text over a drawn background. Every such field failed in
+all three browsers. 0178 decided this for a select; its rule now takes a
+one-line text box too, under the same conditions, once each browser has shown on
+a page of its own that it clips such a box's text to the space the arrow lies
+outside of.
 
 What else comes with 0.17.0: a tick or a switch the person may not change is
 drawn as one, where a chosen one looked as live as any

@@ -37,7 +37,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
  * two measurements must have run over something, and every text's contrast
  * must have been decided. What axe leaves undecided is kept, as axe
  * answered, in `window.formancyGateUndecided`, for
- * scripts/gradient-contrast.mjs to decide a select behind its drawn arrow
+ * scripts/gradient-contrast.mjs to decide a control behind its drawn arrow
  * by (0178).
  */
 export async function audit(page, target) {
@@ -145,7 +145,7 @@ export async function measured(gate, page, state) {
   gate.axe(result.axe)
   check(`${state}: axe finds nothing at WCAG 2.2 AA`, result.violations.length === 0 ? null : result.violations.join('; '))
   check(`${state}: contrast and target size measured, over something`, result.measured.length === 2 ? null : `only ${result.measured.join(', ') || 'nothing'}`)
-  // A select behind its drawn arrow first (0178), then what is left inside a browse's grid.
+  // A control behind its drawn arrow first (0178), then what is left inside a browse's grid.
   const gradients = await decideGradients(page, result.undecided)
   const { left, failing } = await decideInRows(page, gradients.rest)
   const undecided = [
@@ -155,7 +155,7 @@ export async function measured(gate, page, state) {
   ]
   check(`${state}: the contrast of every text decided`, undecided.length === 0 ? null : undecided.join('; '))
   check(
-    `${state}: every select’s text behind its drawn arrow at the contrast axe asks`,
+    `${state}: every control’s text behind its drawn arrow at the contrast axe asks`,
     gradients.failing.length === 0 ? null : gradients.failing.slice(0, 4).join('; '),
   )
   // Everything the page did to reach this state, under the policy it was

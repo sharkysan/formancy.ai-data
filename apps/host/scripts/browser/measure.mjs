@@ -1,12 +1,12 @@
 // What the host gate measures in the browser, as numbers and computed results:
 // sideways overflow, axe, the contrast axe cannot decide inside a grid -- and,
-// through scripts/gradient-contrast.mjs, behind a select's drawn arrow -- and
+// through scripts/gradient-contrast.mjs, behind a control's drawn arrow -- and
 // where the keyboard is.
 
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { ACCESSIBILITY_TAGS } from '@formancy/conformance'
-import { decideGradients } from '../../../../scripts/gradient-contrast.mjs'
+import { decideGradients, whyKept, withGradientsAside } from '../../../../scripts/gradient-contrast.mjs'
 
 /** How long Angular may take to arrive, and the server to answer: generous, for a loaded runner. */
 export const WITHIN = { timeout: 20_000 }
@@ -354,10 +354,11 @@ async function reveal(page, at) {
  * panel's own ground among it. Such a text is read as a grid's is, on the
  * pixels beside its first line, where the window shows the panel there.
  *
- * A select behind the arrow Blueprint draws, which axe leaves undecided for
- * "a background gradient", is scripts/gradient-contrast.mjs's, first: what
- * that rule leaves undecided is `left`, and what it measures below what axe
- * asks `selectsFailing`.
+ * A control behind the arrow Blueprint draws, which axe leaves undecided for
+ * "a background gradient" -- or, of an empty text box, as having no value --
+ * is scripts/gradient-contrast.mjs's, first: what that rule leaves undecided
+ * is `left`, but for an empty box, which may be one its pane cuts, and what
+ * it measures below what axe asks `controlsFailing`.
  */
 export async function decide(page, undecided) {
   const gradients = await decideGradients(page, undecided)
@@ -371,7 +372,9 @@ export async function decide(page, undecided) {
       // it says only of a contrast that failed, here for want of the
       // background the pane hid -- and is shown whole as a cut text is.
       if (/partially obscured|has no value/.test(node.reason)) {
-        const revealed = await reveal(page, node.at)
+        // A control the pane cuts may have a drawn arrow too, which would hide its ground however whole it is shown (0214).
+        const shown = () => reveal(page, node.at)
+        const revealed = await ((await whyKept(page, node.at)) === null ? withGradientsAside(page, node.at, shown) : shown())
         if (revealed.verdict === 'passes') continue
         left.push(`${node.html} (${revealed.verdict === 'violation' ? `shown whole in the pane that cut it, at ${String(revealed.ratio)}:1` : revealed.why})`)
         continue
@@ -508,7 +511,7 @@ export async function decide(page, undecided) {
   } finally {
     await page.evaluate(([x, y]) => window.scrollTo(x, y), scrolled)
   }
-  return { left, decided, hidden, failing: decided.filter((entry) => entry.ratio < 4.5), selectsFailing: gradients.failing }
+  return { left, decided, hidden, failing: decided.filter((entry) => entry.ratio < 4.5), controlsFailing: gradients.failing }
 }
 
 /** What has the keyboard's focus, said so that a failure names it. */
