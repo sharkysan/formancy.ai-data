@@ -26,10 +26,10 @@
 
 import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { readTarball } from './tarball.mjs'
-import { downloadedProblems } from './verify-publish.mjs'
+import { downloadedProblems, filesIn } from './verify-publish.mjs'
 
 const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies']
 
@@ -118,13 +118,9 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release-report/publ
   for (const name of ['GITHUB_SHA', 'GITHUB_RUN_ID', 'RELEASE', 'VERSION'])
     if (!process.env[name]) throw new Error(`publish.mjs holds the report to this run, and ${name} is not set`)
   const reportFile = resolve(option('--report'))
-  const inside = (dir) =>
-    readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => ({ path: relative(process.cwd(), join(dir, entry.name)).replaceAll('\\', '/'), bytes: readFileSync(join(dir, entry.name)) }))
   const dir = resolve(option('--tarballs'))
   const order = toPublish({
-    files: [...inside(dirname(reportFile)), ...inside(dir)],
+    files: [...filesIn(dirname(reportFile)), ...filesIn(dir)],
     report: JSON.parse(readFileSync(reportFile, 'utf8')),
     checked: process.env.CHECKED,
     release: process.env.RELEASE,

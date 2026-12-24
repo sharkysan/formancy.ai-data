@@ -162,6 +162,7 @@ describe('release.yml', () => {
     expect(sbom).toMatch(/cd "\$\{RUNNER_TEMP\}\/formancy-data-sbom"/)
     expect(sbom).toContain('npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund "${GITHUB_WORKSPACE}"/release-tarballs/*.tgz')
     expect(sbom).toMatch(/cdxgen@[\d.]+ \\\s+--type javascript \\\s+--required-only/)
+    expect(sbom).toContain('--output "${GITHUB_WORKSPACE}/release-sbom/formancy-data-${RELEASE}-sbom.cdx.json" ')
     expect(sbom.trim().endsWith('.')).toBe(true)
     expect(String(check.steps.find((step) => step.id === 'sbom-checked').run)).toContain('--installed "${RUNNER_TEMP}/formancy-data-sbom/package-lock.json"')
   })
@@ -187,8 +188,21 @@ describe('release.yml', () => {
     })
     const downloads = publish.steps.findIndex((step) => step.id === 'downloads-checked')
     expect(publish.steps[downloads].run).toContain('--stage downloads')
+    expect(publish.steps[downloads].run).toContain('--sbom release-sbom ')
     expect(publish.steps.slice(downloads + 1).filter((step) => String(step.uses).startsWith('actions/download-artifact'))).toEqual([])
     expect(publish.steps.find((step) => step.id === 'npm-publish').run).toContain('scripts/release-report/publish.mjs')
+  })
+
+  // Any job of a run can write any of its artefacts, with any file in it, and
+  // cdxgen runs in the job that uploads the SBOM. One fetched over the checkout
+  // can bring its own verify-publish.mjs, and is then judged by it, in the job
+  // that holds the npm token; or a Dockerfile, which no check here reads and
+  // the image is built from (formancy.ai-health 0036). So each goes into a
+  // directory of its own name, where nothing is run or built from.
+  test('fetches no artefact over the checkout whose scripts then judge it', () => {
+    const fetched = steps(release).filter(({ step }) => String(step.uses).startsWith('actions/download-artifact'))
+    expect(fetched.length).toBeGreaterThan(0)
+    expect(fetched.map(({ job, step }) => `${job}: ${String(step.with.path)}`)).toEqual(fetched.map(({ job, step }) => `${job}: ${String(step.with.name)}`))
   })
 
   // A repository secret is readable by a workflow on any branch a
@@ -223,6 +237,8 @@ describe('release.yml', () => {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
+    expect(files).toContain('release-sbom/formancy-data-*-sbom.cdx.json')
+    expect(files).toContain('formancy-data-*-sbom.cdx.json.sigstore')
     for (const kind of ['md', 'json']) {
       expect(files).toContain(`formancy-data-*-release-report.${kind}`)
       expect(files).toContain(`formancy-data-*-release-report.${kind}.sigstore`)

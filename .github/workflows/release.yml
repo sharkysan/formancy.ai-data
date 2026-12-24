@@ -211,14 +211,14 @@ jobs:
           RELEASE: ${{ needs.tag.outputs.release }}
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
-          mkdir "${RUNNER_TEMP}/formancy-data-sbom"
+          mkdir "${GITHUB_WORKSPACE}/release-sbom" "${RUNNER_TEMP}/formancy-data-sbom"
           cd "${RUNNER_TEMP}/formancy-data-sbom"
           printf '{ "name": "formancy-data", "version": "%s", "private": true }\n' "${VERSION}" > package.json
           npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund "${GITHUB_WORKSPACE}"/release-tarballs/*.tgz
           npx --yes @cyclonedx/cdxgen@12.8.4 \
             --type javascript \
             --required-only \
-            --output "${GITHUB_WORKSPACE}/formancy-data-${RELEASE}-sbom.cdx.json" \
+            --output "${GITHUB_WORKSPACE}/release-sbom/formancy-data-${RELEASE}-sbom.cdx.json" \
             --project-name formancy-data \
             --project-version "${VERSION}" \
             .
@@ -235,13 +235,13 @@ jobs:
         run: |
           node scripts/release-report/verify-publish.mjs --stage sbom \
             --report release-report/release-report.json \
-            --sbom "formancy-data-${RELEASE}-sbom.cdx.json" \
+            --sbom "release-sbom/formancy-data-${RELEASE}-sbom.cdx.json" \
             --installed "${RUNNER_TEMP}/formancy-data-sbom/package-lock.json"
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-sbom
-          path: formancy-data-${{ needs.tag.outputs.release }}-sbom.cdx.json
+          path: release-sbom/formancy-data-${{ needs.tag.outputs.release }}-sbom.cdx.json
           if-no-files-found: error
           overwrite: true
 
@@ -252,7 +252,9 @@ jobs:
   # for npm here; it publishes the tarballs `check` passed, and first refuses
   # anything it downloaded that is not what `check` pinned, and a report that
   # is not this run's -- before anything is signed, and again in the step
-  # that holds the npm token.
+  # that holds the npm token. What it downloads goes into directories of its
+  # own: over the checkout, an artefact could replace the script that judges
+  # it, or what the image is built from.
   #
   # Ordered so that npm, whose version numbers nothing can delete, comes as
   # late as possible: signatures, then the image, then npm, then the GitHub
@@ -297,7 +299,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: release-sbom
-          path: .
+          path: release-sbom
 
       # Every file just downloaded is, byte for byte, one `check` pinned, and
       # the report is this run's, green and whole; or nothing is signed.
@@ -308,7 +310,7 @@ jobs:
             --report release-report/release-report.json \
             --tarballs release-tarballs \
             --notes release-report/RELEASE_NOTES.md \
-            --sbom "formancy-data-${RELEASE}-sbom.cdx.json" \
+            --sbom release-sbom \
             --release "${RELEASE}" \
             --version "${VERSION}"
 
@@ -322,7 +324,7 @@ jobs:
         run: |
           cosign sign-blob --yes \
             --bundle "formancy-data-${RELEASE}-sbom.cdx.json.sigstore" \
-            "formancy-data-${RELEASE}-sbom.cdx.json"
+            "release-sbom/formancy-data-${RELEASE}-sbom.cdx.json"
 
       # The report of the run that gated this release, signed by the same
       # identity, so a customer can check it is the one this workflow made.
@@ -382,7 +384,7 @@ jobs:
         run: |
           cosign attest --yes \
             --type cyclonedx \
-            --predicate "formancy-data-${RELEASE}-sbom.cdx.json" \
+            --predicate "release-sbom/formancy-data-${RELEASE}-sbom.cdx.json" \
             "ghcr.io/${OWNER}/formancy-data-server@${DIGEST}"
 
       - name: Say which image this release is
@@ -418,7 +420,7 @@ jobs:
         with:
           body_path: release-report/RELEASE_NOTES.md
           files: |
-            formancy-data-*-sbom.cdx.json
+            release-sbom/formancy-data-*-sbom.cdx.json
             formancy-data-*-sbom.cdx.json.sigstore
             formancy-data-*-release-report.md
             formancy-data-*-release-report.md.sigstore

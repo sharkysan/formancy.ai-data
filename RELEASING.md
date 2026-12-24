@@ -113,7 +113,9 @@ cannot be taken back:
    identity:** first refuses any file it downloaded that `check` did not pin
    or pinned otherwise, and a report that is not this run's, green and whole
    -- before signing anything, and again in the step that holds the npm
-   token; then signs the SBOM and the report with cosign, keylessly; builds,
+   token -- each artefact in a directory of its own, since over the checkout
+   one could replace the script that judges it or what the image is built
+   from; then signs the SBOM and the report with cosign, keylessly; builds,
    pushes and signs the server image and attaches the SBOM to it; publishes
    the tarballs `check` passed to npm with provenance, in dependency order;
    and creates the GitHub release with the SBOM, the report and their
