@@ -60,6 +60,26 @@ async function openFirst(user: User): Promise<void> {
   await waitFor(() => expect(within(screen.getByRole('region', { name: 'React' })).queryByRole('form')).not.toBeNull(), ARRIVES)
 }
 
+/**
+ * How many requests the page has sent, once it is at rest: none sent for a
+ * second, four of a typed search's pauses. A record opened goes on asking after
+ * its form is drawn -- a lookup's options, after a pause -- and on a slow
+ * runner the last of those was sent while a test that counted from the form
+ * on had begun to change the page (CI run 51639173066).
+ */
+async function atRest(): Promise<number> {
+  let since = Date.now()
+  let last = plane.sent.length
+  await waitFor(() => {
+    if (plane.sent.length !== last) {
+      last = plane.sent.length
+      since = Date.now()
+    }
+    expect(Date.now() - since, 'the page went on asking').toBeGreaterThanOrEqual(1000)
+  }, ARRIVES)
+  return last
+}
+
 describe.each(ENGINES)('the everyday page on $engine', ({ formId }) => {
   // The page changed while a record is half typed: made again for the other
   // frame, the form would come back as it is stored and the list from its
@@ -71,7 +91,7 @@ describe.each(ENGINES)('the everyday page on $engine', ({ formId }) => {
     await openFirst(user)
     await answer(user, 'React', 'Notes', 'half typed')
     await shows('React', 'Notes', 'half typed')
-    const before = { grid: grid(), notes: control('React', 'Notes'), sent: plane.sent.length }
+    const before = { grid: grid(), notes: control('React', 'Notes'), sent: await atRest() }
 
     await user.click(screen.getByRole('button', { name: 'Display' }))
     await user.click(within(await display()).getByRole('radio', { name: 'Classic' }))
@@ -87,11 +107,10 @@ describe.each(ENGINES)('the everyday page on $engine', ({ formId }) => {
     await user.click(screen.getByRole('button', { name: 'Everyday page' }))
     await waitFor(() => expect(focusedName()).toBe('Display'))
     expect(screen.queryByRole('heading', { level: 3, name: 'Records' })).toBeNull()
-    expect({ grid: grid() === before.grid, typed: control('React', 'Notes').value, sent: plane.sent.length }).toEqual({
-      grid: true,
-      typed: 'half typed',
-      sent: before.sent,
-    })
+    expect({ grid: grid() === before.grid, typed: control('React', 'Notes').value }).toEqual({ grid: true, typed: 'half typed' })
+    // Named, so a failure says what was asked for; at rest again, since what the change asked for may be sent a moment after it.
+    await atRest()
+    expect(plane.sent.slice(before.sent).map(({ method, path }) => `${method} ${path}`)).toEqual([])
   })
 
   // A host application that updates keeps the page its people know: only a
