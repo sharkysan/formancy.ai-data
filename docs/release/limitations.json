@@ -3776,7 +3776,7 @@
       ]
     },
     "0135": {
-      "reviewed": "sha256:ac1676a72fb69c7388c1999bd2b1384428288cdc9bef71464099522ca74d1c5a",
+      "reviewed": "sha256:bc531c1a033e1cf8350e4a64f8bc381a74ad1f7ea949b27f140f048495aefed2",
       "limitations": [
         {
           "area": "forms",
@@ -6110,11 +6110,11 @@
       "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     },
     "0205": {
-      "reviewed": "sha256:eedb19f9b9632752a71971b316a7dd752ef05cef7d913ac86f6f4680c7ea7e34",
+      "reviewed": "sha256:924e3546e9bf3a48f28546001f528d315b948316cd5f98c25cab6d70572c5e7e",
       "limitations": [
         {
           "area": "host",
-          "says": "A column's filter panel sets one value of a state, an enum, a check-listed or a boolean column, or one record of a lookup, never several."
+          "says": "A column's filter panel sets one value of a yes or no; of a column whose values are listed, and of a lookup, it takes several (0208)."
         },
         {
           "area": "host",
@@ -6137,7 +6137,7 @@
       ]
     },
     "0206": {
-      "reviewed": "sha256:07b45bdffc98d0f26fa0757f99ae885208d313d63ac50fa7f84c2cde67c02928",
+      "reviewed": "sha256:09b9eabb839cdf3b86cf1fa1e963e6f1365f21c2c1fa203d3683a1e43ad59dc7",
       "limitations": [
         {
           "area": "server",
@@ -6172,7 +6172,7 @@
         },
         {
           "area": "host",
-          "says": "Several values are asked in the filter line or by a view: a column's filter panel says such a condition and keeps it, and sets one value.",
+          "says": "Several numbers, days or uuids of a column are asked in the filter line or by a view: the column's filter panel says such a condition and keeps it.",
           "heldBy": "apps/host/src/filter-draft.test.ts"
         }
       ]
@@ -6180,6 +6180,20 @@
     "0207": {
       "reviewed": "sha256:e2392c4e706215a11f3d6f496ebc459538ca22731f29f102c3f457ccdacce9b4",
       "none": "Which tool the release signs with: a signature is made and checked as it was in every release before."
+    },
+    "0208": {
+      "reviewed": "sha256:e367eb38edc7cbc978b02fad49c1995f14174fa02040f96c3a1d80fdd87299e4",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "Every value of a column ticked in its filter panel is not the same as no filter: rows with no value, and rows whose value the form's list does not name, are left out, which the chip shows by naming the values."
+        },
+        {
+          "area": "host",
+          "says": "The list of values in a column's filter panel has no search: a long one scrolls in the panel, with one press for all or none from five values on.",
+          "heldBy": "apps/host/src/filter-panel.test.tsx"
+        }
+      ]
     }
   }
 }

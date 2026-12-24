@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import type { FilterDays, LineField, LookupRow } from '@formancy/data-client'
-import { choicesOf, shapeOf } from './filter-draft.js'
+import { choicesOf, shapeOf, takesSeveral } from './filter-draft.js'
 import type { FilterDraft } from './filter-draft.js'
 import type { LookupSearch } from './use-lookup-search.js'
 
 /*
  * The controls of a column's filter panel (0205), by what the column's
  * values are (`shapeOf`): a box for a text or a uuid, From and To for a
- * number or a day, a radio for each value of a state, an enum or a boolean,
- * a search for a lookup's record; and, where the column holds NULLs, whether
+ * number or a day, a box to tick for each value of a state, an enum or a
+ * check's list (0206) and a radio for each of a boolean's,
+ * a search for a lookup's records, each taken ticked under it; and, where the column holds NULLs, whether
  * it has a value. Each shows a draft and tells an edit of it; what a draft
  * means is filter-draft.ts's, and when it is applied the panel's.
  *
@@ -29,10 +30,14 @@ export interface FilterValuesProps {
   /** The control a refusal is about, its words in the element `${idBase}-problem`. */
   refused: 'text' | 'from' | 'to' | null
   onEdit: Edit
-  /** A lookup's search, and the record picked, which the page hears of once it is applied. */
+  /** A lookup's search, and the records picked in this panel, which the page hears of once they are applied. */
   lookup: LookupSearch
+  picked: readonly LookupRow[]
   onPick: (row: LookupRow) => void
 }
+
+/** From how many values on a column's are ticked all at once: fewer are ticked as fast. */
+const MANY = 5
 
 const DAYS: Readonly<Record<FilterDays, string>> = { utc: 'Whole days in UTC.', wall: 'Whole days as stored.' }
 
@@ -81,7 +86,14 @@ export function FilterValues(props: FilterValuesProps): ReactElement {
         </>
       )
     case 'choice':
-      return <Choices {...props} nullable={nullable} />
+      return takesSeveral(field) ? (
+        <>
+          <Ticks {...props} />
+          {nullable ? <Emptiness {...props} legend="Or only whether it has a value" /> : null}
+        </>
+      ) : (
+        <Choices {...props} nullable={nullable} />
+      )
     case 'none':
       return <Emptiness {...props} legend="Has a value" />
   }
@@ -140,7 +152,39 @@ function Emptiness({ idBase, draft, onEdit, legend }: FilterValuesProps & { lege
   )
 }
 
-/** One of the column's values, by its label, or any; and in the same row of choices whether it has one. */
+function Tick({ label, checked, onTick }: { label: string; checked: boolean; onTick: () => void }): ReactElement {
+  return (
+    <label className="filter-choice">
+      <input type="checkbox" checked={checked} onChange={onTick} />
+      {label}
+    </label>
+  )
+}
+
+/** `values` with `value` ticked, or no longer. */
+const ticked = (values: readonly string[], value: string): readonly string[] =>
+  values.includes(value) ? values.filter((each) => each !== value) : [...values, value]
+
+/** The column's values, by their labels, one of which a row holds (0206): none ticked is any. */
+function Ticks({ field, draft, onEdit }: FilterValuesProps): ReactElement {
+  const choices = choicesOf(field)
+  const all = choices.every(({ value }) => draft.values.includes(value))
+  return (
+    <fieldset className="filter-choices">
+      <legend>Is any of</legend>
+      {choices.map(({ value, label }) => (
+        <Tick key={value} label={label} checked={draft.values.includes(value)} onTick={() => onEdit({ values: ticked(draft.values, value) })} />
+      ))}
+      {choices.length < MANY ? null : (
+        <button type="button" className="button quiet" onClick={() => onEdit({ values: all ? [] : choices.map(({ value }) => value) })}>
+          {all ? 'Select none' : 'Select all'}
+        </button>
+      )}
+    </fieldset>
+  )
+}
+
+/** One of a yes or no, by its label, or any; and in the same row of choices whether it has one. */
 function Choices({ idBase, field, draft, onEdit, nullable }: FilterValuesProps & { nullable: boolean }): ReactElement {
   const name = `${idBase}-choice`
   return (
@@ -149,16 +193,16 @@ function Choices({ idBase, field, draft, onEdit, nullable }: FilterValuesProps &
       <Radio
         name={name}
         label="Any"
-        checked={draft.kept === null && draft.value === null && draft.emptiness === null}
-        onCheck={() => onEdit({ value: null })}
+        checked={draft.kept === null && draft.values.length === 0 && draft.emptiness === null}
+        onCheck={() => onEdit({ values: [] })}
       />
       {choicesOf(field).map((choice) => (
         <Radio
           key={choice.value}
           name={name}
           label={choice.label}
-          checked={draft.emptiness === null && draft.value === choice.value}
-          onCheck={() => onEdit({ value: choice.value })}
+          checked={draft.values.includes(choice.value)}
+          onCheck={() => onEdit({ values: [choice.value] })}
         />
       ))}
       {nullable ? (
@@ -172,14 +216,20 @@ function Choices({ idBase, field, draft, onEdit, nullable }: FilterValuesProps &
 }
 
 /**
- * A lookup's record (0135): an ARIA 1.2 combobox that searches the lookup
- * as the person types and lists what it finds under it, in the panel. The
- * record the arrows reach is taken by Enter, a record pressed where it is
- * pressed; either shows its label in the box, and the panel applies it. A
- * record whose label another found shares shows its token beside it.
+ * A lookup's records (0135): an ARIA 1.2 combobox that searches the lookup
+ * as the person types and lists what it finds under it, in the panel, less
+ * what is ticked. The record the arrows reach is taken by Enter, a record
+ * pressed where it is pressed; either stands ticked under the box, which is
+ * empty for the next (0206), and the panel applies what is ticked. One
+ * unticked stays, to be ticked again, until the panel closes. A record
+ * whose label another found shares shows its token beside it.
  */
-function LookupBox({ idBase, field, draft, refused, onEdit, lookup, onPick }: FilterValuesProps): ReactElement {
-  const { found, refused: unanswered, search } = lookup
+function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPick }: FilterValuesProps): ReactElement {
+  const { refused: unanswered, search } = lookup
+  const found = lookup.found.filter((row) => !draft.values.includes(row.token))
+  const [unticked, setUnticked] = useState<readonly string[]>([])
+  const standing = [...unticked.filter((token) => !draft.values.includes(token)), ...draft.values]
+  const labelled = [...picked.map((row) => ({ value: row.token, label: row.label })), ...(field.values ?? [])]
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const list = useRef<HTMLUListElement>(null)
@@ -187,20 +237,21 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, onPick }: Fi
   useEffect(() => {
     if (listed && active >= 0) list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
   }, [listed, active])
-  const chosen =
-    draft.value === null
-      ? null
-      : ([...found.map((row) => ({ value: row.token, label: row.label })), ...(field.values ?? [])].find((each) => each.value === draft.value)?.label ??
-        draft.value)
-
   function close(): void {
     setOpen(false)
     setActive(-1)
   }
 
+  /** `values` ticked from here on, and every record that stood here still standing. */
+  function tick(values: readonly string[], text = draft.text): void {
+    setUnticked(standing)
+    onEdit({ values, text })
+  }
+
   function take(row: LookupRow): void {
-    onEdit({ value: row.token, text: '' })
+    tick(takesSeveral(field) ? [...draft.values, row.token] : [row.token], '')
     onPick(row)
+    search('')
     close()
   }
 
@@ -229,7 +280,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, onPick }: Fi
   const shared = (row: LookupRow): boolean => found.some((other) => other !== row && other.label.toLowerCase() === row.label.toLowerCase())
   return (
     <div className="field">
-      <label htmlFor={`${idBase}-text`}>Is</label>
+      <label htmlFor={`${idBase}-text`}>Find a record</label>
       <input
         id={`${idBase}-text`}
         type="text"
@@ -242,7 +293,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, onPick }: Fi
         aria-describedby={described(idBase, null, refused === 'text' || unanswered !== null)}
         autoComplete="off"
         spellCheck={false}
-        value={chosen ?? draft.text}
+        value={draft.text}
         onChange={(event) => {
           onEdit({ text: event.target.value })
           setOpen(true)
@@ -269,6 +320,19 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, onPick }: Fi
           </li>
         ))}
       </ul>
+      {standing.length === 0 ? null : (
+        <fieldset className="filter-choices">
+          <legend>{takesSeveral(field) ? 'Is any of' : 'Is'}</legend>
+          {standing.map((token) => (
+            <Tick
+              key={token}
+              label={labelled.find((each) => each.value === token)?.label ?? token}
+              checked={draft.values.includes(token)}
+              onTick={() => tick(takesSeveral(field) || draft.values.includes(token) ? ticked(draft.values, token) : [token])}
+            />
+          ))}
+        </fieldset>
+      )}
     </div>
   )
 }

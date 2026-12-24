@@ -64,9 +64,16 @@ export async function applyCondition(user: User, heading: string, asked: Asked):
       await put(user, panel.getByLabelText('To'), asked.to ?? '')
       break
     case 'is': {
+      const named = (name: string): boolean => name.toLowerCase() === asked.value?.toLowerCase()
       const typed = panel.queryByRole('textbox', { name: 'Is' })
+      const ticks = panel.queryAllByRole<HTMLInputElement>('checkbox')
       if (typed !== null) await put(user, typed, asked.value ?? '')
-      else await user.click(panel.getByRole('radio', { name: (name) => name.toLowerCase() === asked.value?.toLowerCase() }))
+      else if (ticks.length === 0) await user.click(panel.getByRole('radio', { name: named }))
+      else {
+        // That value alone (0206): ticked, and every other left unticked.
+        const wanted = panel.getByRole('checkbox', { name: named })
+        for (const tick of ticks) if (tick.checked !== (tick === wanted)) await user.click(tick)
+      }
     }
   }
   await user.click(panel.getByRole('button', { name: 'Done' }))

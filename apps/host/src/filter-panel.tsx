@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactElement } from 'react'
 import type { FilterDays, LineField, ListFilterTerm, LookupRow } from '@formancy/data-client'
+import { conditionText } from '@formancy/data-client'
 import { createPortal } from 'react-dom'
 import { draftOf, edited, termOf } from './filter-draft.js'
 import { composing, FilterValues } from './filter-values.js'
@@ -56,8 +57,8 @@ export interface FilterPanelProps {
   anchor: Element
   /** A lookup's records by their labels. */
   records?: LookupFind | undefined
-  /** The column's condition from here on, null for none, and the record picked for it, which the page has yet to hear of. */
-  onApply: (term: ListFilterTerm | null, picked: LookupRow | null) => void
+  /** The column's condition from here on, null for none, and the records picked for it, which the page has yet to hear of. */
+  onApply: (term: ListFilterTerm | null, picked: readonly LookupRow[]) => void
   /** The panel is done with: `back`, the keyboard goes to the header, or `left`, it is where a press outside put it. */
   onClose: (how: 'back' | 'left') => void
 }
@@ -68,7 +69,7 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
   const [draft, setDraft] = useState(() => draftOf(field, term))
   const [touched, setTouched] = useState(false)
   const [problem, setProblem] = useState<{ at: 'text' | 'from' | 'to'; message: string } | null>(null)
-  const [picked, setPicked] = useState<LookupRow | null>(null)
+  const [picked, setPicked] = useState<readonly LookupRow[]>([])
   const lookup = useLookupSearch(records)
   // A filter changed elsewhere -- a chip, a view -- is what a panel nobody
   // has typed in shows; typing in it is kept. Followed while rendering,
@@ -98,9 +99,16 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
     }
   }, [anchor])
 
-  // The first control, or the choice made: before the paint, so no key pressed as the panel appears is the header's.
+  // A box to type in, or the first value ticked, or the first there is, or the choice made: before the paint, so no key
+  // pressed as the panel appears is the header's.
   useLayoutEffect(() => {
-    panel.current?.querySelector<HTMLElement>('input:not([type="radio"]), input:checked')?.focus()
+    const first = (selector: string): HTMLElement | null => panel.current?.querySelector<HTMLElement>(selector) ?? null
+    const control =
+      first('input:not([type="radio"], [type="checkbox"])') ??
+      first('input[type="checkbox"]:checked') ??
+      first('input[type="checkbox"]') ??
+      first('input:checked')
+    control?.focus()
   }, [])
 
   const close = useRef(onClose)
@@ -124,7 +132,14 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
       panel.current?.querySelector<HTMLElement>(`#${CSS.escape(`${idBase}-${read.at}`)}`)?.focus()
       return
     }
-    if (JSON.stringify(read.term) !== now) onApply(read.term, read.term?.op === 'equals' && read.term.value === picked?.token ? picked : null)
+    // The same values in another order are the same condition (0206), and ask the server for nothing.
+    const [before, after] = [term ?? null, read.term].map((each) => (each === null ? '' : conditionText(each)))
+    const named = read.term?.op === 'equals' ? [read.term.value] : read.term?.op === 'any-of' ? read.term.values : []
+    if (before !== after)
+      onApply(
+        read.term,
+        picked.filter((row) => named.includes(row.token)),
+      )
     onClose('back')
   }
 
@@ -189,7 +204,8 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
             setProblem(null)
           }}
           lookup={lookup}
-          onPick={setPicked}
+          picked={picked}
+          onPick={(row) => setPicked((last) => [...last.filter((each) => each.token !== row.token), row])}
         />
         <p role="status" className="status filter-problem" data-kind="refused" id={`${idBase}-problem`} aria-labelledby={`${idBase}-title`}>
           {refusal ?? ''}
@@ -200,7 +216,7 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
               type="button"
               className="button"
               onClick={() => {
-                onApply(null, null)
+                onApply(null, [])
                 onClose('back')
               }}
             >

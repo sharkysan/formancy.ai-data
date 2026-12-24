@@ -61,6 +61,11 @@ which are kept unchanged under a heading of their own below it (0171).
   picker. The boxes under the headers are gone, and the typed filter is
   behind As text, which `/` still opens. The filter line's refusal of an
   unknown record, `@formancy/data-core`'s, now says filter where it said box.
+- **A column's filter panel ticks several values**
+  ([0208](docs/decisions/0208-a-columns-panel-ticks-several-of-its-values.md)):
+  of a state, an enum or a check-listed column, and several records of a
+  lookup, each found and ticked under its search. A yes or no still takes
+  one. The host page is in the repository, not in a package.
 
 ### Fixed
 

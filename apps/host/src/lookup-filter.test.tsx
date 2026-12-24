@@ -99,7 +99,7 @@ describe.each(ENGINES)("a lookup field's filter on $engine", (engine) => {
     const [approved] = await approvedAndNot(engine, notes)
     const { user, field } = await staffOrders(engine, notes)
     const panel = within(await openFilter(user, 'Records', 'Approved by'))
-    await user.type(panel.getByRole('combobox', { name: 'Is' }), 'Gra')
+    await user.type(panel.getByRole('combobox', { name: 'Find a record' }), 'Gra')
     await waitFor(
       () => expect(within(screen.getByRole('listbox', { name: 'Records of Approved by' })).getAllByRole('option').length).toBeGreaterThan(0),
       ARRIVES,
@@ -113,7 +113,7 @@ describe.each(ENGINES)("a lookup field's filter on $engine", (engine) => {
     expect(await serverLists(engine, sent ?? [])).toEqual([approved])
     await listsApplied('Records', [`Notes contains “${notes}”`, 'Approved by is “Grace”'])
     const again = within(await openFilter(user, 'Records', 'Approved by'))
-    expect(again.getByRole<HTMLInputElement>('combobox', { name: 'Is' }).value).toBe('Grace')
+    expect(again.getByRole<HTMLInputElement>('checkbox', { name: 'Grace' }).checked).toBe(true)
     expect(await floor('a lookup’s record applied')).toEqual(CLEAN('a lookup’s record applied'))
   })
 

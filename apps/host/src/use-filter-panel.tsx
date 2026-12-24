@@ -63,7 +63,7 @@ export function useFilterPanel(
         records={records === undefined ? undefined : (text, signal) => records(field.field, text, signal)}
         onApply={(next, picked) => {
           // Heard first, so the chip the filter draws says the record by its label.
-          if (picked !== null) headers.heard?.(field.field, [picked])
+          if (picked.length > 0) headers.heard?.(field.field, picked)
           headers.onFilter(withCondition(headers.filter, field.field, next))
         }}
         onClose={(how) => {
