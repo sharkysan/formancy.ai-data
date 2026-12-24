@@ -14,6 +14,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The composed stack's web front runs nginx 1.30.9, where it ran 1.30.5,**
+  from `nginx/nginx-unprivileged`, where the image's publisher moved it: the
+  old address, `nginxinc/`, gets no release after 1.30.6. Build the stack
+  again to take it: the releases between fix vulnerabilities in nginx, one of
+  them in how it evaluates strings with variables (CVE-2026-93479).
 - **The Cloudflare overlay runs cloudflared 2026.12.2, where it ran
   2026.10.0.** Take it if you deploy with it: since 2026.11.0 a path with
   matrix parameters no longer goes past Access (cloudflared's VULN-170057),
