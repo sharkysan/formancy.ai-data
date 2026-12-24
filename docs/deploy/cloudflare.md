@@ -466,8 +466,8 @@ shows what it says. It runs with these flags, each for its reason:
   interface, here the network it shares with the web front;
 - `--management-diagnostics=false`: by default it serves pprof and metrics
   over Cloudflare's management service;
-- `--no-autoupdate`, from its image: the binary that runs is the one that
-  checked the configuration.
+- `--no-autoupdate`: the binary that runs is the one that checked the
+  configuration.
 
 It joins compose.yaml's network `edge` and no other, beside the web front
 alone (section 0).

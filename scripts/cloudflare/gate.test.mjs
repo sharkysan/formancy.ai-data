@@ -95,6 +95,8 @@ describe('the overlay', () => {
       /serves its metrics past loopback/,
     ],
     ['diagnostics left on', ['"--management-diagnostics=false", ', ''], /diagnostics on/],
+    // The image said it for every overlay by its entrypoint, and by a variable of its own since 2026.12.
+    ['the binary left to replace itself', ['"--no-autoupdate", ', ''], /may replace its own binary/],
     [
       'a published port',
       [
