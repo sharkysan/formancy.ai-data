@@ -98,7 +98,8 @@ export function everydayJourney({ check }) {
       'A record on the everyday page',
       async (page) => {
         await page.keyboard.press('Escape')
-        check('Escape in Display: the keyboard is back on its button', await focusedOn(page, display(page)))
+        // The state's measuring took the focus away, as a press on a button does in Safari.
+        check('Escape with the keyboard nowhere closes Display: it is back on its button', await focusedOn(page, display(page)))
         await grid(page).getByRole('gridcell').first().click()
         await page.getByRole('region', { name: 'React', exact: true }).getByRole('form').waitFor(WITHIN)
       },

@@ -8,7 +8,8 @@ import { composing } from './filter-values.js'
  * It is no modal: the page behind it can be seen and pressed. Escape and its
  * Close give the keyboard back to what opened it, a press outside leaves it
  * where it pressed, and Tab goes round inside it, whose first and last
- * controls are buttons.
+ * controls are buttons. Escape is heard with the keyboard nowhere too: a
+ * button pressed in Safari takes no focus.
  */
 
 /** What the dialog keeps from the window's edges, and stands off what opened it, in CSS pixels. */
@@ -17,15 +18,22 @@ const GAP = 4
 /** The least room under its control for the dialog to open there, where there is more above it. */
 const ROOM = 320
 
-/** Where the dialog stands for a control at `box`: under it, or over it where there is more room; from the control's left edge, or as near it as keeps the dialog in the window. */
-function placeOf(box: DOMRect, widest: number): CSSProperties {
+/**
+ * Where the dialog stands for a control at `box`: under it, or over it where
+ * there is more room; from the control's left edge, or as near it as keeps
+ * the dialog in the window. One that `fills` a window too narrow for it goes
+ * from edge to edge: a strip of the page beside it shows nothing whole.
+ */
+function placeOf(box: DOMRect, widest: number, fills: boolean): CSSProperties {
   const under = window.innerHeight - box.bottom - GAP - MARGIN
   const over = box.top - GAP - MARGIN
   const below = under >= ROOM || under >= over
-  const width = Math.min(widest, window.innerWidth - 2 * MARGIN)
+  const narrow = window.innerWidth - 2 * MARGIN < widest
+  const margin = fills && narrow ? 0 : MARGIN
+  const width = Math.min(widest, window.innerWidth - 2 * margin)
   return {
     width: `${String(width)}px`,
-    left: `${String(Math.max(MARGIN, Math.min(box.left, window.innerWidth - MARGIN - width)))}px`,
+    left: `${String(Math.max(margin, Math.min(box.left, window.innerWidth - margin - width)))}px`,
     ...(below ? { top: `${String(box.bottom + GAP)}px` } : { bottom: `${String(window.innerHeight - box.top + GAP)}px` }),
     maxHeight: `${String(Math.max(0, below ? under : over))}px`,
   }
@@ -38,6 +46,7 @@ export function useOver({
   panel,
   anchor,
   widest,
+  fills = false,
   onClose,
 }: {
   panel: RefObject<HTMLElement | null>
@@ -45,16 +54,18 @@ export function useOver({
   anchor: Element
   /** The widest it is, in CSS pixels: narrower only in a window that has no room for it. */
   widest: number
+  /** From edge to edge in a window too narrow for that. */
+  fills?: boolean
   onClose: (how: CloseHow) => void
 }): { place: CSSProperties; keyDown: (event: KeyboardEvent) => void } {
-  const [place, setPlace] = useState<CSSProperties>(() => placeOf(anchor.getBoundingClientRect(), widest))
+  const [place, setPlace] = useState<CSSProperties>(() => placeOf(anchor.getBoundingClientRect(), widest, fills))
   useEffect(() => {
     let frame = 0
     // In the next frame: AG Grid moves its header after its rows have scrolled.
     const follow = (event: Event): void => {
       if (event.target instanceof Node && panel.current?.contains(event.target) === true) return
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => setPlace(placeOf(anchor.getBoundingClientRect(), widest)))
+      frame = requestAnimationFrame(() => setPlace(placeOf(anchor.getBoundingClientRect(), widest, fills)))
     }
     window.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
@@ -63,7 +74,7 @@ export function useOver({
       window.removeEventListener('scroll', follow, true)
       window.removeEventListener('resize', follow)
     }
-  }, [anchor, panel, widest])
+  }, [anchor, panel, widest, fills])
 
   const close = useRef(onClose)
   close.current = onClose
@@ -75,8 +86,17 @@ export function useOver({
       if (anchor.contains(target) && target.closest('button') !== null) return
       close.current('left')
     }
+    const nowhere = (event: globalThis.KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.target !== document.body || composing(event)) return
+      event.preventDefault()
+      close.current('back')
+    }
     document.addEventListener('pointerdown', pressed, true)
-    return () => document.removeEventListener('pointerdown', pressed, true)
+    document.addEventListener('keydown', nowhere)
+    return () => {
+      document.removeEventListener('pointerdown', pressed, true)
+      document.removeEventListener('keydown', nowhere)
+    }
   }, [anchor, panel])
 
   function keyDown(event: KeyboardEvent): void {

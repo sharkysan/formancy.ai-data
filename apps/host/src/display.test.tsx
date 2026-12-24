@@ -114,6 +114,18 @@ describe('Display', () => {
     }
   })
 
+  // Safari gives a button no focus when it is pressed, so a person who
+  // pressed one in the dialog has the keyboard nowhere: heard by the dialog
+  // alone, their Escape would do nothing.
+  test('is closed by Escape with the keyboard nowhere, and gives it back', async () => {
+    render(<Page_ />)
+    const { user, dialog } = await opened()
+    await user.click(within(dialog).getByRole('button', { name: 'Columns' }))
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard('{Escape}')
+    expect({ open: screen.queryByRole('dialog'), on: focusedName() }).toEqual({ open: null, on: 'Display' })
+  })
+
   // A press outside is the person going on with something else: the keyboard
   // stays where they pressed. The button itself closes what it opened,
   // rather than closing and opening it again in one press.

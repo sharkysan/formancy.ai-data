@@ -75,7 +75,7 @@ function DisplayPanel({
   const idBase = useId()
   const panel = useRef<HTMLDivElement>(null)
   const { page, onPage, density, onDensity } = useContext(FrameContext)
-  const { place, keyDown } = useOver({ panel, anchor, widest: WIDEST, onClose })
+  const { place, keyDown } = useOver({ panel, anchor, widest: WIDEST, fills: true, onClose })
   useLayoutEffect(() => {
     panel.current?.querySelector<HTMLElement>('input:checked')?.focus()
   }, [])
