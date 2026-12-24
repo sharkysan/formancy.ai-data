@@ -4,7 +4,7 @@ import type { GridApi } from 'ag-grid-community'
 import type { ArrangedColumn } from './columns.js'
 import type { GridRow } from './grid-datasource.js'
 import type { GridHeights } from './density.js'
-import { hiddenWell, pinnedRoom, sizedToContent, sizing, wellHeight, wellLeast } from './grid-sizing.js'
+import { hiddenWell, pinnedRoom, scrollbarBand, sizedToContent, sizing, wellHeight, wellLeast } from './grid-sizing.js'
 import type { SizeState, SizeWant } from './grid-sizing.js'
 import { CONTENT_WIDTH } from './widths.js'
 import type { ColumnWidth } from './widths.js'
@@ -55,6 +55,7 @@ export function useGridSizing({
 }): {
   fit: () => void
   room: () => number
+  watch: () => void
   sizeOnce: () => void
   sizeWaiting: (rows: number) => void
   sizeColumns: (columns: readonly string[]) => void
@@ -93,6 +94,7 @@ export function useGridSizing({
     // Never shorter than its header and one whole row: a panel short of
     // room shrinks the well to its least (records.css).
     container.style.minHeight = `${String(wellLeast(at.current.row, header, pinned))}px`
+    scrollbarBand(container)
   }, [api, well, shown])
 
   // AG Grid, whose effects run before its parent's, has the density's rows by now and says nothing of it.
@@ -214,16 +216,22 @@ export function useGridSizing({
     sizeColumns(added)
   }, [arranged, widths, sizeColumns])
 
-  // The header's height changes after the well is fitted -- a label
-  // wrapping -- and a well fitted to the header as it was leaves less than a
-  // row under it: fitted again each time.
-  useEffect(() => {
-    const header = well.current?.querySelector('.ag-header')
-    if (header === null || header === undefined || typeof ResizeObserver !== 'function') return undefined
+  /**
+   * The well fitted again each time the header's height changes, or the
+   * scrollbar's: a label wrapping leaves less than a row under a header the
+   * well was not fitted to, and AG Grid gives its scrollbar a height, laying
+   * it over the page or not, a moment after the grid is drawn. Asked once the
+   * grid is ready: before, it has drawn neither.
+   */
+  const watching = useRef<ResizeObserver | null>(null)
+  const watch = useCallback(() => {
+    if (typeof ResizeObserver !== 'function') return
+    watching.current?.disconnect()
     const observer = new ResizeObserver(() => fit())
-    observer.observe(header)
-    return () => observer.disconnect()
+    watching.current = observer
+    for (const part of well.current?.querySelectorAll('.ag-header, .ag-body-horizontal-scroll') ?? []) observer.observe(part)
   }, [well, fit])
+  useEffect(() => () => watching.current?.disconnect(), [])
 
-  return { fit, room, sizeOnce, sizeWaiting, sizeColumns }
+  return { fit, room, watch, sizeOnce, sizeWaiting, sizeColumns }
 }

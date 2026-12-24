@@ -245,7 +245,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
   const { funnels, headers, filters } = useHeaderFilters(api)
   const filtering = useFilterPanel(api, filters, arranged)
   const heights = GRID_HEIGHTS[useContext(DensityContext)]
-  const { fit, room, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths, heights })
+  const { fit, room, watch, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths, heights })
   const { showSort, sorted } = useGridSort(api, sort, (told) => props.onSort(told))
   const { status, pager, asking, retryRef, line } = useGridLine({ quiet, parent: parent?.record, noun: props.noun })
 
@@ -448,6 +448,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
             // out of AG Grid's root, which would cut its list off at the grid's edge.
             ready.setGridOption('popupParent', well.current)
             latest.current.edit?.attach(ready, room)
+            watch()
             if (!shown.current.loaded) ready.setGridAriaProperty('busy', 'true')
             headers.ready(ready)
             // The sort the section opens on: a default view's (0105).
@@ -485,7 +486,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         },
       }),
     // The options are the grid's for its life; what changes is read through `latest` and `firstShown`.
-    [labelledBy, fit, room, showSort, sorted, line, headers],
+    [labelledBy, fit, room, watch, showSort, sorted, line, headers],
   )
 
   return (

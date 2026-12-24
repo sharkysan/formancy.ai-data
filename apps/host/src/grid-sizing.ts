@@ -66,6 +66,27 @@ export function hiddenWell(well: Element | null): boolean {
 const SCROLLBAR = 16
 const FRAME = 2
 
+/**
+ * The scrollbar under a grid's page in a band of its own, which `wellHeight`
+ * has counted. Where the browser draws scrollbars over what scrolls, as
+ * phones and tablets do, AG Grid lays its bar over the last 16 pixels of the
+ * page: scrolled to its end, the middle of the last row's box, or of its
+ * Delete, was the bar's and could not be pressed in a compact or a dense row
+ * (0209). So the element the bar is placed in ends above it, and the bar goes
+ * to its foot, under the rows pinned there, which AG Grid lifts it over
+ * (0180). DOM reads: whether the bar lies over the page, from its position,
+ * and by how much it is lifted. Where it has room of its own, as with a
+ * mouse on most desks, nothing is set.
+ */
+export function scrollbarBand(container: HTMLElement): void {
+  const bar = container.querySelector<HTMLElement>('.ag-body-horizontal-scroll')
+  const root = bar?.offsetParent
+  if (bar === null || !(root instanceof HTMLElement)) return
+  const over = getComputedStyle(bar).position === 'absolute'
+  root.style.paddingBottom = over ? `${String(SCROLLBAR)}px` : ''
+  bar.style.translate = over && bar.style.bottom !== '' ? `0 ${bar.style.bottom}` : ''
+}
+
 /** What a row pinned under the page (0180) takes over its band: the 1px edge AG Grid draws with it, measured in Chromium on 2026-11-28. */
 const PINNED_EDGE = 1
 

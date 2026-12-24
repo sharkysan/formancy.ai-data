@@ -18,7 +18,9 @@
   - The browser gate's `apps/host/scripts/browser/density.mjs`, in Chromium,
     Firefox and WebKit at every width: the orders drawn dense and
     comfortable, each row as tall as its density says, nothing pressed in one
-    past its cell's edge, the Records panel sticking where it is drawn, and
+    past its cell's edge, the last row's controls under nothing with the page
+    scrolled to its end -- watched failing at every density without the
+    scrollbar's band -- the Records panel sticking where it is drawn, and
     contrast, target size and both edges measured as in every state. Every
     other state of the gate is measured at compact.
 
@@ -68,6 +70,16 @@ heights where it stands: the page of rows, the place it is scrolled to, the
 keyboard, and a cell being edited with what is typed in it all stay, and the
 server is asked for nothing.
 
+**The scrollbar has a band of its own.** Where a browser draws scrollbars
+over what scrolls, as phones and tablets do and Playwright's Chromium does,
+in which it was measured, AG Grid lays its horizontal one over the last 16
+pixels of the page of rows. In a row of
+36 with its box at the top that left the box's middle free; in a row of 32 or
+26 it does not, and the last row's box or Delete could not be pressed. The
+page ends the grid's inside 16 pixels sooner there, which the well's height
+always counted, and the bar goes under the rows, those pinned there too
+(`scrollbarBand` in `apps/host/src/grid-sizing.ts`).
+
 ## Consequences
 
 **What it buys.** Over rows from memory in Chromium at 1440 by 900, Side by
@@ -85,6 +97,9 @@ row; the box hung from its upper edge.
 - A header whose label wraps takes its two lines at every density.
 - In dense the boxes of two rows are 2 pixels apart, and a pointer that slips
   ticks the next.
+- The page reads AG Grid's scrollbar and sets a style on it and on the
+  element it is placed in, which no option of AG Grid's does: both to be read
+  again at its next release.
 - What a tablet with a mouse calls its main pointer decides its default.
 - The choice is one Tab stop more on the way to the form, and on a shared
   machine it is the last viewer's.

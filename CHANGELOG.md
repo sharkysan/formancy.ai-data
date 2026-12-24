@@ -79,6 +79,10 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Fixed
 
+- **The last row of a grid can be pressed where scrollbars are drawn over
+  what scrolls** ([0209](docs/decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)),
+  as on most phones and tablets: the host page's horizontal scrollbar lay
+  over its lower 16 pixels, and a press there did nothing.
 - **The host page draws a lookup's list over the record.** In a window
   narrower than 56 rem, where the record stands under the Records panel, the
   list of a lookup edited in its cell hung behind the record's panel: at 641

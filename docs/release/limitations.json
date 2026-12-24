@@ -6196,7 +6196,7 @@
       ]
     },
     "0209": {
-      "reviewed": "sha256:0a13b67c0d2846886e8c4254ed47a77dc06b9480996f31231ead548de9fbe903",
+      "reviewed": "sha256:082c357ce301c1c8368533a7c326f3552bded84d00f94de1c1440350e482e3f0",
       "limitations": [
         {
           "area": "host",
@@ -6214,6 +6214,10 @@
         {
           "area": "host",
           "says": "In dense the boxes that choose two neighbouring records are 2 pixels apart, each 24 pixels square."
+        },
+        {
+          "area": "host",
+          "says": "Where a browser draws scrollbars over what scrolls, the page moves AG Grid's horizontal one under the rows by styles set on AG Grid's own elements, which an AG Grid upgrade could undo; the host's browser gate presses the last row's controls in every browser."
         }
       ]
     }

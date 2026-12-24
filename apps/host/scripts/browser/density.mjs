@@ -4,12 +4,15 @@
 // gate's `measured` at every width -- nothing past either edge, axe's target
 // size over every control -- and then compact again for the states after.
 // At each: the rows are as tall as the density says, nothing pressed in a
-// row passes its cell's edge, and on a window wide enough for the sidebar
+// row passes its cell's edge, the last row's controls are the ones under the
+// pointer with the page scrolled to its end -- AG Grid lays its scrollbar
+// over that row where the browser draws scrollbars over what scrolls -- and on a window wide enough for the sidebar
 // the Records panel sticks where it is drawn, since the sums that say where
 // are the density's (styles/density.css).
 //
 // Reads the accessibility tree cannot answer, made where they are: a row's
-// box and its controls', which no role or name carries; the panel's `top`,
+// box and its controls', which no role or name carries; what is under a
+// point of the last row's, from the document; the panel's `top`,
 // from its computed style; and what the browser kept, from `localStorage`
 // under the key the page writes (src/prefs.ts).
 //
@@ -44,6 +47,26 @@ const rowsOf = (page) =>
     }
   })
 
+/** The controls of the last row that something else covers, in their middle or at their lower edge, scrolled to the page's end: DOM reads, said above. */
+const covered = (page) =>
+  grid(page).evaluate(async (element) => {
+    const last = [...element.querySelectorAll('[role="row"]')].filter((row) => row.querySelector('[role="gridcell"]') !== null).at(-1)
+    const problems = []
+    for (const control of last?.querySelectorAll('[role="gridcell"] :is(button, input)') ?? []) {
+      for (let around = control.parentElement; around !== null && around !== document.body; around = around.parentElement)
+        if (element.contains(around)) around.scrollTop = around.scrollHeight
+      control.scrollIntoView({ block: 'nearest', inline: 'center' })
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const box = control.getBoundingClientRect()
+      for (const y of [box.top + box.height / 2, box.bottom - 2]) {
+        const hit = document.elementFromPoint(box.left + box.width / 2, y)
+        if (hit === null || !control.contains(hit))
+          problems.push(`${control.getAttribute('aria-label') ?? control.tagName} is under ${hit === null ? 'nothing' : hit.tagName}`)
+      }
+    }
+    return problems
+  })
+
 /** How far the Records panel is drawn from where it sticks, in Side by side: a DOM read, said above. */
 const offStick = (page) =>
   page.getByRole('region', { name: 'Records', exact: true }).evaluate((panel) => {
@@ -65,6 +88,8 @@ export function densityJourney({ check }) {
       `${density}: nothing pressed in a row passes its cell’s edge`,
       last.past.length === 0 ? null : `${String(last.past.length)} do, ${last.past[0]} first`,
     )
+    const under = await covered(page)
+    check(`${density}: the last row’s controls are under nothing with the page scrolled to its end`, under.length === 0 ? null : under[0])
     const off = page.viewportSize().width > SIDEBAR ? await offStick(page) : 0
     check(`${density}: the Records panel sticks where it is drawn`, off === 0 ? null : `it is drawn ${String(off)} pixels below it`)
     const kept = await page.evaluate((key) => localStorage.getItem(key), KEPT)
