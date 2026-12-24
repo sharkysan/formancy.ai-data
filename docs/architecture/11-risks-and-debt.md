@@ -1102,7 +1102,10 @@ A release's SBOM is the inventory of a consumer's install of its tarballs
 on the day: a runtime dependency may be newer than the suites ran, which
 the release body says, and packages of types alone and the peers are not
 in it
-([0092](../decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)). The
+([0092](../decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)).
+What it says of a package beyond its name, version and dependencies is
+cdxgen's word
+([0211](../decisions/0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)). The
 examples demo is the page as `main` holds it, deployed without waiting for
 that commit's CI, and what it serves was read by hand once
 ([0069](../decisions/0069-the-examples-page-is-served-at-formancy-ai-data-examples.md)).

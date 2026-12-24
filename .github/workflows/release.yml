@@ -6,7 +6,7 @@ name: Release
 # make it.
 #
 # In this order (0035): the gates CI runs, and the report of this run; then,
-# in a job that holds `contents: read` and no secret, every check on what
+# in jobs that hold `contents: read` and no secret, every check on what
 # would be published, pinned by hash; then, only on a version tag's push,
 # everything permanent, in one job that publishes only what was pinned. A
 # `workflow_dispatch` rehearses all of it but that last job, on any branch,
@@ -133,24 +133,21 @@ jobs:
     with:
       release: ${{ needs.tag.outputs.release }}
 
-  # Every check on what would be published, in a job that holds
-  # `contents: read` and no secret: the report is green and is this run's, of
-  # this commit, release and version; the tarballs are the install gate's,
-  # byte for byte, one per published package, each at the release's version
-  # and carrying its licence; the release body exists and fits; the SBOM is
-  # the inventory of those tarballs as npm installs them for a consumer, and
-  # names both drivers, every published package at its version and what
-  # their install brings, each runtime dependency where it is given at the
-  # version the suites loaded (0092). Not whether the published performance
-  # figures were measured on this product (0084).
+  # What would be published is checked in three jobs, each with
+  # `contents: read` and no secret, because the tool that makes the SBOM has
+  # dependencies nothing locks (0211). `check` holds the report and the
+  # tarballs to this run and pins them, before that tool runs anywhere. `sbom`
+  # runs it, and hands on one artefact. `check-sbom` judges that artefact on a
+  # runner the tool never had, and pins it. A pin is a sha256 in a job's
+  # outputs, and every job refuses anything it downloads that is not what was
+  # pinned. No cache is restored in any of them: a tag's run may restore one a
+  # main-branch run saved.
   #
-  # It is not a job that can write nothing: like every job of a run it can
-  # write to the run's artefacts, and it uploads the SBOM. So what it checked
-  # is pinned by sha256 as its outputs -- the report and the tarballs before
-  # cdxgen runs, whose dependencies nothing locks, the SBOM once it is
-  # checked -- and `publish` refuses anything it downloads that is not that.
-  # No cache is restored here: a tag's run may restore one a main-branch run
-  # saved.
+  # The report is green and is this run's, of this commit, release and version;
+  # the tarballs are the install gate's, byte for byte, one per published
+  # package, each at the release's version and carrying its licence; and the
+  # release body exists and fits. Not whether the published performance figures
+  # were measured on this product (0084).
   check:
     needs: [tag, gates]
     runs-on: ubuntu-latest
@@ -159,7 +156,6 @@ jobs:
       contents: read
     outputs:
       checked: ${{ steps.report-checked.outputs.checked }}
-      sbom: ${{ steps.sbom-checked.outputs.checked }}
     steps:
       - uses: actions/checkout@v4
 
@@ -196,10 +192,34 @@ jobs:
             --release "${RELEASE}" \
             --version "${VERSION}"
 
+  # cdxgen, in a job of its own: whatever its dependencies did here, they had a
+  # runner nothing else runs on. It has no outputs, and only `check-sbom` waits
+  # for it, which takes nothing from it but the artefact it judges. Every job of
+  # a run can write to its artefacts, this one too: what `check` pinned is why
+  # one written again is refused.
+  sbom:
+    needs: [tag, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # For the file that names the Node, and nothing else.
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .github/node-version
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-tarballs
+          path: release-tarballs
+
       # A bill of materials for what actually ships, so a customer -- or an
       # auditor -- can answer "what is in this" without resolving it
       # themselves. It describes the artefact, not the workbench: the
-      # tarballs pinned above, installed by npm into a project of their own
+      # release's tarballs, installed by npm into a project of their own
       # outside the checkout as a consumer installs them, with no lifecycle
       # script run and the peers left to the host that brings them, and
       # --required-only (0092). Read off the workspace, 0.2.0's SBOM named
@@ -223,21 +243,6 @@ jobs:
             --project-version "${VERSION}" \
             .
 
-      # The SBOM names exactly what npm's lockfile of that install holds, and
-      # what the report says the release is: both drivers, every published
-      # package at its version, every upstream package their install brings,
-      # each runtime dependency given where it is declared at the version
-      # the suites loaded.
-      - name: The SBOM is the install's, and names what the suites loaded
-        id: sbom-checked
-        env:
-          RELEASE: ${{ needs.tag.outputs.release }}
-        run: |
-          node scripts/release-report/verify-publish.mjs --stage sbom \
-            --report release-report/release-report.json \
-            --sbom "release-sbom/formancy-data-${RELEASE}-sbom.cdx.json" \
-            --installed "${RUNNER_TEMP}/formancy-data-sbom/package-lock.json"
-
       - uses: actions/upload-artifact@v7
         with:
           name: release-sbom
@@ -245,14 +250,86 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # The SBOM, judged where cdxgen never ran: against the report and the
+  # tarballs `check` pinned, and against a lockfile npm writes here. It is one
+  # file, which `publish` holds to the pin.
+  check-sbom:
+    needs: [tag, check, sbom]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      checked: ${{ steps.sbom-checked.outputs.checked }}
+    env:
+      RELEASE: ${{ needs.tag.outputs.release }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      CHECKED: ${{ needs.check.outputs.checked }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .github/node-version
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-report
+          path: release-report
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-tarballs
+          path: release-tarballs
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-sbom
+          path: release-sbom
+
+      # The report and the tarballs are, byte for byte, those `check` pinned; or
+      # the SBOM would be held to whatever came with it.
+      - name: What was downloaded is what check checked
+        id: downloads-checked
+        run: |
+          node scripts/release-report/verify-publish.mjs --stage downloads \
+            --report release-report/release-report.json \
+            --tarballs release-tarballs \
+            --release "${RELEASE}" \
+            --version "${VERSION}"
+
+      # What a consumer's install of those tarballs holds, asked of npm again:
+      # the lockfile beside cdxgen's install could have been written again to
+      # agree with its SBOM. npm writes this one without unpacking a package.
+      # A dependency released between the two installs makes them differ, and
+      # the SBOM is refused (RELEASING.md).
+      - name: What npm installs of the tarballs
+        id: installed
+        run: |
+          mkdir "${RUNNER_TEMP}/formancy-data-installed"
+          cd "${RUNNER_TEMP}/formancy-data-installed"
+          printf '{ "name": "formancy-data", "version": "%s", "private": true }\n' "${VERSION}" > package.json
+          npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund "${GITHUB_WORKSPACE}"/release-tarballs/*.tgz
+
+      # The SBOM names exactly what npm's lockfile above holds, but packages of
+      # types alone, and what the report says the release is: both drivers,
+      # every published package at its version, every upstream package their
+      # install brings, each runtime dependency given where it is declared at
+      # the version the suites loaded.
+      - name: The SBOM is the install's, and names what the suites loaded
+        id: sbom-checked
+        run: |
+          node scripts/release-report/verify-publish.mjs --stage sbom \
+            --report release-report/release-report.json \
+            --sbom release-sbom \
+            --installed "${RUNNER_TEMP}/formancy-data-installed/package-lock.json"
+
   # Everything that cannot be taken back, and the only job with any
   # permission beyond reading. The job-level condition is the boundary: no
   # step here carries an `if` of its own, so a step added later is guarded
   # without anybody remembering to guard it. Nothing is installed or built
   # for npm here; it publishes the tarballs `check` passed, and first refuses
-  # anything it downloaded that is not what `check` pinned, and a report that
-  # is not this run's -- before anything is signed, and again in the step
-  # that holds the npm token. What it downloads goes into directories of its
+  # anything it downloaded that is not what `check` and `check-sbom` pinned,
+  # and a report that is not this run's -- before anything is signed, and
+  # again in the step that holds the npm token. What it downloads goes into directories of its
   # own: over the checkout, an artefact could replace the script that judges
   # it, or what the image is built from.
   #
@@ -261,7 +338,7 @@ jobs:
   # release, which can be edited or deleted. A re-run of this job resumes:
   # publish.mjs skips a version npm already holds with the same bytes.
   publish:
-    needs: [tag, npm-token, gates, check]
+    needs: [tag, npm-token, gates, check, check-sbom]
     if: needs.tag.outputs.publishing == 'true'
     environment: npm
     runs-on: ubuntu-latest
@@ -274,7 +351,7 @@ jobs:
       RELEASE: ${{ needs.tag.outputs.release }}
       VERSION: ${{ needs.tag.outputs.version }}
       CHECKED: ${{ needs.check.outputs.checked }}
-      CHECKED_SBOM: ${{ needs.check.outputs.sbom }}
+      CHECKED_SBOM: ${{ needs.check-sbom.outputs.checked }}
     steps:
       - id: checkout
         uses: actions/checkout@v4
@@ -301,8 +378,9 @@ jobs:
           name: release-sbom
           path: release-sbom
 
-      # Every file just downloaded is, byte for byte, one `check` pinned, and
-      # the report is this run's, green and whole; or nothing is signed.
+      # Every file just downloaded is, byte for byte, one `check` or
+      # `check-sbom` pinned, and the report is this run's, green and whole; or
+      # nothing is signed.
       - name: What was downloaded is what check checked
         id: downloads-checked
         run: |

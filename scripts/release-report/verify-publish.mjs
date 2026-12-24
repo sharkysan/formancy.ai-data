@@ -1,11 +1,12 @@
 // What a release checks before anything permanent happens (0035), in
-// release.yml's `check` job, which holds `contents: read` and no secret, and
-// again in its `publish` job, before anything is signed or sent:
+// release.yml's `check` and `check-sbom` jobs, which hold `contents: read` and
+// no secret, and again in its `publish` job, before anything is signed or
+// sent:
 //
 //   verify-publish.mjs --stage content --report release-report/release-report.json \
 //     --tarballs release-tarballs --notes release-report/RELEASE_NOTES.md --release <r> --version <v>
-//   verify-publish.mjs --stage sbom --report release-report/release-report.json --sbom <file> --installed <package-lock.json>
-//   verify-publish.mjs --stage downloads --report ... --tarballs ... --notes ... --sbom <dir> --release <r> --version <v>
+//   verify-publish.mjs --stage sbom --report release-report/release-report.json --sbom <dir> --installed <package-lock.json>
+//   verify-publish.mjs --stage downloads --report ... --tarballs ... [--sbom <dir>] --release <r> --version <v>
 //
 // `content` refuses, a sentence each: a report with problems, a partial or
 // local one, or one of another commit, run, release or version; tarballs that
@@ -14,28 +15,31 @@
 // with the wrong licence field, or at another version than the release's; and
 // a release body that is missing or longer than GitHub accepts. It then pins
 // what it checked: the sha256 of every file of the report's directory and of
-// every tarball, as the step's output `checked`. It runs before cdxgen, whose
-// dependencies nothing locks, so what it pins is what the gates uploaded.
+// every tarball, as the step's output `checked`. It ends before cdxgen, whose
+// dependencies nothing locks, starts in the `sbom` job, so what it pins is what
+// the gates uploaded.
 //
-// `sbom` refuses an SBOM that is not the inventory of the install it was
-// made from -- the published tarballs, installed by npm as a consumer
-// installs them (0092): one that names a package that install does not
-// hold, or leaves out one it holds, by npm's lockfile of it; and one that
+// `sbom`, in `check-sbom`, where cdxgen never ran (0211), refuses an artefact
+// that is not one file, and an SBOM that is not the inventory of the published
+// tarballs, installed by npm as a consumer installs them (0092): one that
+// names a package that install does not hold, or leaves out one it holds, by
+// a lockfile npm writes of the same tarballs in that job; and one that
 // leaves out a driver, a package this release publishes at its version, or
 // an upstream package their install brings, or that gives a published
 // package -- or the dependency that declares a nested one, tedious under
 // mssql -- a runtime dependency at another version than its suites loaded,
 // read from the SBOM's dependency graph. It pins the SBOM the same way.
 //
-// `downloads`, in the publish job, refuses any file it downloaded that is not
-// byte for byte one `check` pinned, any pinned file it did not download, and
-// a report that is not this run's, green and whole. Each artefact is a
+// `downloads` refuses any file a job downloaded that is not byte for byte one
+// `check` pinned, any pinned file it did not download, and a report that is not
+// this run's, green and whole; and in the publish job, with `--sbom`, an SBOM
+// that is not the one `check-sbom` pinned. Each artefact is a
 // directory of its own, read whole: fetched over the checkout, one could
 // replace this file, and be judged by what it brought. The SBOM's pin was
 // written after cdxgen ran, so it speaks for the SBOM's directory and for
 // nothing `content` pinned before. publish.mjs applies the same to the report
 // and the tarballs again before its first `npm publish`.
-// Every job of a run can write to the run's artefacts, `check` included, so
+// Every job of a run can write to the run's artefacts, `sbom` included, so
 // the pin is what ties what is published to what was checked.
 
 import { createHash } from 'node:crypto'
@@ -212,7 +216,7 @@ export function lockedPackages(lockfile) {
 
 /**
  * The SBOM against the install it describes (0092), `lockfile` being npm's
- * lockfile of the project `check` installed the tarballs into: every
+ * lockfile of the tarballs in a project of their own (0211): every
  * component an npm package that install holds, at that version, and every
  * package it holds a component. The report says what the SBOM must name;
  * this says it names nothing else -- no test tool, no package of another
@@ -240,32 +244,44 @@ export function sbomInstallProblems(sbom, lockfile) {
   return problems
 }
 
-/** The sha256 of each of `files` (`[{ path, bytes }]`) by its path: what `check` pins, as the publish job reads it back. */
+/** What is wrong with the artefact `sbom` handed on, `[{ path, bytes }]`, before it is held to anything: it is one file, and that file JSON. */
+export function artefactProblems(dir, files) {
+  if (files.length !== 1)
+    return [`${dir} holds ${String(files.length)} files, not one SBOM${files.length === 0 ? '' : `: ${files.map(({ path }) => path).join(', ')}`}`]
+  try {
+    JSON.parse(files[0].bytes.toString('utf8'))
+    return []
+  } catch {
+    return ['the SBOM is not JSON']
+  }
+}
+
+/** The sha256 of each of `files` (`[{ path, bytes }]`) by its path: what a job pins, as a later one reads it back. */
 export function pinned(files) {
   return Object.fromEntries(files.map(({ path, bytes }) => [path, sha256(bytes)]))
 }
 
 /**
  * What differs between the files `checked` pinned (`{ path: sha256 }`, or
- * the JSON of it, as a job output carries it) and the `files` downloaded:
+ * the JSON of it, as the output of `job` carries it) and the `files` downloaded:
  * each a sentence. A pin that is missing or empty refuses everything.
  */
-export function pinProblems(checked, files) {
+export function pinProblems(checked, files, job = 'check') {
   const pins = typeof checked === 'string' ? readPins(checked) : checked
   if (pins === null || pins === undefined || typeof pins !== 'object' || Object.keys(pins).length === 0)
-    return ['the check job pinned no file, so nothing downloaded here can be shown to be what it checked']
+    return [`the ${job} job pinned no file, so nothing downloaded here can be shown to be what it checked`]
   const problems = []
   const here = pinned(files)
   for (const [path, hash] of Object.entries(here)) {
-    if (pins[path] === undefined) problems.push(`${path} was downloaded, and the check job never checked it`)
-    else if (pins[path] !== hash) problems.push(`${path} is not the file the check job checked: sha256 ${hash}, checked ${pins[path]}`)
+    if (pins[path] === undefined) problems.push(`${path} was downloaded, and the ${job} job never checked it`)
+    else if (pins[path] !== hash) problems.push(`${path} is not the file the ${job} job checked: sha256 ${hash}, checked ${pins[path]}`)
   }
-  for (const path of Object.keys(pins)) if (here[path] === undefined) problems.push(`${path} was checked by the check job, and was not downloaded`)
+  for (const path of Object.keys(pins)) if (here[path] === undefined) problems.push(`${path} was checked by the ${job} job, and was not downloaded`)
   return problems
 }
 
 /**
- * Every reason the publish job refuses what it downloaded: a file `check`
+ * Every reason a job refuses the report and the tarballs it downloaded: a file `check`
  * did not pin or pinned otherwise, and a report that is not this run's,
  * green and whole. `files` are `[{ path, bytes }]`; the rest as publishProblems.
  */
@@ -351,23 +367,26 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release-report/veri
     problems = contentProblems({ ...run(), report, tarballs: tarballsIn(dir), notes: existsSync(notes) ? readFileSync(notes, 'utf8') : null })
     if (problems.length === 0) output('checked', JSON.stringify(pinned([...filesIn(dirname(reportFile)), ...filesIn(dir)])))
   } else if (stage === 'sbom') {
-    const file = resolve(option('--sbom'))
-    const sbom = JSON.parse(readFileSync(file, 'utf8'))
-    problems = [...sbomProblems(report, sbom), ...sbomInstallProblems(sbom, JSON.parse(readFileSync(resolve(option('--installed')), 'utf8')))]
-    if (problems.length === 0)
-      output('checked', JSON.stringify(pinned([{ path: relative(process.cwd(), file).replaceAll('\\', '/'), bytes: readFileSync(file) }])))
+    const lockfile = JSON.parse(readFileSync(resolve(option('--installed')), 'utf8'))
+    const files = filesIn(resolve(option('--sbom')))
+    problems = artefactProblems(option('--sbom'), files)
+    if (problems.length === 0) {
+      const sbom = JSON.parse(files[0].bytes.toString('utf8'))
+      problems = [...sbomProblems(report, sbom), ...sbomInstallProblems(sbom, lockfile)]
+    }
+    if (problems.length === 0) output('checked', JSON.stringify(pinned(files)))
   } else if (stage === 'downloads') {
     const files = [...filesIn(dirname(reportFile)), ...filesIn(resolve(option('--tarballs')))]
     problems = [
       ...downloadedProblems({ ...run(), checked: process.env.CHECKED, files, report }),
-      ...pinProblems(process.env.CHECKED_SBOM, filesIn(resolve(option('--sbom')))),
+      ...(argv.includes('--sbom') ? pinProblems(process.env.CHECKED_SBOM, filesIn(resolve(option('--sbom'))), 'check-sbom') : []),
     ]
   } else throw new Error(`verify-publish.mjs --stage is content, sbom or downloads, not ${stage}`)
   for (const problem of problems) console.error(`::error::${problem}`)
   if (problems.length > 0) process.exit(1)
   console.log(
     stage === 'downloads'
-      ? 'verify-publish.mjs --stage downloads: every file is what check pinned, and the report is this run’s'
+      ? 'verify-publish.mjs --stage downloads: every file is what this run pinned, and the report is this run’s'
       : `verify-publish.mjs --stage ${stage}: what this run gated, checked and pinned`,
   )
 }

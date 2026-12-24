@@ -264,3 +264,4 @@ only enforcement is "we remember" says so plainly.
 | [0207](0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md) | The release names the Cosign it signs with, and stays on 2 | accepted |
 | [0208](0208-a-columns-panel-ticks-several-of-its-values.md) | A column's panel ticks several of its values, and a lookup's takes several records | accepted |
 | [0209](0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md) | A person chooses how close together the host page draws its records: comfortable, compact or dense | accepted |
+| [0211](0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md) | The SBOM is judged in another job than the one that makes it, which runs cdxgen, whose dependencies nothing locks | accepted |

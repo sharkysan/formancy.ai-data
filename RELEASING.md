@@ -86,32 +86,42 @@ cannot be taken back:
    run, and the release body — the version's changelog section and the
    report's summary — and fails when the body has no section or is longer
    than the 125,000 characters GitHub accepts.
-4. **`check`, in a job that holds `contents: read` and no secret:** first
-   refuses a report with any problem, a partial or local one, or one of another
-   commit, run, release or version; tarballs that are not, byte for byte, the
-   install gate's, one per published package, each at the release's version;
-   a tarball without `LICENSE.md` and `NOTICE` or with the wrong licence
-   field; and a missing or overlong body. Then it pins what it checked, the
-   sha256 of every file of the report and of every tarball, as its outputs,
-   and only then generates a CycloneDX SBOM of those tarballs, installed
+4. **`check`, `sbom` and `check-sbom`, one after the other, each a job that
+   holds `contents: read` and no secret**
+   ([0211](docs/decisions/0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)).
+   `check` refuses a report with any problem, a partial or local one, or one of
+   another commit, run, release or version; tarballs that are not, byte for
+   byte, the install gate's, one per published package, each at the release's
+   version; a tarball without `LICENSE.md` and `NOTICE` or with the wrong
+   licence field; and a missing or overlong body. Then it pins what it checked,
+   the sha256 of every file of the report and of every tarball, as its output.
+
+   Only then does `sbom` generate a CycloneDX SBOM of those tarballs, installed
    by npm into a project of their own as a consumer installs them, with no
-   lifecycle script and no peer; it refuses one that names anything that
-   install does not hold or leaves out anything it holds, or that leaves out
-   either driver, a published package at its version or an upstream package
-   their install brings, or gives a published package -- or mssql, tedious
-   -- a runtime dependency at a version neither the suites ran nor the
-   install gate's clean install resolved, read from the SBOM's dependency
-   graph ([0092](docs/decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)), and pins that too. It is not a job that can write nothing: every job of a run can
-   write to the run's artefacts, this one uploads the SBOM, and cdxgen's own
-   dependencies are not locked; the pins are what tie what is published to
-   what was checked. It does not ask whether the published performance
-   figures were measured on this product: step 2b asks that, and nothing
-   refuses a release for the answer
+   lifecycle script and no peer. cdxgen's own dependencies are not locked, so
+   it has that job to itself, and nothing else runs there.
+
+   `check-sbom` first refuses a report or a tarball that is not what `check`
+   pinned. It has npm write a lockfile of the same tarballs, and refuses an SBOM
+   that names anything that install does not hold or leaves out anything it
+   holds but a package of types alone, or that leaves out either driver, a
+   published package at its version or an upstream package their install
+   brings, or gives a published package -- or mssql, tedious -- a runtime
+   dependency at a version neither the suites ran nor the install gate's clean
+   install resolved, read from the SBOM's dependency graph
+   ([0092](docs/decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)).
+   Then it pins the SBOM.
+
+   None of the three is a job that can write nothing: every job of a run can
+   write to the run's artefacts. The pins are what tie what is published to
+   what was checked. None asks whether the published performance figures were
+   measured on this product: step 2b asks that, and nothing refuses a release
+   for the answer
    ([0084](docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md));
    `scripts/performance-stale.test.mjs` fails when a workflow runs the check.
 5. **`publish`, only on a tag, the one job with write permissions and an OIDC
-   identity:** first refuses any file it downloaded that `check` did not pin
-   or pinned otherwise, and a report that is not this run's, green and whole
+   identity:** first refuses any file it downloaded that `check` or
+   `check-sbom` did not pin or pinned otherwise, and a report that is not this run's, green and whole
    -- before signing anything, and again in the step that holds the npm
    token -- each artefact in a directory of its own, since over the checkout
    one could replace the script that judges it or what the image is built
@@ -145,7 +155,8 @@ workflow did push it. The server image compose builds is tagged
 ## Rehearsing
 
 `gh workflow run release.yml --ref <branch>`, or **Run workflow** on the
-Actions page, runs `tag`, `gates` and `check` on that branch: every gate, the
+Actions page, runs `tag`, `gates`, `check`, `sbom` and `check-sbom` on that
+branch: every gate, the
 report, the release body, the SBOM and every check on the tarballs, exactly as
 a tag would. It skips `npm-token` and `publish`, so it needs no secret and
 cannot publish, sign or push; its jobs hold `contents: read` and nothing
@@ -154,6 +165,14 @@ version's changelog section when there is one and `Unreleased` otherwise, so
 a rehearsal on the release commit renders the body that will be released.
 
 Agents ask before dispatching it, and never tag or publish.
+
+## If `check-sbom` refuses the SBOM
+
+Where it says the SBOM and the install differ in the version of a package
+neither this repository nor formancy publishes, a release of that package came
+between the two times npm was asked. Run the `sbom` job again, which runs
+`check-sbom` after it; `check-sbom` by itself would judge the same SBOM again.
+Nothing is signed or published until `publish` runs.
 
 ## If a step after npm fails
 
