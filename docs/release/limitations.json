@@ -6265,8 +6265,7 @@
         },
         {
           "area": "host",
-          "says": "While the next rows are asked for, the host page's rows on screen are dimmed by a tenth alone, which is faint: more would leave a text under 4.5:1. The line above the grid says it in words.",
-          "heldBy": "apps/host/scripts/browser/waiting.mjs"
+          "says": "While the next rows are asked for, the host page's rows on screen are dimmed by a tenth alone, which is faint: more would leave a text under 4.5:1. The line above the grid says it in words."
         }
       ]
     }
