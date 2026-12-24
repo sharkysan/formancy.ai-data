@@ -12,6 +12,8 @@ import { useMedia } from './use-media.js'
 export const DENSITIES = ['comfortable', 'compact', 'dense'] as const
 export type Density = (typeof DENSITIES)[number]
 
+export const DENSITY_LABELS: Readonly<Record<Density, string>> = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' }
+
 /** A grid's heights in CSS pixels: a row, and a header one line of label high. */
 export interface GridHeights {
   row: number

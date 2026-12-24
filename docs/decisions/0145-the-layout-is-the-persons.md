@@ -1,6 +1,6 @@
 # 0145 — The layout is the person's: Stacked first, its height shared by a line they move, and the layout they chose kept
 
-- **Status:** accepted; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): Stacked draws a line of its own between the records and the record, a window with nothing kept arrives in Stacked rather than Side by side, and the layout a person chooses is kept in their browser; extends [0090](0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md): Drill down chosen in the Layout group is kept as any layout is, and Drill down entered by a lookup's Open is not
+- **Status:** accepted; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): Stacked draws a line of its own between the records and the record, a window with nothing kept arrives in Stacked rather than Side by side, and the layout a person chooses is kept in their browser; extends [0090](0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md): Drill down chosen in the Layout group is kept as any layout is, and Drill down entered by a lookup's Open is not; amended by [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md): a layout nobody chose is Side by side on the everyday page, and changes with the page
 - **Date:** 2026-11-06
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/host/src/prefs.test.ts` -- Side by side's split

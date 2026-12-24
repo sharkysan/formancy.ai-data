@@ -1,30 +1,26 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { ReactElement, ReactNode, RefObject } from 'react'
 import type { DataClient, PublishedForm } from '@formancy/data-client'
 import { ColumnsPanel } from './columns-panel.js'
+import type { Laying } from './display.js'
 import { DownloadCsv } from './download.js'
-import { lineFields, panelFields, panelShown, viewName, withRecords } from './filter-terms.js'
+import { bothRefs, EverydayBar } from './everyday-bar.js'
+import { panelShown } from './filter-terms.js'
 import { HeaderFilterContext } from './header-filter.js'
 import { LinesButton } from './lines-button.js'
 import { LinesRegion } from './lines-region.js'
-import { useKnownRecords } from './known-records.js'
-import type { HeaderFilters } from './header-filter.js'
-import { listed } from './grid-datasource.js'
 import type { GridColumn } from './grid-datasource.js'
-import { GridFilter } from './grid-filter.js'
+import { AsText, GridFilter } from './grid-filter.js'
 import { RecordGrid } from './record-grid.js'
 import type { OpenHow, RecordGridHandle, RowAt, RowDelete } from './record-grid.js'
-import type { GridSection } from './prefs.js'
 import { RecordTree } from './record-tree.js'
+import { RecordsSearch } from './records-search.js'
 import { Segmented } from './segmented.js'
 import { SelectionBar } from './selection-bar.js'
 import type { Selection } from './selection-bar.js'
 import type { GridEdit } from './grid-edit-api.js'
-import { useGridState } from './use-grid-state.js'
-import { useLines } from './use-lines.js'
-import { useOwnViews } from './use-own-views.js'
-import { useTypedSearch } from './use-typed-search.js'
-import { ViewPicker } from './view-picker.js'
+import { useRecords } from './use-records.js'
+import { useViewPicker } from './view-picker.js'
 
 /**
  * The Records panel (UX-SPEC §5.8): its heading, New record when the person
@@ -52,11 +48,9 @@ import { ViewPicker } from './view-picker.js'
  * record's in a row pinned under the page (0180). Import CSV after Download
  * CSV, where the form serves this person a create from a file's lines,
  * opens the region that creates records from a CSV file, in place under
- * the head (0185); the grid's alone, never the tree's.
+ * the head (0185); the grid's alone, never the tree's. What is listed, and
+ * every control's state, is use-records.ts's.
  */
-/** The Records panel's grid, kept apart from every child section's (0106). */
-const RECORDS: GridSection = { kind: 'records' }
-
 export function Records({
   client,
   formId,
@@ -83,6 +77,7 @@ export function Records({
   onTreeOpen,
   edit,
   onNewRow,
+  bar,
 }: {
   client: DataClient
   formId: string
@@ -119,206 +114,192 @@ export function Records({
   edit?: GridEdit
   /** Space, Enter or a press on the new record's row pinned under the page (0180). */
   onNewRow?: (how: OpenHow) => void
+  /** The everyday page's frame (0210): the form's title is this panel's, in its bar, with Display. None on the classic page. */
+  bar?: { titleRef: RefObject<HTMLHeadingElement | null>; laying: Laying } | undefined
 }): ReactElement {
-  const box = useTypedSearch(search, onSearch)
-  const [shape, setShape] = useState<'grid' | 'tree'>('grid')
-  /** The records shown as a tree (0110), where Import CSV starts no run (0185). */
-  const treeShown = tree !== null && shape === 'tree'
-  /** Bumped each time a run of a file's lines creates: the tree, drawn anew, reads its roots again. */
-  const [treeRead, setTreeRead] = useState(0)
-  /**
-   * A run of a CSV file's lines (0185): the grid, or the tree a run begun
-   * in the grid went on under, read again once records were created.
-   * Closed while the tree is shown, the keyboard goes to the panel's
-   * heading, since no Import CSV is drawn there to go back to.
-   */
-  const lines = useLines({
-    client,
-    formId,
-    definition,
-    noun,
-    onCreated: () => {
-      grid.current?.reload()
-      setTreeRead((read) => read + 1)
-    },
-    away: () => (treeShown ? headingRef.current : null),
-  })
-  const views = definition.list?.views ?? []
-  const mine = useOwnViews(client, formId, definition)
-  /** The filter as applied, the sort and the columns: the grid's, and the file's but for the columns, for this form, which mounts the panel again (form-view.tsx). */
-  const state = useGridState({ formId, section: RECORDS, columns, list: definition.list })
+  const list = useRecords({ client, formId, definition, noun, columns, tree, grid, headingRef, search, onSearch })
+  const { box, searchable, state, mine, filterable, lines, treeShown } = list
   const { filter, sort } = state
-  const labels = new Map(columns.map((column) => [column.key, column.label]))
-  const searchable = (definition.list?.searchable ?? []).map((key) => labels.get(key) ?? key)
-  /** The records each lookup field has heard of (0135), with which the line, the chips and the panels say a lookup's condition. */
-  const records = useKnownRecords(client, formId, definition, filter)
-  const offers = useMemo(() => panelFields(definition), [definition])
-  const filterable = useMemo(() => withRecords(offers, records.known), [offers, records.known])
-  /** Whether the grid's first page under the filter came back with no rows. */
-  const [unmatched, setUnmatched] = useState(false)
-  /** What each column header's funnel reads and changes (0205): the line's fields and their words, the filter, the grid's line for a refusal of `=`, and a lookup's search (0135). */
-  const named = useMemo(() => lineFields(filterable, definition.moves), [filterable, definition.moves])
-  const headerFilters = useMemo<HeaderFilters>(
-    () => ({
-      fields: named,
-      offers: filterable,
-      filter,
-      onFilter: state.setFilter,
-      refused: (message) => grid.current?.say([message]),
-      hint: 'records-filter-hint',
-      records: records.records,
-      heard: records.heard,
-    }),
-    [named, filterable, filter, state.setFilter, grid, records.records, records.heard],
-  )
 
-  const searchBlock =
-    searchable.length === 0 ? null : (
-      <div className="search-block">
-        <form
-          role="search"
-          aria-label="Search records"
-          className="search"
-          onSubmit={(event) => {
-            event.preventDefault()
-            box.submit()
-          }}
-        >
-          <label htmlFor="search">Search</label>
-          <input
-            id="search"
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            aria-describedby="search-hint"
-            ref={searchRef}
-            value={box.typed}
-            onChange={(event) => box.type(event.target.value)}
-          />
-        </form>
-        <p className="hint search-hint" id="search-hint">
-          Looks in {listed(searchable)}.
-        </p>
-      </div>
+  const views = useViewPicker({
+    idBase: 'records',
+    views: definition.list?.views ?? [],
+    own: mine.own,
+    filter,
+    sort,
+    onPick: state.pick,
+    onSave: (name) => mine.save({ name, filter, sort }),
+    named: list.named,
+    onRemove: mine.remove,
+  })
+  /** The line the filter is typed in, shown: the everyday page's bar holds its button. */
+  const typed = useState(false)
+  const everyday = bar !== undefined
+  const filters = panelShown(filterable, filter)
+
+  const searchTool = searchable.length === 0 ? null : <RecordsSearch box={box} searchable={searchable} searchRef={searchRef} bar={everyday} />
+  const columnsTool = (
+    <ColumnsPanel
+      idBase="records-columns"
+      columns={columns}
+      choices={state.choices}
+      onChoices={state.setChoices}
+      onReset={state.resetChoices}
+      measure={(field) => grid.current?.widthOf(field) ?? null}
+      onWidths={(changes) => grid.current?.setWidths(changes)}
+    />
+  )
+  const filterTool = !filters ? null : (
+    <GridFilter
+      idBase="records-filter"
+      fields={filterable}
+      moves={definition.moves}
+      filter={filter}
+      onFilter={state.setFilter}
+      // Nothing matched a search: the search is the way out, which the grid's line offers.
+      empty={list.unmatched && search.trim() === ''}
+      slash
+      onLeave={() => grid.current?.focusFirst()}
+      {...(everyday ? { typed } : {})}
+    />
+  )
+  const newRecord = canCreate ? (
+    <button type="button" className={everyday ? 'button' : 'primary'} ref={newRef} onClick={onNew}>
+      New record
+    </button>
+  ) : null
+  const files = (
+    <>
+      {definition.list === null ? null : (
+        <DownloadCsv client={client} formId={formId} idBase="records-export" query={() => ({ search, sort, parent: null, filter })} />
+      )}
+      {/* Never the tree's, but a run begun in the grid keeps its button and its live region while it is open. */}
+      {treeShown && lines.run.state === 'closed' ? null : <LinesButton lines={lines} idBase="records-lines" />}
+    </>
+  )
+  const shape =
+    tree === null ? null : (
+      <Segmented
+        legend="Show the records as"
+        name="records-shape"
+        className="records-shape"
+        options={[
+          { value: 'grid', label: 'Grid' },
+          { value: 'tree', label: 'Tree' },
+        ]}
+        value={list.shape}
+        onChange={list.setShape}
+      />
     )
 
   return (
     <section className="panel master" id="master" aria-labelledby="records-heading" hidden={hidden}>
-      <div className="section-head">
-        <h3 id="records-heading" className="section-heading" tabIndex={-1} ref={headingRef}>
-          Records
-        </h3>
-        {canCreate ? (
-          <button type="button" className="primary" ref={newRef} onClick={onNew}>
-            New record
-          </button>
-        ) : null}
-        {definition.list === null ? null : (
-          <DownloadCsv client={client} formId={formId} idBase="records-export" query={() => ({ search, sort, parent: null, filter })} />
-        )}
-        {/* Never the tree's, but a run begun in the grid keeps its button and its live region while it is open. */}
-        {treeShown && lines.run.state === 'closed' ? null : <LinesButton lines={lines} idBase="records-lines" />}
-      </div>
-      <LinesRegion lines={lines} idBase="records-lines" />
-      {tree === null ? null : (
-        <Segmented
-          legend="Show the records as"
-          name="records-shape"
-          className="records-shape"
-          options={[
-            { value: 'grid', label: 'Grid' },
-            { value: 'tree', label: 'Tree' },
-          ]}
-          value={shape}
-          onChange={setShape}
-        />
-      )}
-      {tree !== null && shape === 'tree' ? (
-        <RecordTree
-          key={treeRead}
-          client={client}
-          formId={formId}
-          definition={definition}
-          field={tree}
-          labelledBy="records-heading"
-          openToken={openToken}
-          onOpen={onTreeOpen}
-        />
+      {everyday ? (
+        <>
+          <EverydayBar
+            title={noun}
+            headingRef={bothRefs(headingRef, bar.titleRef)}
+            laying={bar.laying}
+            display={
+              <>
+                {shape}
+                {treeShown ? null : columnsTool}
+              </>
+            }
+            end={newRecord}
+          >
+            {treeShown ? null : views?.row}
+            {treeShown ? null : searchTool}
+            {treeShown || !filters ? null : <AsText idBase="records-filter" open={typed[0]} onToggle={typed[1]} />}
+          </EverydayBar>
+          <span id="records-heading" className="unseen">
+            Records
+          </span>
+        </>
       ) : (
-        <HeaderFilterContext.Provider value={headerFilters}>
-          <RecordGrid
-            ref={grid}
+        <div className="section-head">
+          <h3 id="records-heading" className="section-heading" tabIndex={-1} ref={headingRef}>
+            Records
+          </h3>
+          {newRecord}
+          {files}
+        </div>
+      )}
+      {/* One element in both frames: what is under it, the grid first, is the same when the page changes, and is never made again. */}
+      <div className="list">
+        <LinesRegion lines={lines} idBase="records-lines" />
+        {everyday ? null : shape}
+        {tree !== null && treeShown ? (
+          <RecordTree
+            key={list.treeRead}
             client={client}
             formId={formId}
             definition={definition}
-            columns={columns}
-            choices={state.choices}
-            widths={state.widths}
+            field={tree}
             labelledBy="records-heading"
-            parent={null}
-            search={search}
-            filter={filter}
-            sort={sort}
             openToken={openToken}
-            canCreate={canCreate}
-            toolbarStart={
-              <>
-                {searchBlock}
-                <ViewPicker
-                  idBase="records"
-                  views={views}
-                  own={mine.own}
-                  filter={filter}
-                  sort={sort}
-                  onPick={state.pick}
-                  onSave={(name) => mine.save({ name, filter, sort })}
-                  named={viewName(filter, filterable)}
-                  onRemove={mine.remove}
-                />
-                <ColumnsPanel
-                  idBase="records-columns"
-                  columns={columns}
-                  choices={state.choices}
-                  onChoices={state.setChoices}
-                  onReset={state.resetChoices}
-                  measure={(field) => grid.current?.widthOf(field) ?? null}
-                  onWidths={(changes) => grid.current?.setWidths(changes)}
-                />
-                {!panelShown(filterable, filter) ? null : (
-                  <GridFilter
-                    idBase="records-filter"
-                    fields={filterable}
-                    moves={definition.moves}
-                    filter={filter}
-                    onFilter={state.setFilter}
-                    // Nothing matched a search: the search is the way out, which the grid's line offers.
-                    empty={unmatched && search.trim() === ''}
-                    slash
-                    onLeave={() => grid.current?.focusFirst()}
-                  />
-                )}
-              </>
-            }
-            refit={refit}
-            bench="master-bench"
-            {...(remove === undefined ? {} : { remove })}
-            after={after}
-            {...(selection.offered ? { choose: selection.rows, aboveWell: <SelectionBar selection={selection} idBase="records-choice" /> } : {})}
-            drilling={drilling}
-            {...(edit === undefined ? {} : { edit })}
-            {...(onNewRow === undefined ? {} : { onNewRow })}
-            onOpen={onOpen}
-            onSort={state.setSort}
-            onWidths={state.setWidths}
-            onFiltered={setUnmatched}
-            onClearSearch={() => {
-              box.clear()
-              searchRef.current?.focus()
-            }}
+            onOpen={onTreeOpen}
           />
-        </HeaderFilterContext.Provider>
-      )}
+        ) : (
+          <HeaderFilterContext.Provider value={list.headers}>
+            <RecordGrid
+              ref={grid}
+              client={client}
+              formId={formId}
+              definition={definition}
+              columns={columns}
+              choices={state.choices}
+              widths={state.widths}
+              labelledBy="records-heading"
+              parent={null}
+              search={search}
+              filter={filter}
+              sort={sort}
+              openToken={openToken}
+              canCreate={canCreate}
+              toolbarStart={
+                everyday ? (
+                  <>
+                    {filterTool}
+                    {views?.own}
+                  </>
+                ) : (
+                  <>
+                    {searchTool}
+                    {views === null ? null : (
+                      <div className="view-picker">
+                        {views.row}
+                        {views.own}
+                      </div>
+                    )}
+                    {columnsTool}
+                    {filterTool}
+                  </>
+                )
+              }
+              {...(everyday ? { foot: files } : {})}
+              refit={refit}
+              bench="master-bench"
+              {...(remove === undefined ? {} : { remove })}
+              after={after}
+              {...(selection.offered
+                ? { choose: selection.rows, aboveWell: <SelectionBar selection={selection} idBase="records-choice" foot={everyday} /> }
+                : {})}
+              drilling={drilling}
+              {...(edit === undefined ? {} : { edit })}
+              {...(onNewRow === undefined ? {} : { onNewRow })}
+              onOpen={onOpen}
+              onSort={state.setSort}
+              onWidths={state.setWidths}
+              onFiltered={list.setUnmatched}
+              onClearSearch={() => {
+                box.clear()
+                searchRef.current?.focus()
+              }}
+            />
+          </HeaderFilterContext.Provider>
+        )}
+      </div>
     </section>
   )
 }

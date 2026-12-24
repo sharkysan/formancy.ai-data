@@ -17,6 +17,18 @@ import type { PanelField } from './filter-terms.js'
  * and each shows it whatever changed it. One per grid, on a row of its own.
  */
 
+/** As text: the button that shows a grid's filter as the line it is typed in, and hides it. */
+export function AsText({ idBase, open, onToggle }: { idBase: string; open: boolean; onToggle: (open: boolean) => void }): ReactElement {
+  return (
+    <button type="button" className="button quiet disclosure" aria-expanded={open} aria-controls={`${idBase}-typed`} onClick={() => onToggle(!open)}>
+      <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
+        <path d={open ? 'M2 4l4 4 4-4' : 'M4 2l4 4-4 4'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      As text
+    </button>
+  )
+}
+
 export function GridFilter({
   idBase,
   fields,
@@ -26,6 +38,7 @@ export function GridFilter({
   empty,
   slash = false,
   onLeave,
+  typed,
 }: {
   idBase: string
   /** The fields the list is filtered by (`panelFields`), offered or not. */
@@ -40,37 +53,22 @@ export function GridFilter({
   slash?: boolean
   /** Where the keyboard goes when Esc leaves the line. */
   onLeave?: () => void
+  /** Whether the line is shown, and showing it, where the everyday page's bar holds As text (0210): the hint is then heard, not seen. */
+  typed?: readonly [boolean, (open: boolean) => void]
 }): ReactElement {
   const line = useMemo(() => lineFields(fields, moves), [fields, moves])
   const undoing = useUndo(filter, onFilter)
-  const [typing, setTyping] = useState(false)
+  const own = useState(false)
+  const [typing, setTyping] = typed ?? own
   return (
     <div className="filter-block">
       {line.length === 0 ? null : (
         <>
-          <div className="filter-bar">
-            <p className="hint filter-hint" id={`${idBase}-hint`}>
+          <div className={typed === undefined ? 'filter-bar' : undefined}>
+            <p className={typed === undefined ? 'hint filter-hint' : 'unseen'} id={`${idBase}-hint`}>
               Filter a column by its funnel, or by Alt+Down on its header. On a cell, = keeps the rows with its value.
             </p>
-            <button
-              type="button"
-              className="button quiet disclosure"
-              aria-expanded={typing}
-              aria-controls={`${idBase}-typed`}
-              onClick={() => setTyping(!typing)}
-            >
-              <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
-                <path
-                  d={typing ? 'M2 4l4 4 4-4' : 'M4 2l4 4-4 4'}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              As text
-            </button>
+            {typed === undefined ? <AsText idBase={idBase} open={typing} onToggle={setTyping} /> : null}
           </div>
           <div id={`${idBase}-typed`} hidden={!typing}>
             <FilterLine

@@ -25,6 +25,13 @@ which are kept unchanged under a heading of their own below it (0171).
   Density, at the foot of Forms: rows of 40, 32 or 26 pixels and the controls
   around them, text one size. With no choice made it is 32 with a mouse and
   40 under a finger, where every row was 36, so everybody's page changes.
+- **The host page has an everyday page beside the classic one**
+  ([0210](docs/decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)):
+  one bar over the list and the record, side by side and filling the window,
+  the first record 90 pixels from the top where it was 394. Each person
+  chooses, by Everyday page at the foot of Forms, and nothing open or typed is
+  lost. A host application keeps the classic page; the live demo opens on the
+  everyday one.
 
 ### Changed
 

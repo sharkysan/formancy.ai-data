@@ -69,17 +69,7 @@ function moved(key: string, at: number, count: number): number | null {
   return null
 }
 
-export function ViewPicker({
-  idBase,
-  views,
-  own,
-  filter,
-  sort,
-  onPick,
-  onSave,
-  onRemove,
-  named = '',
-}: {
+interface ViewPickerProps {
   /** What the name box's and the line's ids start with: one row of views per grid. */
   idBase: string
   /** The views the server offered this person (`list.views`), in its order. */
@@ -97,7 +87,26 @@ export function ViewPicker({
   onRemove: (name: string) => Promise<string | null>
   /** What the name box offers while it is empty, and Save keeps the view under: the conditions in words. */
   named?: string
-}): ReactElement | null {
+}
+
+/** A grid's views in the two parts a frame places: the row of buttons, and what is done with a view of the person's own, with the line that says how it went. */
+export interface ViewParts {
+  row: ReactElement | null
+  own: ReactElement
+}
+
+/** Both parts in one place, under each other: every grid's but the Records grid's, whose frame places them (0210). */
+export function ViewPicker(props: ViewPickerProps): ReactElement | null {
+  const parts = useViewPicker(props)
+  return parts === null ? null : (
+    <div className="view-picker">
+      {parts.row}
+      {parts.own}
+    </div>
+  )
+}
+
+export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave, onRemove, named = '' }: ViewPickerProps): ViewParts | null {
   const offered = viewMatching(views, filter, sort)
   const mine = offered === null ? viewMatching(own, filter, sort) : null
   const yours = offered === null && mine === null && (filter.length > 0 || sort.length > 0)
@@ -153,81 +162,83 @@ export function ViewPicker({
     after(() => (rowRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? nameRef.current)?.focus())
   }
 
-  return (
-    <div className="view-picker">
-      {!choosing ? null : (
-        <div
-          ref={rowRef}
-          role="toolbar"
-          aria-label="Views"
-          className="view-row"
-          onKeyDown={move}
-          onBlur={(event) => {
-            // The keyboard has left the row: its stop is the button pressed again.
-            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null)
-          }}
-        >
-          {choices.map((choice) => (
-            <button
-              key={choice.key}
-              type="button"
-              className={choice.mine ? 'button view-mine' : 'button'}
-              aria-pressed={choice.key === pressed}
-              tabIndex={choice.key === stop ? 0 : -1}
-              onFocus={() => setFocused(choice.key)}
-              onClick={() => {
-                if (choice.key === pressed || choice.lists === null) return
-                onPick(choice.lists.filter, choice.lists.sort)
-              }}
-            >
-              {choice.mine ? <span className="view-whose">Your view</span> : null}
-              {/* The space stands outside the span: a name can be computed from each element's text trimmed, which made it "Your viewRush". */}
-              {choice.mine ? ` ${choice.name}` : choice.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {yours ? (
-        <form
-          className="view-choose"
-          onSubmit={(event) => {
-            event.preventDefault()
-            // An empty box is the conditions in words, which it offers.
-            const given = name.trim() === '' ? named.trim() : name.trim()
-            void answer(() => onSave(given), `Saved your view “${given}”.`)
-          }}
-        >
-          <label htmlFor={`${idBase}-name`}>Name of your view</label>
-          <input
-            id={`${idBase}-name`}
-            ref={nameRef}
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={`${idBase}-said`}
-            placeholder={named === '' ? undefined : named}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <button type="submit" className="button" aria-disabled={busy ? 'true' : undefined} aria-describedby={`${idBase}-said`}>
-            Save as view
+  return {
+    row: !choosing ? null : (
+      <div
+        ref={rowRef}
+        role="toolbar"
+        aria-label="Views"
+        className="view-row"
+        onKeyDown={move}
+        onBlur={(event) => {
+          // The keyboard has left the row: its stop is the button pressed again.
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null)
+        }}
+      >
+        {choices.map((choice) => (
+          <button
+            key={choice.key}
+            type="button"
+            className={choice.mine ? 'button view-mine' : 'button'}
+            aria-pressed={choice.key === pressed}
+            tabIndex={choice.key === stop ? 0 : -1}
+            onFocus={() => setFocused(choice.key)}
+            onClick={() => {
+              if (choice.key === pressed || choice.lists === null) return
+              onPick(choice.lists.filter, choice.lists.sort)
+            }}
+          >
+            {choice.mine ? <span className="view-whose">Your view</span> : null}
+            {/* The space stands outside the span: a name can be computed from each element's text trimmed, which made it "Your viewRush". */}
+            {choice.mine ? ` ${choice.name}` : choice.name}
           </button>
-        </form>
-      ) : mine !== null ? (
-        <button
-          type="button"
-          className="button"
-          aria-disabled={busy ? 'true' : undefined}
-          aria-describedby={`${idBase}-said`}
-          onClick={() => void answer(() => onRemove(mine.name), `Removed your view “${mine.name}”.`)}
-        >
-          Remove your view
-        </button>
-      ) : null}
-      {/* Named, as Download's line is, so the grid's own line stays the section's first status with no name. */}
-      <p role="status" id={`${idBase}-said`} className="status view-said" data-kind={said?.kind} aria-label="Your views">
-        {said?.said === undefined ? (said?.text ?? '') : <ServerDid said={said.said}>{said.text}</ServerDid>}
-      </p>
-    </div>
-  )
+        ))}
+      </div>
+    ),
+    own: (
+      <>
+        {yours ? (
+          <form
+            className="view-choose"
+            onSubmit={(event) => {
+              event.preventDefault()
+              // An empty box is the conditions in words, which it offers.
+              const given = name.trim() === '' ? named.trim() : name.trim()
+              void answer(() => onSave(given), `Saved your view “${given}”.`)
+            }}
+          >
+            <label htmlFor={`${idBase}-name`}>Name of your view</label>
+            <input
+              id={`${idBase}-name`}
+              ref={nameRef}
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={`${idBase}-said`}
+              placeholder={named === '' ? undefined : named}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <button type="submit" className="button" aria-disabled={busy ? 'true' : undefined} aria-describedby={`${idBase}-said`}>
+              Save as view
+            </button>
+          </form>
+        ) : mine !== null ? (
+          <button
+            type="button"
+            className="button"
+            aria-disabled={busy ? 'true' : undefined}
+            aria-describedby={`${idBase}-said`}
+            onClick={() => void answer(() => onRemove(mine.name), `Removed your view “${mine.name}”.`)}
+          >
+            Remove your view
+          </button>
+        ) : null}
+        {/* Named, as Download's line is, so the grid's own line stays the section's first status with no name. */}
+        <p role="status" id={`${idBase}-said`} className="status view-said" data-kind={said?.kind} aria-label="Your views">
+          {said?.said === undefined ? (said?.text ?? '') : <ServerDid said={said.said}>{said.text}</ServerDid>}
+        </p>
+      </>
+    ),
+  }
 }

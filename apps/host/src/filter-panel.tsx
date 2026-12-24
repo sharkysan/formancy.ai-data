@@ -1,49 +1,31 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, ReactElement } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactElement } from 'react'
 import type { FilterDays, LineField, ListFilterTerm, LookupRow } from '@formancy/data-client'
 import { conditionText } from '@formancy/data-client'
 import { createPortal } from 'react-dom'
 import { draftOf, edited, termOf } from './filter-draft.js'
-import { composing, FilterValues } from './filter-values.js'
+import { FilterValues } from './filter-values.js'
 import { useLookupSearch } from './use-lookup-search.js'
 import type { LookupFind } from './use-lookup-search.js'
+import { useOver } from './use-over.js'
+import type { CloseHow } from './use-over.js'
 
 /*
  * A column's filter, opened from its header (0205): a small dialog under
  * the header, holding the controls that fit the column's values
  * (filter-values.tsx) and the column's condition as they show it.
  *
- * Only Done, Enter and Clear change the filter. Escape and Close give up
- * what was typed and give the keyboard back to the header; so does a press
- * outside, which leaves the keyboard where it pressed. Tab goes round inside
- * it. It is no modal dialog: the grid behind it can be seen and pressed.
+ * Only Done, Enter and Clear change the filter. Escape, Close and a press
+ * outside give up what was typed; where the panel stands and what its keys
+ * do is use-over.ts's, which Display shares (0210).
  *
  * It is drawn over the page and not in the grid, whose header would cut it
  * off, and where no rule of the page's stylesheet reaches: in the header's
  * own `<main>`, so it is in the page's landmarks as the header is.
  */
 
-/** What the panel keeps from the window's edges, and stands off its header, in CSS pixels. */
-const MARGIN = 16
-const GAP = 4
-/** The widest the panel is: narrower only in a window that has no room for it. */
+/** The widest the panel is, in CSS pixels: narrower only in a window that has no room for it. */
 const WIDEST = 320
-/** The least room under a header for the panel to open there, where there is more above it. */
-const ROOM = 320
-
-/** Where the panel stands for a header at `box`: under it, or over it where there is more room; from the header's left edge, or as near it as keeps the panel in the window. */
-function placeOf(box: DOMRect): CSSProperties {
-  const under = window.innerHeight - box.bottom - GAP - MARGIN
-  const over = box.top - GAP - MARGIN
-  const below = under >= ROOM || under >= over
-  const width = Math.min(WIDEST, window.innerWidth - 2 * MARGIN)
-  return {
-    width: `${String(width)}px`,
-    left: `${String(Math.max(MARGIN, Math.min(box.left, window.innerWidth - MARGIN - width)))}px`,
-    ...(below ? { top: `${String(box.bottom + GAP)}px` } : { bottom: `${String(window.innerHeight - box.top + GAP)}px` }),
-    maxHeight: `${String(Math.max(0, below ? under : over))}px`,
-  }
-}
 
 export interface FilterPanelProps {
   field: LineField
@@ -59,8 +41,8 @@ export interface FilterPanelProps {
   records?: LookupFind | undefined
   /** The column's condition from here on, null for none, and the records picked for it, which the page has yet to hear of. */
   onApply: (term: ListFilterTerm | null, picked: readonly LookupRow[]) => void
-  /** The panel is done with: `back`, the keyboard goes to the header, or `left`, it is where a press outside put it. */
-  onClose: (how: 'back' | 'left') => void
+  /** The panel is done with: `back`, the keyboard goes to the header. */
+  onClose: (how: CloseHow) => void
 }
 
 export function FilterPanel({ field, days = null, term, said, anchor, records, onApply, onClose }: FilterPanelProps): ReactElement {
@@ -81,23 +63,7 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
     if (!touched) setDraft(draftOf(field, term))
   }
 
-  const [place, setPlace] = useState<CSSProperties>(() => placeOf(anchor.getBoundingClientRect()))
-  useEffect(() => {
-    let frame = 0
-    // In the next frame: AG Grid moves its header after its rows have scrolled.
-    const follow = (event: Event): void => {
-      if (event.target instanceof Node && panel.current?.contains(event.target) === true) return
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => setPlace(placeOf(anchor.getBoundingClientRect())))
-    }
-    window.addEventListener('scroll', follow, true)
-    window.addEventListener('resize', follow)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', follow, true)
-      window.removeEventListener('resize', follow)
-    }
-  }, [anchor])
+  const { place, keyDown } = useOver({ panel, anchor, widest: WIDEST, onClose })
 
   // A box to type in, or the first value ticked, or the first there is, or the choice made: before the paint, so no key
   // pressed as the panel appears is the header's.
@@ -110,20 +76,6 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
       first('input:checked')
     control?.focus()
   }, [])
-
-  const close = useRef(onClose)
-  close.current = onClose
-  useEffect(() => {
-    const pressed = (event: PointerEvent): void => {
-      const target = event.target instanceof Element ? event.target : null
-      if (target === null || panel.current?.contains(target) === true) return
-      // The button that opened it closes it itself.
-      if (anchor.contains(target) && target.closest('button') !== null) return
-      close.current('left')
-    }
-    document.addEventListener('pointerdown', pressed, true)
-    return () => document.removeEventListener('pointerdown', pressed, true)
-  }, [anchor])
 
   function done(): void {
     const read = termOf(field, draft)
@@ -141,23 +93,6 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
         picked.filter((row) => named.includes(row.token)),
       )
     onClose('back')
-  }
-
-  function keyDown(event: KeyboardEvent<HTMLDivElement>): void {
-    if (composing(event.nativeEvent)) return
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onClose('back')
-      return
-    }
-    if (event.key !== 'Tab') return
-    // Round from the last button to the first and back; between them Tab is
-    // the browser's, which also takes it from part to part of a date.
-    const buttons = [...(panel.current?.querySelectorAll('button') ?? [])]
-    const from = event.shiftKey ? buttons[0] : buttons.at(-1)
-    if (event.target !== from) return
-    event.preventDefault()
-    ;(event.shiftKey ? buttons.at(-1) : buttons[0])?.focus()
   }
 
   const kept = draft.kept === null ? null : `${said ?? field.label}. Done keeps it; what you set here takes its place.`

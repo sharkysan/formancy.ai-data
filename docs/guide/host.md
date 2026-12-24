@@ -16,6 +16,20 @@ pnpm build
 FORMANCY_DATA_SERVER=http://127.0.0.1:4390 pnpm --filter @formancy/data-host dev   # http://localhost:4393
 ```
 
+The workspace is drawn as one of two pages, and each person chooses
+([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
+The classic page has every tool in sight, each grid and the record in a
+panel, and is what a host application gets. The everyday page is for
+working through a list: one bar with the views, Search, As text, Display and
+New record; under it the list and the record side by side, filling the
+window; and at the list's foot its line, Previous and Next rows, Download and
+Import CSV, and, once records are chosen, what may be done with them. Everyday
+page, at the foot of Forms, goes there, and Page in Display goes back. What
+is open, typed, chosen and scrolled to stays, and the server is asked for
+nothing. Both are one workspace, so what follows holds on either; where it
+names a place, it is the classic page's. Display holds what the classic page
+keeps in three places: Density, Layout, and the grid's Columns.
+
 Sign in with a host token, and Forms lists the published forms you may read
 ([0045](../decisions/0045-the-runtime-plane-lists-the-forms-a-person-may-read-and-nothing-about-the-others.md)),
 under their groups' headings in alphabetical order, the forms in no group

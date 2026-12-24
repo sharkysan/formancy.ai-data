@@ -15,8 +15,17 @@
  * browser, and a query string is part of a request line a proxy may log.
  */
 
+import type { Page } from './page.js'
+
 export const LAYOUTS = ['side-by-side', 'stacked', 'separate', 'drill'] as const
 export type Layout = (typeof LAYOUTS)[number]
+
+export const LAYOUT_LABELS: Readonly<Record<Layout, string>> = {
+  'side-by-side': 'Side by side',
+  stacked: 'Stacked',
+  separate: 'Separate views',
+  drill: 'Drill down',
+}
 
 export const VIEWS = ['records', 'record'] as const
 export type View = (typeof VIEWS)[number]
@@ -80,19 +89,35 @@ export function levelShown(place: { view: View | null; level?: number | null | u
   return place.view === 'record' ? (place.level ?? 1) : 0
 }
 
+/** The layout nobody chose: Separate views on a phone (UX-SPEC D14); elsewhere Side by side on the everyday page (0210), and Stacked, the records above the record, on the classic one. */
+export function usualLayout(page: Page, phone: boolean): Layout {
+  return phone ? 'separate' : page === 'everyday' ? 'side-by-side' : 'stacked'
+}
+
 /**
  * Where a person arrives after signing in: the fragment's form when the menu
  * names it, and never otherwise -- a form outside the menu is not asked for;
  * the fragment's layout, else the one the viewer chose last in this browser
- * (0145), else the window's: Separate views on a phone (UX-SPEC D14) and
- * Stacked elsewhere, the records above the record; and the records view,
+ * (0145), else the page's and the window's (`usualLayout`); and the records view,
  * since no record is open yet. The workspace writes this place over the
  * address it arrived on, so whatever else the address said -- a key it does
  * not read, a record token pasted in -- does not stay in the history.
  */
-export function arrival({ hash, menu, phone, kept }: { hash: string; menu: readonly string[]; phone: boolean; kept: Layout | null }): Place {
+export function arrival({
+  hash,
+  menu,
+  phone,
+  kept,
+  page = 'classic',
+}: {
+  hash: string
+  menu: readonly string[]
+  phone: boolean
+  kept: Layout | null
+  page?: Page
+}): Place {
   const asked = readFragment(hash)
   const form = asked.form !== null && menu.includes(asked.form) ? asked.form : null
-  const layout = asked.layout ?? kept ?? (phone ? 'separate' : 'stacked')
+  const layout = asked.layout ?? kept ?? usualLayout(page, phone)
   return { form, layout, view: 'records' }
 }

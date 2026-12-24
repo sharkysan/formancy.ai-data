@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import type { MouseEvent, ReactElement } from 'react'
 import type { DemoSession } from './demo.js'
+import type { Page } from './page.js'
 import { SaveContext, saveFile } from './save-file.js'
 import type { SaveFile } from './save-file.js'
 import { SignIn } from './sign-in.js'
@@ -39,11 +40,14 @@ export function Host({
   base = '',
   session,
   save = saveFile,
+  page,
 }: {
   fetch: typeof globalThis.fetch
   base?: string
   session?: DemoSession | undefined
   save?: SaveFile
+  /** The page the workspace is drawn as until a person chooses (0210): Classic, but for the live demo's build. */
+  page?: Page | undefined
 }): ReactElement {
   const [signedIn, setSignedIn] = useState<SignedIn | null>(null)
   // Signed out from the workspace, rather than arrived: the question takes
@@ -89,6 +93,7 @@ export function Host({
           >
             <Workspace
               signedIn={signedIn}
+              {...(page === undefined ? {} : { page })}
               onSignOut={() => {
                 setSignedIn(null)
                 setSignedOut(true)

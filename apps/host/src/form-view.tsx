@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement, ReactNode, RefObject } from 'react'
 import type { DataClient, FormMenuEntry, PublishedForm } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
@@ -11,6 +11,7 @@ import { detailTarget, gone, rowTarget, SAVE_OUT } from './deletion.js'
 import type { DeleteTarget } from './deletion.js'
 import { Detail } from './detail.js'
 import { DrillLevel } from './drill-level.js'
+import { EverydayBar } from './everyday-bar.js'
 import { FormHead, savedWith } from './form-head.js'
 import { columnsOf } from './grid-datasource.js'
 import { offersNewRow } from './grid-edit.js'
@@ -18,6 +19,7 @@ import type { GridRow } from './grid-datasource.js'
 import { useGuardContext } from './guard.js'
 import type { Layout, View } from './layout.js'
 import { levelOpens } from './lookup-opens.js'
+import { FrameContext } from './page.js'
 import { renderersOf } from './panes.js'
 import { axisOf } from './prefs.js'
 import type { Axis, RendererChoice, Shares } from './prefs.js'
@@ -326,18 +328,32 @@ export function FormView({
   /** Drill down's trail: the records, the record, and each level held down to the one shown. */
   const crumbs = trailOf(title, open === null ? null : open.kind === 'record' ? { token: open.token, name: master.name } : 'new', drill.path, drill.shown)
 
+  const everyday = useContext(FrameContext).page === 'everyday'
+  const chooseLayout = (next: Layout): void => onLayout(next, next === 'drill' ? drill.enter(open !== null) : undefined, true)
+  const laying = { layout, onLayout: chooseLayout, note }
+  const recordsHidden = drilling ? drill.shown !== 0 : paged && view === 'record'
+  const together = savedWith(definition, title)
+
   return (
     <>
-      <FormHead
-        title={title}
-        formId={formId}
-        operations={definition.operations}
-        layout={layout}
-        note={note}
-        together={savedWith(definition, title)}
-        headingRef={headingRef}
-        onLayout={(next) => onLayout(next, next === 'drill' ? drill.enter(open !== null) : undefined, true)}
-      />
+      {everyday ? (
+        <>
+          {/* The Records panel draws it over the lanes while it is shown (records.tsx). */}
+          {recordsHidden ? <EverydayBar title={title} headingRef={(element) => void (headingRef.current = element)} laying={laying} /> : null}
+          {together === null ? null : <p className="hint bar-note">{together}</p>}
+        </>
+      ) : (
+        <FormHead
+          title={title}
+          formId={formId}
+          operations={definition.operations}
+          layout={layout}
+          note={note}
+          together={together}
+          headingRef={headingRef}
+          onLayout={chooseLayout}
+        />
+      )}
       {notice}
       {drilling ? <Trail crumbs={crumbs} compact={phone} onUp={(at, button) => drill.up(at, () => button.focus())} /> : null}
       <div className="lanes" data-layout={layout} data-view={paged ? view : 'records'} data-line={splitter?.axis} ref={lanes} style={style}>
@@ -348,7 +364,8 @@ export function FormView({
           definition={definition}
           noun={title}
           columns={columns}
-          hidden={drilling ? drill.shown !== 0 : paged && view === 'record'}
+          hidden={recordsHidden}
+          bar={everyday && !recordsHidden ? { titleRef: headingRef, laying } : undefined}
           openToken={open?.kind === 'record' ? open.token : null}
           canCreate={canCreate}
           headingRef={recordsHeading}

@@ -120,7 +120,23 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       return { parts: { Records: records(page) } }
     },
 
+    'host-everyday': async (page) => {
+      // The form's own view and the record beside its list, as the page is drawn for; then the page itself, from the classic one's foot of Forms.
+      await records(page).getByRole('toolbar', { name: 'Views', exact: true }).getByRole('button', { name: 'Online orders', exact: true }).click()
+      await records(page).getByRole('status').filter({ hasText: 'Rows 1–6.' }).waitFor()
+      await layout(page, 'Side by side')
+      const order = detail(page, `Order k1:${ORDER}`)
+      await order.getByRole('tab', { name: `Order k1:${ORDER}`, exact: true }).click()
+      await page.getByRole('button', { name: 'Everyday page', exact: true }).click()
+      await page.getByRole('button', { name: 'Display', exact: true }).waitFor()
+      await untilSnapshot(order, /combobox "Customer\*?"(?: \[[a-z]+\])*: Muster AG/, { within, what: "the order's customer" })
+      return { parts: { Forms: page.getByRole('navigation', { name: HOST.forms, exact: true }), Page: page.getByRole('main') } }
+    },
+
     'host-drill-down': async (page) => {
+      // The classic page again, which host-everyday left, by the way back its Display has.
+      await page.getByRole('button', { name: 'Display', exact: true }).click()
+      await page.getByRole('dialog', { name: 'Display', exact: true }).getByRole('radio', { name: 'Classic', exact: true }).click()
       // Online orders again, the form's view: clara's own is kept on the server, and shown by nothing after.
       await records(page).getByRole('toolbar', { name: 'Views', exact: true }).getByRole('button', { name: 'Online orders', exact: true }).click()
       await records(page).getByRole('status').filter({ hasText: 'Rows 1–6.' }).waitFor()

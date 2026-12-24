@@ -242,6 +242,10 @@ moment can both succeed, and nothing deletes a draft (0065).
    the one kept in this browser, else compact, or comfortable where the main
    pointer is a finger, and a change of it redraws the grids where they stand
    ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+   The page is the one kept, else the deployment's, Classic unless it says
+   otherwise; a layout nobody chose is Side by side on the everyday page and
+   changes with the page, and the grid, the record and what is typed stay
+   ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
    Nothing of it reaches the server.
 
 Held by data-identity's `identity.test.ts`, `identity-keys.test.ts` and

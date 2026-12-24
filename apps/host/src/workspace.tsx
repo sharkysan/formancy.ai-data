@@ -4,14 +4,17 @@ import type { FormMenuEntry, PublishedForm } from '@formancy/data-client'
 import { useAddressRequests, useHistory } from './address.js'
 import { useAfterRender } from './after-render.js'
 import { DensityContext, useDensity } from './density.js'
+import { DISPLAY_BUTTON } from './display.js'
 import { childFormsOf, levelFormOf } from './child-forms.js'
 import type { ChildForm } from './children.js'
 import { linkedForms } from './form-list.js'
 import { FormView } from './form-view.js'
-import { FormsNav } from './forms-nav.js'
+import { FormsNav, PAGE_CHOICE } from './forms-nav.js'
 import { GuardContext, useGuard } from './guard.js'
-import { arrival } from './layout.js'
+import { arrival, usualLayout } from './layout.js'
 import type { Layout, Place, View } from './layout.js'
+import { FrameContext, usePage } from './page.js'
+import type { Page } from './page.js'
 import { browserStorage, readLayout, readRenderer, readShare, writeLayout, writeRenderer, writeShare } from './prefs.js'
 import type { Axis, RendererChoice, Shares } from './prefs.js'
 import type { SignedIn } from './sign-in.js'
@@ -30,7 +33,7 @@ type Opened =
  * with it: the Forms the person may read, and the open form in main. It
  * holds what spans forms -- the address, the layout, the renderer choice,
  * the shares of Side by side's split and Stacked's line, the density
- * (0209), and the unsaved-changes guard -- and FormView holds one form.
+ * (0209), which page it is drawn as (0210), and the unsaved-changes guard -- and FormView holds one form.
  * Forms lists, below the groups, the forms linked to the one open, once its
  * definition has answered (0144).
  *
@@ -44,7 +47,16 @@ type Opened =
  * form's definition that answers after another form was chosen is dropped,
  * a refusal included.
  */
-export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignOut: () => void }): ReactElement {
+export function Workspace({
+  signedIn,
+  onSignOut,
+  page: otherwise = 'classic',
+}: {
+  signedIn: SignedIn
+  onSignOut: () => void
+  /** The page drawn until the viewer chooses one (0210): the deployment's. */
+  page?: Page
+}): ReactElement {
   const { client, menu } = signedIn
   const guard = useGuard()
   const after = useAfterRender()
@@ -52,13 +64,20 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
   const ids = useMemo(() => menu.forms.map((form) => form.id), [menu])
   const narrow = useMedia('(max-width: 56rem)')
   const phone = useMedia('(max-width: 40rem)')
+  /** Forms is a band over the page (narrow.css). */
+  const banded = useMedia('(max-width: 80rem)')
   const { density, choose: chooseDensity } = useDensity()
+  const { page, choose: choosePage } = usePage(otherwise)
+  /** The page changed, told to what is made below: the frame is the same object until what it says changes. */
+  const turned = useRef<(next: Page) => void>(() => undefined)
+  const frame = useMemo(() => ({ page, onPage: (next: Page) => turned.current(next), density, onDensity: chooseDensity }), [page, density, chooseDensity])
   const [first] = useState(() =>
     arrival({
       hash: window.location.hash,
       menu: ids,
       phone: typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 40rem)').matches,
       kept: readLayout(storage),
+      page,
     }),
   )
   const [place, setPlaceState] = useState<Place>({ form: null, layout: first.layout, view: 'records' })
@@ -158,6 +177,19 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
     if (chose) writeLayout(storage, layout)
   }
 
+  /**
+   * The page changed. A layout nobody chose is the page's own, so it changes
+   * with the page; one the person chose, or an address named, stays. And the
+   * choice of a page is in the frame that page draws, so the keyboard
+   * follows it into the other.
+   */
+  turned.current = (next) => {
+    const usual = usualLayout(next, phone)
+    if (readLayout(storage) === null && placeRef.current.layout === usualLayout(page, phone) && usual !== placeRef.current.layout) changeLayout(usual)
+    choosePage(next)
+    after(() => document.getElementById(next === 'everyday' && placeRef.current.form !== null ? DISPLAY_BUTTON : PAGE_CHOICE)?.focus())
+  }
+
   /** A line moved: its share, and the other line's left where it was. */
   const moveShare = (axis: Axis, share: number): void => setShares((now) => ({ ...now, [axis]: share }))
 
@@ -176,7 +208,7 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
   const signOut = (): void => guard.ask({ kind: 'sign-out' }, onSignOut, () => signOutRef.current?.focus())
 
   return (
-    <div className="workspace" data-density={density}>
+    <div className="workspace" data-density={density} data-page={page}>
       <FormsNav
         menu={menu}
         current={place.form}
@@ -184,8 +216,8 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
         linked={opened?.state === 'open' ? { title: opened.entry.title, forms: linkedForms(menu, opened.entry, opened.definition.opens) } : null}
         headingRef={formsHeading}
         signOutRef={signOutRef}
-        density={density}
-        onDensity={chooseDensity}
+        frame={frame}
+        narrow={banded}
         onChoose={choose}
         onSignOut={signOut}
       />
@@ -198,37 +230,39 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
             <p className="hint">Choose a form under Forms.</p>
           </section>
         ) : opened.state === 'open' ? (
-          <DensityContext.Provider value={density}>
-            <GuardContext.Provider value={guard}>
-              {/* A person's own views, shared by the open form's grids and heard afresh for each form opened (0128). */}
-              <OwnViewsScope key={opened.entry.id}>
-                <FormView
-                  key={opened.entry.id}
-                  client={client}
-                  entry={opened.entry}
-                  definition={opened.definition}
-                  childForms={opened.children}
-                  layout={place.layout}
-                  view={place.view}
-                  level={place.level}
-                  historyView={historyView}
-                  narrow={narrow}
-                  phone={phone}
-                  renderer={renderer}
-                  shares={shares}
-                  notice={guard.pending === null ? null : <UnsavedNotice pending={guard.pending} onKeep={guard.keep} onDiscard={guard.discard} />}
-                  headingRef={formHeading}
-                  onLayout={changeLayout}
-                  onView={changeView}
-                  onRenderer={chooseRenderer}
-                  onSplit={moveShare}
-                  onSplitSettled={(axis, share) => writeShare(storage, axis, share)}
-                  childFormsOf={childrenFor}
-                  formOf={formOf}
-                />
-              </OwnViewsScope>
-            </GuardContext.Provider>
-          </DensityContext.Provider>
+          <FrameContext.Provider value={frame}>
+            <DensityContext.Provider value={density}>
+              <GuardContext.Provider value={guard}>
+                {/* A person's own views, shared by the open form's grids and heard afresh for each form opened (0128). */}
+                <OwnViewsScope key={opened.entry.id}>
+                  <FormView
+                    key={opened.entry.id}
+                    client={client}
+                    entry={opened.entry}
+                    definition={opened.definition}
+                    childForms={opened.children}
+                    layout={place.layout}
+                    view={place.view}
+                    level={place.level}
+                    historyView={historyView}
+                    narrow={narrow}
+                    phone={phone}
+                    renderer={renderer}
+                    shares={shares}
+                    notice={guard.pending === null ? null : <UnsavedNotice pending={guard.pending} onKeep={guard.keep} onDiscard={guard.discard} />}
+                    headingRef={formHeading}
+                    onLayout={changeLayout}
+                    onView={changeView}
+                    onRenderer={chooseRenderer}
+                    onSplit={moveShare}
+                    onSplitSettled={(axis, share) => writeShare(storage, axis, share)}
+                    childFormsOf={childrenFor}
+                    formOf={formOf}
+                  />
+                </OwnViewsScope>
+              </GuardContext.Provider>
+            </DensityContext.Provider>
+          </FrameContext.Provider>
         ) : (
           <section className="panel nothing" aria-labelledby="form-heading">
             <h2 id="form-heading" className="form-title" tabIndex={-1} ref={formHeading}>

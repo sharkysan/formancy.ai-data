@@ -2,13 +2,17 @@ import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement, RefObject } from 'react'
 import type { FormMenu } from '@formancy/data-client'
 import { DensityChoice } from './density-choice.js'
-import type { Density } from './density.js'
 import { FindForm, plain } from './find-form.js'
 import { FormGroups } from './form-groups.js'
 import { formList } from './form-list.js'
 import type { Layout } from './layout.js'
 import { LinkedForms, useKeptKeyboard } from './linked-forms.js'
 import type { Linked } from './linked-forms.js'
+import { PageChoice } from './page-choice.js'
+import type { Frame } from './page.js'
+
+/** The id of the way to the other page, which the keyboard goes to where Display is not drawn. */
+export const PAGE_CHOICE = 'page-choice'
 
 /**
  * The forms this person may read (0045), as the server's menu names them
@@ -32,9 +36,9 @@ export function FormsNav({
   linked,
   headingRef,
   signOutRef,
-  density,
-  onDensity,
-  onChoose,
+  frame,
+  narrow = false,
+  onChoose: choose,
   onSignOut,
 }: {
   menu: FormMenu
@@ -44,13 +48,22 @@ export function FormsNav({
   linked: Linked | null
   headingRef: RefObject<HTMLHeadingElement | null>
   signOutRef: RefObject<HTMLButtonElement | null>
-  density: Density
-  onDensity: (density: Density) => void
+  /** The page and its density, chosen at the foot on the classic page: the everyday page has Display (0210). */
+  frame: Frame
+  /** The window draws Forms over the page rather than beside it: the everyday page then folds the list away once a form is open (0210). */
+  narrow?: boolean
   /** A form chosen; `from` is what the keyboard goes back to if the person keeps their unsaved work. */
   onChoose: (formId: string, from: HTMLElement) => void
   onSignOut: () => void
 }): ReactElement {
   const [search, setSearch] = useState('')
+  const [unfolded, setUnfolded] = useState(false)
+  const folds = frame.page === 'everyday' && narrow && current !== null
+  const folded = folds && !unfolded
+  const onChoose = (formId: string, from: HTMLElement): void => {
+    setUnfolded(false)
+    choose(formId, from)
+  }
   const box = useRef<HTMLInputElement>(null)
   const lists = useRef<HTMLDivElement>(null)
   const list = formList(menu.forms, search)
@@ -75,31 +88,43 @@ export function FormsNav({
       <h2 className="eyebrow forms-heading" id="forms-heading" tabIndex={-1} ref={headingRef}>
         Forms
       </h2>
-      {menu.forms.length === 0 ? (
-        <p role="status" className="status" data-kind="loading">
-          No forms you may read.
-        </p>
-      ) : (
-        <FindForm
-          search={search}
-          matched={list.matched}
-          total={menu.forms.length}
-          box={box}
-          onSearch={setSearch}
-          onChoose={onChoose}
-          onDown={() => {
-            const [first] = links()
-            first?.focus()
-            return first !== undefined
-          }}
-        />
-      )}
-      <div className="forms-lists" ref={lists} onKeyDown={onListKey}>
-        <FormGroups list={list} {...linking} />
-        {linked === null ? null : <LinkedForms linked={linked} {...linking} />}
+      {folds ? (
+        <button type="button" className="button quiet forms-toggle" aria-expanded={!folded} aria-controls="forms-fold" onClick={() => setUnfolded(folded)}>
+          {folded ? 'Show the forms' : 'Hide the forms'}
+        </button>
+      ) : null}
+      <div id="forms-fold" className="forms-fold" hidden={folded}>
+        {menu.forms.length === 0 ? (
+          <p role="status" className="status" data-kind="loading">
+            No forms you may read.
+          </p>
+        ) : (
+          <FindForm
+            search={search}
+            matched={list.matched}
+            total={menu.forms.length}
+            box={box}
+            onSearch={setSearch}
+            onChoose={onChoose}
+            onDown={() => {
+              const [first] = links()
+              first?.focus()
+              return first !== undefined
+            }}
+          />
+        )}
+        <div className="forms-lists" ref={lists} onKeyDown={onListKey}>
+          <FormGroups list={list} {...linking} />
+          {linked === null ? null : <LinkedForms linked={linked} {...linking} />}
+        </div>
       </div>
       <div className="forms-foot">
-        <DensityChoice density={density} onDensity={onDensity} />
+        {frame.page === 'everyday' && current !== null ? null : (
+          <>
+            <PageChoice id={PAGE_CHOICE} page={frame.page} onPage={frame.onPage} />
+            <DensityChoice density={frame.density} onDensity={frame.onDensity} />
+          </>
+        )}
         <button type="button" className="button" ref={signOutRef} onClick={onSignOut}>
           Sign out
         </button>

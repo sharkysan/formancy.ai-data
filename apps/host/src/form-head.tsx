@@ -1,12 +1,10 @@
 import type { ReactElement, RefObject } from 'react'
 import { fieldHeading } from '@formancy/data-client'
 import type { PublishedForm } from '@formancy/data-client'
-import { LAYOUTS } from './layout.js'
+import { LAYOUT_LABELS, LAYOUTS } from './layout.js'
 import type { Layout } from './layout.js'
 import { operationTags } from './operations.js'
 import { Segmented } from './segmented.js'
-
-const LAYOUT_LABELS: Readonly<Record<Layout, string>> = { 'side-by-side': 'Side by side', stacked: 'Stacked', separate: 'Separate views', drill: 'Drill down' }
 
 /**
  * What a form whose rows are saved with their record says of it (0155):
