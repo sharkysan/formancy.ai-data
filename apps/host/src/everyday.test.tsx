@@ -155,7 +155,9 @@ describe.each(ENGINES)('the everyday page on $engine', ({ formId }) => {
     await user.click(screen.getByRole('button', { name: 'Display' }))
     await user.click(within(await display()).getByRole('radio', { name: 'Separate views' }))
     await user.keyboard('{Escape}')
-    await openFirst(user)
+    // Enter on a row opens its record and moves there, which a press does not (0047).
+    within(grid()).getAllByRole('gridcell')[0]?.focus()
+    await user.keyboard('{Enter}')
     await screen.findByRole('button', { name: 'Back to the records' }, ARRIVES)
     expect({
       titles: screen.getAllByRole('heading', { level: 2, name: 'Order' }).length,
