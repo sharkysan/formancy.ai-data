@@ -130,7 +130,15 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       await page.getByRole('button', { name: 'Everyday page', exact: true }).click()
       await page.getByRole('button', { name: 'Display', exact: true }).waitFor()
       await untilSnapshot(order, /combobox "Customer\*?"(?: \[[a-z]+\])*: Muster AG/, { within, what: "the order's customer" })
-      return { parts: { Forms: page.getByRole('navigation', { name: HOST.forms, exact: true }), Page: page.getByRole('main') } }
+      return {
+        parts: {
+          // The page's name and its legal line, at the head and the foot of Forms there.
+          Name: page.getByRole('banner'),
+          Forms: page.getByRole('navigation', { name: HOST.forms, exact: true }),
+          Page: page.getByRole('main'),
+          Legal: page.getByRole('contentinfo'),
+        },
+      }
     },
 
     'host-drill-down': async (page) => {
