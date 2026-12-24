@@ -59,7 +59,8 @@ function edited(from, to, text = OVERLAY) {
   expect(text.split(from).length, `"${from}" occurs once`).toBe(2)
   return text.replace(from, to)
 }
-const DIGEST = 'sha256:9b49eed8f62806d5d45ddf59ecefb5710429598ea6d3fcccd2af938f621b2b07'
+/** The cloudflared the overlay names, at its tag and digest, at its tag alone, and the digest: read, so that moving it is no edit here. */
+const [PINNED, TAGGED, DIGEST] = /(cloudflare\/cloudflared:[\d.]+)@(sha256:[0-9a-f]{64})/.exec(OVERLAY)
 
 describe('the overlay', () => {
   // The baseline: every case below is one edit away from it.
@@ -86,16 +87,8 @@ describe('the overlay', () => {
       ['"--config", "/etc/formancy-cloudflare/config.yml", "run"]', '"--config", "/etc/formancy-cloudflare/config.yml", "--token", "x", "run"]'],
       /is given --token, a secret on its command line/,
     ],
-    [
-      ':latest',
-      [`cloudflare/cloudflared:2026.10.0@${DIGEST}\n    command`, 'cloudflare/cloudflared:latest\n    command'],
-      /not cloudflare\/cloudflared at a release tag and a digest/,
-    ],
-    [
-      'a tag without a digest',
-      [`cloudflare/cloudflared:2026.10.0@${DIGEST}\n    command`, 'cloudflare/cloudflared:2026.10.0\n    command'],
-      /neither built from this checkout nor pinned by digest/,
-    ],
+    [':latest', [`${PINNED}\n    command`, 'cloudflare/cloudflared:latest\n    command'], /not cloudflare\/cloudflared at a release tag and a digest/],
+    ['a tag without a digest', [`${PINNED}\n    command`, `${TAGGED}\n    command`], /neither built from this checkout nor pinned by digest/],
     [
       'metrics on every interface',
       ['"--metrics", "127.0.0.1:20241", "--management', '"--metrics", "0.0.0.0:20241", "--management'],

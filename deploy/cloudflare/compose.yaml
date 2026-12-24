@@ -37,7 +37,7 @@ services:
   # included, which the guide says.
   cloudflared:
     profiles: [cloudflare]
-    image: cloudflare/cloudflared:2026.10.0@sha256:9b49eed8f62806d5d45ddf59ecefb5710429598ea6d3fcccd2af938f621b2b07
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     command: ["tunnel", "--loglevel", "info", "--metrics", "127.0.0.1:20241", "--management-diagnostics=false", "--config", "/etc/formancy-cloudflare/config.yml", "run"]
     # compose.yaml's `edge` alone, beside the web front and nothing else of
     # the stack: whatever its ingress says, and whatever private network
