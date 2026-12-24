@@ -776,7 +776,13 @@ kept by `src/prefs.ts`, else in Stacked, or Separate views on a phone;
 Side by side's across the lanes' width and Stacked's down the window's
 height, none where Stacked's could not move, each share and its limits
 `src/prefs.ts`'s
-([0145](../decisions/0145-the-layout-is-the-persons.md)). `src/host.tsx`
+([0145](../decisions/0145-the-layout-is-the-persons.md)).
+`src/density.ts` holds the three densities, each one's heights of a grid's
+row and header, which every grid reads from its context, and which one is
+drawn; `src/density-choice.tsx` is the choice at the foot of Forms, and
+`src/styles/density.css` the three lengths the page's other stylesheets
+read
+([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)). `src/host.tsx`
 loads the workspace, AG Grid with it, only after sign-in.
 `src/plane.test.tsx` reads every request off the wire against the server's
 own `ROUTE_OPERATIONS`, fails on any other and on any it never sent; the

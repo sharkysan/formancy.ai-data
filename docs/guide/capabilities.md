@@ -460,6 +460,9 @@ get*](../../README.md#what-you-get) is the short version, and
   On the host page a column is filtered from a funnel in its header, by
   controls that fit it, or the whole filter typed as one line
   ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).
+  Each person chooses there how close together the page draws its records,
+  rows of 40, 32 or 26 pixels in one size of text, kept in their browser
+  ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
 - **An administrator names a form's list views**, each a filter and a sort,
   one of them perhaps the view the grid opens on, in the studio's
   Presentation step; they are published, reviewed, restored and carried

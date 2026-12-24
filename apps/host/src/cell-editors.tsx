@@ -94,8 +94,21 @@ function look(invalid: boolean): CSSProperties {
 /** The region a renderer's error summary focuses, in both renderers: the part a theme dresses it by. */
 const SUMMARY = '[data-formancy-part="error-summary"]'
 
-/** A checkbox: 24 pixels square, the least target WCAG 2.5.8 asks, in the violet a person acts with -- a row's box's look. */
-const BOX_LOOK: CSSProperties = { width: '24px', height: '24px', margin: '6px 0 0', accentColor: 'var(--client)', cursor: 'pointer' }
+/**
+ * A checkbox: 24 pixels square, the least target WCAG 2.5.8 asks, in the
+ * violet a person acts with -- a row's box's look -- and in the middle of its
+ * cell at every density (0209): set down from the top, it was cut off by a
+ * dense row's lower edge.
+ */
+const BOX_LOOK: CSSProperties = {
+  position: 'relative',
+  top: 'calc(50% - 12px)',
+  width: '24px',
+  height: '24px',
+  margin: 0,
+  accentColor: 'var(--client)',
+  cursor: 'pointer',
+}
 
 /** What a field's answer is as an editor's text: a number's digits, a string as it is, nothing for none. */
 function textOf(value: unknown): string {

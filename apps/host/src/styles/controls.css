@@ -10,7 +10,7 @@ button:where(:not(.sheet *, .grid-bench *)) {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.5rem;
+  min-height: var(--control-height);
   padding: 0 1rem;
   border: 1px solid var(--edge-strong);
   border-radius: 999px;
@@ -43,7 +43,7 @@ button:where(:not(.sheet *, .grid-bench *)) {
 .primary {
   display: inline-flex;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: var(--control-height);
   padding: 0 1.125rem;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -57,8 +57,8 @@ button:where(:not(.sheet *, .grid-bench *)) {
 input:where(:not(.sheet *, .grid-bench *)) {
   width: 100%;
   min-width: 0;
-  min-height: 2.5rem;
-  padding: 0.375rem 0.75rem;
+  min-height: var(--control-height);
+  padding: 0 0.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
   background: rgb(5 7 14 / 60%);

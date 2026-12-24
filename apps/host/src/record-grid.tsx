@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import type { GridApi } from 'ag-grid-community'
@@ -9,6 +9,7 @@ import { arrange } from './columns.js'
 import type { ColumnChoice } from './columns.js'
 import { liveDelete } from './delete-column.js'
 import type { RowDelete } from './delete-column.js'
+import { DensityContext, GRID_HEIGHTS } from './density.js'
 import { answered, createDatasource } from './grid-datasource.js'
 import type { DatasourceHooks, GridColumn, GridRow, GridSource, ListClient } from './grid-datasource.js'
 import type { OpenHow } from './grid-keys.js'
@@ -243,7 +244,8 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
 
   const { funnels, headers, filters } = useHeaderFilters(api)
   const filtering = useFilterPanel(api, filters, arranged)
-  const { fit, room, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths })
+  const heights = GRID_HEIGHTS[useContext(DensityContext)]
+  const { fit, room, sizeOnce, sizeWaiting, sizeColumns } = useGridSizing({ api, well, shown, refit, arranged, widths, heights })
   const { showSort, sorted } = useGridSort(api, sort, (told) => props.onSort(told))
   const { status, pager, asking, retryRef, line } = useGridLine({ quiet, parent: parent?.record, noun: props.noun })
 
@@ -524,7 +526,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         onPointerDown={() => held.press(true)}
       >
         <FunnelContext.Provider value={filtering.funnels}>
-          <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} />
+          <AgGridReact<GridRow> gridOptions={options} columnDefs={columnDefs} datasource={held.source} rowHeight={heights.row} headerHeight={heights.header} />
         </FunnelContext.Provider>
       </div>
       {filtering.panel}

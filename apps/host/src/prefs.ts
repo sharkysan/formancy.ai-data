@@ -5,8 +5,8 @@ import type { Layout } from './layout.js'
  * What one viewer's browser keeps of the workspace, and nothing else: which
  * renderer draws the record, and where the split between the records and
  * the record sits (0047, the person's decisions of 2026-10-10), the layout
- * they chose last and where Stacked's line sits (0145), whether the demo's
- * controls are shown (0146), and for each form a
+ * they chose last and where Stacked's line sits (0145), how close together
+ * the page is drawn (0209), whether the demo's controls are shown (0146), and for each form a
  * grid's columns and the list it shows, one value per kind of section
  * (0106, columns.ts). Kept in `localStorage` for that viewer alone; every
  * call is wrapped, because a browser with site data blocked throws on each
@@ -29,6 +29,7 @@ export const PREFERENCES = {
   layout: 'formancy-data-host.layout',
   split: 'formancy-data-host.split',
   stack: 'formancy-data-host.stack',
+  density: 'formancy-data-host.density',
   demo: 'formancy-data-host.demo',
   grid: 'formancy-data-host.grid.',
 } as const
@@ -78,8 +79,8 @@ export interface Limits {
  * panel is drawn as tall as. Not measured either, but summed from the
  * stylesheets' own heights and rounded up: the records' least, 18rem, is
  * their heading's row and the search's, 2.5rem each (controls.css), the
- * grid's header, its row of boxes and one row, 134 pixels at
- * grid-theme.ts's heights, and the panel's padding and gaps; the record's,
+ * grid's header, one row, its scrollbar and its frame, 102 pixels at the
+ * tallest of density.ts's heights (0209), and the panel's padding and gaps; the record's,
  * 12rem, is the 7.5rem the app bar and the form's header take above the
  * lanes on a wide window (workspace.css), the line's 0.75rem, and the
  * record's heading's row inside its panel's padding. 60 is where the two

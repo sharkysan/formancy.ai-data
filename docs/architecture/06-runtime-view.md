@@ -238,8 +238,11 @@ moment can both succeed, and nothing deletes a draft (0065).
    (`apps/host/src/split.tsx`) shares the window's height or the lanes'
    width, its limits from that size, its share kept apart from the other's;
    a window too short for Stacked's line to move has none
-   ([0145](../decisions/0145-the-layout-is-the-persons.md)). Nothing of it
-   reaches the server.
+   ([0145](../decisions/0145-the-layout-is-the-persons.md)). The density is
+   the one kept in this browser, else compact, or comfortable where the main
+   pointer is a finger, and a change of it redraws the grids where they stand
+   ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+   Nothing of it reaches the server.
 
 Held by data-identity's `identity.test.ts`, `identity-keys.test.ts` and
 `identity-file.test.ts` and the server's `identity-settings.test.ts`, a real

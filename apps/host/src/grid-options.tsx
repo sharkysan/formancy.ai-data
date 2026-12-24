@@ -24,7 +24,7 @@ import { cellText } from './grid-datasource.js'
 import type { GridRow } from './grid-datasource.js'
 import { keyOptions } from './grid-keys.js'
 import type { KeyCallbacks } from './grid-keys.js'
-import { roomGrid, ROW_HEIGHT } from './grid-theme.js'
+import { ROOM_GRID, roomGrid } from './grid-theme.js'
 import { funnelKey, HeaderCell } from './header-cell.js'
 import type { GridEdit } from './grid-edit-api.js'
 import { changedWidths, headerFloor, WIDEST } from './widths.js'
@@ -278,8 +278,8 @@ export function gridOptionsFor({ labelledBy, firstColumn, on }: { labelledBy: st
   const keys = keyOptions({ firstColumn, on })
   return {
     theme: roomGrid,
-    // The theme's rows, said again: a grid made inside a hidden view cannot measure its theme.
-    rowHeight: ROW_HEIGHT,
+    // The theme's rows, said again: a grid made inside a hidden view cannot measure its theme. The page's density goes over them (record-grid.tsx, 0209).
+    rowHeight: ROOM_GRID.rowHeight,
     defaultColDef: {
       ...keys.cell,
       // A field's column says otherwise (columnDefsOf); a row's Delete keeps its button's width.

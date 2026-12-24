@@ -120,7 +120,15 @@ it holds. The layout you choose
 is kept in this browser, and a page whose address names no layout opens in
 it; one that names a layout opens that one and keeps nothing, and Drill
 down reached by a lookup's Open is not kept
-([0145](../decisions/0145-the-layout-is-the-persons.md)). For the
+([0145](../decisions/0145-the-layout-is-the-persons.md)). Density, at the
+foot of Forms beside Sign out, is how close together the page is drawn:
+Comfortable, Compact or Dense, rows of 40, 32 or 26 pixels, the controls
+and the space around them with them, and text the same size in all three.
+It is Compact with a mouse and Comfortable under a finger until you choose,
+and then yours, kept in this browser. Changing it asks the server for
+nothing and leaves the page where it is, a cell you are typing in too. The
+record's own form does not change
+([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)). For the
 demo, one closed button at the end of the record's header, holds the
 renderer switch and Record token, which loads a record by its token; it
 stays as you left it in this browser (0146).

@@ -263,3 +263,4 @@ only enforcement is "we remember" says so plainly.
 | [0206](0206-a-filters-condition-may-hold-several-values-of-a-field.md) | A filter's condition may hold several values of a field, one of which a row holds | accepted; extended by 0208 |
 | [0207](0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md) | The release names the Cosign it signs with, and stays on 2 | accepted |
 | [0208](0208-a-columns-panel-ticks-several-of-its-values.md) | A column's panel ticks several of its values, and a lookup's takes several records | accepted |
+| [0209](0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md) | A person chooses how close together the host page draws its records: comfortable, compact or dense | accepted |

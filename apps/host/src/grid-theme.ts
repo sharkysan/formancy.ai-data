@@ -1,4 +1,5 @@
 import { themeQuartz } from 'ag-grid-community'
+import { GRID_HEIGHTS } from './density.js'
 
 /**
  * The grid in the room (0047, UX-SPEC §6.1): AG Grid Community's Quartz
@@ -22,8 +23,11 @@ import { themeQuartz } from 'ag-grid-community'
  *   (cell-editors.tsx), and AG Grid's own inputs, which the page draws
  *   none of, are given the same ground, text and edges.
  *
- * Sizes are AG Grid's pixels: 36px rows (the plugin's data-dense row), 14px
- * cells, a 13px header.
+ * Sizes are AG Grid's pixels: 14px cells and a 13px header at every
+ * density. The rows' height and the header's here are compact's; each grid
+ * is given its density's as grid options (density.ts, 0209), which AG Grid
+ * takes over the theme's -- and which a grid made inside a hidden view
+ * needs, since it cannot measure its theme.
  */
 export const ROOM_GRID = {
   backgroundColor: 'var(--ground)',
@@ -59,8 +63,8 @@ export const ROOM_GRID = {
   headerFontSize: 13,
   headerFontWeight: 600,
   spacing: 6,
-  rowHeight: 36,
-  headerHeight: 40,
+  rowHeight: GRID_HEIGHTS.compact.row,
+  headerHeight: GRID_HEIGHTS.compact.header,
   cellHorizontalPadding: 12,
   wrapperBorder: true,
   wrapperBorderRadius: 12,
@@ -72,7 +76,11 @@ export const ROOM_GRID = {
   browserColorScheme: 'dark',
 } as const
 
-/** The rows' height, said again as a grid option: a grid made inside a hidden view cannot measure its theme. */
-export const ROW_HEIGHT = ROOM_GRID.rowHeight
+/**
+ * What a cell's control is drawn in, a row's box or its Delete: the whole
+ * cell, the control in its middle whatever the density makes its height
+ * (0209).
+ */
+export const CONTROL_CELL = { display: 'flex', alignItems: 'center', height: '100%' } as const
 
 export const roomGrid = themeQuartz.withParams(ROOM_GRID)

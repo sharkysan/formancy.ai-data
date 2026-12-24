@@ -78,7 +78,7 @@
 .lines-column select {
   width: 100%;
   min-width: 0;
-  min-height: 2.5rem;
+  min-height: var(--control-height);
   padding: 0.375rem 0.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;

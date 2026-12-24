@@ -852,6 +852,12 @@ worked out from the stylesheets' heights, not measured; a scroll begun
 with a finger on the line moves it; and the layout a person chose is kept
 in their browser, the last viewer's on a shared machine
 ([0145](../decisions/0145-the-layout-is-the-persons.md)).
+So is the density, which no administrator can set: it does not reach the
+record's form, whose size is its theme's, nor a header whose label wraps;
+in dense the boxes of two rows are 2 pixels apart; and a row's height is
+said in the page and again in the browser gate, and a control's in the
+stylesheet
+([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
 While a sort or a new list is asked for, a grid shows the last list's
 rows, dimmed, under headers and a line that already say the new one, and
 after a new list is refused those rows stay while Previous rows and Next

@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { AgGridReact } from 'ag-grid-react'
 import type { ColDef, GridOptions, IDatasource } from 'ag-grid-community'
 import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import type { CsvCell } from '@formancy/data-client'
+import { DensityContext, GRID_HEIGHTS } from './density.js'
 import { GRID_MODULES } from './grid-options.js'
 import { wellHeight } from './grid-sizing.js'
-import { ROOM_GRID, roomGrid, ROW_HEIGHT } from './grid-theme.js'
+import { roomGrid } from './grid-theme.js'
 import type { LinesChecks } from './lines-flow.js'
 import { ALL_LINES, count, LINE_COLUMN, linesOf, REFUSED_LINES, WILL_BE_COLUMN, willBe } from './lines-said.js'
 import { Segmented } from './segmented.js'
@@ -49,7 +50,6 @@ function Nothing(): null {
 /** The grid's options for its life: no AG Grid words, nothing selected, edited or moved, and Tab out in one stop. */
 const OPTIONS: GridOptions<LineRow> = {
   theme: roomGrid,
-  rowHeight: ROW_HEIGHT,
   defaultColDef: { sortable: false, suppressMovable: true, resizable: true, editable: false, width: 160, minWidth: 72 },
   rowModelType: 'infinite',
   cacheBlockSize: LIST_PAGE_SIZE,
@@ -120,6 +120,7 @@ export function LinesGrid({
     ],
     [names],
   )
+  const heights = GRID_HEIGHTS[useContext(DensityContext)]
   const label = `Lines of ${run.file.name}`
   const first = at * LIST_PAGE_SIZE + 1
   const last = at * LIST_PAGE_SIZE + slice.length
@@ -144,13 +145,15 @@ export function LinesGrid({
       ) : null}
       <div
         className="grid-bench lines-bench"
-        style={{ position: 'relative', height: wellHeight(ROOM_GRID.headerHeight, slice.length, Number.POSITIVE_INFINITY) }}
+        style={{ position: 'relative', height: wellHeight(heights.row, heights.header, slice.length, Number.POSITIVE_INFINITY) }}
       >
         <AgGridReact<LineRow>
           modules={[...GRID_MODULES]}
           gridOptions={OPTIONS}
           columnDefs={columnDefs}
           datasource={source}
+          rowHeight={heights.row}
+          headerHeight={heights.header}
           onGridReady={(event) => event.api.setGridAriaProperty('label', label)}
         />
       </div>

@@ -900,6 +900,11 @@ user interface is the rule, and this is what each part of it rests on.
   first control and Tab going round inside it; closed, the keyboard is on
   the header again; and its refusal describes the box it is about
   ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).
+  The page is drawn at one of three densities, which change the space and
+  never the size of the text; nothing pressed is under 24 pixels in any of
+  them, which is what bounds a dense row, and every control is 44 in a
+  phone's window whatever the density
+  ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
   A choice of records is a column of real checkboxes, never the grid's
   own selection, which stays the open row: each box in a cell the arrow
   keys reach, out of the Tab order so the grid stays one stop, its Space

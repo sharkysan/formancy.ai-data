@@ -20,6 +20,11 @@ which are kept unchanged under a heading of their own below it (0171).
   view and in the filter line, `status = placed or shipped`. Upgrade
   `@formancy/data-client` before the server: an earlier client takes no
   form whose list offers it.
+- **A person chooses how close together the host page draws its records**
+  ([0209](docs/decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)):
+  Density, at the foot of Forms: rows of 40, 32 or 26 pixels and the controls
+  around them, text one size. With no choice made it is 32 with a mouse and
+  40 under a finger, where every row was 36, so everybody's page changes.
 
 ### Changed
 

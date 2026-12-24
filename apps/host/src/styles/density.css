@@ -1,0 +1,70 @@
+/* ----------------------------------------------------------------- density
+ *
+ * How close together the page is drawn (0209), as three lengths every other
+ * stylesheet here reads: a control's height, a panel's padding, and the gap
+ * between a panel's rows and between the panels. Comfortable's are the
+ * page's own, so the sign-in page, which has no density, is drawn at them.
+ * The grids' rows are AG Grid's, given to it in pixels (density.ts), and
+ * text is one size at every density.
+ *
+ * Dense keeps compact's controls: a segment is 8 pixels less than a control
+ * (workspace.css), and 24 is the least a target may be (WCAG 2.5.8). In a
+ * window as narrow as a phone's every control is 44 pixels whatever the
+ * density (narrow.css).
+ */
+
+:root {
+  --control-height: 2.5rem;
+  --panel-pad: 1rem;
+  --panel-gap: 0.75rem;
+}
+
+.workspace[data-density='compact'] {
+  --control-height: 2rem;
+  --panel-pad: 0.75rem;
+  --panel-gap: 0.5rem;
+}
+
+.workspace[data-density='dense'] {
+  --control-height: 2rem;
+  --panel-pad: 0.625rem;
+  --panel-gap: 0.375rem;
+}
+
+/* What stands above the lanes: the app bar's 3.5rem, a gap, the form's
+   header and a gap. The sticky panels start there and end a panel-gap's
+   comfortable 0.75rem above the window's edge. Said on the workspace, whose
+   density it is worked out from. */
+.workspace {
+  --above-lanes: calc(3.5rem + var(--control-height) + 2 * var(--panel-gap));
+  --lane-height: calc(100dvh - var(--above-lanes) - 0.75rem);
+}
+
+/* The choice of it, beside Sign out: a native select drawn as the page's
+   inputs are (controls.css). */
+.density {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.density select {
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 0.5rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ground) 60%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color-scheme: dark;
+}
+
+.density select:focus-visible {
+  outline: 2px solid var(--server);
+  outline-offset: 2px;
+  border-color: var(--client);
+}
