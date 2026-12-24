@@ -95,14 +95,23 @@ async function signInAsClara(page) {
   await page.getByRole('navigation', { name: 'Forms' }).waitFor(STARTED)
 }
 
-/** Opens the orders, on the view of those to ship they open on (0212), and then every one, waiting for each list's first page. */
-async function openOrders(page) {
+/**
+ * Opens the orders and shows every one, waiting for each list's first page.
+ * They open on those to ship (0212) until the visitor shows another view,
+ * which their browser keeps (0106): on a later visit, `again`, they open on
+ * every record, as the visit before left them.
+ */
+async function openOrders(page, { again = false } = {}) {
   await page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: 'Order order', exact: true }).click()
-  await says(records(page), /^Rows 1–\d+\. Filtered by Status\.$/)
   const views = records(page).getByRole('toolbar', { name: 'Views', exact: true })
-  await views.getByRole('button', { name: 'To ship', exact: true, pressed: true }).waitFor(WITHIN)
-  await views.getByRole('button', { name: 'All records', exact: true }).click()
+  const every = views.getByRole('button', { name: 'All records', exact: true })
+  if (!again) {
+    await says(records(page), /^Rows 1–\d+\. Filtered by Status\.$/)
+    await views.getByRole('button', { name: 'To ship', exact: true, pressed: true }).waitFor(WITHIN)
+    await every.click()
+  }
   await says(records(page), /^Rows 1–50; more follow\.$/)
+  await views.getByRole('button', { name: 'All records', exact: true, pressed: true }).waitFor(WITHIN)
 }
 
 /**
@@ -271,7 +280,7 @@ export async function demoPass({ origin, prefix, check, timed }) {
     })
     await page.goto(address)
     await signInAsClara(page)
-    await openOrders(page)
+    await openOrders(page, { again: true })
     const refused = await violationsOf(page)
     check(
       "under the examples page's policy, AG Grid's style elements are refused",

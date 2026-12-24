@@ -14,7 +14,8 @@
     orders and no other's.
   - The live demo's gate, in CI's `live-demo` job:
     `apps/host/scripts/browser/demo.mjs` finds the orders filtered by their
-    state with To ship pressed, and goes on over All records.
+    state with To ship pressed, goes on over All records, and finds that one
+    pressed when it comes back.
 
 ## Context
 
@@ -31,7 +32,10 @@ none, so its bar was half empty.
 first: **To ship**, the placed orders, the one that has waited longest first;
 **Shipped** and **Drafts**, newest first. All records stands before them, as
 in every list with views
-([0196](0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)).
+([0196](0196-a-grids-views-are-a-row-of-buttons-and-a-press-shows-one.md)). A visitor who shows
+another view finds that one when they come back: their browser keeps it, as on
+any host page
+([0106](0106-a-hosts-grid-keeps-its-columns-sort-and-view-in-the-viewers-browser.md)).
 
 **A view names a column**, as the demo's labels name a foreign key, and is
 mapped to the field the generator gave it when the image is built. One over a
