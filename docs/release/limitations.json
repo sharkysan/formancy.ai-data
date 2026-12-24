@@ -6194,6 +6194,32 @@
           "heldBy": "apps/host/src/filter-panel.test.tsx"
         }
       ]
+    },
+    "0209": {
+      "reviewed": "sha256:082c357ce301c1c8368533a7c326f3552bded84d00f94de1c1440350e482e3f0",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page's grids draw rows of 32 pixels with a mouse and 40 under a finger until a person chooses, where every row was 36: everybody's page changes with the upgrade.",
+          "heldBy": "apps/host/src/density.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "How close together the page is drawn is each person's choice, kept in their browser: an administrator cannot set it, and on a shared machine it is the last viewer's."
+        },
+        {
+          "area": "host",
+          "says": "The density changes the grids and the page around them, never the record's form, whose size is its theme's."
+        },
+        {
+          "area": "host",
+          "says": "In dense the boxes that choose two neighbouring records are 2 pixels apart, each 24 pixels square."
+        },
+        {
+          "area": "host",
+          "says": "Where a browser draws scrollbars over what scrolls, the page moves AG Grid's horizontal one under the rows by styles set on AG Grid's own elements, which an AG Grid upgrade could undo; the host's browser gate presses the last row's controls in every browser."
+        }
+      ]
     }
   }
 }

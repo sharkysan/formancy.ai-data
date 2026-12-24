@@ -43,7 +43,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.5rem;
+  min-height: var(--control-height);
   max-width: 100%;
   padding: 0 0.5rem;
   border: 1px solid transparent;

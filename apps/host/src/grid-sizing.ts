@@ -1,4 +1,3 @@
-import { ROW_HEIGHT } from './grid-theme.js'
 import type { ColumnWidth } from './widths.js'
 
 /*
@@ -67,22 +66,52 @@ export function hiddenWell(well: Element | null): boolean {
 const SCROLLBAR = 16
 const FRAME = 2
 
-/** A row pinned under the page (0180): its band and the 1px edge AG Grid draws with it, measured in Chromium on 2026-11-28. */
-const PINNED_ROW = ROW_HEIGHT + 1
+/**
+ * The scrollbar under a grid's page in a band of its own, which `wellHeight`
+ * has counted. Where the browser draws scrollbars over what scrolls, as
+ * phones and tablets do, AG Grid lays its bar over the last 16 pixels of the
+ * page: scrolled to its end, the middle of the last row's box, or of its
+ * Delete, was the bar's and could not be pressed in a compact or a dense row
+ * (0209). So the element the bar is placed in ends above it, and the bar goes
+ * to its foot, under the rows pinned there, which AG Grid lifts it over
+ * (0180). DOM reads: whether the bar lies over the page, from its position,
+ * and by how much it is lifted. Where it has room of its own, as with a
+ * mouse on most desks, nothing is set.
+ */
+export function scrollbarBand(container: HTMLElement): void {
+  const bar = container.querySelector<HTMLElement>('.ag-body-horizontal-scroll')
+  const root = bar?.offsetParent
+  if (bar === null || !(root instanceof HTMLElement)) return
+  const over = getComputedStyle(bar).position === 'absolute'
+  root.style.paddingBottom = over ? `${String(SCROLLBAR)}px` : ''
+  bar.style.translate = over && bar.style.bottom !== '' ? `0 ${bar.style.bottom}` : ''
+}
+
+/** What a row pinned under the page (0180) takes over its band: the 1px edge AG Grid draws with it, measured in Chromium on 2026-11-28. */
+const PINNED_EDGE = 1
 
 /**
- * How tall a well is for `rows` rows and `pinned` rows pinned under them
- * (0180): the header, a 36px band each (two when there are none), the 16px
+ * How tall a well is for `rows` rows, each `row` pixels at the page's
+ * density (0209), and `pinned` rows pinned under them (0180): the header, a band each (two when there are none), the 16px
  * scrollbar AG Grid keeps, each pinned row and its edge, and the frame --
  * and where the well's own max-height caps it, whole rows of the page only
  * in what the pinned rows leave, so no row is cut by the scrollbar's band
  * (UX-SPEC §3).
  */
-export function wellHeight(header: number, rows: number, cap: number, pinned = 0): number {
-  const under = pinned * PINNED_ROW
+export function wellHeight(row: number, header: number, rows: number, cap: number, pinned = 0): number {
+  const under = pinned * (row + PINNED_EDGE)
   let bands = Math.max(rows, 2)
-  if (Number.isFinite(cap)) bands = Math.max(2, Math.min(bands, Math.floor((cap - header - SCROLLBAR - FRAME - under) / ROW_HEIGHT)))
-  return Math.ceil(header + bands * ROW_HEIGHT + SCROLLBAR + FRAME + under)
+  if (Number.isFinite(cap)) bands = Math.max(2, Math.min(bands, Math.floor((cap - header - SCROLLBAR - FRAME - under) / row)))
+  return Math.ceil(header + bands * row + SCROLLBAR + FRAME + under)
+}
+
+/**
+ * The least a well may be, whatever shrinks it: its header, one whole row
+ * of `row` pixels, the scrollbar and the frame, and the rows pinned under
+ * the page, the new one among them (0180).
+ */
+export function wellLeast(row: number, header: number, pinned: number): number {
+  return Math.ceil(header + row + SCROLLBAR + FRAME + pinned * (row + PINNED_EDGE))
 }
 
 /**
@@ -92,7 +121,7 @@ export function wellHeight(header: number, rows: number, cap: number, pinned = 0
  * pass the well's cap and the last of them, the one the keyboard is in, is
  * cut off.
  */
-export function pinnedRoom(header: number, cap: number): number {
+export function pinnedRoom(row: number, header: number, cap: number): number {
   if (!Number.isFinite(cap)) return Number.POSITIVE_INFINITY
-  return Math.max(1, Math.floor((cap - header - SCROLLBAR - FRAME - 2 * ROW_HEIGHT) / PINNED_ROW))
+  return Math.max(1, Math.floor((cap - header - SCROLLBAR - FRAME - 2 * row) / (row + PINNED_EDGE)))
 }

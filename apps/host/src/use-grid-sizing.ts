@@ -3,9 +3,9 @@ import type { RefObject } from 'react'
 import type { GridApi } from 'ag-grid-community'
 import type { ArrangedColumn } from './columns.js'
 import type { GridRow } from './grid-datasource.js'
-import { hiddenWell, pinnedRoom, sizedToContent, sizing, wellHeight } from './grid-sizing.js'
+import type { GridHeights } from './density.js'
+import { hiddenWell, pinnedRoom, scrollbarBand, sizedToContent, sizing, wellHeight, wellLeast } from './grid-sizing.js'
 import type { SizeState, SizeWant } from './grid-sizing.js'
-import { ROW_HEIGHT } from './grid-theme.js'
 import { CONTENT_WIDTH } from './widths.js'
 import type { ColumnWidth } from './widths.js'
 
@@ -25,7 +25,8 @@ import type { ColumnWidth } from './widths.js'
  * And the grid's well as tall as its page and the rows pinned under it
  * (0180), never past its cap (`fit`): after each size, after each page the
  * grid lists or is refused, each time AG Grid says the grid's size or its
- * pinned rows changed, and each time the header's height does; and how many
+ * pinned rows changed, each time the header's height does, and when the
+ * page's density changes its rows' (0209); and how many
  * rows the well can pin under its page within that cap (`room`).
  *
  * A column whose width the person set is never sized, whatever asks
@@ -39,6 +40,7 @@ export function useGridSizing({
   refit,
   arranged,
   widths,
+  heights,
 }: {
   api: RefObject<GridApi<GridRow> | null>
   well: RefObject<HTMLDivElement | null>
@@ -48,13 +50,23 @@ export function useGridSizing({
   arranged: readonly ArrangedColumn[]
   /** The widths the person set (0151). */
   widths: readonly ColumnWidth[]
+  /** A row's height and a one-line header's, at the page's density (0209). */
+  heights: GridHeights
 }): {
   fit: () => void
   room: () => number
+  watch: () => void
   sizeOnce: () => void
   sizeWaiting: (rows: number) => void
   sizeColumns: (columns: readonly string[]) => void
 } {
+  /**
+   * The heights the grid is drawn at, read when its well is fitted: `fit` and
+   * `room` are the same functions at every density, since the grid's list is
+   * made with them and would be asked again for a change of spacing.
+   */
+  const at = useRef(heights)
+  at.current = heights
   /** The widths set, read when a size is made: a task after it is asked for. */
   const kept = useRef(widths)
   kept.current = widths
@@ -68,23 +80,32 @@ export function useGridSizing({
   const fit = useCallback(() => {
     const container = well.current
     if (container === null) return
-    const header = container.querySelector('.ag-header')?.getBoundingClientRect().height || 40
+    const header = container.querySelector('.ag-header')?.getBoundingClientRect().height || at.current.header
     const grid = api.current
     const pinned = grid === null || grid.isDestroyed() ? 0 : grid.getPinnedBottomRowCount()
-    const height = wellHeight(header, shown.current.loaded ? shown.current.rows : 0, Number.parseFloat(getComputedStyle(container).maxHeight), pinned)
+    const height = wellHeight(
+      at.current.row,
+      header,
+      shown.current.loaded ? shown.current.rows : 0,
+      Number.parseFloat(getComputedStyle(container).maxHeight),
+      pinned,
+    )
     container.style.height = `${String(height)}px`
     // Never shorter than its header and one whole row: a panel short of
-    // room shrinks the well to its least (records.css) -- and the rows
-    // pinned under the page, the new one among them (0180).
-    container.style.minHeight = `${String(Math.ceil(header + ROW_HEIGHT + 18 + pinned * (ROW_HEIGHT + 1)))}px`
+    // room shrinks the well to its least (records.css).
+    container.style.minHeight = `${String(wellLeast(at.current.row, header, pinned))}px`
+    scrollbarBand(container)
   }, [api, well, shown])
+
+  // AG Grid, whose effects run before its parent's, has the density's rows by now and says nothing of it.
+  useEffect(fit, [fit, heights])
 
   /** How many rows the well can pin under its page within its cap, two of the page's own kept above them (0180). A DOM read, as `fit`'s. */
   const room = useCallback(() => {
     const container = well.current
     if (container === null) return Number.POSITIVE_INFINITY
-    const header = container.querySelector('.ag-header')?.getBoundingClientRect().height || 40
-    return pinnedRoom(header, Number.parseFloat(getComputedStyle(container).maxHeight))
+    const header = container.querySelector('.ag-header')?.getBoundingClientRect().height || at.current.header
+    return pinnedRoom(at.current.row, header, Number.parseFloat(getComputedStyle(container).maxHeight))
   }, [well])
 
   /** `columns` sized to their content, but those whose width the person set: never past CONTENT_WIDTH, never below their floor. */
@@ -195,16 +216,22 @@ export function useGridSizing({
     sizeColumns(added)
   }, [arranged, widths, sizeColumns])
 
-  // The header's height changes after the well is fitted -- a label
-  // wrapping -- and a well fitted to the header as it was leaves less than a
-  // row under it: fitted again each time.
-  useEffect(() => {
-    const header = well.current?.querySelector('.ag-header')
-    if (header === null || header === undefined || typeof ResizeObserver !== 'function') return undefined
+  /**
+   * The well fitted again each time the header's height changes, or the
+   * scrollbar's: a label wrapping leaves less than a row under a header the
+   * well was not fitted to, and AG Grid gives its scrollbar a height, laying
+   * it over the page or not, a moment after the grid is drawn. Asked once the
+   * grid is ready: before, it has drawn neither.
+   */
+  const watching = useRef<ResizeObserver | null>(null)
+  const watch = useCallback(() => {
+    if (typeof ResizeObserver !== 'function') return
+    watching.current?.disconnect()
     const observer = new ResizeObserver(() => fit())
-    observer.observe(header)
-    return () => observer.disconnect()
+    watching.current = observer
+    for (const part of well.current?.querySelectorAll('.ag-header, .ag-body-horizontal-scroll') ?? []) observer.observe(part)
   }, [well, fit])
+  useEffect(() => () => watching.current?.disconnect(), [])
 
-  return { fit, room, sizeOnce, sizeWaiting, sizeColumns }
+  return { fit, room, watch, sizeOnce, sizeWaiting, sizeColumns }
 }

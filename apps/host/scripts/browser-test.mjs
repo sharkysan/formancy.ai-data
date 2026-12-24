@@ -187,6 +187,11 @@
 //     it on the preview's heading, its grid of every line and then of the
 //     refused one alone; the records created on the outcome's heading; and
 //     Close back on Import CSV -- each state measured as every state is;
+//   - the density (0209): the orders' Records drawn dense and comfortable,
+//     every other state being compact, the page's own with a mouse -- each
+//     row as tall as its density says, nothing pressed in one past its
+//     cell's edge, the Records panel sticking where it is drawn beside the
+//     sidebar, the choice kept, and each state measured as every state is;
 //   - Drill down (0090): a customer, one of its orders and that order's
 //     line three levels down, the trail naming each; Tab reaches the
 //     trail's buttons in order, Enter on a crumb puts the keyboard on its
@@ -270,7 +275,7 @@
 // CSV's, an order's lines saved with it, an action's, an action over the
 // records chosen, the open record edited in its row, the filter's, the views', the rows
 // kept while the next are asked for, the columns', Drill down's, a column's
-// width, records created from a CSV file, a customer list that goes on, Stacked's line and the short window,
+// width, records created from a CSV file, the density, a customer list that goes on, Stacked's line and the short window,
 // the Open beside a lookup's box, and the policy's allowance.
 //
 // `pnpm test:browser`, which builds first, runs it once per browser
@@ -306,6 +311,7 @@ import { besideProblems, besideReadings } from './browser/beside.mjs'
 import { choosingJourney } from './browser/choosing.mjs'
 import { columnsJourney } from './browser/columns.mjs'
 import { deleteJourney } from './browser/deleting.mjs'
+import { densityJourney } from './browser/density.mjs'
 import { drillJourney } from './browser/drilling.mjs'
 import { editingJourney } from './browser/editing.mjs'
 import { exportJourney } from './browser/exporting.mjs'
@@ -491,6 +497,8 @@ async function run(gate, browser) {
           ...widthsJourney(plane, gate, run),
           // On the orders' Records, two records created from a CSV file, the region closed at its end.
           ...linesJourney(plane, gate),
+          // Every state before these is drawn compact, as those after are.
+          ...densityJourney(gate),
           ...moreJourney(plane, gate),
         ]) {
           await act(page)
@@ -580,7 +588,7 @@ async function run(gate, browser) {
   // A failed check fails the run in recordedPerBrowser, which says so.
   if (gate.failures().length > 0) return
   console.log(
-    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
+    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
   )
 }
 

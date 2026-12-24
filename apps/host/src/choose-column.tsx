@@ -3,6 +3,7 @@ import type { CSSProperties, ReactElement } from 'react'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import type { ChosenRows } from './chosen-rows.js'
 import type { GridRow } from './grid-datasource.js'
+import { CONTROL_CELL } from './grid-theme.js'
 import { headerFloor } from './widths.js'
 
 /*
@@ -64,16 +65,18 @@ function ChooseCell(params: ICellRendererParams<GridRow> & { choice: ChosenRows 
   // A row with no token, or none at a version, cannot be addressed by a run: no box. Nor a row pinned under the page (0180), which is of no page.
   if (row === undefined || token === null || row.version === null || params.node.rowPinned != null) return null
   return (
-    <input
-      type="checkbox"
-      tabIndex={-1}
-      ref={box}
-      style={BOX_LOOK}
-      aria-label={`Choose ${choice.name(token)}`}
-      title={mark}
-      checked={chosen}
-      onChange={() => choice.toggle(row)}
-    />
+    <span style={CONTROL_CELL}>
+      <input
+        type="checkbox"
+        tabIndex={-1}
+        ref={box}
+        style={BOX_LOOK}
+        aria-label={`Choose ${choice.name(token)}`}
+        title={mark}
+        checked={chosen}
+        onChange={() => choice.toggle(row)}
+      />
+    </span>
   )
 }
 

@@ -50,6 +50,8 @@ function Nav({ linked = LINKED, chosen = [] }: { linked?: Linked | null; chosen?
       linked={linked}
       headingRef={createRef()}
       signOutRef={createRef()}
+      density="compact"
+      onDensity={() => {}}
       onChoose={(id) => void chosen.push(id)}
       onSignOut={() => {}}
     />

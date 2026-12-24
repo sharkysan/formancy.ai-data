@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement, RefObject } from 'react'
 import type { FormMenu } from '@formancy/data-client'
+import { DensityChoice } from './density-choice.js'
+import type { Density } from './density.js'
 import { FindForm, plain } from './find-form.js'
 import { FormGroups } from './form-groups.js'
 import { formList } from './form-list.js'
@@ -12,7 +14,8 @@ import type { Linked } from './linked-forms.js'
  * The forms this person may read (0045), as the server's menu names them
  * (0144): Find a form (`find-form.tsx`), then the forms under their groups
  * (`form-groups.tsx`, 0143), narrowed as the person types, then the forms
- * linked to the one open (`linked-forms.tsx`), then Sign out. A sidebar on
+ * linked to the one open (`linked-forms.tsx`), then what is the person's and no form's: Density
+ * (`density-choice.tsx`, 0209) and Sign out. A sidebar on
  * a wide window and a band of tabs on a narrower one (UX-SPEC §5.4). The
  * search narrows the groups and not the linked forms, and stays as typed
  * after a form is chosen until the person empties it.
@@ -29,6 +32,8 @@ export function FormsNav({
   linked,
   headingRef,
   signOutRef,
+  density,
+  onDensity,
   onChoose,
   onSignOut,
 }: {
@@ -39,6 +44,8 @@ export function FormsNav({
   linked: Linked | null
   headingRef: RefObject<HTMLHeadingElement | null>
   signOutRef: RefObject<HTMLButtonElement | null>
+  density: Density
+  onDensity: (density: Density) => void
   /** A form chosen; `from` is what the keyboard goes back to if the person keeps their unsaved work. */
   onChoose: (formId: string, from: HTMLElement) => void
   onSignOut: () => void
@@ -92,6 +99,7 @@ export function FormsNav({
         {linked === null ? null : <LinkedForms linked={linked} {...linking} />}
       </div>
       <div className="forms-foot">
+        <DensityChoice density={density} onDensity={onDensity} />
         <button type="button" className="button" ref={signOutRef} onClick={onSignOut}>
           Sign out
         </button>

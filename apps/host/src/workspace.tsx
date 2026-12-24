@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import type { FormMenuEntry, PublishedForm } from '@formancy/data-client'
 import { useAddressRequests, useHistory } from './address.js'
 import { useAfterRender } from './after-render.js'
+import { DensityContext, useDensity } from './density.js'
 import { childFormsOf, levelFormOf } from './child-forms.js'
 import type { ChildForm } from './children.js'
 import { linkedForms } from './form-list.js'
@@ -28,8 +29,8 @@ type Opened =
  * The host page's workspace (0047), the chunk loaded after sign-in, AG Grid
  * with it: the Forms the person may read, and the open form in main. It
  * holds what spans forms -- the address, the layout, the renderer choice,
- * the shares of Side by side's split and Stacked's line, and the
- * unsaved-changes guard -- and FormView holds one form.
+ * the shares of Side by side's split and Stacked's line, the density
+ * (0209), and the unsaved-changes guard -- and FormView holds one form.
  * Forms lists, below the groups, the forms linked to the one open, once its
  * definition has answered (0144).
  *
@@ -51,6 +52,7 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
   const ids = useMemo(() => menu.forms.map((form) => form.id), [menu])
   const narrow = useMedia('(max-width: 56rem)')
   const phone = useMedia('(max-width: 40rem)')
+  const { density, choose: chooseDensity } = useDensity()
   const [first] = useState(() =>
     arrival({
       hash: window.location.hash,
@@ -174,7 +176,7 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
   const signOut = (): void => guard.ask({ kind: 'sign-out' }, onSignOut, () => signOutRef.current?.focus())
 
   return (
-    <div className="workspace">
+    <div className="workspace" data-density={density}>
       <FormsNav
         menu={menu}
         current={place.form}
@@ -182,6 +184,8 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
         linked={opened?.state === 'open' ? { title: opened.entry.title, forms: linkedForms(menu, opened.entry, opened.definition.opens) } : null}
         headingRef={formsHeading}
         signOutRef={signOutRef}
+        density={density}
+        onDensity={chooseDensity}
         onChoose={choose}
         onSignOut={signOut}
       />
@@ -194,35 +198,37 @@ export function Workspace({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
             <p className="hint">Choose a form under Forms.</p>
           </section>
         ) : opened.state === 'open' ? (
-          <GuardContext.Provider value={guard}>
-            {/* A person's own views, shared by the open form's grids and heard afresh for each form opened (0128). */}
-            <OwnViewsScope key={opened.entry.id}>
-              <FormView
-                key={opened.entry.id}
-                client={client}
-                entry={opened.entry}
-                definition={opened.definition}
-                childForms={opened.children}
-                layout={place.layout}
-                view={place.view}
-                level={place.level}
-                historyView={historyView}
-                narrow={narrow}
-                phone={phone}
-                renderer={renderer}
-                shares={shares}
-                notice={guard.pending === null ? null : <UnsavedNotice pending={guard.pending} onKeep={guard.keep} onDiscard={guard.discard} />}
-                headingRef={formHeading}
-                onLayout={changeLayout}
-                onView={changeView}
-                onRenderer={chooseRenderer}
-                onSplit={moveShare}
-                onSplitSettled={(axis, share) => writeShare(storage, axis, share)}
-                childFormsOf={childrenFor}
-                formOf={formOf}
-              />
-            </OwnViewsScope>
-          </GuardContext.Provider>
+          <DensityContext.Provider value={density}>
+            <GuardContext.Provider value={guard}>
+              {/* A person's own views, shared by the open form's grids and heard afresh for each form opened (0128). */}
+              <OwnViewsScope key={opened.entry.id}>
+                <FormView
+                  key={opened.entry.id}
+                  client={client}
+                  entry={opened.entry}
+                  definition={opened.definition}
+                  childForms={opened.children}
+                  layout={place.layout}
+                  view={place.view}
+                  level={place.level}
+                  historyView={historyView}
+                  narrow={narrow}
+                  phone={phone}
+                  renderer={renderer}
+                  shares={shares}
+                  notice={guard.pending === null ? null : <UnsavedNotice pending={guard.pending} onKeep={guard.keep} onDiscard={guard.discard} />}
+                  headingRef={formHeading}
+                  onLayout={changeLayout}
+                  onView={changeView}
+                  onRenderer={chooseRenderer}
+                  onSplit={moveShare}
+                  onSplitSettled={(axis, share) => writeShare(storage, axis, share)}
+                  childFormsOf={childrenFor}
+                  formOf={formOf}
+                />
+              </OwnViewsScope>
+            </GuardContext.Provider>
+          </DensityContext.Provider>
         ) : (
           <section className="panel nothing" aria-labelledby="form-heading">
             <h2 id="form-heading" className="form-title" tabIndex={-1} ref={formHeading}>

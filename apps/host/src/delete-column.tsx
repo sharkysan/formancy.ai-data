@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import type { GridRow } from './grid-datasource.js'
+import { CONTROL_CELL } from './grid-theme.js'
 import { headerFloor } from './widths.js'
 
 /*
@@ -48,13 +49,15 @@ export function liveDelete(now: () => RowDelete | undefined, noun: string, worde
 /**
  * A row's Delete: an outline in the room's `--invalid`, text and border and
  * never a fill. Its own style attribute, in room variables, because no rule
- * of host.css reaches into a grid (0047); 28 pixels tall, past the 24 of
- * WCAG 2.5.8, inside the 36 of a row.
+ * of host.css reaches into a grid (0047); 28 pixels tall, or what a
+ * dense row leaves (0209), and never under the 24 of WCAG 2.5.8.
  */
 const DELETE_LOOK: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
-  minHeight: '28px',
+  boxSizing: 'border-box',
+  height: 'min(28px, calc(100% - 1px))',
+  minHeight: '24px',
   padding: '0 10px',
   border: '1px solid var(--invalid)',
   borderRadius: '999px',
@@ -92,9 +95,11 @@ function DeleteCell(params: ICellRendererParams<GridRow> & { remove: RowDelete }
   const said = remove.said === undefined ? { text: 'Delete', name: `Delete ${remove.noun} ${row.record}` } : remove.said(row)
   if (said === null) return null
   return (
-    <button type="button" tabIndex={-1} ref={button} style={DELETE_LOOK} aria-label={said.name} onClick={() => remove.press(row)}>
-      {said.text}
-    </button>
+    <span style={CONTROL_CELL}>
+      <button type="button" tabIndex={-1} ref={button} style={DELETE_LOOK} aria-label={said.name} onClick={() => remove.press(row)}>
+        {said.text}
+      </button>
+    </span>
   )
 }
 

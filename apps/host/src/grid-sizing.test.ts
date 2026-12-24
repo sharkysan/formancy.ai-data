@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { hiddenWell, pinnedRoom, sizedToContent, sizing, wellHeight } from './grid-sizing.js'
+import { hiddenWell, pinnedRoom, sizedToContent, sizing, wellHeight, wellLeast } from './grid-sizing.js'
 import type { SizeState } from './grid-sizing.js'
 
 /*
@@ -91,21 +91,30 @@ describe('how tall a well is, with rows pinned under its page (0180)', () => {
   // each pinned row is a 36px band and its 1px edge, and AG Grid draws the
   // 16px scrollbar between the page and the pinned rows.
   test('counts each pinned row and its edge, and keeps whole rows of the page under its cap', () => {
-    expect(wellHeight(40, 3, Number.NaN)).toBe(40 + 3 * 36 + 16 + 2)
-    expect(wellHeight(40, 3, Number.NaN, 1)).toBe(40 + 3 * 36 + 16 + 2 + 37)
-    expect(wellHeight(40, 0, Number.NaN, 1)).toBe(40 + 2 * 36 + 16 + 2 + 37)
+    expect(wellHeight(36, 40, 3, Number.NaN)).toBe(40 + 3 * 36 + 16 + 2)
+    expect(wellHeight(36, 40, 3, Number.NaN, 1)).toBe(40 + 3 * 36 + 16 + 2 + 37)
+    expect(wellHeight(36, 40, 0, Number.NaN, 1)).toBe(40 + 2 * 36 + 16 + 2 + 37)
     // Capped at 480: whole rows of the page in what the pinned rows leave.
-    expect(wellHeight(40, 50, 480, 2)).toBe(40 + 9 * 36 + 16 + 2 + 74)
-    expect(wellHeight(40, 50, 480)).toBe(40 + 11 * 36 + 16 + 2)
+    expect(wellHeight(36, 40, 50, 480, 2)).toBe(40 + 9 * 36 + 16 + 2 + 74)
+    expect(wellHeight(36, 40, 50, 480)).toBe(40 + 11 * 36 + 16 + 2)
   })
 
   // How many rows may be pinned under a page in a well of a given cap,
   // with two of the page's own rows kept above them: at the narrow
   // layouts' least cap, 14rem, more would cut the new row off.
   test('leaves room for two of the page’s rows, and for one pinned row whatever the cap', () => {
-    expect(pinnedRoom(40, Number.NaN)).toBe(Number.POSITIVE_INFINITY)
-    expect(pinnedRoom(40, 480)).toBe(9)
-    expect(pinnedRoom(40, 224)).toBe(2)
-    expect(pinnedRoom(80, 150)).toBe(1)
+    expect(pinnedRoom(36, 40, Number.NaN)).toBe(Number.POSITIVE_INFINITY)
+    expect(pinnedRoom(36, 40, 480)).toBe(9)
+    expect(pinnedRoom(36, 40, 224)).toBe(2)
+    expect(pinnedRoom(36, 80, 150)).toBe(1)
+  })
+
+  // Sized at another density's height, a well capped at 480 cut its last
+  // row or left a band empty, and a panel short of room shrank it below a
+  // whole row (0209): the same well at each density's own height.
+  test('counts in rows of the page’s density', () => {
+    expect([40, 32, 26].map((row) => wellHeight(row, 36, 50, 480))).toEqual([36 + 10 * 40 + 18, 36 + 13 * 32 + 18, 36 + 16 * 26 + 18])
+    expect([40, 32, 26].map((row) => pinnedRoom(row, 36, 224))).toEqual([2, 3, 4])
+    expect([40, 32, 26].map((row) => wellLeast(row, 36, 1))).toEqual([36 + 40 + 18 + 41, 36 + 32 + 18 + 33, 36 + 26 + 18 + 27])
   })
 })
