@@ -2,7 +2,9 @@
 
 - **Status:** accepted; changes how
   [0035](0035-a-release-report-is-derived-from-the-run-that-gated-it.md)'s
-  SBOM is made and checked
+  SBOM is made and checked; judged in another job than the one that makes it,
+  against a lockfile npm writes there, by
+  [0211](0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)
 - **Date:** 2026-10-21
 - **Deciders:** Daniel Bacher
 - **Verified by:**

@@ -849,8 +849,8 @@ a shard ran, name none, or differ (0164).
 Outside the gates: `.github/workflows/cla.yml` fails a pull request naming
 any commit author with no signature in `.github/cla/signatories.json`;
 `.github/workflows/security.yml` runs CodeQL over the code and the
-workflows; and the release's `check` job, before anything is published,
-verifies the report, the tarballs, the SBOM and the body
+workflows; and the release's `check` and `check-sbom` jobs, before anything
+is published, verify the report, the tarballs and the body, and the SBOM
 (`scripts/release-report/verify-publish.mjs`). It does not ask whether the
 published performance figures describe the product: `RELEASING.md` asks
 that, with `scripts/performance-stale.mjs`, and nothing refuses a release
