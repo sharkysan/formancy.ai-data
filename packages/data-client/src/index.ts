@@ -99,7 +99,9 @@ export type {
   UnwrittenReason,
 } from '@formancy/data-core'
 export {
+  ANY_OF_MAX_VALUES,
   completeFilterLine,
+  conditionText,
   csvHeader,
   csvRecord,
   EXPORT_MAX_BYTES,

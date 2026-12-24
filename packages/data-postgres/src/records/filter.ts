@@ -46,8 +46,19 @@ import { sqlTypeOf } from '../sql/types.js'
  *   (`list.ts`) and as the foreign key compares it -- never again under
  *   `"C"`, so a column under a collation that folds case finds the record
  *   its foreign key refers to.
+ * - `any-of` (0206): each value's own comparisons, exactly as above, joined
+ *   by `or`, a record's whole key held together, all of it in parentheses:
+ *   the statement joins its conditions by `and`, the policy's filters among
+ *   them, and an `or` left open would let in every row on its other side.
+ *   Never `= any($1)` with an array: that is one comparison, and text takes
+ *   two here; and a driver that infers an array's type is one more thing to
+ *   hold. No plan of it is measured.
  */
 export function recordFilterSql(statement: Statement, row: string, filter: RecordFilter): string {
+  if (filter.op === 'any-of') {
+    const values = filter.values.map((matches) => matches.map((match) => recordFilterSql(statement, row, match)).join(' and '))
+    return `(${values.map((value) => `(${value})`).join(' or ')})`
+  }
   const column = `${row}.${quoteIdentifier(filter.column)}`
   switch (filter.op) {
     case 'equals': {

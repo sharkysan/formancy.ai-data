@@ -454,6 +454,9 @@ get*](../../README.md#what-you-get) is the short version, and
   Either end of a range may leave out its own value -- above 1000, before
   1 November -- compared strictly on both engines
   ([0130](../decisions/0130-a-filters-range-may-leave-out-either-bounds-own-value.md)).
+  A condition may hold several values of its field -- placed or shipped,
+  one of three customers -- each compared as its equality is
+  ([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)).
   On the host page a column is filtered from a funnel in its header, by
   controls that fit it, or the whole filter typed as one line
   ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).

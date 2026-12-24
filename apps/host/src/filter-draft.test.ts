@@ -86,6 +86,8 @@ describe('a condition the panel cannot say', () => {
     ['a number exactly', AMOUNT, { field: 'amount', op: 'equals', value: '12.5000' }],
     ['a text exactly', NOTES, { field: 'notes', op: 'equals', value: 'rush' }],
     ['a value no choice names', STATUS, { field: 'status', op: 'equals', value: 'archived' }],
+    ['several values of a state', STATUS, { field: 'status', op: 'any-of', values: ['placed', 'on_hold'] }],
+    ['several records of a lookup', CUSTOMER, { field: 'customer', op: 'any-of', values: ['k1:1', 'k1:2'] }],
     ['part of a value with choices', STATUS, { field: 'status', op: 'contains', text: 'hold' }],
   ])('is kept, and gives way to the first edit: %s', (_, given, term) => {
     const draft = draftOf(given, term)

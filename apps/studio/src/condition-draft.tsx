@@ -15,6 +15,7 @@ import { sayValue } from './related.js'
 /** What the Condition select calls each operator. */
 export const OPS: Readonly<Record<FilterOp, string>> = {
   equals: 'equals',
+  'any-of': 'is any of',
   range: 'is in a range',
   contains: 'contains',
   null: 'is NULL',
@@ -23,19 +24,21 @@ export const OPS: Readonly<Record<FilterOp, string>> = {
 
 /**
  * What has been typed or chosen for one condition's values, and not yet
- * sent. An operator of `null` is the first one offered. `exclusive` is the
+ * sent. An operator of `null` is the first one offered. `values` are those
+ * of an any-of (0206), a line of its box each. `exclusive` is the
  * bounds a range leaves out (0130), as a view read from a version holds
  * them: no box here asks for one, and an edit keeps it.
  */
 export interface ValueDraft {
   op: FilterOp | null
   value: string
+  values: string[]
   from: string
   to: string
   exclusive?: RangeExclusive
 }
 
-export const EMPTY_VALUES: ValueDraft = { op: null, value: '', from: '', to: '' }
+export const EMPTY_VALUES: ValueDraft = { op: null, value: '', values: [], from: '', to: '' }
 
 /** What a range leaves out of the bounds it still has: a bound emptied takes its exclusion with it. */
 export function keptExclusive(exclusive: RangeExclusive | undefined, from: unknown, to: unknown): RangeExclusive | undefined {
@@ -53,7 +56,8 @@ export function chosenOp(offer: FilterOffer, op: FilterOp | null): FilterOp {
  * The condition a draft asks for. Text is sent exactly as typed: equality
  * is the whole value, spaces included. Anything else is trimmed, as the
  * server trims it, so the page says the value compared; a contains is
- * trimmed as the search box is; and an empty bound is no bound.
+ * trimmed as the search box is; and an empty bound is no bound. Of several
+ * values, a line left empty is none, and one typed twice is one.
  */
 export function conditionOf(op: FilterOp, input: FilterInput | null, draft: ValueDraft): FilterCondition {
   const typed = (given: string) => (input === 'text' ? given : given.trim())
@@ -61,6 +65,8 @@ export function conditionOf(op: FilterOp, input: FilterInput | null, draft: Valu
   switch (op) {
     case 'equals':
       return { op, value: input === 'boolean' ? (draft.value === 'false' ? 'false' : 'true') : typed(draft.value) }
+    case 'any-of':
+      return { op, values: [...new Set(draft.values.filter((line) => line.trim() !== '').map(typed))] }
     case 'contains':
       return { op, text: draft.value.trim() }
     case 'range': {
@@ -79,6 +85,8 @@ export function draftOf(condition: FilterCondition): ValueDraft {
   switch (condition.op) {
     case 'equals':
       return { ...EMPTY_VALUES, op: condition.op, value: condition.value }
+    case 'any-of':
+      return { ...EMPTY_VALUES, op: condition.op, values: [...condition.values] }
     case 'contains':
       return { ...EMPTY_VALUES, op: condition.op, value: condition.text }
     case 'range':
@@ -110,11 +118,16 @@ export function sayRange<T>(subject: string, from: T | null, to: T | null, exclu
   return `${subject} ${[lower, upper].filter((bound) => bound !== null).join(' and ')}`
 }
 
-/** A condition on `subject` as a sentence says it: `status = shipped`, `amount from 1 to 5`, `name contains “gmbh”`, `notes is NULL`. */
+/** One of several values, in quotes where it has a space: `on hold or placed` would read as three words of one. */
+const sayOneOf = (value: string): string => (/\s/u.test(value) ? `“${value}”` : sayValue(value))
+
+/** A condition on `subject` as a sentence says it: `status = shipped`, `status = placed or shipped`, `amount from 1 to 5`, `name contains “gmbh”`, `notes is NULL`. */
 export function sayCondition(subject: string, condition: FilterCondition): string {
   switch (condition.op) {
     case 'equals':
       return `${subject} = ${sayValue(condition.value)}`
+    case 'any-of':
+      return `${subject} = ${condition.values.map(sayOneOf).join(' or ')}`
     case 'contains':
       return `${subject} contains “${condition.text}”`
     case 'null':
@@ -136,6 +149,10 @@ export function hintOf(subject: string, offer: FilterOffer, op: FilterOp, exclus
     return `${subject} holds no time zone, so it is filtered by whole days as its values are written: ${span} ${either}`
   if (op === 'range') return 'From and To are both included, and either may be left empty.'
   if (op === 'contains') return 'Found anywhere in the value, as the search finds it.'
+  if (op === 'any-of') {
+    const one = 'One value on each line; a record holds one of them.'
+    return offer.input === 'text' ? `${one} Each is the whole value, exactly: case and spaces count.` : one
+  }
   if (offer.input === 'text' && op === 'equals') return 'The whole value, exactly: case and spaces count.'
   if (offer.input === 'text' && op === 'null') return 'Text of no characters is a value, not NULL.'
   return null
@@ -195,7 +212,8 @@ export function Box({
 
 /**
  * The boxes an operator asks for -- one Value, or one Text for a contains;
- * From and To for a range; none for NULL or not -- each with the id
+ * one of several lines for an any-of (0206), whose lines are kept as typed
+ * until they are read; From and To for a range; none for NULL or not -- each with the id
  * `prefix` and its name, and the hint under them, which describes each box.
  */
 export function ConditionValues({
@@ -225,6 +243,20 @@ export function ConditionValues({
           hint={described}
           onChange={(value) => onChange({ ...draft, value })}
         />
+      ) : null}
+      {op === 'any-of' ? (
+        <div className="field">
+          <label htmlFor={`${prefix}-values`}>Values</label>
+          <textarea
+            id={`${prefix}-values`}
+            rows={3}
+            value={draft.values.join('\n')}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={described ?? undefined}
+            onChange={(event) => onChange({ ...draft, values: event.target.value.split('\n') })}
+          />
+        </div>
       ) : null}
       {op === 'range' ? (
         <div className="pair">

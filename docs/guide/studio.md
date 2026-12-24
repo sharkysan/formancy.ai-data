@@ -118,7 +118,9 @@ type and the discovery's nullability allow
 ([0104](../decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md)),
 and seen three ways that never disagree: typed as a line above the table,
 `country_code = CH and credit_limit > 125.50`, which completes a column,
-an operator and a boolean's value as it is typed, and marks and keeps a
+an operator and a boolean's value as it is typed, joins several values of
+one column by `or`, `country_code = CH or DE`
+([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)), and marks and keeps a
 line it cannot read; each condition a chip with its own Remove, Clear the
 filter after them and Undo for what a removal took; and a box under each
 column's header holding that column's condition, a boolean's a select. A
@@ -319,7 +321,7 @@ creates, stores and reads back a starting answer of their kind
 Under the Presentation step's arrangement, List views names the form's
 list views: each a name, conditions on the fields the form's list can be
 filtered by, offered by their labels, each value typed in a box of its
-own with a hint under them, an order of fields each ascending or descending, and "The grid
+own with a hint under them, the several values of "is any of" a line each, an order of fields each ascending or descending, and "The grid
 opens on this view" on at most one. A view is checked as the server checks
 it before it is saved, and refused with the server's sentence with what
 was typed kept; each saved view is said in words, and edited, removed and

@@ -51,7 +51,7 @@ describe('viewShapeProblems', () => {
     expect(viewShapeProblems([{ name: 'Placed', sort: [] }])).toEqual(['/views/0/filter must be a list of conditions, [] for none'])
     expect(viewShapeProblems([{ name: 'Placed', filter: [] }])).toEqual(['/views/0/sort must be a list of { field, direction }, [] for none'])
     expect(viewShapeProblems([view({ filter: [{ field: 'status', op: 'like', value: 'p%' }] })])).toEqual([
-      '/views/0/filter/0: status is filtered by equals, range, contains, null or not-null.',
+      '/views/0/filter/0: status is filtered by equals, any-of, range, contains, null or not-null.',
     ])
     expect(
       viewShapeProblems([

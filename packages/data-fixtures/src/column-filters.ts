@@ -139,6 +139,19 @@ export const COLUMN_FILTER_TENANT = '3'
  *   tenant 1's customer 1001 or tenant 2's, whose orders the clerk of
  *   tenant 1 never sees; and a line's order, under the throughs (0043),
  *   equals tenant 1's second order or tenant 2's, which finds nothing.
+ * - `several`: a condition that holds several values (0206), each compared
+ *   as its equality is: references `ag` and `AG ` and never `AG`; customer
+ *   numbers, one spelled with a zero more, with 1001 last, which tenant 2
+ *   has too, so an `or` that stood open beside the tenant's filter would
+ *   list it; credit limits, NULL equal to none; two of three beside whether
+ *   a customer is active; order dates in a browse, one of them no order's;
+ *   codes under the case-insensitive collation, each the rows of its own
+ *   equals and no more; and a lookup's records: a country in both cases,
+ *   which finds CH once on either engine; an order's customer, tenant 1's
+ *   and tenant 2's, whose order tenant 1's clerk still never sees; two keys
+ *   that hold, column by column, the parts of the customer both orders
+ *   have, and neither of them that customer; and a line's order, tenant 2's
+ *   finding nothing under the throughs.
  */
 export const COLUMN_FILTER_PARITY = {
   text: {
@@ -295,6 +308,35 @@ export const COLUMN_FILTER_PARITY = {
       },
       { record: `k1:${THEIRS}`, lines: [] },
     ],
+  },
+  several: {
+    text: { field: 'reference', values: ['ag', 'AG '], references: ['AG ', 'ag'] },
+    customers: [
+      { filter: [{ field: 'customer_no', op: 'any-of', values: ['2003', '02005', '1001'] }], keys: ['1001', '2003', '2005'] },
+      { filter: [{ field: 'credit_limit', op: 'any-of', values: ['50', '-1'] }], keys: ['2001', '2003', '2004'] },
+      {
+        filter: [
+          { field: 'customer_no', op: 'any-of', values: ['2003', '2004', '1001'] },
+          { field: 'active', op: 'equals', value: 'true' },
+        ],
+        keys: ['1001', '2004'],
+      },
+    ],
+    dates: { object: { schema: 'sales', name: 'order' }, column: 'order_date', values: ['2026-10-09', '2026-10-07'], ids: [THEIRS, SECOND] },
+    /** Codes one collation calls equal in part: `acme` and `ACME`, and never `acme ` or `Acmé`. */
+    codes: { column: 'tenant_code', values: ['acme', 'ACME'], keys: NAMED.filter(([code]) => code === 'acme' || code === 'ACME') },
+    country: { field: 'country', values: ['k1:ch', 'k1:CH'], keys: ['1001'] },
+    customer: [
+      { records: ['k1:2,1001', 'k1:1,1001'], ids: [OURS, SECOND] },
+      { records: ['k1:1,2001', 'k1:2,1001'], ids: [] },
+    ],
+    order: {
+      records: [`k1:${THEIRS}`, `k1:${SECOND}`],
+      lines: [
+        [SECOND, '1'],
+        [SECOND, '2'],
+      ],
+    },
   },
   collation: {
     object: { schema: 'parity', name: 'tenant_item' },

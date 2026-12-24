@@ -1009,6 +1009,43 @@ describe('a filter on a lookup field', covers('sqlserver', columnFilterCase('loo
   })
 })
 
+describe('a filter that holds several values', covers('sqlserver', columnFilterCase('several')), () => {
+  // Each value is the comparison its own equality makes, and the row holds
+  // one of them: so the `or` between them stands in parentheses, or it
+  // would stand beside the policy's filter too and list tenant 2's 1001.
+  // And `in (…)`, in the column's own collation, would find `AG` for `ag`.
+  test('finds the rows that hold one of them, each compared exactly', async () => {
+    const { text, customers: found, dates, codes } = COLUMN_FILTER_PARITY.several
+    expect(references(await shipmentsWhere([{ field: text.field, op: 'any-of', values: [...text.values] }]))).toEqual(text.references)
+    for (const entry of found) {
+      const filter = entry.filter.map((term): ListFilterTerm => (term.op === 'any-of' ? { ...term, values: [...term.values] } : { ...term }))
+      expect(numbers(await customersWhere(filter)), JSON.stringify(filter)).toEqual(entry.keys)
+    }
+    const { page } = await browsed({ object: dates.object, filter: [{ column: dates.column, op: 'any-of', values: [...dates.values] }] })
+    expect(page.rows.map((row) => row['id'])).toEqual(dates.ids)
+    const parity = await discoverSqlServer(owner, PARITY_SCOPE)
+    const { object, sort } = COLUMN_FILTER_PARITY.collation
+    const coded = await browsed({ object, sort: [...sort], filter: [{ column: codes.column, op: 'any-of', values: [...codes.values] }] }, records, parity)
+    expect(coded.page.rows.map((row) => [row['tenant_code'], row['item_no']])).toEqual(codes.keys)
+  })
+
+  // A record's key is held together: compared column by column, tenant 1's
+  // 2001 and tenant 2's 1001 would find the orders of tenant 1's 1001. And
+  // a record another tenant has finds nothing, beside one that is found.
+  test('finds the rows that refer to one of several records, each by its whole key', async () => {
+    const { country, customer, order } = COLUMN_FILTER_PARITY.several
+    expect(numbers(await customersWhere([{ field: country.field, op: 'any-of', values: [...country.values] }]))).toEqual(country.keys)
+    for (const entry of customer)
+      expect(
+        tokens(await listed(orders, ORDER_POLICY, { filter: [{ field: 'customer', op: 'any-of', values: [...entry.records] }] })),
+        entry.records.join(' or '),
+      ).toEqual(entry.ids.map((id) => `k1:${id}`))
+    expect(tokens(await listed(lines, LINE_POLICY, { filter: [{ field: 'order', op: 'any-of', values: [...order.records] }] }))).toEqual(
+      order.lines.map(lineToken),
+    )
+  })
+})
+
 describe('a filter beside a follow', covers('sqlserver', columnFilterCase('follow')), () => {
   // A follow's equal and a filter are both narrowings of one browse: the
   // customer's orders, of the one date.

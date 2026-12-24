@@ -48,6 +48,7 @@ interface Condition {
   readonly field: string
   readonly op: string
   readonly value?: string
+  readonly values?: readonly string[]
   readonly from?: string | null
   readonly to?: string | null
   readonly exclusive?: Exclusive
@@ -71,6 +72,8 @@ function holds(customer: Customer, condition: Condition): boolean {
       return value.toLowerCase().includes(String(condition.text).toLowerCase())
     case 'equals':
       return condition.field === 'active' ? value === condition.value : Number(value) === Number(condition.value)
+    case 'any-of':
+      return (condition.values ?? []).some((one) => Number(value) === Number(one))
     case 'range': {
       const [number, from, to] = [Number(value), Number(condition.from), Number(condition.to)]
       const above = condition.from == null || (leaves(condition.exclusive, 'from') ? number > from : number >= from)
@@ -187,6 +190,30 @@ describe('COLUMN_FILTER_PARITY', () => {
         expect(where(others).length, `without ${condition.field} ${condition.op}`).toBeGreaterThan(entry.keys.length)
       })
     }
+  })
+
+  // Several values are worked out as one of their equalities (0206). The
+  // customer number both tenants have comes last among the values, where an
+  // `or` with no parentheses around it stands beside nothing: first, it
+  // would be joined to the tenant's filter and hide the mistake. And the
+  // two keys that must find nothing hold between them both parts of a key
+  // an order has, or the case would pass with the parts compared apart.
+  test('several: each condition names the rows that hold one of its values', () => {
+    const { text, customers, dates, codes, customer } = COLUMN_FILTER_PARITY.several
+    expect(
+      COLUMN_FILTER_ROWS.shipments.filter(([reference]) => (text.values as readonly string[]).includes(reference)).map(([reference]) => reference),
+    ).toEqual(text.references)
+    for (const entry of customers) expect(where(entry.filter), JSON.stringify(entry.filter)).toEqual(entry.keys)
+    const shared = FIXTURE_CUSTOMERS.filter((row) => row.tenantId === 2).map((row) => String(row.customerNo))
+    for (const { filter } of customers)
+      for (const condition of filter) if (condition.field === 'customer_no') expect(shared, 'a number tenant 2 has too').toContain(condition.values.at(-1))
+    expect(dates.ids).toEqual(LIST_ROWS.orders.map(([id]) => id).sort((left, right) => (BigInt(left) < BigInt(right) ? -1 : 1)))
+    expect(codes.keys.map(([code]) => code).sort()).toEqual(['ACME', 'acme'])
+    const parts = customer.map(({ records }) => records.map((record) => record.slice('k1:'.length).split(',')))
+    const [, apart = []] = parts
+    expect(apart.map(([tenant]) => tenant)).toContain('1')
+    expect(apart.map(([, number]) => number)).toContain('1001')
+    expect(apart).not.toContainEqual(['1', '1001'])
   })
 
   // The flags are set by the update the instants are: an expectation typed

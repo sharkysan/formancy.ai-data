@@ -70,8 +70,20 @@ function boundOf(parameters: Parameters, type: Extract<RecordFilter, { op: 'rang
  *   the foreign key compares it -- never again under BIN2, so under the
  *   fixture's case-insensitive collation `ch` finds the customer of `CH`,
  *   where PostgreSQL's deterministic default finds none.
+ * - `any-of` (0206): each value's own predicate, exactly as above, joined
+ *   by `or`, a record's whole key held together, all of it in parentheses:
+ *   the statement joins its predicates by `and`, the policy's filters among
+ *   them, and an `or` left open would let in every row on its other side.
+ *   Never `in (…)`, which compares once, in the column's own collation,
+ *   where text takes three comparisons here. Each value is a parameter and
+ *   a request takes 2100, which is what bounds a filter's values
+ *   (data-core's `ANY_OF_MAX_VALUES`). No plan of it is measured.
  */
 export function recordFilterPredicate(parameters: Parameters, row: string, filter: RecordFilter): string {
+  if (filter.op === 'any-of') {
+    const values = filter.values.map((matches) => matches.map((match) => recordFilterPredicate(parameters, row, match)).join(' and '))
+    return `(${values.map((value) => `(${value})`).join(' or ')})`
+  }
   const column = `${row}.${quoteName(filter.column)}`
   switch (filter.op) {
     case 'equals':

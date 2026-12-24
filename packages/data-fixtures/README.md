@@ -373,7 +373,10 @@ from it; an integer, a decimal typed `50` for a `numeric(14, 2)`, a
 boolean, a uuid typed in upper case and a date; ranges holding the rows on
 their bounds; a day range on an instant and on a zoneless timestamp, where
 the last millisecond of the last day is inside and the next midnight
-outside; a literal, case-folded contains; NULL and not NULL; and
+outside; a literal, case-folded contains; NULL and not NULL; several
+values of a column and several records of a lookup, one of which a row
+holds (0206), the tenants' shared customer number last among them, where
+an `or` without parentheses would list the other tenant's; and
 conditions together, beside a search, beside a parent and beside a
 follow. `column-filters.test.ts` works the instants' days, the zoneless
 days and the customer cases out from the rows themselves, and fails a

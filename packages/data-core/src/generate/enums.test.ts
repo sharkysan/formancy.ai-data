@@ -282,7 +282,7 @@ describe('an enum in a filter and a key', () => {
   // type's order and a person in the alphabet's.
   test('its filter offers equality with a label', () => {
     const priority = column('priority', 2, 'states.priority', PRIORITY)
-    expect(filterOffer(priority)).toEqual({ operators: ['equals', 'null', 'not-null'], input: 'text', days: null })
+    expect(filterOffer(priority)).toEqual({ operators: ['equals', 'any-of', 'null', 'not-null'], input: 'text', days: null })
     expect(columnFilter(priority, { op: 'equals', value: 'high' }, 'priority')).toEqual({
       ok: true,
       filter: { op: 'equals', column: 'priority', type: PRIORITY, value: 'high' },

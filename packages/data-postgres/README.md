@@ -911,8 +911,9 @@ The suites start `postgres:17-alpine`, or the image a file names for a fact of i
   boolean, a uuid and a date equal; ranges holding the rows on their
   bounds; a day range on an instant and on a zoneless timestamp, in the
   default session and in one on Pacific/Chatham with `SQL, DMY`; a literal
-  contains; NULL and not NULL; and conditions together, beside a search,
-  beside a parent and beside a follow.
+  contains; NULL and not NULL; several values of a column, and several
+  records of a lookup, one of which a row holds (0206); and conditions
+  together, beside a search, beside a parent and beside a follow.
 - `uuid.integration.test.ts` — a uuid key end to end (0056), each case
   `UUID_PARITY`'s, as the order form's own account: `sales.delivery`'s key
   and its `gen_random_uuid()` default discovered, the key read-only in the

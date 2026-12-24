@@ -300,15 +300,15 @@ describe('planList', () => {
       searchable: ['id', 'status', 'notes', 'group', 'approved_by'],
       sortable: ['id', 'order_date', 'status', 'amount', 'notes', 'group', 'approved_by', 'paid'],
       filterable: [
-        { field: 'id', offered: true, operators: ['equals', 'range'], input: 'integer', days: null },
-        { field: 'customer', offered: true, operators: ['equals'], input: 'lookup', days: null },
-        { field: 'order_date', offered: true, operators: ['equals', 'range'], input: 'date', days: null },
-        { field: 'status', offered: true, operators: ['equals', 'contains'], input: 'text', days: null },
-        { field: 'amount', offered: true, operators: ['equals', 'range'], input: 'decimal', days: null },
-        { field: 'notes', offered: true, operators: ['equals', 'contains', ...NULLS], input: 'text', days: null },
-        { field: 'group', offered: true, operators: ['equals', 'contains', ...NULLS], input: 'text', days: null },
-        { field: 'employee', offered: true, operators: ['equals', ...NULLS], input: 'lookup', days: null },
-        { field: 'approved_by', offered: true, operators: ['equals', 'range', ...NULLS], input: 'integer', days: null },
+        { field: 'id', offered: true, operators: ['equals', 'any-of', 'range'], input: 'integer', days: null },
+        { field: 'customer', offered: true, operators: ['equals', 'any-of'], input: 'lookup', days: null },
+        { field: 'order_date', offered: true, operators: ['equals', 'any-of', 'range'], input: 'date', days: null },
+        { field: 'status', offered: true, operators: ['equals', 'any-of', 'contains'], input: 'text', days: null },
+        { field: 'amount', offered: true, operators: ['equals', 'any-of', 'range'], input: 'decimal', days: null },
+        { field: 'notes', offered: true, operators: ['equals', 'any-of', 'contains', ...NULLS], input: 'text', days: null },
+        { field: 'group', offered: true, operators: ['equals', 'any-of', 'contains', ...NULLS], input: 'text', days: null },
+        { field: 'employee', offered: true, operators: ['equals', 'any-of', ...NULLS], input: 'lookup', days: null },
+        { field: 'approved_by', offered: true, operators: ['equals', 'any-of', 'range', ...NULLS], input: 'integer', days: null },
         { field: 'paid', offered: true, operators: ['equals', ...NULLS], input: 'boolean', days: null },
       ],
       views: [],
@@ -448,8 +448,8 @@ describe('planList', () => {
       },
     })
     expect(listColumns(PG_ORDER, CLERK_FIELDS, []).filterable.filter((offer) => offer.input === 'lookup')).toEqual([
-      { field: 'customer', offered: true, operators: ['equals'], input: 'lookup', days: null },
-      { field: 'employee', offered: true, operators: ['equals', 'null', 'not-null'], input: 'lookup', days: null },
+      { field: 'customer', offered: true, operators: ['equals', 'any-of'], input: 'lookup', days: null },
+      { field: 'employee', offered: true, operators: ['equals', 'any-of', 'null', 'not-null'], input: 'lookup', days: null },
     ])
     const refusals: Array<[RecordListQuery['filter'][number], string]> = [
       [{ field: 'customer', op: 'null' }, 'customer offers no null condition.'],
@@ -513,10 +513,24 @@ describe('planList', () => {
         (offer) => offer.field.startsWith('customer') || offer.field.startsWith('employee'),
       ),
     ).toEqual([
-      { field: 'customer', offered: true, operators: ['equals'], input: 'lookup', days: null },
-      { field: 'customer.name', offered: true, operators: ['equals', 'contains'], input: 'text', days: null, related: { lookup: 'customer', column: 'Name' } },
-      { field: 'employee', offered: true, operators: ['equals', 'null', 'not-null'], input: 'lookup', days: null },
-      { field: 'employee.name', offered: true, operators: ['equals', 'contains'], input: 'text', days: null, related: { lookup: 'employee', column: 'Name' } },
+      { field: 'customer', offered: true, operators: ['equals', 'any-of'], input: 'lookup', days: null },
+      {
+        field: 'customer.name',
+        offered: true,
+        operators: ['equals', 'any-of', 'contains'],
+        input: 'text',
+        days: null,
+        related: { lookup: 'customer', column: 'Name' },
+      },
+      { field: 'employee', offered: true, operators: ['equals', 'any-of', 'null', 'not-null'], input: 'lookup', days: null },
+      {
+        field: 'employee.name',
+        offered: true,
+        operators: ['equals', 'any-of', 'contains'],
+        input: 'text',
+        days: null,
+        related: { lookup: 'employee', column: 'Name' },
+      },
     ])
     // Left out of the filter with its lookup (0123): still filtered by, as the lookup is.
     expect(

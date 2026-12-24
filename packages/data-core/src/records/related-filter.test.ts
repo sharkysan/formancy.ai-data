@@ -38,7 +38,7 @@ describe('a condition through a lookup on a column that holds NULLs', () => {
   // exactly the rows the page shows a nickname for, and stays. Watched
   // failing with the column's own offer used through the lookup.
   test('offers and plans is not empty, and refuses is empty', () => {
-    expect(relatedOffer(nickname)?.operators).toEqual(['equals', 'contains', 'not-null'])
+    expect(relatedOffer(nickname)?.operators).toEqual(['equals', 'any-of', 'contains', 'not-null'])
     expect(relatedFilters([THROUGH], [{ field: 'customer.nickname', op: 'not-null' }])).toMatchObject({
       ok: true,
       related: [{ target: { name: 'customer' }, filter: [{ op: 'not-null', column: 'nickname' }] }],

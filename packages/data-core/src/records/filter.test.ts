@@ -26,11 +26,11 @@ describe('filterOffer', () => {
   // The studio's panel and the host's grid offer what this says, and the
   // planners accept exactly that: one table, so an offer is never refused.
   test('offers each kind its own operators, and the NULL ones where the column holds NULLs', () => {
-    expect(filterOffer(column(text(20)))).toEqual({ operators: ['equals', 'contains'], input: 'text', days: null })
-    expect(filterOffer(column(INT32))).toEqual({ operators: ['equals', 'range'], input: 'integer', days: null })
-    expect(filterOffer(column(AMOUNT))).toEqual({ operators: ['equals', 'range'], input: 'decimal', days: null })
-    expect(filterOffer(column(DATE))).toEqual({ operators: ['equals', 'range'], input: 'date', days: null })
-    expect(filterOffer(column(UUID))).toEqual({ operators: ['equals'], input: 'uuid', days: null })
+    expect(filterOffer(column(text(20)))).toEqual({ operators: ['equals', 'any-of', 'contains'], input: 'text', days: null })
+    expect(filterOffer(column(INT32))).toEqual({ operators: ['equals', 'any-of', 'range'], input: 'integer', days: null })
+    expect(filterOffer(column(AMOUNT))).toEqual({ operators: ['equals', 'any-of', 'range'], input: 'decimal', days: null })
+    expect(filterOffer(column(DATE))).toEqual({ operators: ['equals', 'any-of', 'range'], input: 'date', days: null })
+    expect(filterOffer(column(UUID))).toEqual({ operators: ['equals', 'any-of'], input: 'uuid', days: null })
     expect(filterOffer(column(BOOLEAN, true))).toEqual({ operators: ['equals', 'null', 'not-null'], input: 'boolean', days: null })
   })
 

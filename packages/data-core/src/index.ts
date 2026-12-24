@@ -246,6 +246,7 @@ export type {
   RecordFailure,
   RecordFailureCode,
   RecordFilter,
+  ValueMatch,
   RecordOutcome,
   RecordRead,
   RecordTarget,
@@ -337,7 +338,7 @@ export type {
   OmittedColumn,
   PlannedBrowse,
 } from './records/browse.js'
-export { columnFilter, dayAfter, filterOffer, readFilter } from './records/filter.js'
+export { ANY_OF_MAX_VALUES, columnFilter, conditionText, dayAfter, filterOffer, readFilter } from './records/filter.js'
 export { lineNames, nameableFields, parseFilterLine, printFilterLine } from './records/filter-line.js'
 export type { FilterLineRead, LineField, LineRefusal } from './records/filter-line.js'
 export { completeFilterLine } from './records/filter-complete.js'

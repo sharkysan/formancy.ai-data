@@ -6,8 +6,8 @@
 // by another client.
 import { describe, expect, test } from 'vitest'
 import type { FilterableField, StoredListView } from '@formancy/data-core'
-import { hintOf } from './condition-draft.js'
-import { draftOfView, sayViewCondition, viewOf } from './view-form.js'
+import { EMPTY_VALUES, hintOf } from './condition-draft.js'
+import { draftOfView, EMPTY_VIEW, sayViewCondition, viewOf } from './view-form.js'
 
 const AMOUNT: FilterableField = { field: 'amount', offered: true, operators: ['equals', 'range', 'null', 'not-null'], input: 'decimal', days: null }
 const ORDER_DATE: FilterableField = { field: 'order_date', offered: true, operators: ['equals', 'range'], input: 'date', days: null }
@@ -68,5 +68,37 @@ describe('a view whose range leaves out a bound', () => {
       'Created is filtered by whole days in UTC: from the start of the day From names, and before the day To names. Either may be left empty.',
     )
     expect(hintOf('Amount', AMOUNT, 'range')).toBe('From and To are both included, and either may be left empty.')
+  })
+})
+
+describe('a view whose condition holds several values', () => {
+  const STATUS: FilterableField = { field: 'status', offered: true, operators: ['equals', 'any-of', 'contains'], input: 'text', days: null }
+  const NUMBER: FilterableField = { field: 'number', offered: true, operators: ['equals', 'any-of', 'range'], input: 'integer', days: null }
+  const typed = (field: FilterableField, values: string[]) =>
+    viewOf({ ...EMPTY_VIEW, name: 'Open', filter: [{ ...EMPTY_VALUES, field: field.field, op: 'any-of', values }] }, [STATUS, NUMBER]).filter
+
+  // One value a line (0206). A line left empty is where the next would be
+  // typed, not a value; one typed twice is one; and text keeps its spaces,
+  // which its equality counts, where a number has none to keep.
+  test('reads a value from each line', () => {
+    expect(typed(STATUS, ['placed', '', 'on hold ', 'placed'])).toEqual([{ field: 'status', op: 'any-of', values: ['placed', 'on hold '] }])
+    expect(typed(NUMBER, [' 7', '8 ', '  '])).toEqual([{ field: 'number', op: 'any-of', values: ['7', '8'] }])
+  })
+
+  // A value another client stored may hold a line break: opened and
+  // renamed, the view is the one stored, never one of its halves.
+  test('keeps the values stored through being edited', () => {
+    const stored: StoredListView = { name: 'Open', filter: [{ field: 'status', op: 'any-of', values: ['placed', 'on\nhold'] }], sort: [] }
+    expect(viewOf({ ...draftOfView(stored), name: 'Opened' }, [STATUS])).toEqual({ ...stored, name: 'Opened' })
+  })
+
+  // Said as the filter line writes it, a value of two words in quotes, or
+  // `on hold or placed` would read as three.
+  test('is said with or between its values', () => {
+    expect(sayViewCondition('Status', { op: 'any-of', values: ['placed', 'on hold', 'shipped'] })).toBe('Status = placed or “on hold” or shipped')
+    expect(hintOf('Status', STATUS, 'any-of')).toBe(
+      'One value on each line; a record holds one of them. Each is the whole value, exactly: case and spaces count.',
+    )
+    expect(hintOf('Number', NUMBER, 'any-of')).toBe('One value on each line; a record holds one of them.')
   })
 })

@@ -37,13 +37,18 @@ const SAYS: Readonly<Record<string, readonly [string, string]>> = {
 
 const AND: LineOption = { insert: 'and ', label: 'and', hint: 'and another condition that holds too' }
 
+/** After a value of `=`: one more of the same field (0206). */
+const or = (field: LineField): LineOption => ({ insert: 'or ', label: 'or', hint: `or another value of ${field.label}` })
+
 /**
  * A lookup's records (0135), by the labels the page shows: inserted by the
  * label, which the line reads back as the record, or by the token where
- * two records share one, the token beside it to tell them apart.
+ * two records share one, the token beside it to tell them apart. Those
+ * `given` already are left out.
  */
-function records(values: NonNullable<LineField['values']>): LineOption[] {
-  return values.map((entry) => {
+function records(values: NonNullable<LineField['values']>, given: readonly string[]): LineOption[] {
+  return values.flatMap((entry) => {
+    if (given.includes(entry.value)) return []
     const shared = values.some((other) => other !== entry && other.label.toLowerCase() === entry.label.toLowerCase())
     return shared
       ? { insert: `${written(entry.value)} `, label: entry.label, hint: entry.value }
@@ -74,17 +79,24 @@ function offered(state: LineState, fields: readonly LineField[]): LineOption[] {
     case 'is-not':
       return state.field.operators.includes('not-null') ? [{ insert: 'empty ', label: 'empty', hint: 'has a value' }] : []
     case 'value':
-      if (state.operator.text !== '=') return []
-      if (state.field.input === 'boolean')
-        return [
-          { insert: 'yes ', label: 'yes', hint: 'true' },
-          { insert: 'no ', label: 'no', hint: 'false' },
-        ]
-      if (state.field.input === 'lookup') return records(state.field.values ?? [])
-      return (state.field.values ?? []).map((entry) => ({ insert: `${written(entry.value)} `, label: entry.label, hint: entry.value }))
+      return state.operator.text === '=' ? known(state.field, []) : []
+    case 'or-value':
+      return known(state.equals.field, state.equals.given)
     case 'and':
-      return [AND]
+      return state.equals?.field.operators.includes('any-of') === true ? [AND, or(state.equals.field)] : [AND]
   }
+}
+
+/** The values of `field` the page knows, for a `=`: a boolean's two, a lookup's records, a state's or a list's; those `given` before an `or` left out (0206). */
+function known(field: LineField, given: readonly string[]): LineOption[] {
+  if (field.input === 'boolean')
+    return [
+      { insert: 'yes ', label: 'yes', hint: 'true' },
+      { insert: 'no ', label: 'no', hint: 'false' },
+    ]
+  const values = field.values ?? []
+  if (field.input === 'lookup') return records(values, given)
+  return values.filter((entry) => !given.includes(entry.value)).map((entry) => ({ insert: `${written(entry.value)} `, label: entry.label, hint: entry.value }))
 }
 
 /**

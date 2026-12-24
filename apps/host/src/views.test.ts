@@ -30,6 +30,15 @@ const PLACED: ListView = {
 const VIEWS = [LARGE, PLACED]
 
 describe('the view a filter and a sort are', () => {
+  // The values of one condition are a set too (0206): ticked or typed in
+  // another order they find the same rows, and the view's button stays
+  // pressed. One value fewer finds others.
+  test('compares several values as a set', () => {
+    const open: ListView = { name: 'Open', filter: [{ field: 'status', op: 'any-of', values: ['placed', 'shipped'] }], sort: [] }
+    expect(viewMatching([open], [{ field: 'status', op: 'any-of', values: ['shipped', 'placed'] }], [])).toBe(open)
+    expect(viewMatching([open], [{ field: 'status', op: 'any-of', values: ['shipped'] }], [])).toBeNull()
+  })
+
   // A filter is a set of conditions, one per field (0104): the chips list
   // them in the order they were applied, so a person who applies a view's
   // conditions in another order has built that view (watched failing with

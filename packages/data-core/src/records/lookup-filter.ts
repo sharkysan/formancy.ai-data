@@ -4,7 +4,7 @@ import { isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta } from '../metadata.js'
 import type { FilterCondition, FilterOffer, FilterOp } from '../runtime.js'
 import { lookupAnswer } from './answers.js'
-import type { RecordFilter } from './types.js'
+import type { RecordFilter, ValueMatch } from './types.js'
 
 /*
  * A person's conditions on a lookup field (0135): the record it refers to,
@@ -21,15 +21,16 @@ import type { RecordFilter } from './types.js'
 type LookupBinding = Extract<FieldBinding, { kind: 'lookup' }>
 
 /**
- * What a lookup offers a filter: the record it refers to, and, for a key
+ * What a lookup offers a filter: the record it refers to, or several one
+ * of which it is (0206), and, for a key
  * of one nullable column, whether it refers to one. A key of several
  * columns refers to nothing when any of them is NULL, which a page shows
- * as empty and no condition on one column says, so it offers equality
+ * as empty and no condition on one column says, so it offers its records
  * alone.
  */
 export function lookupFilterOffer(binding: Pick<LookupBinding, 'columns' | 'nullable'>): FilterOffer {
   const nulls: FilterOp[] = binding.nullable && binding.columns.length === 1 ? ['null', 'not-null'] : []
-  return { operators: ['equals', ...nulls], input: 'lookup', days: null }
+  return { operators: ['equals', 'any-of', ...nulls], input: 'lookup', days: null }
 }
 
 /**
@@ -41,9 +42,12 @@ export function lookupFilterOffer(binding: Pick<LookupBinding, 'columns' | 'null
  */
 export function lookupConditionProblem(binding: Pick<LookupBinding, 'columns' | 'nullable'>, condition: FilterCondition, label: string): string | null {
   if (!lookupFilterOffer(binding).operators.includes(condition.op)) return `${label} offers no ${condition.op} condition.`
-  if (condition.op !== 'equals') return null
-  const decoded = decodeKeyToken(condition.value)
-  return decoded.ok && decoded.values.length === binding.columns.length ? null : unheldRecord(label)
+  const tokens = condition.op === 'equals' ? [condition.value] : condition.op === 'any-of' ? condition.values : []
+  const fits = (token: string): boolean => {
+    const decoded = decodeKeyToken(token)
+    return decoded.ok && decoded.values.length === binding.columns.length
+  }
+  return tokens.every(fits) ? null : unheldRecord(label)
 }
 
 const unheldRecord = (label: string): string => `A record given for ${label} is not one it can refer to.`
@@ -64,14 +68,26 @@ export function lookupFilter(
   if (problem !== null) return { ok: false, message: problem }
   // lookupFilterOffer offers null and not-null on a key of one column alone.
   if (condition.op === 'null' || condition.op === 'not-null') return { ok: true, filters: [{ op: condition.op, column: binding.columns[0] as string }] }
-  const unheld = { ok: false as const, message: unheldRecord(label) }
-  // lookupFilterOffer offers equals besides those, and nothing else.
-  const decoded = lookupAnswer(binding, columns, (condition as Extract<FilterCondition, { op: 'equals' }>).value, new Map())
-  if (!decoded.ok) return unheld
-  const filters: RecordFilter[] = []
-  for (const value of decoded.values) {
-    if (!isLookupKeyType(value.type) || typeof value.value !== 'string') return unheld
-    filters.push({ op: 'refers', column: value.name, type: value.type, value: value.value })
+  // lookupFilterOffer offers equals and any-of besides those, and nothing else.
+  const asked = condition as Extract<FilterCondition, { op: 'equals' | 'any-of' }>
+  const records: ValueMatch[][] = []
+  for (const token of asked.op === 'equals' ? [asked.value] : asked.values) {
+    const record = recordMatch(binding, columns, token)
+    if (record === null) return { ok: false, message: unheldRecord(label) }
+    records.push(record)
   }
-  return { ok: true, filters }
+  // One record is its key's comparisons; one of several holds each key together, never its columns apart.
+  return { ok: true, filters: records.length === 1 ? (records[0] as ValueMatch[]) : [{ op: 'any-of', values: records }] }
+}
+
+/** The record `token` names, as the comparisons of its key's columns, all of which hold; null for a token no row the lookup can refer to could have. */
+function recordMatch(binding: LookupBinding, columns: readonly ColumnMeta[], token: string): ValueMatch[] | null {
+  const decoded = lookupAnswer(binding, columns, token, new Map())
+  if (!decoded.ok) return null
+  const matches: ValueMatch[] = []
+  for (const value of decoded.values) {
+    if (!isLookupKeyType(value.type) || typeof value.value !== 'string') return null
+    matches.push({ op: 'refers', column: value.name, type: value.type, value: value.value })
+  }
+  return matches
 }

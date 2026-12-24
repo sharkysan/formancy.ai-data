@@ -162,6 +162,10 @@ export interface ListSearch {
 /** What an equals filter compares (0104): a row filter's kinds, whose values have one spelling, and a boolean. */
 export type EqualsFilterType = RowFilterType | { kind: 'boolean' }
 
+/** One column compared with one value: exactly (`equals`), or as a foreign key compares it (`refers`); what each means is `RecordFilter`'s to say. */
+export type ValueMatch =
+  { op: 'equals'; column: string; type: EqualsFilterType; value: string } | { op: 'refers'; column: string; type: LookupKeyType; value: string }
+
 /** What a range compares (0104): numbers and days, which both engines order alike. */
 export type RangeFilterType = Extract<NormalizedType, { kind: 'integer' | 'decimal' | 'date' | 'timestamp' }>
 
@@ -187,10 +191,14 @@ export type RangeFilterType = Extract<NormalizedType, { kind: 'integer' | 'decim
  *   a foreign key compares it -- one of a lookup's columns, each of a
  *   record's key values spelled as the column holds it (0135), as `equal`
  *   compares a parent's.
+ * - `any-of`: one of `values` holds (0206), each the comparisons `equals`
+ *   or `refers` makes for that value alone -- one on a column, one per
+ *   column of a lookup's key, all of which hold. Two values at least, all
+ *   over the same columns: one value is planned as its own comparisons.
  */
 export type RecordFilter =
-  | { op: 'equals'; column: string; type: EqualsFilterType; value: string }
-  | { op: 'refers'; column: string; type: LookupKeyType; value: string }
+  | ValueMatch
+  | { op: 'any-of'; values: ValueMatch[][] }
   | { op: 'range'; column: string; type: RangeFilterType; from: string | null; above: string | null; to: string | null; before: string | null }
   | { op: 'contains'; column: string; type: Extract<LookupSearchType, { kind: 'text' }>; text: string }
   | { op: 'null' | 'not-null'; column: string }

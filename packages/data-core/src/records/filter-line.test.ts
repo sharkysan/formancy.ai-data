@@ -211,7 +211,7 @@ describe('parseFilterLine', () => {
       ok: false,
       at: 16,
       length: 2,
-      message: 'There is no or: conditions are joined by and, and every one holds.',
+      message: 'Status equals one value: conditions are joined by and, and every one holds.',
     })
     expect(parsed('status = placed rush = yes')).toEqual({ ok: false, at: 16, length: 4, message: 'Join conditions with and.' })
     expect(parsed('status')).toEqual({ ok: false, at: 0, length: 6, message: 'After status comes =, contains, is empty or is not empty.' })
