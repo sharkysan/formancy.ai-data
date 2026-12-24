@@ -900,8 +900,9 @@ and each of these fails on the change that breaks what it holds:
   ([0200](../decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
 - **Size and look.** `scripts/source-size.test.mjs`: no source file past
   the budget `CLAUDE.md` sets. `scripts/palette.test.mjs`: every app that
-  draws with the admin's palette imports `@formancy/themes/room.css`, and no
-  stylesheet declares one of its variables again.
+  draws with the admin's palette imports `@formancy/themes/room.css`, no
+  stylesheet declares one of its variables again or writes a colour of its
+  own off the paper, and each page's browser bar is the palette's ground.
   `scripts/no-other-host.test.mjs`: no app's `index.html`, built page or
   linked stylesheet names an address on another host, every family the
   room and Blueprint draw with has a face in the build, and the apps import

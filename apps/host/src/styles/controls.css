@@ -14,7 +14,7 @@ button:where(:not(.sheet *, .grid-bench *)) {
   padding: 0 1rem;
   border: 1px solid var(--edge-strong);
   border-radius: 999px;
-  background: rgb(255 255 255 / 4%);
+  background: var(--glass);
   color: var(--text);
   font-size: 0.875rem;
 }
@@ -48,7 +48,7 @@ button:where(:not(.sheet *, .grid-bench *)) {
   border: 1px solid transparent;
   border-radius: 999px;
   background: var(--client);
-  color: #06050d;
+  color: var(--on-client);
   font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
@@ -61,7 +61,7 @@ input:where(:not(.sheet *, .grid-bench *)) {
   padding: 0 0.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
-  background: rgb(5 7 14 / 60%);
+  background: var(--glass);
   color: var(--text);
   font: inherit;
   font-size: 0.9375rem;
@@ -73,7 +73,7 @@ input:where(:not(.sheet *, .grid-bench *)):focus-visible {
   outline: 2px solid var(--server);
   outline-offset: 2px;
   border-color: var(--client);
-  box-shadow: 0 0 0 4px rgb(139 123 255 / 22%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--client) 16%, transparent);
 }
 
 label:where(:not(.sheet *, .grid-bench *)) {

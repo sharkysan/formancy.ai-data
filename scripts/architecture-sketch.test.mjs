@@ -226,7 +226,7 @@ describe('the README’s architecture sketch', () => {
     expect(packages.find((entry) => entry.name === '@formancy/data-studio')).toMatchObject({ directory: 'apps/studio', published: false })
     expect(namesIn(drawnText(svg))).toEqual(expect.arrayContaining(['@formancy/data-server', '@formancy/react', 'apps/host', 'apps/studio']))
     expect(colours(svg).length).toBeGreaterThan(0)
-    expect(room).toEqual(expect.arrayContaining(['#8b7bff', '#3fe0d5']))
+    expect(room).toEqual(expect.arrayContaining(['#5a43d6', '#0b6470']))
     expect(imagesOf(readme, SKETCH)).toHaveLength(1)
   })
 })

@@ -724,12 +724,19 @@ A client is its address, so people behind one NAT share a rate-limit
 bucket, and nothing reports a trusted-proxy list too wide or too narrow
 ([0071](../decisions/0071-the-server-believes-the-forwarded-address-only-from-the-proxies-an-operator-names.md)).
 
+**The room is light, and only light**
+([0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
+Somebody who works in the dark, or whose system asks for dark, gets the
+light room on every page here: the palette is upstream's, which has one. In
+it the rows kept on screen while the next are asked for are dimmed by a
+tenth, which is faint; the line above them says so in words.
+
 **The host page.** The server's sentences are English, and "Load the
 saved record" discards the draft
 ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
 A lookup's list says that more rows match, never how many, and in a
 typeahead it says so only while the list is open, on a line every
-reference theme of formancy 0.6.0 to 0.15.0 draws the open list over: a screen
+reference theme of formancy 0.6.0 to 0.17.0 draws the open list over: a screen
 reader hears it, the eye does not
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
 A form the person may only read, chosen with no record open, holds each

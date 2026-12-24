@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------- the workspace
  *
  * UX-SPEC.md §3-§5, applied (0047). Room variables and color-mix() of them
- * only, and the room's one literal ink (#06050d). Every rule that names an
+ * only. Every rule that names an
  * element ends in :where(:not(.sheet *, .grid-bench *)), and nothing here
  * selects inside .sheet or .grid-bench: the paper is Blueprint's and the
  * grid is its theme's (grid-theme.ts).
@@ -41,7 +41,7 @@ html:has(.page.in):where(:not(.sheet *, .grid-bench *)) {
 }
 
 .primary:active {
-  background: color-mix(in srgb, var(--client) 88%, var(--ground));
+  background: color-mix(in srgb, var(--client) 88%, var(--text));
 }
 
 /* A control that would do nothing here: said by its look, and by
@@ -207,7 +207,7 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
   border-inline-start: 3px solid var(--client);
   border-start-start-radius: 2px;
   border-end-start-radius: 2px;
-  background: color-mix(in srgb, var(--client) 16%, transparent);
+  background: var(--chosen);
   font-weight: 600;
 }
 
@@ -352,7 +352,7 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
   padding: 0 0.875rem;
   border: 2px solid transparent;
   background: var(--client);
-  color: #06050d;
+  color: var(--on-client);
 }
 
 /* Over its option's border too: the radio is what is pressed, and inside it
@@ -420,13 +420,9 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
   gap: var(--panel-gap);
   min-width: 0;
   padding: var(--panel-pad);
-  border: 1px solid var(--edge-strong);
+  border: 1px solid var(--edge);
   border-radius: 16px;
   background: var(--glass);
-  backdrop-filter: blur(14px);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 5%) inset,
-    0 30px 70px -40px rgb(0 0 0 / 90%);
 }
 
 .section-heading {
@@ -451,7 +447,7 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
   isolation: isolate;
 }
 
-/* Over the record's panel, which paints after it: a panel's glass keeps what
+/* Over the record's panel, which paints after it: a panel's sheet keeps what
    hangs out of it -- a lookup's list in a cell (0181), the filter's options
    -- under every panel drawn later, and drawn one above the other the list
    hangs over the record. Among the lanes alone, which are isolated. */
@@ -469,7 +465,7 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
 .split {
   align-self: stretch;
   position: sticky;
-  /* Over the glass on either side, which paints after it: its focus ring
+  /* Over the sheet on either side, which paints after it: its focus ring
      too (0145). */
   z-index: 1;
   top: var(--above-lanes);
@@ -496,7 +492,7 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
 /* Stacked, where its line is drawn: the records above the record, the
    Records panel as tall as the viewer's share of the window's height
    (records.css), and the line between them, which is the gap -- across the
-   lanes, a 2px border in a band as tall as the gap was, over the glass
+   lanes, a 2px border in a band as tall as the gap was, over the sheet
    above and below it, its focus ring too, and drawn by forced colours
    (0145). In a window too short for it to move, the page draws no line,
    and Stacked is as it was before it. */

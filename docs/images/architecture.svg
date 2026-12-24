@@ -10,24 +10,24 @@
     review's.
   -->
   <style>
-    .ground { fill: #080a12; stroke: rgb(255 255 255 / 15%); }
-    .panel { fill: #0f1422; stroke-width: 1.5; }
-    .surface { fill: #151b2b; stroke: rgb(255 255 255 / 12%); }
-    .person { stroke: #8b7bff; }
-    .server { stroke: #3fe0d5; }
-    .database { fill: #151b2b; stroke: rgb(255 255 255 / 15%); stroke-width: 1.5; }
+    .ground { fill: #e9e8f1; stroke: #dcd9e6; }
+    .panel { fill: #fff; stroke-width: 1.5; }
+    .surface { fill: #f7f6fb; stroke: #dcd9e6; }
+    .person { stroke: #5a43d6; }
+    .server { stroke: #0b6470; }
+    .database { fill: #fff; stroke: #837d9a; stroke-width: 1.5; }
     .flow { fill: none; stroke-width: 2; }
-    .head-person { fill: #8b7bff; }
-    .head-server { fill: #3fe0d5; }
-    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #eef1f8; text-anchor: middle; }
+    .head-person { fill: #5a43d6; }
+    .head-server { fill: #0b6470; }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #1c1929; text-anchor: middle; }
     .code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
     .title { font-size: 18px; font-weight: 600; }
     .name { font-size: 15px; font-weight: 600; }
-    .sub { font-size: 14px; fill: #95a0b4; }
-    .note { font-size: 13px; fill: #95a0b4; }
+    .sub { font-size: 14px; fill: #5f5b72; }
+    .note { font-size: 13px; fill: #5f5b72; }
     .left { text-anchor: start; }
-    .violet { fill: #8b7bff; }
-    .teal { fill: #3fe0d5; }
+    .violet { fill: #5a43d6; }
+    .teal { fill: #0b6470; }
   </style>
   <defs>
     <marker id="to-person" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto">

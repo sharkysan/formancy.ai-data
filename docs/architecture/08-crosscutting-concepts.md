@@ -837,8 +837,8 @@ run.
 The three apps apply formancy.ai's concept; `CLAUDE.md`'s section on the
 user interface is the rule, and this is what each part of it rests on.
 
-- **The same room**: a dark bench, glass panels, violet for what the person
-  acts on and teal for what the server did -- on the host page, as it is
+- **The same room**: white sheets on a tinted ground, violet for what the
+  person acts on and teal for what the server did -- on the host page, as it is
   said, a line's words fading to muted after a moment, and changing
   without a transition under reduced motion
   ([0146](../decisions/0146-the-page-says-what-the-server-did.md)) -- in the admin's palette,
@@ -850,7 +850,9 @@ user interface is the rule, and this is what each part of it rests on.
   loads no `workbench.css`
   ([0024](../decisions/0024-the-studio-speaks-only-the-admin-plane.md)).
   `scripts/palette.test.mjs` fails when an app reads the palette without
-  importing it, or declares one of its variables again; what a moved colour
+  importing it, declares one of its variables again, or writes a colour of
+  its own off the paper, which would stay behind when the palette moves
+  ([0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)); what a moved colour
   does to contrast is the browser gates' axe rules' to find.
 - **The room's own faces**: Fontsource's packages at the release
   formancy.ai installs, bundled into each app, so no page asks another

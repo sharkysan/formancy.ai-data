@@ -2926,7 +2926,7 @@
       ]
     },
     "0096": {
-      "reviewed": "sha256:b955c1effb0d87d2d1e71600791281ac165d3e9094c5af7876b7d70e5792926b",
+      "reviewed": "sha256:a3fcc707ef720ec924ff2f11cbb98ab019545d22eb813500b8e03e7b98c11fe4",
       "limitations": [
         {
           "area": "studio",
@@ -4103,7 +4103,7 @@
       ]
     },
     "0146": {
-      "reviewed": "sha256:ec9f5872e30613b86d7410b2c9d05432dbaba9167b3939b5acd83e0e55a1fea8",
+      "reviewed": "sha256:130f120f19633809195be4472cc1878ffbf41a20adcde90ec60915449b2bb386",
       "limitations": [
         {
           "area": "host",
@@ -5252,7 +5252,7 @@
       ]
     },
     "0172": {
-      "reviewed": "sha256:37c2de7293c73ceadbdca7df2ee6ee5a4556b0d4b300aec6693ec04fa669ef0c",
+      "reviewed": "sha256:07c60316e2777d29d846a0d4a2b9d01373006f07c799356717cb364a98f24a93",
       "none": "Its costs fall on the documentation's readers and its maintainer: a reader of the README follows a link for a condition or a number it no longer states, and the README's sketch of the architecture is redrawn by hand when a block changes, its arrows held by review alone. Nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0173": {
@@ -6253,6 +6253,20 @@
         {
           "area": "operations",
           "says": "What a release's SBOM says of a package beyond its name, its version and what it depends on, a licence or a hash among it, is what cdxgen wrote, and nothing here holds it."
+        }
+      ]
+    },
+    "0214": {
+      "reviewed": "sha256:7ca936d2ec3c381f761a31406c0ef31c8e66c1b396a94824864c2cbb95c8c2c2",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page, the studio and the examples page are light, with no dark form to choose: somebody who works in the dark, or whose system asks for dark, gets the light one, from the upgrade on."
+        },
+        {
+          "area": "host",
+          "says": "While the next rows are asked for, the host page's rows on screen are dimmed by a tenth alone, which is faint: more would leave a text under 4.5:1. The line above the grid says it in words.",
+          "heldBy": "apps/host/scripts/browser/waiting.mjs"
         }
       ]
     }

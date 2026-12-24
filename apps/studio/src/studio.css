@@ -2,8 +2,8 @@
  * The studio's chrome: formancy.ai's admin, extended with connection,
  * discovery, mapping and drift panes -- not a palette of its own.
  *
- * The same room as formancy.ai's admin, playground and site: a dark bench,
- * glass panels, violet for what a person acts on and teal for what the server
+ * The same room as formancy.ai's admin (formancy.ai 0292): white sheets on a
+ * tinted ground, violet for what a person acts on and teal for what the server
  * did. The palette is formancy's own, @formancy/themes/room.css, the file
  * formancy.ai's admin imports, which main.tsx imports before this file (0096).
  * The studio uses none of the builder's panes (0024), so it loads no

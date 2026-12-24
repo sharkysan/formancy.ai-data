@@ -10,7 +10,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .regeneration {
@@ -78,7 +78,7 @@ a.button {
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: 999px;
-  background: rgb(255 255 255 / 4%);
+  background: var(--glass);
   color: var(--text);
   font: inherit;
   font-size: 0.875rem;

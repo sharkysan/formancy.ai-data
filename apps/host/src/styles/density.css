@@ -55,12 +55,11 @@
   padding: 0 0.5rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--ground) 60%, transparent);
+  background: var(--glass);
   color: var(--text);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 400;
-  color-scheme: dark;
 }
 
 .density select:focus-visible {

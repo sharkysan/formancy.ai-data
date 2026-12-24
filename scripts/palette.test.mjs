@@ -17,6 +17,11 @@ import { describe, expect, test } from 'vitest'
  * a stylesheet here that declares one of its variables would draw a room of
  * its own over upstream's, quietly.
  *
+ * And that nothing is drawn beside it (0214): a colour an app writes itself
+ * stays as it was when upstream's palette moves, as some ninety did in the
+ * dark room when 0.17.0 made it light -- white washes, dark wells, ink for a
+ * light accent -- and each of them was unreadable or invisible after.
+ *
  * Which apps wear it is derived, never listed: every app under apps/ whose
  * own stylesheets read one of room.css's variables. A fourth app that draws
  * with the palette is held without anybody editing this.
@@ -55,6 +60,30 @@ function declared(text) {
 }
 
 const variables = [...new Set(declared(readFileSync(ROOM, 'utf8')))]
+
+/** A colour written out: a hex value, a colour function that names one, or the two words this room could be drawn with. */
+const LITERAL = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^)]*\)|(?<![\w-])(?:white|black)(?![\w-])/gi
+
+/** Black at an alpha: a shadow is black in any room, and how much of it shows is the page's. */
+const SHADE = /^rgba?\(0,? 0,? 0 ?[/,]/
+
+/**
+ * What is on the paper, not in the room: the sheet itself, white under every
+ * theme, and the examples' own sentence on it.
+ */
+const PAPER = new Set(['.sheet', '.problem'])
+
+/** The colours a stylesheet writes itself off the paper, each with the rule it is in. */
+function written(text) {
+  return [...code(text).matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selector, body]) =>
+    PAPER.has(selector.trim())
+      ? []
+      : [...body.matchAll(/:([^;]*)/g)]
+          .flatMap(([, value]) => value.match(LITERAL) ?? [])
+          .filter((colour) => !SHADE.test(colour))
+          .map((colour) => `${selector.trim()} ${colour}`),
+  )
+}
 
 /** Every app's directory, with the room's variables its own stylesheets read. */
 const apps = readdirSync(join(repo, 'apps'), { withFileTypes: true })
@@ -103,5 +132,30 @@ describe("the admin's palette", () => {
       ),
     )
     expect(copied).toEqual([])
+  })
+
+  // What moved with the palette and what did not: 0.17.0 made the room
+  // light, and every white wash, dark well and dark ink an app had written
+  // itself stayed, white on white and dark on dark. A shade is a mix of the
+  // room's own text, so it moves with it.
+  test('is all the apps draw the room with: no stylesheet writes a colour of its own', () => {
+    const own = wearing.flatMap(({ sheets }) => sheets.flatMap(({ path, text }) => written(text).map((found) => `${path} ${found}`)))
+    expect(own).toEqual([])
+    expect(written('.a { box-shadow: 0 1px rgb(0 0 0 / 18%); color: var(--text); white-space: nowrap }')).toEqual([])
+    expect(written('.a { background: rgb(255 255 255 / 5%); color: #06050d; border-color: white }')).toEqual([
+      '.a rgb(255 255 255 / 5%)',
+      '.a #06050d',
+      '.a white',
+    ])
+  })
+
+  // The browser draws its own bar in the page's theme-color, on a phone and
+  // in an installed page, and reads it from the document before any
+  // stylesheet, so it cannot be a variable: it is room.css's ground, written
+  // out, and stayed the dark one when the ground became light.
+  test("is what each page's browser bar is drawn in", () => {
+    const ground = /--ground\s*:\s*([^;]+);/.exec(code(readFileSync(ROOM, 'utf8')))?.[1]?.trim()
+    const bars = wearing.map(({ app }) => [app, /<meta name="theme-color" content="([^"]*)"/.exec(readFileSync(join(repo, app, 'index.html'), 'utf8'))?.[1]])
+    expect(bars).toEqual(wearing.map(({ app }) => [app, ground]))
   })
 })

@@ -84,8 +84,8 @@ function look(invalid: boolean): CSSProperties {
     padding: '0 8px',
     font: 'inherit',
     color: 'var(--text)',
-    background: 'var(--ground)',
-    colorScheme: 'dark',
+    background: 'var(--glass)',
+    colorScheme: 'light',
     border: invalid ? '2px solid var(--invalid)' : '1px solid var(--edge-strong)',
     borderRadius: '4px',
   }

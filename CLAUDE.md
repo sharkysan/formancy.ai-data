@@ -306,8 +306,8 @@ All three, and the landing page when it arrives, are formancy.ai's concept
 applied, not a new one:
 
 - **The same room.** The admin, the playground and the site upstream share one
-  look: a dark bench, glass panels, violet for what the person acts on and teal
-  for what the server did, with the builder's panes from `workbench.css`
+  look: white sheets on a tinted ground, violet for what the person acts on and
+  teal for what the server did, with the builder's panes from `workbench.css`
   recoloured only through its `--wb-*` variables and not one rule overridden
   for colour. The Studio is that admin extended with connection, discovery,
   mapping and drift panes. It wears the admin's palette, `@formancy/themes`'

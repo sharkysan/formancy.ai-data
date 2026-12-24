@@ -49,7 +49,7 @@
 .tab[aria-selected='true'] {
   padding-bottom: 0;
   border-bottom: 3px solid var(--client);
-  background: color-mix(in srgb, var(--client) 12%, transparent);
+  background: var(--chosen);
   color: var(--text);
   font-weight: 600;
 }
