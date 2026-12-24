@@ -252,9 +252,7 @@ describe('listTerms, of any-of', () => {
   test('still orders a page after a row by the column it filters', () => {
     const after = [{ name: 'id', type: INT64, value: '7' }]
     const seek = (condition: unknown) =>
-      listTerms({ ...REQUEST, filter: [condition] as ListRequest['filter'], after: after }).after?.seek.map((term) =>
-        'label' in term ? null : term.column,
-      )
+      listTerms({ ...REQUEST, filter: [condition] as ListRequest['filter'], after: after }).after?.seek.map((term) => ('label' in term ? null : term.column))
     expect(seek(status('placed'))).toEqual(['id'])
     expect(seek({ op: 'any-of', values: [[status('placed')], [status('shipped')]] })).toEqual(['status', 'id'])
   })
