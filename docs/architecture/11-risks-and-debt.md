@@ -915,10 +915,13 @@ discovery holds, which the server plans again and may refuse; the trail is
 lost on a reload; and the audit names the object followed to, never the
 values
 ([0103](../decisions/0103-a-browsed-row-follows-its-foreign-keys-either-way.md)).
-On the host page a column is filtered by one value of its list, or by a
-from and a to that hold their own values: several values, a bound without
-its value, a number exactly, a hidden column
-and a condition through a lookup are the typed line's, behind As text. The
+On the host page a column is filtered by the values ticked of its list, or
+by a from and a to that hold their own values: a bound without its value, a
+number exactly or one of several, a hidden column
+and a condition through a lookup are the typed line's, behind As text. All
+values ticked is not no filter: it leaves out the rows with no value and
+any whose value the list does not name, and only the chip shows it
+([0208](../decisions/0208-a-columns-panel-ticks-several-of-its-values.md)). The
 funnel is drawn inside AG Grid's header and Alt+Down taken from it, both to
 be read again at AG Grid's next release
 ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).

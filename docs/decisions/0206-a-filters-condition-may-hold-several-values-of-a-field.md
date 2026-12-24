@@ -1,6 +1,6 @@
 # 0206 — A filter's condition may hold several values of a field
 
-- **Status:** accepted; extends [0104](0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md): a condition on a column may name several values, one of which a row holds; extends [0131](0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md): the filter line joins the values after one `=` by `or`; extends [0135](0135-a-lookup-field-filters-by-the-record-it-refers-to.md): a lookup field filters by one of several records
+- **Status:** accepted; extends [0104](0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md): a condition on a column may name several values, one of which a row holds; extends [0131](0131-a-person-types-a-grids-filter-as-a-line-and-sees-each-condition-as-a-chip.md): the filter line joins the values after one `=` by `or`; extends [0135](0135-a-lookup-field-filters-by-the-record-it-refers-to.md): a lookup field filters by one of several records; extended by [0208](0208-a-columns-panel-ticks-several-of-its-values.md): the host page's panel ticks several values, and a lookup's records
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:**

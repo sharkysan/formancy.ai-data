@@ -34,18 +34,25 @@ const STATUS = field({
   field: 'status',
   label: 'Status',
   input: 'text',
-  operators: ['equals', 'contains'],
+  operators: ['equals', 'any-of', 'contains', 'null', 'not-null'],
   values: [
     { value: 'on_hold', label: 'On hold' },
     { value: 'placed', label: 'Placed' },
   ],
+})
+const PRIORITY = field({
+  field: 'priority',
+  label: 'Priority',
+  input: 'text',
+  operators: ['equals', 'any-of'],
+  values: ['lowest', 'low', 'normal', 'high', 'highest'].map((value) => ({ value, label: value })),
 })
 const PHOTO = field({ field: 'photo', label: 'Photo', input: null, operators: ['null', 'not-null'] })
 const CUSTOMER = field({
   field: 'customer',
   label: 'Customer',
   input: 'lookup',
-  operators: ['equals', 'null', 'not-null'],
+  operators: ['equals', 'any-of', 'null', 'not-null'],
   values: [{ value: 'k1:1', label: 'Muster AG' }],
 })
 const RECORDS: LookupRow[] = [
@@ -55,7 +62,7 @@ const RECORDS: LookupRow[] = [
 ]
 const find = async (text: string): Promise<readonly LookupRow[] | string> => RECORDS.filter((row) => row.label.toLowerCase().includes(text.toLowerCase()))
 
-/** What the page heard: each condition applied, each record picked, and how the panel was closed. */
+/** What the page heard: each condition applied, the records picked for it, and how the panel was closed. */
 interface Heard {
   applied: (ListFilterTerm | null)[]
   picked: LookupRow[]
@@ -95,7 +102,7 @@ function Page({
           records={search}
           onApply={(next, picked) => {
             heard.applied.push(next)
-            if (picked !== null) heard.picked.push(picked)
+            heard.picked.push(...picked)
           }}
           onClose={(how) => heard.closed.push(how)}
         />
@@ -115,6 +122,7 @@ function open(given: LineField, over: Partial<Parameters<typeof Page>[0]> = {}):
 const panel = (label: string): HTMLElement => screen.getByRole('dialog', { name: `Filter ${label}` })
 const box = (name: string): HTMLInputElement => screen.getByRole<HTMLInputElement>('textbox', { name })
 const press = (name: string): HTMLElement => screen.getByRole('button', { name })
+const tick = (name: string): HTMLInputElement => screen.getByRole<HTMLInputElement>('checkbox', { name })
 
 describe('a panel', () => {
   // The keyboard goes into the panel as it opens, on its first control, or
@@ -273,8 +281,10 @@ describe('what a panel offers', () => {
   // one, which is offered only where the column holds NULLs.
   test('is the column’s own', () => {
     const controls = (): string[] =>
-      [...within(screen.getByRole('dialog')).queryAllByRole('textbox'), ...within(screen.getByRole('dialog')).queryAllByRole('radio')].map((element) =>
-        [element.getAttribute('aria-label') ?? (element as HTMLInputElement).labels?.[0]?.textContent ?? ''].join(''),
+      (['textbox', 'checkbox', 'radio'] as const).flatMap((role) =>
+        within(screen.getByRole('dialog'))
+          .queryAllByRole<HTMLInputElement>(role)
+          .map((element) => element.labels?.[0]?.textContent ?? ''),
       )
     const offered = (given: LineField): string[] => {
       open(given)
@@ -286,7 +296,8 @@ describe('what a panel offers', () => {
     expect(offered(AMOUNT)).toEqual(['From', 'To'])
     expect(offered(GUID)).toEqual(['Is'])
     expect(offered(RUSH)).toEqual(['Any', 'yes', 'no', 'Empty', 'Not empty'])
-    expect(offered(STATUS)).toEqual(['Any', 'On hold', 'Placed'])
+    expect(offered(STATUS)).toEqual(['On hold', 'Placed', 'Any', 'Empty', 'Not empty'])
+    expect(offered(PRIORITY)).toEqual(['lowest', 'low', 'normal', 'high', 'highest'])
     expect(offered(PHOTO)).toEqual(['Any', 'Empty', 'Not empty'])
   })
 
@@ -302,15 +313,73 @@ describe('what a panel offers', () => {
     expect(heard.applied).toEqual([{ field: 'created_at', op: 'range', from: '2026-10-01', to: null }])
   })
 
-  // A choice made is a condition only once it is applied, and Any is none.
-  test('is one value of a column with choices, or any', async () => {
+  // Ticks are a condition only once they are applied: one value, or one of
+  // several (0206), and with none left ticked, none at all.
+  test('is the values ticked of a column with choices', async () => {
     const user = userEvent.setup()
     const heard = open(STATUS)
-    await user.click(screen.getByRole('radio', { name: 'On hold' }))
+    expect(focusedName()).toBe('On hold')
+    await user.click(tick('Placed'))
+    await user.click(tick('On hold'))
     expect(heard.applied).toEqual([])
     await user.click(press('Done'))
-    expect(heard.applied).toEqual([{ field: 'status', op: 'equals', value: 'on_hold' }])
+    expect(heard.applied).toEqual([{ field: 'status', op: 'any-of', values: ['on_hold', 'placed'] }])
     cleanup()
+    const less = open(STATUS, { start: { field: 'status', op: 'any-of', values: ['placed', 'on_hold'] } })
+    expect([tick('On hold').checked, tick('Placed').checked]).toEqual([true, true])
+    await user.click(tick('Placed'))
+    await user.click(press('Done'))
+    expect(less.applied).toEqual([{ field: 'status', op: 'equals', value: 'on_hold' }])
+    cleanup()
+    const none = open(STATUS, { start: { field: 'status', op: 'equals', value: 'placed' } })
+    await user.click(tick('Placed'))
+    await user.click(press('Done'))
+    expect(none.applied).toEqual([null])
+  })
+
+  // The same values in the order they were typed in the line are the same
+  // condition: a Done that changed nothing asks the server for nothing.
+  test('applies nothing where the same values are ticked', async () => {
+    const heard = open(STATUS, { start: { field: 'status', op: 'any-of', values: ['placed', 'on_hold'] } })
+    await userEvent.setup().click(press('Done'))
+    expect(heard).toEqual({ applied: [], picked: [], closed: ['back'] })
+  })
+
+  // A value and whether there is one are one condition or the other: ticks
+  // left under Empty would say both.
+  test('puts out the ticks for Empty, and Empty for a tick', async () => {
+    const user = userEvent.setup()
+    open(STATUS)
+    await user.click(tick('Placed'))
+    await user.click(screen.getByRole('radio', { name: 'Empty' }))
+    expect(tick('Placed').checked).toBe(false)
+    await user.click(tick('Placed'))
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true)
+  })
+
+  // "All but one" is a press and an untick where a column has many values;
+  // a short list is ticked as fast.
+  test('selects all of many values, and none', async () => {
+    const user = userEvent.setup()
+    const heard = open(PRIORITY)
+    await user.click(press('Select all'))
+    await user.click(tick('lowest'))
+    await user.click(press('Done'))
+    expect(heard.applied).toEqual([{ field: 'priority', op: 'any-of', values: ['low', 'normal', 'high', 'highest'] }])
+    cleanup()
+    open(PRIORITY)
+    await user.click(press('Select all'))
+    await user.click(press('Select none'))
+    expect(screen.getAllByRole<HTMLInputElement>('checkbox').some((box) => box.checked)).toBe(false)
+    expect(focusedName()).toBe('Select all')
+    cleanup()
+    open(STATUS)
+    expect(screen.queryByRole('button', { name: 'Select all' })).toBeNull()
+  })
+
+  // A yes or no has two values, and both are any: one is chosen (0206).
+  test('is one of a yes or no, or any', async () => {
+    const user = userEvent.setup()
     const any = open(RUSH, { start: { field: 'rush', op: 'null' } })
     expect(focusedName()).toBe('Empty')
     await user.click(screen.getByRole('radio', { name: 'Any' }))
@@ -320,7 +389,7 @@ describe('what a panel offers', () => {
 })
 
 describe('a lookup’s panel', () => {
-  const search = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('combobox', { name: 'Is' })
+  const search = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('combobox', { name: 'Find a record' })
   const options = (): (string | null)[] =>
     within(screen.getByRole('listbox', { name: 'Records of Customer' }))
       .getAllByRole('option')
@@ -328,7 +397,8 @@ describe('a lookup’s panel', () => {
 
   // Found by what the person reads, a label, and applied by its token; the
   // page hears of the record, so the chip says it by its label too. Enter
-  // on an option takes the record, and the next Enter applies it.
+  // on an option takes the record, which stands ticked under the box, and
+  // the next Enter applies it.
   test('searches as typed, takes the record the arrows reach, and applies it', async () => {
     const user = userEvent.setup()
     const heard = open(CUSTOMER)
@@ -336,8 +406,10 @@ describe('a lookup’s panel', () => {
     await waitFor(() => expect(options()).toEqual(['Grace Trading', 'Graceland GmbH']))
     await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
     expect(heard).toEqual({ applied: [], picked: [], closed: [] })
-    expect(search().value).toBe('Graceland GmbH')
+    expect(search().value).toBe('')
+    expect(tick('Graceland GmbH').checked).toBe(true)
     expect(search().getAttribute('aria-expanded')).toBe('false')
+    expect(focusedName()).toBe('Find a record')
     await user.keyboard('{Enter}')
     expect(heard).toEqual({
       applied: [{ field: 'customer', op: 'equals', value: 'k1:3' }],
@@ -346,13 +418,51 @@ describe('a lookup’s panel', () => {
     })
   })
 
+  // One of several records (0206): each taken joins those ticked, and one
+  // unticked stays to be ticked again until the panel closes. The page
+  // hears of the picked records the condition names, and of no other.
+  test('takes several records, and leaves one out again', async () => {
+    const user = userEvent.setup()
+    const heard = open(CUSTOMER, { start: { field: 'customer', op: 'equals', value: 'k1:1' } })
+    for (const name of ['Grace Trading', 'Graceland GmbH']) {
+      await user.type(search(), 'gra')
+      await user.click(await screen.findByRole('option', { name }))
+    }
+    expect(['Muster AG', 'Grace Trading', 'Graceland GmbH'].map((name) => tick(name).checked)).toEqual([true, true, true])
+    await user.click(tick('Grace Trading'))
+    expect(tick('Grace Trading').checked).toBe(false)
+    await user.click(press('Done'))
+    expect(heard).toEqual({
+      applied: [{ field: 'customer', op: 'any-of', values: ['k1:1', 'k1:3'] }],
+      picked: [{ token: 'k1:3', label: 'Graceland GmbH' }],
+      closed: ['back'],
+    })
+  })
+
+  // Offered again, a record ticked already would be taken for one more.
+  test('offers no record that is ticked', async () => {
+    open(CUSTOMER, { start: { field: 'customer', op: 'equals', value: 'k1:2' } })
+    await userEvent.setup().type(search(), 'gra')
+    await waitFor(() => expect(options()).toEqual(['Graceland GmbH']))
+  })
+
+  // A server from before 0206 takes one record: the one taken is it.
+  test('takes one record in place of another where the lookup offers no more', async () => {
+    const user = userEvent.setup()
+    const heard = open({ ...CUSTOMER, operators: ['equals'] }, { start: { field: 'customer', op: 'equals', value: 'k1:1' } })
+    await user.type(search(), 'gra')
+    await user.click(await screen.findByRole('option', { name: 'Grace Trading' }))
+    expect(tick('Muster AG').checked).toBe(false)
+    await user.click(press('Done'))
+    expect(heard.applied).toEqual([{ field: 'customer', op: 'equals', value: 'k1:2' }])
+  })
+
   // The record the column is filtered by is shown by its label, and Escape
   // closes the list before the panel, as a combobox's does.
   test('shows its record, and Escape closes the list first', async () => {
     const user = userEvent.setup()
     const heard = open(CUSTOMER, { start: { field: 'customer', op: 'equals', value: 'k1:1' } })
-    expect(search().value).toBe('Muster AG')
-    await user.clear(search())
+    expect(tick('Muster AG').checked).toBe(true)
     await user.type(search(), 'gra')
     await waitFor(() => expect(options()).toHaveLength(2))
     await user.keyboard('{Escape}')
@@ -409,11 +519,14 @@ describe('a lookup’s panel', () => {
 // Every kind of panel, empty, refused and with its list open, passes axe at
 // WCAG 2.2 AA with every control named.
 describe('the accessibility floor', () => {
-  test.each([NOTES, AMOUNT, MADE, GUID, RUSH, STATUS, PHOTO, CUSTOMER].map((given) => [given.label, given] as const))('holds for %s', async (_, given) => {
-    open(given, { days: given === MADE ? 'wall' : null })
-    expect(await audit()).toEqual([])
-    expect(unnamed()).toEqual([])
-  })
+  test.each([NOTES, AMOUNT, MADE, GUID, RUSH, STATUS, PRIORITY, PHOTO, CUSTOMER].map((given) => [given.label, given] as const))(
+    'holds for %s',
+    async (_, given) => {
+      open(given, { days: given === MADE ? 'wall' : null })
+      expect(await audit()).toEqual([])
+      expect(unnamed()).toEqual([])
+    },
+  )
 
   test('holds with a refusal said and with a list open', async () => {
     const user = userEvent.setup()
@@ -421,8 +534,8 @@ describe('the accessibility floor', () => {
     await user.type(box('To'), '1,5{Enter}')
     expect(await audit()).toEqual([])
     cleanup()
-    open(CUSTOMER)
-    await user.type(screen.getByRole('combobox', { name: 'Is' }), 'gra')
+    open(CUSTOMER, { start: { field: 'customer', op: 'any-of', values: ['k1:1', 'k1:77'] } })
+    await user.type(screen.getByRole('combobox', { name: 'Find a record' }), 'gra')
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(2))
     expect(await audit()).toEqual([])
     expect(unnamed()).toEqual([])

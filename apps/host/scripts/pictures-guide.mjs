@@ -96,7 +96,7 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       await records(page).getByRole('button', { name: 'Clear filter', exact: true }).click()
       await records(page).getByRole('button', { name: 'Filter Status', exact: true }).click()
       const panel = page.getByRole('dialog', { name: 'Filter Status', exact: true })
-      await panel.getByRole('radio', { name: CHOSEN, exact: true }).check()
+      await panel.getByRole('checkbox', { name: CHOSEN, exact: true }).check()
       await panel.getByRole('button', { name: 'Done', exact: true }).click()
       await records(page).getByRole('status').filter({ hasText: 'Rows 1–3.' }).waitFor()
       await records(page).getByRole('textbox', { name: 'Name of your view', exact: true }).fill(MINE)

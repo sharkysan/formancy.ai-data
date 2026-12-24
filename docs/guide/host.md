@@ -162,15 +162,17 @@ A column is filtered from its header: the funnel beside its name, or
 Alt+Down with the keyboard on the header, opens a small panel under it with
 what fits the column. Text is found by what it contains; a number or a day
 by From and To, a day in your browser's own date control, a time by whole
-days, on the clock the panel names; a state, a list or a yes or no by one
-of its values; a lookup by searching for its record, which Enter takes and
-the next Enter applies. A column that may be empty also offers Empty and
+days, on the clock the panel names; a state or a list by the values you
+tick, one or several, and a yes or no by one; a lookup by searching for its
+records, each of which Enter takes, ticked under the box, and the next Enter
+applies
+([0208](../decisions/0208-a-columns-panel-ticks-several-of-its-values.md)). A column that may be empty also offers Empty and
 Not empty. Done or Enter applies it and lists the grid again from its first
 row, and Clear takes the column's condition away; Escape, Close or a press
 outside changes nothing. The keyboard then is back on the header, and the
 funnel is filled while its column is filtered. A value the panel cannot
 read is said in the panel, on its box, and a condition no control of it
-shows -- over 1000, where From means at least, or several values -- is said
+shows -- over 1000, where From means at least, or several numbers -- is said
 there and kept until you set your own
 ([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)).
 

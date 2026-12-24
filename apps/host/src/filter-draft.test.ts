@@ -21,18 +21,22 @@ const STATUS = field({
   field: 'status',
   label: 'Status',
   input: 'text',
-  operators: ['equals', 'contains'],
+  operators: ['equals', 'any-of', 'contains'],
   values: [
     { value: 'on_hold', label: 'On hold' },
     { value: 'placed', label: 'Placed' },
+    { value: 'shipped', label: 'Shipped' },
   ],
 })
 const CUSTOMER = field({
   field: 'customer',
   label: 'Customer',
   input: 'lookup',
-  operators: ['equals', 'null', 'not-null'],
-  values: [{ value: 'k1:1', label: 'Muster AG' }],
+  operators: ['equals', 'any-of', 'null', 'not-null'],
+  values: [
+    { value: 'k1:1', label: 'Muster AG' },
+    { value: 'k1:2', label: 'Grace Trading' },
+  ],
 })
 const BLOB = field({ field: 'photo', label: 'Photo', input: null, operators: ['null', 'not-null'] })
 
@@ -62,6 +66,8 @@ describe('a condition the panel can say', () => {
     ['a uuid', GUID, { field: 'ref', op: 'equals', value: '0b7a8a5e-6a0e-4a35-9f5e-1f2f4c1d2e3f' }],
     ['a boolean', RUSH, { field: 'rush', op: 'equals', value: 'false' }],
     ['a state, by its value', STATUS, { field: 'status', op: 'equals', value: 'on_hold' }],
+    ['several values of a state', STATUS, { field: 'status', op: 'any-of', values: ['on_hold', 'shipped'] }],
+    ['several records of a lookup, one not heard of', CUSTOMER, { field: 'customer', op: 'any-of', values: ['k1:2', 'k1:77'] }],
     ['a lookup’s record, by its token', CUSTOMER, { field: 'customer', op: 'equals', value: 'k1:1' }],
     ['a lookup’s record the page has not heard of', CUSTOMER, { field: 'customer', op: 'equals', value: 'k1:77' }],
     ['a kind with no value to type', BLOB, { field: 'photo', op: 'not-null' }],
@@ -86,15 +92,16 @@ describe('a condition the panel cannot say', () => {
     ['a number exactly', AMOUNT, { field: 'amount', op: 'equals', value: '12.5000' }],
     ['a text exactly', NOTES, { field: 'notes', op: 'equals', value: 'rush' }],
     ['a value no choice names', STATUS, { field: 'status', op: 'equals', value: 'archived' }],
-    ['several values of a state', STATUS, { field: 'status', op: 'any-of', values: ['placed', 'on_hold'] }],
-    ['several records of a lookup', CUSTOMER, { field: 'customer', op: 'any-of', values: ['k1:1', 'k1:2'] }],
+    ['several values, one no choice names', STATUS, { field: 'status', op: 'any-of', values: ['placed', 'archived'] }],
+    ['several values of a yes or no', RUSH, { field: 'rush', op: 'any-of', values: ['true', 'false'] }],
+    ['several numbers', AMOUNT, { field: 'amount', op: 'any-of', values: ['1', '2'] }],
     ['part of a value with choices', STATUS, { field: 'status', op: 'contains', text: 'hold' }],
   ])('is kept, and gives way to the first edit: %s', (_, given, term) => {
     const draft = draftOf(given, term)
     expect(draft.kept).toEqual(term)
     expect(made(given, draft)).toEqual(term)
     // An edit is the person's own condition in its place, the kept one gone.
-    for (const change of [{ emptiness: 'not-null' }, { text: 'x' }, { from: '1' }, { value: null }] as const) expect(edited(draft, change).kept).toBeNull()
+    for (const change of [{ emptiness: 'not-null' }, { text: 'x' }, { from: '1' }, { values: [] }] as const) expect(edited(draft, change).kept).toBeNull()
   })
 })
 
@@ -128,12 +135,30 @@ describe('what a person typed', () => {
     expect(empty).toMatchObject({ from: '', to: '', emptiness: 'null' })
     expect(made(AMOUNT, empty)).toEqual({ field: 'amount', op: 'null' })
     expect(edited(empty, { to: '5' })).toMatchObject({ emptiness: null, to: '5' })
-    expect(edited(edited(blank(STATUS), { value: 'placed' }), { value: null }).value).toBeNull()
+    expect(edited(edited(blank(STATUS), { emptiness: 'null' }), { values: ['placed'] })).toMatchObject({ emptiness: null, values: ['placed'] })
   })
 
-  // A label typed whole names the record the page has heard of, as in the line.
-  test('names a lookup’s record by its label', () => {
+  // A label typed whole names the record the page has heard of, as in the
+  // line -- one more beside those ticked, or, on a lookup that takes one
+  // record, in its place; one ticked already is not named twice, which the
+  // server refuses.
+  test('names a lookup’s record by its label, beside those ticked', () => {
     expect(made(CUSTOMER, edited(blank(CUSTOMER), { text: 'muster ag' }))).toEqual({ field: 'customer', op: 'equals', value: 'k1:1' })
+    const ticked = edited(blank(CUSTOMER), { values: ['k1:2'] })
+    expect(made(CUSTOMER, edited(ticked, { text: 'Muster AG' }))).toEqual({ field: 'customer', op: 'any-of', values: ['k1:2', 'k1:1'] })
+    expect(made(CUSTOMER, edited(ticked, { text: 'Grace Trading' }))).toEqual({ field: 'customer', op: 'equals', value: 'k1:2' })
+    const single = { ...CUSTOMER, operators: ['equals'] } satisfies LineField
+    expect(made(single, edited(ticked, { text: 'Muster AG' }))).toEqual({ field: 'customer', op: 'equals', value: 'k1:1' })
+  })
+
+  // What is ticked is the condition: nothing is any, one is a value like
+  // `=` on a cell, and more are one of several, in the order the column
+  // lists them however they were ticked, so the chip reads as the panel.
+  test('ticks no value, one or several', () => {
+    const ticked = (...values: string[]) => made(STATUS, edited(blank(STATUS), { values }))
+    expect(ticked()).toBeNull()
+    expect(ticked('placed')).toEqual({ field: 'status', op: 'equals', value: 'placed' })
+    expect(ticked('shipped', 'on_hold')).toEqual({ field: 'status', op: 'any-of', values: ['on_hold', 'shipped'] })
   })
 })
 

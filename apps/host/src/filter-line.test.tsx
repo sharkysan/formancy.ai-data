@@ -300,6 +300,8 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
   // A column whose field is chosen from a list in the form is filtered by
   // that list: the values its CHECK allows, as the form offers them, each
   // one the server takes. Typed, a value spelled otherwise lists nothing.
+  // Two ticked are one condition of the list and one chip (0206, 0208), and
+  // unticked down to one it is that value's own.
   test('offers a check-listed column’s own values', async () => {
     const notes = stamp('listed')
     const orders = await freshOrders(engine, notes, ['1'])
@@ -310,11 +312,23 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
     const values = status?.type === 'select' ? (status.options ?? []).map((option) => option.value) : []
     expect(values).toContain('placed')
     const panel = within(await openFilter(user, 'Records', 'Status'))
-    expect(panel.getAllByRole<HTMLInputElement>('radio').map((radio) => radio.labels?.[0]?.textContent)).toEqual(expect.arrayContaining(['Any', ...values]))
-    await user.click(panel.getByRole('radio', { name: 'placed' }))
+    expect(panel.getAllByRole<HTMLInputElement>('checkbox').map((tick) => tick.labels?.[0]?.textContent)).toEqual(values)
+    const [placed, other] = values.filter((value) => value === 'placed' || value === 'shipped')
+    if (placed === undefined || other === undefined) throw new Error('the status has no two values to tick')
+    plane.sent.length = 0
+    await user.click(panel.getByRole('checkbox', { name: other }))
+    await user.click(panel.getByRole('checkbox', { name: placed }))
+    expect(await floor('two values ticked')).toEqual(CLEAN('two values ticked'))
     await user.click(panel.getByRole('button', { name: 'Done' }))
-    await listsApplied('Records', [`Notes contains “${notes}”`, 'Status is “placed”'])
+    await listsApplied('Records', [`Notes contains “${notes}”`, `Status is “${placed}” or “${other}”`])
     await waitFor(() => expect(recordKeys()).toEqual(orders), ARRIVES)
+    expect(filtersSent(engine.formId).at(-1)).toEqual([
+      { field: 'notes', op: 'contains', text: notes },
+      { field: 'status', op: 'any-of', values: [placed, other] },
+    ])
+    await applyCondition(user, 'Records', { field: 'Status', condition: 'is', value: 'shipped' })
+    await listsApplied('Records', [`Notes contains “${notes}”`, 'Status is “shipped”'])
+    await waitFor(() => expect(recordKeys()).toEqual([]), ARRIVES)
   })
 
   // A cell's value is its column's condition on `=` (0133): the list

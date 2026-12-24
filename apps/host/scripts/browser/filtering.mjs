@@ -135,6 +135,32 @@ export function filterJourney(plane, { check }) {
       },
     ],
     [
+      'Values ticked in a column’s panel (Records)',
+      async (page) => {
+        // A column with choices (0206, 0208): Space ticks the first, Tab goes on to the next. Measured open, down to 320 px.
+        await header(page, 'Status').focus()
+        await page.keyboard.press('Alt+ArrowDown')
+        const ticks = panel(page, 'Status').getByRole('checkbox')
+        check('a column’s values: the keyboard is on the first', await focusedOn(page, ticks.first()))
+        await page.keyboard.press('Space')
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Space')
+        const ticked = await ticks.evaluateAll((boxes) => boxes.map((box) => box.checked))
+        check('a column’s values: the keys tick two', same(ticked.slice(0, 3), [true, true, ...(ticked.length > 2 ? [false] : [])]))
+        check('a column’s values: the panel is inside the window, and nothing is over it', await inWindow(page, 'Status'))
+      },
+    ],
+    [
+      'Ticked values given up (Records)',
+      async (page) => {
+        await panel(page, 'Status').getByRole('checkbox').first().focus()
+        await page.keyboard.press('Escape')
+        check('ticked values given up: the keyboard is on their header', await focusedOn(page, header(page, 'Status')))
+        const listed = await control(page, 'list', 'Filtered by').getByRole('listitem').allTextContents()
+        check('ticked values given up: the filter is as it was', same(listed, [`Notes contains “${words.toUpperCase()}”`]))
+      },
+    ],
+    [
       'A filter refused (Records)',
       async (page) => {
         const filter = [contains, { field: 'id', op: 'equals', value: '12x' }]
@@ -234,7 +260,7 @@ export function filterJourney(plane, { check }) {
         // From the keyboard: Customer's header, its panel, and part of a name (0135).
         await header(page, 'Customer').focus()
         await page.keyboard.press('Alt+ArrowDown')
-        const box = panel(page, 'Customer').getByRole('combobox', { name: 'Is' })
+        const box = panel(page, 'Customer').getByRole('combobox', { name: 'Find a record' })
         check('a lookup’s panel: the keyboard is in its search', await focusedOn(page, box))
         await page.keyboard.type('Muster')
         // Drawn in the panel, under the box: measured open for sideways scroll and the window's edges, down to 320 px.
@@ -247,11 +273,15 @@ export function filterJourney(plane, { check }) {
       'A lookup’s record applied (Records)',
       async (page) => {
         // Back into the box the gate's measure left, its search still found: Down offers it again, Enter takes it, and the next applies it.
-        const box = panel(page, 'Customer').getByRole('combobox', { name: 'Is' })
+        const box = panel(page, 'Customer').getByRole('combobox', { name: 'Find a record' })
         await box.focus()
         await page.keyboard.press('ArrowDown')
         await page.keyboard.press('Enter')
-        check('a lookup’s record taken: the box says it by its label', same(await box.inputValue(), 'Muster AG'))
+        const taken = panel(page, 'Customer').getByRole('checkbox', { name: 'Muster AG' })
+        check(
+          'a lookup’s record taken: it stands ticked by its label, and the box is empty for the next',
+          same([await taken.isChecked(), await box.inputValue()], [true, '']),
+        )
         const sent = nextList(page)
         await page.keyboard.press('Enter')
         const request = await sent
