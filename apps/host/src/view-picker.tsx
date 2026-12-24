@@ -185,6 +185,8 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
             onFocus={() => setFocused(choice.key)}
             onClick={() => {
               if (choice.key === pressed || choice.lists === null) return
+              // What was said of a view saved or removed is over with the next one: on the everyday page it would hold a row (0210).
+              setSaid(null)
               onPick(choice.lists.filter, choice.lists.sort)
             }}
           >
