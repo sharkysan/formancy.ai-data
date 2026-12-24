@@ -238,7 +238,7 @@ jobs:
             --sbom "release-sbom/formancy-data-${RELEASE}-sbom.cdx.json" \
             --installed "${RUNNER_TEMP}/formancy-data-sbom/package-lock.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-sbom
           path: release-sbom/formancy-data-${{ needs.tag.outputs.release }}-sbom.cdx.json
