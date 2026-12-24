@@ -53,7 +53,7 @@ RUN pnpm --filter @formancy/data-host exec vite build --base=/host/
 # Unprivileged: uid 101, listening on 8080, and on 8081 for the runtime door
 # behind Cloudflare (0037), which nothing publishes. An exact release, so a
 # rebuild next month serves with the nginx this one was checked against.
-FROM nginxinc/nginx-unprivileged:1.30.5-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS runtime
 
 COPY LICENSE.md NOTICE /usr/share/formancy-data/
 COPY --from=build /repo/apps/studio/dist/ /usr/share/formancy-data/studio/
