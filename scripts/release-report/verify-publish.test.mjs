@@ -385,10 +385,10 @@ describe('what the publish job downloads', () => {
     })
   }
 
-  // The artefact store is the run's, and every job of it can write there:
-  // `check` itself uploads the SBOM, after running cdxgen, whose dependencies
-  // nothing locks. What publish signs and sends to npm is what `check` hashed
-  // before any of that ran, or nothing.
+  // The artefact store is the run's, and every job of it can write there,
+  // `sbom` too, which runs cdxgen, whose dependencies nothing locks. What
+  // publish signs and sends to npm is what `check` hashed before any of that
+  // ran, or nothing.
   test('are refused unless they are, byte for byte, what the check job checked', () => {
     expect(again()).toEqual([])
     const swapped = again(
@@ -421,10 +421,10 @@ describe('what the publish job downloads', () => {
 })
 
 /**
- * The stage the publish job runs before it signs anything, on a directory as
- * the workflow lays it out: each artefact in one of its own name.
+ * The stages a job runs over what it downloaded, on a directory as the
+ * workflow lays it out: each artefact in one of its own name.
  */
-describe('the downloads stage, as the publish job runs it', () => {
+describe('the stages over a job’s downloads', () => {
   const script = join(dirname(fileURLToPath(import.meta.url)), 'verify-publish.mjs')
   const SBOM = 'release-sbom/formancy-data-v0.1.0-sbom.cdx.json'
   let dirs = []
@@ -433,7 +433,17 @@ describe('the downloads stage, as the publish job runs it', () => {
     dirs = []
   })
 
-  /** `green()` on disk, and what `check` pinned of it: the report's directory and the tarballs, and the SBOM. */
+  const { GITHUB_OUTPUT: _, ...inherited } = process.env
+  const run = (dir, args, env = {}) =>
+    spawnSync(process.execPath, [script, ...args, '--report', 'release-report/release-report.json'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...inherited, GITHUB_SHA: 'c0ffee', GITHUB_RUN_ID: '42', ...env },
+    })
+  const DOWNLOADS = ['--stage', 'downloads', '--tarballs', 'release-tarballs', '--release', 'v0.1.0', '--version', '0.1.0']
+  const JUDGE = ['--stage', 'sbom', '--sbom', 'release-sbom', '--installed', 'installed/package-lock.json']
+
+  /** `green()` on disk with npm's lockfile of its tarballs, and what `check` and `check-sbom` pinned of it: the report's directory and the tarballs, and the SBOM. */
   function downloaded() {
     const dir = mkdtempSync(join(tmpdir(), 'formancy-data-downloads-'))
     dirs.push(dir)
@@ -449,41 +459,36 @@ describe('the downloads stage, as the publish job runs it', () => {
       ...inputs.tarballs.map(({ file, bytes }) => write(`release-tarballs/${file}`, bytes)),
     ]
     const sbom = [write(SBOM, Buffer.from(JSON.stringify(inputs.sbom)))]
+    const installed = inputs.sbom.components.map(({ purl }) => npmPurl(purl)).map(({ name, version }) => [`node_modules/${name}`, { version }])
+    write('installed/package-lock.json', JSON.stringify({ packages: { '': {}, ...Object.fromEntries(installed) } }))
     return {
+      dir,
       write,
       content,
       sbom,
-      stage: (checked = content, checkedSbom = sbom) => stage(dir, JSON.stringify(pinned(checked)), JSON.stringify(pinned(checkedSbom))),
+      named: inputs.sbom,
+      judge: (args = JUDGE) => run(dir, args),
+      stage: (checked = content, checkedSbom = sbom) =>
+        run(dir, [...DOWNLOADS, '--sbom', 'release-sbom'], { CHECKED: JSON.stringify(pinned(checked)), CHECKED_SBOM: JSON.stringify(pinned(checkedSbom)) }),
     }
   }
-  const { GITHUB_OUTPUT: _, ...inherited } = process.env
-  const stage = (dir, CHECKED, CHECKED_SBOM) =>
-    spawnSync(
-      process.execPath,
-      [
-        script,
-        ...['--stage', 'downloads', '--report', 'release-report/release-report.json', '--tarballs', 'release-tarballs'],
-        ...['--notes', 'release-report/RELEASE_NOTES.md', '--sbom', 'release-sbom', '--release', 'v0.1.0', '--version', '0.1.0'],
-      ],
-      { cwd: dir, encoding: 'utf8', env: { ...inherited, GITHUB_SHA: 'c0ffee', GITHUB_RUN_ID: '42', CHECKED, CHECKED_SBOM } },
-    )
 
   // The SBOM's artefact is read whole, as the others are: a file beside the
-  // SBOM that nobody asked about says the artefact is not the one `check`
-  // uploaded.
-  test('passes exactly what check pinned, and refuses a file that came with the SBOM', () => {
+  // SBOM that nobody asked about says the artefact is not the one
+  // `check-sbom` judged.
+  test('downloads, in publish, passes exactly what was pinned, and refuses a file that came with the SBOM', () => {
     const release = downloaded()
     expect(release.stage()).toMatchObject({ status: 0, stderr: '' })
     release.write('release-sbom/scripts/release-report/verify-publish.mjs', 'process.exit(0)')
     const extra = release.stage()
     expect(extra.status).toBe(1)
-    expect(extra.stderr).toContain('release-sbom/scripts/release-report/verify-publish.mjs was downloaded, and the check job never checked it')
+    expect(extra.stderr).toContain('release-sbom/scripts/release-report/verify-publish.mjs was downloaded, and the check-sbom job never checked it')
   })
 
   // The SBOM's pin is written after cdxgen ran, whose dependencies nothing
   // locks; the report's and the tarballs' before. Read as one, a later pin
   // of a tarball would stand in for the earlier one.
-  test('holds the report and the tarballs to what was pinned before cdxgen ran, whatever the SBOM’s pin says of them', () => {
+  test('downloads holds the report and the tarballs to what was pinned before cdxgen ran, whatever the SBOM’s pin says of them', () => {
     const release = downloaded()
     const swapped = release.write(release.content.at(-1).path, packageTarball({ ...MANIFESTS['@formancy/data-server'], description: 'not what was checked' }))
     const forged = release.stage(release.content, [...release.sbom, swapped])
@@ -491,12 +496,63 @@ describe('the downloads stage, as the publish job runs it', () => {
     expect(forged.stderr).toContain(`${swapped.path} is not the file the check job checked`)
   })
 
-  // Both of check's pins, or nothing is signed: an output that never arrived is ''.
-  test('refuses when either pin did not arrive', () => {
+  // Both pins, or nothing is signed: an output that never arrived is ''.
+  test('downloads refuses when either pin did not arrive', () => {
     const release = downloaded()
-    for (const missing of [release.stage([], release.sbom), release.stage(release.content, [])]) {
-      expect(missing.status).toBe(1)
-      expect(missing.stderr).toContain('the check job pinned no file')
+    for (const [job, missing] of [
+      ['check', release.stage([], release.sbom)],
+      ['check-sbom', release.stage(release.content, [])],
+    ]) {
+      expect(missing.status, job).toBe(1)
+      expect(missing.stderr).toContain(`the ${job} job pinned no file`)
     }
+  })
+
+  // The job that judges the SBOM holds the report and the tarballs to what
+  // `check` pinned before it reads either: the job that ran cdxgen could have
+  // written both artefacts again, with a report its own SBOM agrees with
+  // (0211). The SBOM is not yet pinned there, so it is not asked about.
+  test('downloads, before an SBOM is pinned, holds the report and the tarballs to the pin and names none', () => {
+    const release = downloaded()
+    const env = { CHECKED: JSON.stringify(pinned(release.content)) }
+    expect(run(release.dir, DOWNLOADS, env)).toMatchObject({ status: 0, stderr: '' })
+    release.write(release.content.at(-1).path, packageTarball({ ...MANIFESTS['@formancy/data-server'], description: 'written again' }))
+    const again = run(release.dir, DOWNLOADS, env)
+    expect(again.status).toBe(1)
+    expect(again.stderr).toContain(`${release.content.at(-1).path} is not the file the check job checked`)
+  })
+
+  // What `check-sbom` pins is the SBOM it judged, by the path publish
+  // downloads it to, and only once the report and the install agree with it.
+  test('sbom pins the SBOM it judged, and nothing of one that names what the install does not hold', () => {
+    const release = downloaded()
+    const passed = release.judge()
+    expect(passed).toMatchObject({ status: 0, stderr: '' })
+    expect(JSON.parse(/^checked=(.+)$/m.exec(passed.stdout)[1])).toEqual(pinned(release.sbom))
+    release.write(SBOM, JSON.stringify({ ...release.named, components: [...release.named.components, { purl: 'pkg:npm/vitest@5.0.3' }] }))
+    const extra = release.judge()
+    expect(extra.status).toBe(1)
+    expect(extra.stdout).not.toContain('checked=')
+    expect(extra.stderr).toContain('the SBOM names vitest 5.0.3, which the install it describes does not hold')
+  })
+
+  // The job that makes the SBOM is trusted with nothing, so the one that
+  // judges it takes its artefact as it finds it (0211). A second file would be
+  // pinned beside the SBOM without anybody having read it, none at all is no
+  // bill of materials, and one that is no JSON is said to be that.
+  test('sbom refuses an artefact that is not one SBOM, and pins nothing of it', () => {
+    const release = downloaded()
+    release.write('release-sbom/extra.json', '{}')
+    const two = release.judge()
+    expect(two.status).toBe(1)
+    expect(two.stdout).not.toContain('checked=')
+    expect(two.stderr).toContain(`release-sbom holds 2 files, not one SBOM: release-sbom/extra.json, ${SBOM}`)
+    rmSync(join(release.dir, 'release-sbom'), { recursive: true })
+    mkdirSync(join(release.dir, 'release-sbom'))
+    expect(release.judge().stderr).toContain('release-sbom holds 0 files, not one SBOM')
+    release.write(SBOM, 'not json')
+    const unread = release.judge()
+    expect(unread.status).toBe(1)
+    expect(unread.stderr).toContain('::error::the SBOM is not JSON')
   })
 })

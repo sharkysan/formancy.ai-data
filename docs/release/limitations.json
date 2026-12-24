@@ -869,7 +869,7 @@
       ]
     },
     "0035": {
-      "reviewed": "sha256:52b4346d7adc4a3e3ce3da6a933b44799526f60b95c46874b697a9584ab92b73",
+      "reviewed": "sha256:39afee58d8d4ebc4e74c59a1361afcaa4ee1be0c2ac13e4372b376f8542b88cb",
       "limitations": [
         {
           "area": "databases",
@@ -2869,7 +2869,7 @@
       ]
     },
     "0092": {
-      "reviewed": "sha256:682fc13d3af0555762e7cfe5a5149d8e68116b726b8b3c8468d8ffc896f91a53",
+      "reviewed": "sha256:327d837ee68b6a2fbd1be1c1ccb61c7aa1fcc1532bcfc20630df435dcd856f0f",
       "limitations": [
         {
           "area": "operations",
@@ -6218,6 +6218,15 @@
         {
           "area": "host",
           "says": "Where a browser draws scrollbars over what scrolls, the page moves AG Grid's horizontal one under the rows by styles set on AG Grid's own elements, which an AG Grid upgrade could undo; the host's browser gate presses the last row's controls in every browser."
+        }
+      ]
+    },
+    "0211": {
+      "reviewed": "sha256:7bf08b0de069ab5760d6ca4e032896512e967068eda202f332f142c7aca07330",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "What a release's SBOM says of a package beyond its name, its version and what it depends on, a licence or a hash among it, is what cdxgen wrote, and nothing here holds it."
         }
       ]
     }

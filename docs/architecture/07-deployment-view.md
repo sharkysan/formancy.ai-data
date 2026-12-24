@@ -58,10 +58,13 @@ gate's or lack their licence files, and a release whose measured code,
 runtime dependencies or build inputs differ from what `docs/performance.md`
 was measured on
 ([0034](../decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md)).
-The SBOM it checks is cdxgen's inventory of the tarballs installed by npm
-as a consumer installs them, held to npm's lockfile of that install and to
-the report through its dependency graph
-([0092](../decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)).
+The SBOM is cdxgen's inventory of those tarballs, installed by npm as a
+consumer installs them
+([0092](../decisions/0092-the-sbom-describes-what-a-consumer-installs-and-is-held-to-that-install.md)),
+made in a job of its own, `sbom`. A third, `check-sbom`, which cdxgen never ran
+in, holds it to a lockfile npm writes there of the same tarballs, and to the
+report through its dependency graph
+([0211](../decisions/0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)).
 Only then does `publish`, the one job with write permissions, push the image
 with build provenance, sign it with cosign keylessly, by digest -- the
 version the workflow names
