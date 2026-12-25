@@ -10,14 +10,21 @@
  * minutes, after a deploy stopped every server at once, say, and Cloudflare's
  * own cap is still there behind it.
  */
-import { MAX_INSTANCES, PLACE_HELD_MS } from './limits.js'
+import { MAX_INSTANCES, MAX_PER_CONNECTION, PLACE_HELD_MS } from './limits.js'
 
-/** Each held place: the visitor's Durable Object by its id, and when it is free again at the latest, in milliseconds since the epoch. */
-export type Held = Readonly<Record<string, number>>
+/** A held place: when it is free again at the latest, in milliseconds since the epoch, and the mark of the connection it was taken from (`markOf` in connection.ts), where that is known. */
+export interface Place {
+  until: number
+  from?: string
+}
 
-/** No place is free: in how many minutes the next is, at the latest. */
+/** Each held place, by the id of its visitor's Durable Object. */
+export type Held = Readonly<Record<string, Place>>
+
+/** No place is free: in how many minutes the next is, at the latest. `yours`: none for this visitor's connection, which holds MAX_PER_CONNECTION (0227). */
 export interface Full {
   freeInMinutes: number
+  yours?: true
 }
 
 /** How the places stand for one visitor: how many are free, and, where that is none and they hold none, when the next is. */
@@ -28,8 +35,11 @@ export interface PlacesNow {
 
 /** `held` without the places whose time is up. */
 export function current(held: Held, now: number): Held {
-  return Object.fromEntries(Object.entries(held).filter(([, until]) => until > now))
+  return Object.fromEntries(Object.entries(held).filter(([, { until }]) => until > now))
 }
+
+/** In how many minutes the first of `held` is free, a minute at the least. */
+const freeIn = (held: readonly Place[], now: number): number => Math.max(1, Math.ceil((Math.min(...held.map(({ until }) => until)) - now) / 60_000))
 
 /**
  * Whether `who` finds no place: every one is held, and none by them. A
@@ -38,9 +48,9 @@ export function current(held: Held, now: number): Held {
  */
 export function look(held: Held, who: string | undefined, now: number): Full | null {
   const taken = current(held, now)
-  const until = Object.values(taken)
-  if (until.length < MAX_INSTANCES || (who !== undefined && who in taken)) return null
-  return { freeInMinutes: Math.max(1, Math.ceil((Math.min(...until) - now) / 60_000)) }
+  const every = Object.values(taken)
+  if (every.length < MAX_INSTANCES || (who !== undefined && who in taken)) return null
+  return { freeInMinutes: freeIn(every, now) }
 }
 
 /** How the places stand for `who`: a running server uncounted for a while may make them one more than there are, and none is free then. */
@@ -48,15 +58,25 @@ export function stand(held: Held, who: string | undefined, now: number): PlacesN
   return { free: Math.max(0, MAX_INSTANCES - Object.keys(current(held, now)).length), full: look(held, who, now) }
 }
 
-/** `who`'s place, held from now: one already theirs, or a free one -- or none, and nothing is held for them. */
-export function take(held: Held, who: string, now: number): { held: Held; full: Full | null } {
-  const full = look(held, who, now)
-  return { held: full === null ? keep(held, who, now) : current(held, now), full }
+/** Whether the connection marked `from` holds as many places as one may, none of them `who`'s. A connection nothing is known of is held to nothing. */
+function spent(held: Held, who: string, now: number, from: string | undefined): Full | null {
+  const taken = current(held, now)
+  const own = Object.values(taken).filter((place) => from !== undefined && place.from === from)
+  return own.length < MAX_PER_CONNECTION || who in taken ? null : { freeInMinutes: freeIn(own, now), yours: true }
+}
+
+/** `who`'s place, held from now: one already theirs, or a free one, taken from the connection marked `from` -- or none, and nothing is held for them. */
+export function take(held: Held, who: string, now: number, from?: string): { held: Held; full: Full | null } {
+  const full = spent(held, who, now, from) ?? look(held, who, now)
+  if (full !== null) return { held: current(held, now), full }
+  const kept = keep(held, who, now)
+  const place = kept[who] as Place
+  return { held: { ...kept, [who]: from === undefined || place.from !== undefined ? place : { ...place, from } }, full }
 }
 
 /** `who`'s server is in use: its place is theirs from now again, whether or not it was counted -- a running server holds one. */
 export function keep(held: Held, who: string, now: number): Held {
-  return { ...current(held, now), [who]: now + PLACE_HELD_MS }
+  return { ...current(held, now), [who]: { ...held[who], until: now + PLACE_HELD_MS } }
 }
 
 /** `who`'s server stopped, or never started: its place is free. */
@@ -64,7 +84,9 @@ export function release(held: Held, who: string, now: number): Held {
   return Object.fromEntries(Object.entries(current(held, now)).filter(([id]) => id !== who))
 }
 
-/** What a visitor reads while every place is held. */
-export function fullSaid({ freeInMinutes }: Full): string {
-  return `All ${String(MAX_INSTANCES)} demo servers are in use. The next is free in about ${freeInMinutes === 1 ? 'a minute' : `${String(freeInMinutes)} minutes`}.`
+/** What a visitor reads while every place is held, or while their connection holds as many as one may. */
+export function fullSaid({ freeInMinutes, yours }: Full): string {
+  const soon = `in about ${freeInMinutes === 1 ? 'a minute' : `${String(freeInMinutes)} minutes`}`
+  if (yours !== true) return `All ${String(MAX_INSTANCES)} demo servers are in use. The next is free ${soon}.`
+  return `${String(MAX_PER_CONNECTION)} demo servers run for your internet connection, as many as one may have. The next is free ${soon}. The browser you signed in with before still reaches its own.`
 }

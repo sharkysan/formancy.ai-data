@@ -1,6 +1,6 @@
 # 0225 — A live demo server ends an hour after it started, in use or not
 
-- **Status:** accepted; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): a visit that goes on past its token's hour no longer reaches the same server, and the key of a start is deleted at its hour and no longer a day on; amends [0221](0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md): a place is free again after an hour at the latest, however it is used
+- **Status:** accepted; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): a visit that goes on past its token's hour no longer reaches the same server, and the key of a start is deleted at its hour and no longer a day on; amends [0221](0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md): a place is free again after an hour at the latest, however it is used; amended by [0227](0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md): the cap per address it put aside is there, by a mark
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/live-demo-gate/worker.test.mjs`, over the Worker's own

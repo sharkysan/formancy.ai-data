@@ -184,8 +184,8 @@ both. What to read once the demo is live is in
 
 ### A limit on starts, if wanted
 
-Anyone can start a server, and one visitor can take every one of the
-`max_instances` places, each for an hour at most (0225). A rate limiting rule of the zone on `POST
+Anyone can start a server, and one internet connection can take three of the
+`max_instances` places (0227), each for an hour at most (0225). A rate limiting rule of the zone on `POST
 /data/demo/session` would bound that; it is the operator's choice, made in
 the dashboard under the zone's security rules, and nothing here sets or
 reads it.

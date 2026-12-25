@@ -33,6 +33,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { IDENTITY_SECRET_VARIABLE, SERVER_PORT } from './image/contract.js'
 import { mintToken } from './token.js'
 import { forwardFailed, notRunning } from './worker/answers.js'
+import { markOf } from './worker/connection.js'
 import { handle } from './worker/handle.js'
 import { IDLE_MINUTES, PLACE_TOLD_MS, SERVER_MINUTES } from './worker/limits.js'
 import { current, keep, release, stand, take } from './worker/places.js'
@@ -55,8 +56,9 @@ const IDLE_MS = IDLE_MINUTES * 60_000
 /** The one value a DemoServer stores: the key its container was last started with. */
 const KEY = 'key'
 
-/** The one value DemoPlaces stores: who holds a place, and until when. */
-const HELD = 'held'
+/** What DemoPlaces stores: who holds a place, until when and from which connection by its mark; and the secret those marks are made with (0227). */
+const HELD = 'places'
+const MARKS = 'marks'
 
 /**
  * Who holds one of the demo's places (0221): one Durable Object for
@@ -70,7 +72,7 @@ export class DemoPlaces extends DurableObject<Env> {
   }
 
   async #store(held: Held): Promise<void> {
-    const until = Object.values(held)
+    const until = Object.values(held).map((place) => place.until)
     if (until.length === 0) {
       await this.ctx.storage.deleteAlarm()
       await this.ctx.storage.deleteAll()
@@ -85,11 +87,24 @@ export class DemoPlaces extends DurableObject<Env> {
     return stand(this.#held(), who, Date.now())
   }
 
-  /** RPC: a place for `who`: null, it is held; else that none is free. */
-  async take(who: string): Promise<Full | null> {
-    const taken = take(this.#held(), who, Date.now())
+  /** RPC: a place for `who`, from `connection`: null, it is held; else that none is free, or none for that connection. */
+  async take(who: string, connection?: string): Promise<Full | null> {
+    const from = connection === undefined ? undefined : await this.#mark(connection)
+    // Read, decided and written with nothing awaited between: two who ask at once are asked one after the other.
+    const taken = take(this.#held(), who, Date.now(), from)
     await this.#store(taken.held)
     return taken.full
+  }
+
+  /** The mark of `connection`, by a secret made with the first and forgotten with the last place held. */
+  async #mark(connection: string): Promise<string> {
+    const { kv } = this.ctx.storage
+    const secret = kv.get<string>(MARKS) ?? newKey()
+    kv.put(MARKS, secret)
+    const mark = await markOf(connection, secret)
+    // The last place may have been given back meanwhile, and the secret forgotten with it.
+    if (kv.get<string>(MARKS) === undefined) kv.put(MARKS, secret)
+    return mark
   }
 
   /** RPC: `who`'s server is in use. */
@@ -148,10 +163,10 @@ export class DemoServer extends DurableObject<Env> {
   }
 
   /** RPC from the Worker: a token for `personaId`, signed with the key the visitor's running server verifies, starting one when none runs. */
-  async signIn(personaId: string): Promise<SignInResult> {
+  async signIn(personaId: string, connection?: string): Promise<SignInResult> {
     const persona = personaById(personaId)
     if (persona === undefined) return { ok: false }
-    const full = this.#runs() ? null : await this.#takePlace()
+    const full = this.#runs() ? null : await this.#takePlace(connection)
     if (full !== null) return { ok: false, full }
     const key = await this.#key()
     if (key === undefined) {
@@ -173,9 +188,9 @@ export class DemoServer extends DurableObject<Env> {
    * refuses until its deadline (0087). A count that cannot be asked turns
    * nobody away: Cloudflare's own cap is behind it.
    */
-  async #takePlace(): Promise<Full | null> {
+  async #takePlace(connection: string | undefined): Promise<Full | null> {
     try {
-      const full = await places(this.env).take(this.ctx.id.toString())
+      const full = await places(this.env).take(this.ctx.id.toString(), connection)
       this.#told = Date.now()
       return full
     } catch {
@@ -380,7 +395,7 @@ export default {
       request,
       (name) => {
         const stub = env.DEMO.get(env.DEMO.idFromName(name))
-        return { signIn: async (persona) => await stub.signIn(persona), fetch: (forwarded) => stub.fetch(forwarded) }
+        return { signIn: async (persona, connection) => await stub.signIn(persona, connection), fetch: (forwarded) => stub.fetch(forwarded) }
       },
       async (name) => await places(env).look(name === undefined ? undefined : env.DEMO.idFromName(name).toString()),
     )

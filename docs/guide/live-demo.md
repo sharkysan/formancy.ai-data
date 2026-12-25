@@ -75,7 +75,10 @@ of value added tax, to the cent
   have. Your token stays in the page's memory, as the host page always
   keeps it, and lasts an hour, as your server does: sign out and in again
   for another.
-- At most 10 servers run at once, and one visitor can hold them all. While
+- At most 10 servers run at once, and three of them for one internet
+  connection, which the demo knows by a code made of its address and kept
+  with the server's place, never by the address itself
+  ([0227](../decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)). While
   every one is in use the sign-in page says so and when to expect the next,
   nobody new can sign in, and the page looks again by itself; whoever has a
   server keeps it, for its hour

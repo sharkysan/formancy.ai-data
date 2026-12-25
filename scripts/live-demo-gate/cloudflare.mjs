@@ -284,7 +284,7 @@ export function durableObjects(DemoServer, DemoPlaces, containerFor) {
     get: (id) => {
       const { server } = objectOf(id.name)
       return {
-        signIn: async (persona) => structuredClone(await server.signIn(structuredClone(persona))),
+        signIn: async (...given) => structuredClone(await server.signIn(...structuredClone(given))),
         fetch: (request) => server.fetch(request),
       }
     },

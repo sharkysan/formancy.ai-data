@@ -19,6 +19,11 @@ which are kept unchanged under a heading of their own below it (0171).
   and what was changed goes with it, as the sign-in page says. One request every few
   minutes held one of the ten places for good.
 
+- **One internet connection may have three live demo servers**
+  ([0227](docs/decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)),
+  where one visitor could take all ten. The demo knows a connection by a code made of its
+  address, kept with the server's place and never the address itself.
+
 ## 0.8.1 — 2026-12-25
 
 **A security release of Formancy Data: upgrade every server that runs a policy

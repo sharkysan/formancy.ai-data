@@ -8,9 +8,9 @@
 import { PERSONAS } from '../personas.js'
 import type { Persona } from '../personas.js'
 import type { TokenClaims } from '../token.js'
-import { demoFull, jsonAnswer, startFailed } from './answers.js'
+import { connectionFull, demoFull, jsonAnswer, startFailed } from './answers.js'
 import { instanceCookie } from './cookie.js'
-import { IDLE_MINUTES, SERVER_MINUTES, SIGN_IN_BYTES } from './limits.js'
+import { IDLE_MINUTES, MAX_PER_CONNECTION, SERVER_MINUTES, SIGN_IN_BYTES } from './limits.js'
 import { fullSaid } from './places.js'
 import type { Full, PlacesNow } from './places.js'
 
@@ -21,11 +21,12 @@ export interface PersonaCard {
   description: string
 }
 
-/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request and how long it runs at most (0225), how many places are free (0221), null where the count did not say, and what to read where none is for this visitor. */
+/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request and how long it runs at most (0225), how many one connection may have (0227), how many places are free (0221), null where the count did not say, and what to read where none is for this visitor. */
 export interface SessionIndex {
   personas: PersonaCard[]
   idleMinutes: number
   serverMinutes: number
+  connectionServers: number
   free: number | null
   full: string | null
 }
@@ -41,6 +42,7 @@ export function sessionIndex(places: PlacesNow | null): SessionIndex {
     personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
     idleMinutes: IDLE_MINUTES,
     serverMinutes: SERVER_MINUTES,
+    connectionServers: MAX_PER_CONNECTION,
     free: places?.free ?? null,
     full: full === null ? null : fullSaid(full),
   }
@@ -148,6 +150,10 @@ export async function readSignIn(request: Request): Promise<SignInRequest> {
  * nothing to come back to.
  */
 export function signInAnswer(result: SignInResult, made?: string): Response {
-  if (!result.ok) return result.full === undefined ? startFailed() : demoFull(fullSaid(result.full))
+  if (!result.ok) {
+    if (result.full === undefined) return startFailed()
+    const said = fullSaid(result.full)
+    return result.full.yours === true ? connectionFull(said) : demoFull(said)
+  }
   return jsonAnswer(200, { token: result.token, expiresAt: result.expiresAt }, made === undefined ? {} : { 'Set-Cookie': instanceCookie(made) })
 }

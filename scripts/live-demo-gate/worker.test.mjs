@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import {
   fullSaid,
   MAX_INSTANCES,
+  MAX_PER_CONNECTION,
   NOT_RUNNING,
   PLACE_HELD_MS,
   PLACE_TOLD_MS,
@@ -100,11 +101,16 @@ class Container {
 }
 
 /** A sign-in as a script sends it, Origin set by hand and no cookie, as RELEASING.md's own curl does: each one a new name, so a new Durable Object. */
-const signIn = (stand, cookie) =>
+const signIn = (stand, cookie, address) =>
   worker.fetch(
     new Request(`https://formancy.ai${PREFIX}/session`, {
       method: 'POST',
-      headers: { origin: 'https://formancy.ai', 'content-type': 'application/json', ...(cookie === undefined ? {} : { cookie }) },
+      headers: {
+        origin: 'https://formancy.ai',
+        'content-type': 'application/json',
+        ...(cookie === undefined ? {} : { cookie }),
+        ...(address === undefined ? {} : { 'cf-connecting-ip': address }),
+      },
       body: JSON.stringify({ persona: 'clara' }),
     }),
     stand.env,
@@ -236,6 +242,58 @@ describe('a server ends at the end of its hour, in use or not (0225)', () => {
     healthy()
     expect((await starting).status).toBe(200)
     expect({ running: container.running, destroyed: container.destroyed }).toEqual({ running: true, destroyed: 0 })
+  })
+})
+
+describe('one connection holds a few of the places (0227)', () => {
+  const cookieOf = (answer) => answer.headers.get('set-cookie')?.split(';')[0]
+  const MINE = '203.0.113.7'
+  /** A demo and the containers its visitors were given. */
+  const opened = () => {
+    const containers = []
+    const stand = durableObjects(DemoServer, DemoPlaces, () => {
+      containers.push(new Container())
+      return containers.at(-1)
+    })
+    return { stand, containers }
+  }
+
+  // Ten sign-ins from one machine, one request each, were the whole demo.
+  // Watched failing with the address not handed to the count: the fourth
+  // started a server.
+  test('its next sign-in starts nothing and says so, and others are let in', async () => {
+    const { stand, containers } = opened()
+    const cookies = []
+    for (let at = 0; at < MAX_PER_CONNECTION; at += 1) {
+      const answer = await signIn(stand, undefined, MINE)
+      expect(answer.status).toBe(200)
+      cookies.push(cookieOf(answer))
+    }
+    const refused = await signIn(stand, undefined, MINE)
+    expect([refused.status, await refused.json()]).toEqual([
+      429,
+      { code: 'demo-connection-full', message: fullSaid({ freeInMinutes: Math.ceil(PLACE_HELD_MS / 60_000), yours: true }) },
+    ])
+    expect(refused.headers.get('set-cookie')).toBeNull()
+    expect(containers.reduce((starts, container) => starts + container.attempts, 0)).toBe(MAX_PER_CONNECTION)
+    // The browser that has one signs in to it again, as anybody.
+    expect((await signIn(stand, cookies[0], MINE)).status).toBe(200)
+    expect((await signIn(stand, undefined, '203.0.113.8')).status).toBe(200)
+  })
+
+  // What is kept says which places are one connection's, and not whose it
+  // is; and nothing of it is left once no server runs. Watched failing with
+  // the address itself for its mark.
+  test('the count keeps a mark and never the address, and nothing once the last server ends', async () => {
+    const { stand, containers } = opened()
+    for (let at = 0; at < 2; at += 1) await signIn(stand, undefined, MINE)
+    expect(JSON.stringify([...stand.count.stored()])).not.toContain(MINE)
+    const marks = Object.values(stand.count.stored().get('places')).map(({ from }) => from)
+    expect(marks).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), marks[0]])
+    for (const container of containers) container.ends()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    for (const { state } of stand.objects.values()) await state.settled()
+    expect([...stand.count.stored().keys()]).toEqual([])
   })
 })
 
@@ -431,7 +489,7 @@ describe('the demo’s places are counted, and a visitor told at once when none 
         await worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`, { headers: { cookie: cookies[0] } }), stand.env)
         await settled(stand)
       }
-      const longest = () => Math.max(...Object.values(stand.count.stored().get('held')))
+      const longest = () => Math.max(...Object.values(stand.count.stored().get('places')).map(({ until }) => until))
       const before = longest()
       vi.advanceTimersByTime(PLACE_TOLD_MS - 1)
       await forms()
@@ -469,9 +527,9 @@ describe('the demo’s places are counted, and a visitor told at once when none 
   // of an answer -- signs in to a server that runs, whoever holds the ten.
   test('a visitor whose server runs signs in to it, counted or not', async () => {
     const { stand, cookies } = await crowd()
-    const held = stand.count.stored().get('held')
+    const held = stand.count.stored().get('places')
     const [mine, ...others] = Object.keys(held)
-    stand.count.storage.kv.put('held', { ...Object.fromEntries(others.map((who) => [who, held[who]])), somebody: Date.now() + PLACE_HELD_MS })
+    stand.count.storage.kv.put('places', { ...Object.fromEntries(others.map((who) => [who, held[who]])), somebody: { until: Date.now() + PLACE_HELD_MS } })
     expect(cookies[0]).toContain(mine)
     expect((await signIn(stand, cookies[0])).status).toBe(200)
   })

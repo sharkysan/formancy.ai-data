@@ -29,7 +29,18 @@ export {
 export { COOKIE_NAME, instanceCookie, instanceNameOf, newInstanceName } from './cookie.js'
 export { handle } from './handle.js'
 export type { DemoInstance, InstanceNamed, PlacesLook } from './handle.js'
-export { IDLE_MINUTES, MAX_INSTANCES, PLACE_HELD_MS, PLACE_TOLD_MS, POLL_MS, PREFIX, SERVER_MINUTES, SIGN_IN_BYTES, START_DEADLINE_MS } from './limits.js'
+export {
+  IDLE_MINUTES,
+  MAX_INSTANCES,
+  MAX_PER_CONNECTION,
+  PLACE_HELD_MS,
+  PLACE_TOLD_MS,
+  POLL_MS,
+  PREFIX,
+  SERVER_MINUTES,
+  SIGN_IN_BYTES,
+  START_DEADLINE_MS,
+} from './limits.js'
 export { fullSaid } from './places.js'
 export type { Full, PlacesNow } from './places.js'
 export { routeOf, RUNTIME_ROUTES, SESSION_PATH } from './routes.js'

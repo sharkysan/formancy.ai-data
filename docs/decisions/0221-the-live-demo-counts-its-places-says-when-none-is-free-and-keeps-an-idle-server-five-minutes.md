@@ -1,6 +1,6 @@
 # 0221 — The live demo counts its places, says when none is free, and keeps an idle server five minutes
 
-- **Status:** accepted; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md):; amended by [0225](0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md): a place is free again after an hour at the latest, however it is used
+- **Status:** accepted; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md):; amended by [0225](0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md): a place is free again after an hour at the latest, however it is used; amended by [0227](0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md): one connection holds three places at most
   a visitor's server stops five minutes after its last use, where it was ten, and
   a visitor for whom there is no place reads so before a sign-in and at once,
   where a start was tried for a minute; extends [0087](0087-a-live-demo-start-cloudflare-has-no-instance-for-is-started-again-within-a-minute.md):

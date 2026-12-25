@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { createDataClient } from '@formancy/data-client'
-import { IDLE_MINUTES, NOT_RUNNING, PERSONAS, PREFIX, SERVER_MINUTES, START_FAILED } from '@formancy/data-live-demo/worker'
+import { IDLE_MINUTES, MAX_PER_CONNECTION, NOT_RUNNING, PERSONAS, PREFIX, SERVER_MINUTES, START_FAILED } from '@formancy/data-live-demo/worker'
 import { demoSession } from './demo.js'
 import { PREFERENCES } from './prefs.js'
 import { audit, focusedName, paragraphs, unnamed } from './test-accessible.js'
@@ -114,6 +114,9 @@ describe('signed out, the demo', () => {
     expect(said).toMatch(/PostgreSQL/)
     expect(said).toContain(`${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after they started at the latest`)
     expect(said).toMatch(/One cookie holds a random name for your server and nothing else/)
+    // What is kept of a visitor beside it, said before anybody signs in (0227).
+    expect(said).toContain(`one internet connection may have ${String(MAX_PER_CONNECTION)}`)
+    expect(said).toMatch(/a code made of your address, .* and never the address itself/)
     expect(within(card).getByRole('link', { name: 'sharkysan/formancy.ai-data' }).getAttribute('href')).toBe(REPOSITORY)
     expect(await floor('the people')).toEqual(CLEAN('the people'))
   })

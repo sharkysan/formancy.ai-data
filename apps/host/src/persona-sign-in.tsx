@@ -177,6 +177,10 @@ export function PersonaSignIn({
             own addresses, no script can read it, and your browser keeps it no longer than its session. The token for the person you choose is held in this
             tab&rsquo;s memory and sent only in the Authorization header; reloading the page signs you out, and your server keeps your changes until it stops.
           </p>
+          <p className="hint">
+            So that nobody takes every server, one internet connection may have {index.connectionServers}. The demo tells connections apart by a code made of
+            your address, which it keeps with your server&rsquo;s place and for a few minutes after, and never the address itself.
+          </p>
           <p className="standing">
             Formancy Data is source-available: <a href={REPOSITORY}>sharkysan/formancy.ai-data</a> on GitHub.
           </p>

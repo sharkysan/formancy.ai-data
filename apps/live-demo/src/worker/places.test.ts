@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { IDLE_MINUTES, MAX_INSTANCES, PLACE_HELD_MS, PLACE_TOLD_MS } from './limits.js'
+import { IDLE_MINUTES, MAX_INSTANCES, MAX_PER_CONNECTION, PLACE_HELD_MS, PLACE_TOLD_MS } from './limits.js'
 import { current, fullSaid, keep, look, release, stand, take } from './places.js'
 import type { Held } from './places.js'
 
@@ -12,7 +12,7 @@ const NOW = 1_800_000_000_000
 const MINUTE = 60_000
 
 /** Every place held by others, each a minute later than the one before. */
-const crowded = (): Held => Object.fromEntries(Array.from({ length: MAX_INSTANCES }, (_, at) => [`other-${String(at)}`, NOW + (at + 3) * MINUTE]))
+const crowded = (): Held => Object.fromEntries(Array.from({ length: MAX_INSTANCES }, (_, at) => [`other-${String(at)}`, { until: NOW + (at + 3) * MINUTE }]))
 
 describe('a place', () => {
   // The last place goes to one of two who ask at once: counted a step late,
@@ -54,9 +54,9 @@ describe('a place', () => {
   // it, one more visitor would be let in than there are places.
   test('is counted for a server in use, from its last use', () => {
     const kept = keep(crowded(), 'forgotten', NOW)
-    expect(kept['forgotten']).toBe(NOW + PLACE_HELD_MS)
+    expect(kept['forgotten']).toEqual({ until: NOW + PLACE_HELD_MS })
     expect(Object.keys(kept)).toHaveLength(MAX_INSTANCES + 1)
-    expect(keep(kept, 'forgotten', NOW + MINUTE)['forgotten']).toBe(NOW + MINUTE + PLACE_HELD_MS)
+    expect(keep(kept, 'forgotten', NOW + MINUTE)['forgotten']).toEqual({ until: NOW + MINUTE + PLACE_HELD_MS })
   })
 
   // The one sign outside the demo that the count counts: whoever runs it
@@ -77,10 +77,55 @@ describe('a place', () => {
   })
 })
 
+describe('the places of one connection (0227)', () => {
+  /** `count` visitors from the connection marked `from`, each a minute after the one before. */
+  const from = (mark: string, count: number, held: Held = {}): Held => {
+    let now = held
+    for (let at = 0; at < count; at += 1) now = take(now, `${mark}-${String(at)}`, NOW + at * MINUTE, mark).held
+    return now
+  }
+
+  // Ten sign-ins from one machine were the whole demo, and nobody else came
+  // in: a connection holds a few places, and the others stay for others.
+  test('are as many as one may have, and the rest are for others', () => {
+    const held = from('a', MAX_PER_CONNECTION)
+    const more = take(held, 'a-more', NOW + MAX_PER_CONNECTION * MINUTE, 'a')
+    expect(more.full).toEqual({ freeInMinutes: Math.ceil((PLACE_HELD_MS - MAX_PER_CONNECTION * MINUTE) / MINUTE), yours: true })
+    expect(Object.keys(more.held)).toHaveLength(MAX_PER_CONNECTION)
+    expect(take(held, 'b-0', NOW, 'b').full).toBeNull()
+  })
+
+  // Whose server runs signs in to it again: refused as a fourth, they would
+  // lose what they changed.
+  test('are their holders’, and free again as any is', () => {
+    const held = from('a', MAX_PER_CONNECTION)
+    expect(take(held, 'a-1', NOW + MINUTE, 'a').full).toBeNull()
+    expect(take(release(held, 'a-0', NOW), 'a-more', NOW, 'a').full).toBeNull()
+    expect(take(held, 'a-more', NOW + PLACE_HELD_MS, 'a').full).toBeNull()
+  })
+
+  // A use tells the count who, and not from where: a place that forgot its
+  // connection on the first of them would be nobody's by the second minute.
+  test('stay marked as they are used, and one that is known by nothing is held to nothing', () => {
+    let held = from('a', MAX_PER_CONNECTION)
+    for (const who of Object.keys(held)) held = keep(held, who, NOW + 4 * MINUTE)
+    expect(take(held, 'a-more', NOW + 4 * MINUTE, 'a').full).toMatchObject({ yours: true })
+    let unknown: Held = {}
+    for (let at = 0; at < MAX_INSTANCES; at += 1) {
+      const taken = take(unknown, `unknown-${String(at)}`, NOW)
+      expect(taken.full).toBeNull()
+      unknown = taken.held
+    }
+  })
+})
+
 describe('what a visitor reads', () => {
   // "In about 0 minutes" is what a rounding down says of the last half minute.
   test('says when the next place is free, a minute at the least', () => {
     expect(fullSaid({ freeInMinutes: 4 })).toBe(`All ${String(MAX_INSTANCES)} demo servers are in use. The next is free in about 4 minutes.`)
+    expect(fullSaid({ freeInMinutes: 4, yours: true })).toBe(
+      `${String(MAX_PER_CONNECTION)} demo servers run for your internet connection, as many as one may have. The next is free in about 4 minutes. The browser you signed in with before still reaches its own.`,
+    )
     const last = look(crowded(), undefined, NOW + 3 * MINUTE - 1000)
     expect(last).toEqual({ freeInMinutes: 1 })
     expect(fullSaid(last ?? { freeInMinutes: 0 })).toBe(`All ${String(MAX_INSTANCES)} demo servers are in use. The next is free in about a minute.`)

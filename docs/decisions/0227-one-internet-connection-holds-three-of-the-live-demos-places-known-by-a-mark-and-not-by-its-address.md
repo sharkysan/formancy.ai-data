@@ -1,0 +1,67 @@
+# 0227 — One internet connection holds three of the live demo's places, known by a mark and not by its address
+
+- **Status:** accepted; amends [0221](0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md): a place is refused to a connection that holds three, however many are free; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): the Worker keeps something made of a visitor's address while their server runs, where it kept nothing of it
+- **Date:** 2026-12-26
+- **Deciders:** Daniel Bacher
+- **Verified by:** `scripts/live-demo-gate/worker.test.mjs`, over the Worker's own
+  module and a stand-in for Cloudflare's runtime -- the fourth sign-in of one address
+  starts nothing and says so, the browser that has a server signs in to it again, and
+  another address is let in (watched failing with the address not handed to the count);
+  the count holds a mark and never the address, and nothing once the last server ends
+  (watched failing with the address for its mark).
+  `apps/live-demo/src/worker/places.test.ts` holds the rule alone and
+  `connection.test.ts` what a connection is and its mark. Not held: that Cloudflare
+  writes `cf-connecting-ip` over whatever a client sent, which is its documentation's
+  word.
+
+## Context
+
+Ten sign-ins, one request each, took every place of the demo
+([0221](0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)). A server ends an
+hour after its start now ([0225](0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)),
+which gives the places back, and whoever took them may take them again. Record 0225 put a
+cap per address aside, for what would have to be kept. The rate limit it left to the
+zone counts over ten seconds on a free plan, as Cloudflare's documentation was read on
+2026-12-26: ten sign-ins then take half a minute and not one.
+
+## Decision
+
+**A sign-in from a connection that holds three places starts nothing**
+(`MAX_PER_CONNECTION`), and is told so with when the next of them is free: 429,
+`demo-connection-full`. Whoever has a server signs in to it again, whatever their
+connection holds, since their cookie names it.
+
+**A connection is an IPv4 address, or the /64 of an IPv6 one.** A device chooses the
+rest of an IPv6 address itself, and a new one as it likes.
+
+**What is kept is a mark and not the address**: an HMAC of the connection under a secret
+of the count's own, made with the first place taken. Mark and place go together, a few
+minutes after the server was last used, and the secret with the last place. The address
+is in no log of the Worker's and reaches no container, as before.
+
+**The page says so before a sign-in**: how many servers a connection may have, and what is
+kept for it.
+
+**An address nobody wrote is held to nothing.** Without Cloudflare in front there is none.
+
+## Consequences
+
+**What it buys.** One machine takes three places and seven stay for others.
+
+**What it costs.**
+- The fourth person behind one address, in an office or on a train, is refused while three
+  servers run there, though places are free.
+- Whoever has several connections has several times three.
+- Something made of a visitor's address is kept, for as long as their place is. Who could
+  read the count's storage, secret and marks both, could try every IPv4 address and find
+  whose a mark is. Only the account that runs the demo can.
+- Three is chosen, not measured.
+
+## Alternatives considered
+
+- **The mark in memory alone.** Nobody could read it from storage, and Cloudflare puts an
+  object that nothing asks to sleep within seconds: the count would forget who holds what
+  between two sign-ins.
+- **A captcha at the sign-in.** Another company's script on a page whose policy allows no
+  other.
+- **A name and an address of mail to try the demo.** More to keep, and fewer who try it.

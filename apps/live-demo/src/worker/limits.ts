@@ -26,6 +26,12 @@ export const IDLE_MINUTES = 5
  */
 export const MAX_INSTANCES = 10
 
+/**
+ * How many of them one internet connection may hold (0227): a few colleagues
+ * or browsers at once, and not all of them. Chosen, not measured.
+ */
+export const MAX_PER_CONNECTION = 3
+
 /** How often a server in use says that it is: a visitor's requests within a minute of the last time told say nothing. */
 export const PLACE_TOLD_MS = 60_000
 

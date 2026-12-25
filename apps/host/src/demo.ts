@@ -68,6 +68,7 @@ function isSessionIndex(value: unknown): value is SessionIndex {
     value['personas'].every(isPersonaCard) &&
     Number.isInteger(value['idleMinutes']) &&
     Number.isInteger(value['serverMinutes']) &&
+    Number.isInteger(value['connectionServers']) &&
     (value['free'] === null || Number.isInteger(value['free'])) &&
     (value['full'] === null || typeof value['full'] === 'string')
   )
