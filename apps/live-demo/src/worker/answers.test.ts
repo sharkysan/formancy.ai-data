@@ -1,6 +1,7 @@
 import { WRITE_ID_HEADER } from '@formancy/data-core'
 import { describe, expect, test } from 'vitest'
 import {
+  demoFull,
   FORWARDED_HEADERS,
   forwardedRequest,
   forwardFailed,
@@ -65,6 +66,15 @@ describe("the Worker's own answers", () => {
       code: 'unavailable',
       message: `No demo server could be started just now. At most ${String(MAX_INSTANCES)} run at once, and Cloudflare may have had none to give; nothing was started for you. Try again in a few minutes.`,
     })
+  })
+
+  // A sign-in refused for want of a place has a code of its own: read as any
+  // failed start, the page would offer the same press again, and be refused
+  // again, instead of waiting for a place (0221).
+  test('say that no place is free in a code the page can tell from a failed start', async () => {
+    const full = demoFull('All of them are in use.')
+    expect(full.status).toBe(503)
+    expect(await full.json()).toEqual({ code: 'demo-full', message: 'All of them are in use.' })
   })
 
   // A forward that failed may have reached the server and saved: an

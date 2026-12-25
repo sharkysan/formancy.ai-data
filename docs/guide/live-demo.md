@@ -59,9 +59,9 @@ then change, and the month's turnover holds it
 - Your first sign-in waits while your server starts: 5.7 to 11.7 s through
   the Worker at the instance's share of a CPU on a workstation, over four
   runs on 2026-10-17, and not yet measured on Cloudflare.
-- Everything you change is gone when your server stops, a little over 10
-  minutes after your last request, and on every deploy. Sign in again and the data is as
-  generated.
+- Everything you change is gone when your server stops, a little over 5
+  minutes after your last request, and on every deploy. Sign in again and the
+  data is as generated.
 - One cookie, `__Secure-formancy-data-demo`, holds a random name for your
   server and nothing else, and goes when the browser closes. Whoever holds
   it can sign in to your server: it is the only credential your changes
@@ -69,8 +69,11 @@ then change, and the month's turnover holds it
   keeps it, and lasts an hour: a visit longer than that is refused "A
   valid host token is required." until you sign out and sign in again,
   which reaches the same server and what you changed while it runs.
-- At most 10 servers run at once, and one visitor can hold them all; when
-  none can start, the sign-in says so.
+- At most 10 servers run at once, and one visitor can hold them all. While
+  every one is in use the sign-in page says so and when to expect the next,
+  nobody new can sign in, and the page looks again by itself; whoever has a
+  server keeps it
+  ([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).
 - PostgreSQL only. Cloudflare decrypts what you send, and holds what you
   type in your container until it stops: the data is synthetic, and what
   you type should be too.

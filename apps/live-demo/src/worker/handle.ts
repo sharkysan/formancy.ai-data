@@ -11,6 +11,7 @@ import { instanceNameOf, newInstanceName } from './cookie.js'
 import { routeOf } from './routes.js'
 import { readSignIn, sessionIndex, signInAnswer } from './session.js'
 import type { SignInResult } from './session.js'
+import type { Full } from './places.js'
 
 /** A visitor's own server, as the Worker reaches it. */
 export interface DemoInstance {
@@ -22,6 +23,15 @@ export interface DemoInstance {
 
 /** The instance of `name`: the same name, the same instance. */
 export type InstanceNamed = (name: string) => DemoInstance
+
+/** Whether a visitor -- by their instance's name, or none yet -- finds no place for a server (0221). */
+export type PlacesLook = (name: string | undefined) => Promise<Full | null>
+
+/** The list of people, and whether a place is free; one that cannot be asked is no reason to turn anybody away. */
+async function index(request: Request, places: PlacesLook): Promise<Response> {
+  const full = await places(instanceNameOf(request.headers.get('cookie'))).catch(() => null)
+  return jsonAnswer(200, sessionIndex(full))
+}
 
 async function signIn(request: Request, named: InstanceNamed): Promise<Response> {
   const read = await readSignIn(request)
@@ -51,19 +61,19 @@ async function forward(request: Request, path: string, named: InstanceNamed): Pr
 }
 
 /**
- * The Worker's answer to `request`: the session's list from constants; a
- * sign-in on the instance the visitor's cookie names, or on a new one; the
+ * The Worker's answer to `request`: the session's list from constants, with
+ * whether a place is free; a sign-in on the instance the visitor's cookie names, or on a new one; the
  * runtime plane's request forwarded to that instance; and its own 404 and
  * 405 for anything else. Only a sign-in reaches an instance's start, and
  * only a sign-in or a request whose cookie has the shape of the Worker's
  * names reaches an instance at all; a name of that shape a client wrote
  * itself reaches an instance of its own (cookie.ts).
  */
-export async function handle(request: Request, named: InstanceNamed): Promise<Response> {
+export async function handle(request: Request, named: InstanceNamed, places: PlacesLook): Promise<Response> {
   const route = routeOf(request.method, new URL(request.url))
   switch (route.kind) {
     case 'session-index':
-      return jsonAnswer(200, sessionIndex())
+      return index(request, places)
     case 'sign-in':
       return signIn(request, named)
     case 'forward':

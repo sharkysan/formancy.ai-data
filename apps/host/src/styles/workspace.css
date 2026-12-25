@@ -46,7 +46,7 @@ html:has(.page.in):where(:not(.sheet *, .grid-bench *)) {
 
 /* A control that would do nothing here: said by its look, and by
    aria-disabled rather than `disabled`, which would drop the keyboard (0029). */
-.button[aria-disabled='true'] {
+:is(.button, .primary)[aria-disabled='true'] {
   border-style: dashed;
   border-color: var(--edge-strong);
   background: transparent;
@@ -54,8 +54,9 @@ html:has(.page.in):where(:not(.sheet *, .grid-bench *)) {
   cursor: not-allowed;
 }
 
-.button[aria-disabled='true']:hover {
+:is(.button, .primary)[aria-disabled='true']:hover {
   border-color: var(--edge-strong);
+  background: transparent;
 }
 
 /* The one data-losing control on the page: an outline, never a fill. */

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { COOKIE_NAME, instanceCookie } from './cookie.js'
 import { IDLE_MINUTES, SIGN_IN_BYTES } from './limits.js'
 import { PERSONAS } from '../personas.js'
+import { fullSaid } from './places.js'
 import { claimsFor, readSignIn, sessionIndex, signInAnswer } from './session.js'
 import { AUDIENCE, ISSUER, mintToken, TENANT_CLAIM } from '../token.js'
 import { WORKER_HEADERS } from './answers.js'
@@ -40,7 +41,9 @@ describe('the session', () => {
     expect(sessionIndex()).toEqual({
       personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
       idleMinutes: IDLE_MINUTES,
+      full: null,
     })
+    expect(sessionIndex({ freeInMinutes: 3 }).full).toBe(fullSaid({ freeInMinutes: 3 }))
     expect(sessionIndex().personas.map(({ id }) => id)).toEqual(['clara', 'otto', 'vera', 'nora'])
   })
 

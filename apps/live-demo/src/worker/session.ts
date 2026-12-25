@@ -8,9 +8,11 @@
 import { PERSONAS } from '../personas.js'
 import type { Persona } from '../personas.js'
 import type { TokenClaims } from '../token.js'
-import { jsonAnswer, startFailed } from './answers.js'
+import { demoFull, jsonAnswer, startFailed } from './answers.js'
 import { instanceCookie } from './cookie.js'
 import { IDLE_MINUTES, SIGN_IN_BYTES } from './limits.js'
+import { fullSaid } from './places.js'
+import type { Full } from './places.js'
 
 /** What the page lists: each persona with the sentence that says what their role grants. */
 export interface PersonaCard {
@@ -19,19 +21,24 @@ export interface PersonaCard {
   description: string
 }
 
-/** `GET /data/demo/session`: who a visitor may be, and how long their server outlives their last request. */
+/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request, and what to read where no place is free for one (0221), null where one is. */
 export interface SessionIndex {
   personas: PersonaCard[]
   idleMinutes: number
+  full: string | null
 }
 
-/** What a Durable Object answers a sign-in with: a token for the persona, or that nothing could be started. */
-export type SignInResult = { ok: true; token: string; expiresAt: number } | { ok: false }
+/** What a Durable Object answers a sign-in with: a token for the persona, or that nothing was started: no place was free, or a start failed. */
+export type SignInResult = { ok: true; token: string; expiresAt: number } | { ok: false; full?: Full }
 
 export type SignInRequest = { ok: true; persona: Persona } | { ok: false; answer: Response }
 
-export function sessionIndex(): SessionIndex {
-  return { personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })), idleMinutes: IDLE_MINUTES }
+export function sessionIndex(full: Full | null = null): SessionIndex {
+  return {
+    personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
+    idleMinutes: IDLE_MINUTES,
+    full: full === null ? null : fullSaid(full),
+  }
 }
 
 /** What a persona's token says: their id as its subject, their roles and their tenant, which the server reads and nothing else. */
@@ -136,6 +143,6 @@ export async function readSignIn(request: Request): Promise<SignInRequest> {
  * nothing to come back to.
  */
 export function signInAnswer(result: SignInResult, made?: string): Response {
-  if (!result.ok) return startFailed()
+  if (!result.ok) return result.full === undefined ? startFailed() : demoFull(fullSaid(result.full))
   return jsonAnswer(200, { token: result.token, expiresAt: result.expiresAt }, made === undefined ? {} : { 'Set-Cookie': instanceCookie(made) })
 }

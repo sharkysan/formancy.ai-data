@@ -79,6 +79,10 @@ const STAGE = './.cloudflare'
 const CLASS = 'DemoServer'
 const BINDING = 'DEMO'
 
+/** The Durable Object that counts who holds a place (0221), and its binding. */
+const COUNT_CLASS = 'DemoPlaces'
+const COUNT_BINDING = 'PLACES'
+
 /** The image, built from the repository root so .dockerignore applies, at the size its Dockerfile's header measured for (0070). */
 const CONTAINER = Object.freeze({
   class_name: CLASS,
@@ -190,7 +194,7 @@ export function liveConfigProblems(config) {
   for (const key of Object.keys(config))
     if (!KEYS.includes(key))
       problems.push(
-        `the config has ${key}, which the live demo's Worker does not: it has its assets, its container and its Durable Object, and no variable, secret or other binding`,
+        `the config has ${key}, which the live demo's Worker does not: it has its assets, its container and its Durable Objects, and no variable, secret or other binding`,
       )
   if (config.workers_dev !== false) problems.push('workers_dev is not false: the demo would answer on a workers.dev address beside formancy.ai')
   if (config.preview_urls !== false) problems.push('preview_urls is not false: every version would answer on an address of its own')
@@ -213,10 +217,19 @@ export function liveConfigProblems(config) {
       `assets.run_worker_first is ${shown(assets.run_worker_first)}, not ${shown(WORKER_FIRST)}: the Worker runs before the files for the session and the runtime plane, and for nothing else`,
     )
   problems.push(...containerProblems(config.containers))
-  if (!same(config.durable_objects, { bindings: [{ name: BINDING, class_name: CLASS }] }))
-    problems.push(`durable_objects is ${shown(config.durable_objects)}: the Worker has one binding, ${BINDING}, to its own ${CLASS}`)
-  if (!same(config.exports, { [CLASS]: { type: 'durable-object', storage: 'sqlite' } }))
-    problems.push(`exports is ${shown(config.exports)}: the one export is ${CLASS}, a Durable Object with SQLite storage, which a container needs`)
+  const bindings = [
+    { name: BINDING, class_name: CLASS },
+    { name: COUNT_BINDING, class_name: COUNT_CLASS },
+  ]
+  if (!same(config.durable_objects, { bindings }))
+    problems.push(
+      `durable_objects is ${shown(config.durable_objects)}: the Worker has two bindings, ${BINDING} to its own ${CLASS} and ${COUNT_BINDING} to its own ${COUNT_CLASS}`,
+    )
+  const sqlite = { type: 'durable-object', storage: 'sqlite' }
+  if (!same(config.exports, { [CLASS]: sqlite, [COUNT_CLASS]: sqlite }))
+    problems.push(
+      `exports is ${shown(config.exports)}: the exports are ${CLASS} and ${COUNT_CLASS}, Durable Objects with SQLite storage, which a container needs`,
+    )
   if (!same(config.observability, { enabled: false }))
     problems.push(
       `observability is ${shown(config.observability)}, not {"enabled":false}: Cloudflare would keep the Worker's and the containers' logs of every visitor's requests`,

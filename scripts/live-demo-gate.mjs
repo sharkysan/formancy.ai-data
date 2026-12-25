@@ -158,6 +158,7 @@ async function main() {
     let made = 0
     stand = durableObjects(
       worker.DemoServer,
+      worker.DemoPlaces,
       () => new DockerContainer({ image, name: `formancy-data-demo-gate-${run}-${String((made += 1))}`, quota, port: SERVER_PORT }),
     )
     const rules = parseHeadersFile(liveHeadersFile(`${PREFIX}/`))
