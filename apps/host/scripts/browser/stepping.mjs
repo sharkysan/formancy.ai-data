@@ -184,13 +184,14 @@ export function stepJourney(plane, { check }, run) {
         // Opened again: under Both the Angular form is still at the version the React one's step moved on from.
         await open(page, at.returning)
         const save = paper(page, 'Angular').getByRole('button', { name: 'Save', exact: true })
-        const pressed = await save.elementHandle()
         await until(
           async () => sameStates(await states(page, 'Angular'), ['open', 'closed', 'held']),
           'the Angular Status never offered an open order’s states',
         )
         await status(page, 'Angular').selectOption('held')
         await save.focus()
+        // The one pressed, and no sooner: until the order offers its states the paper is still the one before it was opened again.
+        const pressed = await save.elementHandle()
         await paper(page, 'Angular').evaluate((sheet) => {
           window.heights = [sheet.offsetHeight]
           new ResizeObserver(() => window.heights.push(sheet.offsetHeight)).observe(sheet)
