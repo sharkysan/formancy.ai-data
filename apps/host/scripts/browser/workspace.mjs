@@ -58,7 +58,11 @@ export async function toForm(page, link) {
   // By its attributes and not its role: on a phone the everyday page folds the list away as the form opens.
   const current = page.locator(`a[data-form="${form}"][aria-current="page"]`)
   await until(async () => (await current.count()) > 0, `the page never went to the form ${form}`)
-  await answered(records(page), /^(Rows |No records)/)
+  // By what the grid says of itself, once its line says anything at all: which words, may be the record's by then.
+  await until(
+    async () => (await status(records(page)).textContent()) !== '' && (await grid(page, 'Records').getAttribute('aria-busy')) !== 'true',
+    `the list of the form ${form} never came`,
+  )
 }
 
 /**

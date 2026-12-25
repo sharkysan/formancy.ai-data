@@ -65,7 +65,14 @@ async function takeBack(user: User): Promise<void> {
   await user.click(within(screen.getByRole('status', { name: 'Last save' })).getByRole('button', { name: 'Undo' }))
 }
 
-const line = (words: string): Promise<void> => waitFor(() => expect(lastSave()).toBe(words), ARRIVES)
+/** Everything the page says at this moment: a save that was not stored says why in its pane. */
+const saying = (): string =>
+  [...screen.queryAllByRole('status'), ...screen.queryAllByRole('alert')]
+    .map((each) => each.textContent ?? '')
+    .filter((text) => text !== '')
+    .join(' | ')
+
+const line = (words: string): Promise<void> => waitFor(() => expect(lastSave(), saying()).toBe(words), ARRIVES)
 
 /** The token of the customer called `name`, as `formId` offers it. */
 async function customer(formId: string, name: string): Promise<string> {
