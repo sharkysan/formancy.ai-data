@@ -303,7 +303,15 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       )
       .map((order, index) => [order.id, `R-${order.invoicedOn.slice(0, 4)}-${String(index + 1).padStart(5, '0')}`]),
   )
-  const orders = drawn.map((order): WorkOrder => ({ ...order, invoiceNo: numbered.get(order.id) ?? order.invoiceNo }))
+  // What has waited longest is the first a visitor of Formancy Report's page
+  // opens: an order with a few lines, not a single one. Those before it are
+  // still being worked on.
+  const first = drawn.find(({ status, lines }) => status === 'done' && lines.length >= 4 && lines.length <= 6)?.id ?? 0
+  const orders = drawn.map((order): WorkOrder => ({
+    ...order,
+    invoiceNo: numbered.get(order.id) ?? order.invoiceNo,
+    status: order.status === 'done' && order.id < first ? 'open' : order.status,
+  }))
   for (let index = 0; index < FIRM.declined; index += 1) {
     const day = workday(work.int(firstDay, anchor - 1))
     quote(work.weighted(drawBuyer), Math.min(day, anchor), linesOf(work, goods), anchor - day < 30 ? 'open' : 'declined')
