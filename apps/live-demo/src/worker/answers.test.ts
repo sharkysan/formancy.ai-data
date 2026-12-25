@@ -14,7 +14,7 @@ import {
   streamingOption,
   WORKER_HEADERS,
 } from './answers.js'
-import { IDLE_MINUTES, MAX_INSTANCES } from './limits.js'
+import { IDLE_MINUTES, MAX_INSTANCES, SERVER_MINUTES } from './limits.js'
 
 /**
  * What the live demo's Worker answers itself, and what it lets through
@@ -58,7 +58,7 @@ describe("the Worker's own answers", () => {
     expect(stopped.status).toBe(503)
     expect(await stopped.json()).toEqual({
       code: 'unavailable',
-      message: `No demo server is running for you: yours stops ${String(IDLE_MINUTES)} minutes after your last request, and what you changed goes with it. Sign out and choose a person to start a new one.`,
+      message: `No demo server is running for you: yours stops ${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after it started at the latest, and what you changed goes with it. Sign out and choose a person to start a new one.`,
     })
     const failed = startFailed()
     expect(failed.status).toBe(503)

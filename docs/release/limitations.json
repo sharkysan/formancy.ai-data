@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:e88949867122c79efe15d3f1e75eb155953e324329d72797d58797d4937441be",
+      "reviewed": "sha256:aaa8750ac6fb7a6726628b77438d984d526ee32969ed67a7a14ecdb0c6d451c9",
       "limitations": [
         {
           "area": "operations",
@@ -2295,7 +2295,8 @@
         },
         {
           "area": "access",
-          "says": "A live demo token lasts an hour and the page does not renew it: a visit that goes on longer is refused, 401, by a server that still runs, until the visitor signs out and signs in again, which reaches the same server."
+          "says": "A live demo visit lasts an hour at most: the token and the server both end then, in use or not, and a new sign-in starts another server without what was changed (0225).",
+          "heldBy": "apps/live-demo/src/token.test.ts"
         },
         {
           "area": "operations",
@@ -6432,7 +6433,7 @@
       ]
     },
     "0221": {
-      "reviewed": "sha256:ffc75efe77dbca87ad1f276ab87f03829711f52be8a53c8114d7d0aaaef2f601",
+      "reviewed": "sha256:0e8ef615edd141554ad1236472930032af3b44c4aeefbf7991ddc2d8b82500a3",
       "limitations": [
         {
           "area": "operations",
@@ -6480,6 +6481,16 @@
           "area": "operations",
           "says": "An update answered stale by the read before it reached no statement, and its audit event names no move.",
           "heldBy": "packages/data-server/src/routes/runtime-transitions.test.ts"
+        }
+      ]
+    },
+    "0225": {
+      "reviewed": "sha256:a9e6dcc0c8b626336f1f8db712a25d62848273578150aa1a31db6d39611fb92d",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "A live demo server ends an hour after its start in the middle of whatever its visitor does, said before the sign-in and not again; and one visitor may still take every place, for an hour at a time, unless the zone limits sign-ins.",
+          "heldBy": "apps/host/src/persona-sign-in.test.tsx"
         }
       ]
     }

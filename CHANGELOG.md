@@ -12,6 +12,13 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **A live demo server ends an hour after it started, in use or not**
+  ([0225](docs/decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)),
+  and what was changed goes with it, as the sign-in page says. One request every few
+  minutes held one of the ten places for good.
+
 ## 0.8.1 — 2026-12-25
 
 **A security release of Formancy Data: upgrade every server that runs a policy

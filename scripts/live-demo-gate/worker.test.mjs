@@ -1,5 +1,14 @@
 import { describe, expect, test, vi } from 'vitest'
-import { fullSaid, KEY_LIFETIME_MS, MAX_INSTANCES, PLACE_HELD_MS, PLACE_TOLD_MS, PREFIX, START_FAILED } from '../../apps/live-demo/dist/worker/pure.mjs'
+import {
+  fullSaid,
+  MAX_INSTANCES,
+  NOT_RUNNING,
+  PLACE_HELD_MS,
+  PLACE_TOLD_MS,
+  PREFIX,
+  SERVER_MINUTES,
+  START_FAILED,
+} from '../../apps/live-demo/dist/worker/pure.mjs'
 import { durableObjects } from './cloudflare.mjs'
 
 /**
@@ -109,7 +118,7 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   // At the cap Cloudflare's start errors. A Durable Object that stored its
   // key and set its alarm before starting kept both after the refusal, and
   // every scripted sign-in without a cookie names a new object: one more
-  // stored key and one more alarm a day later for each, bounded by nothing.
+  // stored key and one more alarm for each, bounded by nothing.
   test('a start that throws stores no key and leaves no alarm, however many are refused', async () => {
     const stand = durableObjects(DemoServer, DemoPlaces, () => new Container({ refuse: true }))
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -165,8 +174,8 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   })
 
   // What a refusal must not undo: a start that answers stores its key, for
-  // the tokens signed with it, and an alarm a day on, which forgets it.
-  test('a start that answers stores its key and sets its alarm a day on', async () => {
+  // the tokens signed with it, and an alarm for the end of its hour.
+  test('a start that answers stores its key and sets its alarm for the end of its hour', async () => {
     const stand = durableObjects(DemoServer, DemoPlaces, () => new Container())
     const before = Date.now()
     const answer = await signIn(stand)
@@ -175,8 +184,58 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
     const [kept] = left(stand)
     expect(kept.stored).toEqual(['key'])
     expect(kept.running).toBe(true)
-    expect(kept.alarm).toBeGreaterThanOrEqual(before + KEY_LIFETIME_MS)
-    expect(kept.alarm).toBeLessThanOrEqual(Date.now() + KEY_LIFETIME_MS)
+    expect(kept.alarm).toBeGreaterThanOrEqual(before + SERVER_MINUTES * 60_000)
+    expect(kept.alarm).toBeLessThanOrEqual(Date.now() + SERVER_MINUTES * 60_000)
+  })
+})
+
+describe('a server ends at the end of its hour, in use or not (0225)', () => {
+  const cookieOf = (answer) => answer.headers.get('set-cookie')?.split(';')[0]
+  const forms = (stand, cookie) =>
+    worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`, { headers: { cookie, authorization: 'Bearer any' } }), stand.env)
+  const free = async (stand) => (await (await worker.fetch(new Request(`https://formancy.ai${PREFIX}/session`), stand.env)).json()).free
+
+  // One request every few minutes kept a server, and its place of the ten,
+  // for as long as somebody sent it: nothing ended a server in use. Watched
+  // failing with the alarm set again while the container runs: it ran on.
+  test('its alarm ends it while it is in use, frees its place and forgets its key', async () => {
+    const container = new Container()
+    const stand = durableObjects(DemoServer, DemoPlaces, () => container)
+    const cookie = cookieOf(await signIn(stand))
+    expect((await forms(stand, cookie)).status).toBe(200)
+    const [{ server, state }] = [...stand.objects.values()]
+    await server.alarm()
+    await state.settled()
+    expect({ running: container.running, stored: [...state.stored().keys()], free: await free(stand) }).toEqual({
+      running: false,
+      stored: [],
+      free: MAX_INSTANCES,
+    })
+    const after = await forms(stand, cookie)
+    expect([after.status, (await after.json()).message]).toEqual([503, NOT_RUNNING])
+    // And the visitor may start another, as they may after an idle one.
+    expect((await signIn(stand, cookie)).status).toBe(200)
+    expect(container.starts).toBe(2)
+  })
+
+  // The alarm of a server that ended by itself comes while its visitor's
+  // next one starts: that one is not a server past its hour.
+  test('the alarm of the server before leaves one that is starting alone', async () => {
+    const container = new Container()
+    const stand = durableObjects(DemoServer, DemoPlaces, () => container)
+    const cookie = cookieOf(await signIn(stand))
+    container.ends()
+    // The next server answers /health once the case lets it: until then it starts.
+    let healthy
+    const held = new Promise((resolve) => (healthy = resolve))
+    container.getTcpPort = () => ({ fetch: async () => held.then(() => new Response('{}', { status: 200 })) })
+    const [{ server }] = [...stand.objects.values()]
+    const starting = signIn(stand, cookie)
+    while (container.starts < 2) await new Promise((resolve) => setTimeout(resolve, 0))
+    await server.alarm()
+    healthy()
+    expect((await starting).status).toBe(200)
+    expect({ running: container.running, destroyed: container.destroyed }).toEqual({ running: true, destroyed: 0 })
   })
 })
 

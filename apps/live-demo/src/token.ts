@@ -21,13 +21,10 @@ export const AUDIENCE = 'formancy-data-demo'
 export const TENANT_CLAIM = 'tid'
 
 /**
- * How long a token is good for: an hour. IDLE_MINUTES is how long a
- * visitor's server outlives their last request, not how long a visit lasts:
- * every request keeps the server running, so a visit that goes on past the
- * hour has its token refused, 401, by a server that still runs. The page
- * signs nobody in again by itself; Sign out and a new sign-in asks the same
- * Durable Object, which signs the new token with the key it stored, so the
- * visitor reaches the same server and what they changed (0070).
+ * How long a token is good for: an hour, as long as the server it is for
+ * runs at most (0225). Whoever signs in to a running server again, as
+ * somebody else, gets a token that outlives it: the server's end is what
+ * ends the visit then, and the next request reads that none runs.
  */
 export const TOKEN_SECONDS = 3600
 
