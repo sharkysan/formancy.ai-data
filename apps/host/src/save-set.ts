@@ -3,7 +3,6 @@ import type {
   DataClient,
   FormRecord,
   PublishedForm,
-  SaveBody,
   SaveChange,
   SaveOutcome,
   SavePart,

@@ -191,6 +191,35 @@ describe('when nothing is offered', () => {
     expect(words(last)).toBe('Saved Order k1:1.')
   })
 
+  // Save pressed twice, the first answered before the second lands: the
+  // second changes nothing, and taken for the next thing done it would take
+  // the Undo of the first away from whoever presses everything twice. The
+  // offer is of what the first changed, at the version the second left.
+  test('it stays through a save of the same record that changes nothing, and through no other', async () => {
+    const data = memory()
+    const { last, session, other } = page(data)
+    await save(last, session, { notes: 'typed' })
+    await save(last, session)
+    expect(last.now()).toMatchObject({ offer: 'undo', waits: false })
+    await undone(last)
+    expect(data.sent[2]).toMatchObject({ version: '3', answers: { notes: 'note 1' } })
+    expect(data.stored('k1:1').answers['notes']).toBe('note 1')
+
+    // Over somebody else's change, read since: what the first save changed is no longer what the record holds.
+    await save(last, session, { notes: 'typed again' })
+    data.change('k1:1', { notes: 'by somebody else' })
+    session.open(data.stored('k1:1'))
+    await save(last, session)
+    expect(last.now().offer).toBeNull()
+
+    await save(last, session, { notes: 'and again' })
+    other.open(data.stored('k1:2'))
+    await save(last, other)
+    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:2' }, '.'], offer: null })
+    await save(last, session)
+    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:1' }, '.'], offer: null })
+  })
+
   // Beside a save still out an Undo could be answered first and then written
   // over, or offered for the wrong save: it waits, and a press sends nothing.
   test('it waits while anything the page sent is unanswered, and a second press sends nothing', async () => {

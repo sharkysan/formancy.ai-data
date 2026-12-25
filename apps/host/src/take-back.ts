@@ -25,6 +25,8 @@ export type Answers = Readonly<Record<string, unknown>>
 /** What one save changed, as the form that made it knows: session.ts's `change`. */
 export interface SavedChange {
   record: string
+  /** The version it was saved over. */
+  over: string | undefined
   /** The version the save left the record at, which an Undo is sent at. */
   version: string
   /** The answers as the form was opened or last saved before it. */
@@ -76,11 +78,11 @@ export function answersBack(
   return back
 }
 
-/** What an Undo of `change` sends, or null where there is nothing to offer: it changed nothing, or something of it cannot go back. */
-export function takesBack(definition: Parameters<typeof answersBack>[0], { before, after, rows }: SavedChange): TakesBack | null {
+/** What an Undo of `change` sends: `nothing`, where the save changed nothing this person writes; null, where something of it cannot go back. */
+export function takesBack(definition: Parameters<typeof answersBack>[0], { before, after, rows }: SavedChange): TakesBack | 'nothing' | null {
   const answers = answersBack(definition, before, after)
   if (answers === null || rows === null) return null
-  return Object.keys(answers).length === 0 && rows.length === 0 ? null : { answers, rows }
+  return Object.keys(answers).length === 0 && rows.length === 0 ? 'nothing' : { answers, rows }
 }
 
 /** What the line says of a save: the record by its form's title and its token. */

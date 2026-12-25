@@ -20,7 +20,8 @@ import type { Stored } from './with-rows.js'
  *   created, deleted or run, which every part of the form tells by writing
  *   through `client` (hear-writes.ts), and with the form -- another one
  *   chosen, or sign out. Never on a timer, and by nothing that changes no
- *   record: a refusal, another record opened, a page, a sort, a layout.
+ *   record: a refusal, another record opened, a page, a sort, a layout; nor
+ *   by the second of two presses on Save, which stores the same again.
  * - **An ordinary second save.** What goes back is sent by itself, at the
  *   version the save left, never through the form, whose newer typing would
  *   go with it. While it is out it is the save of every pane that holds the
@@ -70,8 +71,8 @@ interface Listing {
 export interface LastSave {
   /** The client every part of the form writes through. */
   client: DataClient
-  subscribe(listener: () => void): () => void
-  now(): LastSaveNow
+  subscribe: (listener: () => void) => () => void
+  now: () => LastSaveNow
   /** A save `session` sent was stored. */
   saved(session: Session): void
   /** The line's button pressed. */
@@ -88,6 +89,8 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
   /** Where it stands: said and at rest; an Undo out; one lost and not checked. */
   let state: 'rest' | 'sending' | 'lost' = 'rest'
   let held: Held | null = null
+  /** What was held until the last write was answered: that write's own save may have changed nothing of it. */
+  let until: Held | null = null
   /** The Undo whose answer was lost, until a check has read what it addressed. */
   let lost: UnknownWrite | null = null
   let checking = false
@@ -111,6 +114,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     if (now.waits !== waits(now.offer)) tell({ ...now, waits: waits(now.offer) })
   }
   const forget = (): void => {
+    until = held
     held = null
     lost = null
     if (now.said.length > 0) tell({ ...now, ...QUIET, n: now.n + 1, waits: false })
@@ -208,7 +212,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
 
   return {
     client: through,
-    subscribe(listener) {
+    subscribe: (listener) => {
       listeners.add(listener)
       return () => {
         listeners.delete(listener)
@@ -224,7 +228,11 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
       const noun = definition.form.title ?? definition.form.id
       state = 'rest'
       lost = null
-      held = { formId, definition, noun, record, version, back: takesBack(definition, change) }
+      const own = takesBack(definition, change)
+      // Nothing changed, over the very version the last save left: what goes back is what that save changed.
+      const same = until !== null && until.formId === formId && until.record === record && until.version === change.over ? until : null
+      const back = own === 'nothing' ? (same?.back ?? null) : own
+      held = { formId, definition, noun, record, version, back }
       now = { ...now, save: now.save + 1 }
       say(savedSaid(noun, record), 'stored', held.back === null ? null : 'undo')
     },

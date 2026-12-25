@@ -26,15 +26,14 @@ const MOVES: NonNullable<PublishedForm['moves']> = {
 const FIELDS = ['customer', 'status', 'notes', 'secret', 'total', 'changed_at', 'valid_to']
 
 /** An order: its notes and customer read and written, a secret written and not read, a total and a stamp the database keeps. */
-const order = (over: Partial<Takes> = {}): Takes =>
-  ({
-    form: { specVersion: '5', id: 'order', title: 'Order', model: { fields: FIELDS.map((key) => ({ key, type: 'text', label: key })) } },
-    readable: FIELDS.filter((key) => key !== 'secret'),
-    writable: { create: null, update: ['customer', 'status', 'notes', 'secret', 'valid_to'] },
-    moves: MOVES,
-    versions: null,
-    ...over,
-  }) as Takes
+const order = (over: Partial<Takes> = {}): Takes => ({
+  form: { specVersion: '5', id: 'order', title: 'Order', model: { fields: FIELDS.map((key) => ({ key, type: 'text', label: key })) } },
+  readable: FIELDS.filter((key) => key !== 'secret'),
+  writable: { create: null, update: ['customer', 'status', 'notes', 'secret', 'valid_to'] },
+  moves: MOVES,
+  versions: null,
+  ...over,
+})
 
 const BEFORE = { customer: 'k1:1', status: 'draft', notes: 'as it was', total: '10.00', changed_at: '2026-12-01T10:00:00Z', valid_to: null }
 
@@ -107,6 +106,7 @@ describe('what cannot go back', () => {
 describe('whether there is anything to offer', () => {
   const saved = (after: Record<string, unknown>, rows: Parameters<typeof takesBack>[1]['rows'] = []): Parameters<typeof takesBack>[1] => ({
     record: 'k1:7',
+    over: '3',
     version: '4',
     before: BEFORE,
     after,
@@ -117,7 +117,7 @@ describe('whether there is anything to offer', () => {
   // Save pressed on a form nobody changed stores it again: an Undo there
   // would send nothing and be refused.
   test('is nothing after a save that changed nothing', () => {
-    expect(takesBack(order(), saved({ ...BEFORE, total: '11.00' }))).toBeNull()
+    expect(takesBack(order(), saved({ ...BEFORE, total: '11.00' }))).toBe('nothing')
   })
 
   // All or nothing: the note could go back and the deleted row could not,

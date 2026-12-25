@@ -255,12 +255,12 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
 
 /* The foot's first line, where something was saved last (records.css). */
 .workspace[data-page='everyday'] .last-save {
-  padding: 0 1rem;
+  padding: 0.25rem 1rem;
+  border-top: 1px solid var(--edge);
 }
 
-.workspace[data-page='everyday'] .last-save[data-said] {
-  padding-block: 0.25rem;
-  border-top: 1px solid var(--edge);
+.workspace[data-page='everyday'] .last-save:not([data-said]) {
+  border-top-color: transparent;
 }
 
 .list-foot {

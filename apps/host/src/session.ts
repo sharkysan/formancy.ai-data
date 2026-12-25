@@ -336,7 +336,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
     const before = baseline
     const newer = take(engine, submitted, outcome.value)
     const { record, version } = outcome.value
-    lastChange = created || record === null || version === null ? null : { record, version, before, after: baseline, rows: [] }
+    lastChange = created || record === null || version === null ? null : { record, over: at.version, version, before, after: baseline, rows: [] }
     const message = said(outcome, created)
     return { kind: created ? 'created' : 'saved', message: newer ? `${message} ${NEWER}` : message }
   }

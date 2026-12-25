@@ -152,6 +152,10 @@
 //     row's first cell and on the line that its changes are kept, the
 //     keyboard still on the cell, axe passing the page with that mark
 //     drawn and its contrast decided;
+//   - a save taken back (0217): its line under the list after a double
+//     press on Save, which moves nothing under the pointer; Undo one Tab
+//     from the list, a second press on it doing nothing; and the order as it
+//     was in the database, the keyboard on the line;
 //   - a lookup edited in its cell (0181): F2 on the open row's Customer,
 //     and on the new record's row's, puts the keyboard in a combobox inside
 //     the well, ArrowDown opens its list with the keyboard still in the
@@ -325,6 +329,7 @@ import { ownPasses, walk } from './browser/own-passes.mjs'
 import { startPlane } from './browser/plane.mjs'
 import { DIST, POLICY, serve } from './browser/serve.mjs'
 import { stepJourney } from './browser/stepping.mjs'
+import { takingBackJourney } from './browser/taking-back.mjs'
 import { togetherJourney } from './browser/together.mjs'
 import { widths } from './browser/styles.mjs'
 import { viewJourney } from './browser/viewing.mjs'
@@ -492,6 +497,8 @@ async function run(gate, browser) {
           ...choosingJourney(plane, gate, run),
           // On the orders' Records, an order edited in its row, its draft discarded at the end.
           ...editingJourney(plane, gate, run),
+          // On the orders' Records too, an order of its own, open with nothing typed at the end.
+          ...takingBackJourney(plane, gate, run),
           ...filterJourney(plane, gate),
           ...viewJourney(plane, gate),
           ...waitingJourney(plane, gate),
@@ -580,7 +587,7 @@ async function run(gate, browser) {
   // A failed check fails the run in recordedPerBrowser, which says so.
   if (gate.failures().length > 0) return
   console.log(
-    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, a record's next step, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and ${ownPasses(
+    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, a record's next step, an action over the records chosen, a record edited in its row, a save taken back, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and ${ownPasses(
       gate,
     )
       .map(({ label }) => label)

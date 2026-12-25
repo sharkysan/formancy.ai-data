@@ -272,6 +272,12 @@
     min-height: 2.75rem;
   }
 
+  /* As tall as its button, whether or not it is there. */
+  .last-save,
+  .lanes[data-layout='side-by-side'] .last-save:not([data-said]) {
+    min-height: 2.75rem;
+  }
+
   .form-title {
     font-size: 1.25rem;
   }

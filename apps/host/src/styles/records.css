@@ -225,7 +225,12 @@
   min-height: var(--control-height);
 }
 
+/* The words and the button in one row as tall as the button: the row the line kept free. */
 .last-save .status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
   min-width: 0;
 }
 
