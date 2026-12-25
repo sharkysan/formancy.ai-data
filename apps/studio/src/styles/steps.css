@@ -9,7 +9,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .connection h3 {
@@ -28,7 +28,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--edge-strong);
   border-radius: 12px;
-  background: rgb(255 255 255 / 3%);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
 }
 
 /* What the connection could not see is the warning on this page: prominent,
@@ -56,7 +56,7 @@
 .aspect {
   padding: 0 0.375rem;
   border-radius: 4px;
-  background: rgb(255 255 255 / 8%);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   font-family: var(--mono);
   font-size: 0.75rem;
 }
@@ -64,7 +64,7 @@
 .object {
   border: 1px solid var(--edge);
   border-radius: 10px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .object summary {
@@ -129,7 +129,7 @@
   padding: 1rem;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .notes h3 {
@@ -277,7 +277,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .arrangement.section > h3 {
@@ -336,9 +336,7 @@
   padding: 1.25rem;
   border-radius: 14px;
   background: #fff;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 12%),
-    0 30px 80px -30px rgb(139 123 255 / 45%);
+  box-shadow: 0 0 0 1px var(--edge);
   color-scheme: light;
 }
 
@@ -374,7 +372,7 @@
   border: 1px solid var(--edge);
   border-inline-start-width: 3px;
   border-radius: 8px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .change p {
@@ -397,7 +395,7 @@
 .severity {
   padding: 0 0.5rem;
   border-radius: 999px;
-  background: rgb(255 255 255 / 8%);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   font-family: var(--mono);
   font-size: 0.75rem;
   text-transform: uppercase;

@@ -302,7 +302,7 @@ export function editingJourney(plane, gate, run) {
         const short = [
           ...decided.left.slice(0, 4).map((each) => `undecided: ${each}`),
           ...decided.failing.map((entry) => `${entry.name} ${String(entry.ratio)}:1`),
-          ...decided.selectsFailing.slice(0, 4),
+          ...decided.controlsFailing.slice(0, 4),
         ]
         check('and the contrast of every text decided, the grids’ on the pixels at 4.5:1 or more', short.length === 0 ? null : short.join('; '))
         // The draft discarded, as the notice offers: the next states begin from the orders' Records with nothing unsaved.

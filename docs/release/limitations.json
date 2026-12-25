@@ -2926,7 +2926,7 @@
       ]
     },
     "0096": {
-      "reviewed": "sha256:b955c1effb0d87d2d1e71600791281ac165d3e9094c5af7876b7d70e5792926b",
+      "reviewed": "sha256:a3fcc707ef720ec924ff2f11cbb98ab019545d22eb813500b8e03e7b98c11fe4",
       "limitations": [
         {
           "area": "studio",
@@ -4103,7 +4103,7 @@
       ]
     },
     "0146": {
-      "reviewed": "sha256:ec9f5872e30613b86d7410b2c9d05432dbaba9167b3939b5acd83e0e55a1fea8",
+      "reviewed": "sha256:130f120f19633809195be4472cc1878ffbf41a20adcde90ec60915449b2bb386",
       "limitations": [
         {
           "area": "host",
@@ -5252,7 +5252,7 @@
       ]
     },
     "0172": {
-      "reviewed": "sha256:37c2de7293c73ceadbdca7df2ee6ee5a4556b0d4b300aec6693ec04fa669ef0c",
+      "reviewed": "sha256:07c60316e2777d29d846a0d4a2b9d01373006f07c799356717cb364a98f24a93",
       "none": "Its costs fall on the documentation's readers and its maintainer: a reader of the README follows a link for a condition or a number it no longer states, and the README's sketch of the architecture is redrawn by hand when a block changes, its arrows held by review alone. Nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0173": {
@@ -5483,15 +5483,15 @@
       ]
     },
     "0178": {
-      "reviewed": "sha256:3efb6d1a895cedf5d198a47ab8a6f0c2cda6052181c822dd41aae75345b1ff8b",
+      "reviewed": "sha256:b7d86458afb5a54c92ebe82b0e7604345733c2a231be5d79d0d58839c0f49176",
       "limitations": [
         {
           "area": "testing",
-          "says": "The browser gates measure a select's text with the arrow Blueprint draws set aside, and the arrow itself, a graphic that says the box opens a list, is measured for contrast by no gate."
+          "says": "The browser gates measure a select's and a typeahead's text with the arrow Blueprint draws set aside, and the arrow itself, a graphic that says the box opens a list, is measured for contrast by no gate."
         },
         {
           "area": "testing",
-          "says": "That a browser draws a select's chosen text inside its content box, which the gates' rule for the arrow rests on, is measured on a select of the probe's own, of the appearance none, in each browser, not on each select the rule decides; a select of another appearance stays undecided and fails its gate."
+          "says": "That a browser draws a select's or a text box's text inside its content box, which the gates' rule for the arrow rests on, is measured on one of each of the probe's own in each browser, not on each control the rule decides; a control of another appearance than the probe's stays undecided and fails its gate."
         }
       ]
     },
@@ -6259,6 +6259,19 @@
     "0212": {
       "reviewed": "sha256:ce9481438bbad37047792654c165b0d13d00370fefa3b70fdd2e62ecfc3807a7",
       "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
+    },
+    "0214": {
+      "reviewed": "sha256:bb5ee9dd124ef7327967919cb7e494e3d10399e778f9c6153bd0705700469068",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page, the studio and the examples page are light, with no dark form to choose: somebody who works in the dark, or whose system asks for dark, gets the light one, from the upgrade on."
+        },
+        {
+          "area": "host",
+          "says": "While the next rows are asked for, the host page's rows on screen are dimmed by a tenth alone, which is faint: more would leave a text under 4.5:1. The line above the grid says it in words."
+        }
+      ]
     }
   }
 }

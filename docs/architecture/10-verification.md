@@ -900,8 +900,9 @@ and each of these fails on the change that breaks what it holds:
   ([0200](../decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
 - **Size and look.** `scripts/source-size.test.mjs`: no source file past
   the budget `CLAUDE.md` sets. `scripts/palette.test.mjs`: every app that
-  draws with the admin's palette imports `@formancy/themes/room.css`, and no
-  stylesheet declares one of its variables again.
+  draws with the admin's palette imports `@formancy/themes/room.css`, no
+  stylesheet declares one of its variables again or writes a colour of its
+  own off the paper, and each page's browser bar is the palette's ground.
   `scripts/no-other-host.test.mjs`: no app's `index.html`, built page or
   linked stylesheet names an address on another host, every family the
   room and Blueprint draw with has a face in the build, and the apps import
@@ -1051,14 +1052,15 @@ content; axe's colour-contrast and target-size rules, with every text's
 contrast decided, what axe cannot decide measured by a rule of the gate's
 own or failed -- inside the host page's grids on the pixels painted
 ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)),
-and, in all three gates, a select's text behind the arrow Blueprint draws,
+and, in all three gates, a select's or a text box's text behind the arrow Blueprint draws,
 asked of axe again with the arrow set aside where every layer of it lies
-clear of the select's content box, by `scripts/gradient-contrast.mjs`,
+clear of the control's content box, by `scripts/gradient-contrast.mjs`,
 whose probe checks in every browser, before the first pass and before the
-rule decides anything there, that a select of the appearance `none` draws
-its text inside that box, and which fails a select it measures below AA
-by a check of its own
-([0178](../decisions/0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md));
+rule decides anything there, that a select of the appearance `none` and a
+text box draw their text inside that box, and which fails a control it
+measures below AA by a check of its own
+([0178](../decisions/0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md),
+[0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md));
 and that no rule of
 the app's own stylesheet reaches the form's paper. The host page's gate also
 fails when Enter on the skip link leaves the keyboard anywhere but `<main>`,

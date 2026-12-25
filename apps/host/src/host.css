@@ -2,8 +2,8 @@
  * The host page's chrome: formancy.ai's admin, applied, as the studio and the
  * examples page apply it -- not a palette of its own.
  *
- * The same room as formancy.ai's admin, playground and site: a dark bench,
- * glass panels, violet for what a person acts on and teal for what the server
+ * The same room as formancy.ai's admin (formancy.ai 0292): white sheets on a
+ * tinted ground, violet for what a person acts on and teal for what the server
  * did. The palette is formancy's own, @formancy/themes/room.css, the file
  * formancy.ai's admin imports, which main.tsx imports before this file; when
  * the admin's palette moves, the page moves with the formancy release this

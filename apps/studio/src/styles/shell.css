@@ -12,13 +12,9 @@
   gap: 0.5rem;
   width: min(100%, 30rem);
   padding: 2rem 1.75rem 1.75rem;
-  border: 1px solid var(--edge-strong);
+  border: 1px solid var(--edge);
   border-radius: 20px;
   background: var(--glass);
-  backdrop-filter: blur(16px);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 6%) inset,
-    0 40px 100px -40px rgb(139 123 255 / 55%);
 }
 
 .signin-card h1 {
@@ -81,13 +77,9 @@
 .studio-side,
 .step {
   min-width: 0;
-  border: 1px solid var(--edge-strong);
+  border: 1px solid var(--edge);
   border-radius: 16px;
   background: var(--glass);
-  backdrop-filter: blur(14px);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 5%) inset,
-    0 30px 70px -40px rgb(0 0 0 / 90%);
 }
 
 .studio-side {
@@ -142,12 +134,12 @@
 }
 
 .steps button:hover:not(:disabled) {
-  background: rgb(255 255 255 / 5%);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
 .steps button[aria-current='step'] {
   border-color: color-mix(in srgb, var(--client) 55%, transparent);
-  background: rgb(139 123 255 / 16%);
+  background: var(--chosen);
 }
 
 .steps button:disabled {

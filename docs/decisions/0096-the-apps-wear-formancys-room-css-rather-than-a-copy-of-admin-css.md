@@ -1,6 +1,6 @@
 # 0096 — The apps wear formancy's `room.css` rather than a copy of `admin.css`
 
-- **Status:** accepted; reverses [0024](0024-the-studio-speaks-only-the-admin-plane.md)'s copy of the admin's palette; narrows [0072](0072-the-apps-serve-their-own-fonts-and-no-page-asks-another-host-for-anything.md): `--display` is read from `room.css`
+- **Status:** accepted; reverses [0024](0024-the-studio-speaks-only-the-admin-plane.md)'s copy of the admin's palette; narrows [0072](0072-the-apps-serve-their-own-fonts-and-no-page-asks-another-host-for-anything.md): `--display` is read from `room.css`; extended by [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md): no stylesheet writes a colour of its own either, and the room is light
 - **Date:** 2026-10-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/palette.test.mjs`, in `pnpm test:repo`, over

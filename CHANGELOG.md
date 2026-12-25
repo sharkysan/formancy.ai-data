@@ -66,6 +66,19 @@ which are kept unchanged under a heading of their own below it (0171).
   The install gate, which packs, installs and runs the packages as a host
   does, runs Node 22. A clone installs pnpm with npm, since Node 25 and
   later ship no corepack. No package's code changed.
+- **The host page, the studio and the examples page are light**
+  ([0214](docs/decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)):
+  white sheets on a tinted ground, as formancy's admin is since 0.17.0,
+  where they were dark. There is no dark one to choose. The browser's bar
+  and the README's sketch follow. The packages ship no CSS, so a page of
+  your own does not change.
+- **Every `@formancy/*` dependency moves from 0.15.0 to 0.17.0**
+  ([0214](docs/decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
+  Move your renderer with it. In a reference theme, a chosen box or a switch
+  a person may not change now looks it. A mistake in a form's arrangement is
+  said once, where it is: a refused publish names another path and code than
+  before. Upstream `@formancy/*` 0.15.0 → 0.17.0; its MIGRATIONS.md has the
+  rest.
 - **The host page's grids are AG Grid Community 37.0.0**, up from 36.2.0
   ([0201](docs/decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)).
   What Space, Enter and F2 do on a row is said to a screen reader by the

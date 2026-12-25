@@ -43,7 +43,7 @@
 }
 
 .tree-item[aria-selected='true'] > .tree-name {
-  background: color-mix(in srgb, var(--client) 25%, transparent);
+  background: var(--chosen);
 }
 
 .tree-item:focus-visible {

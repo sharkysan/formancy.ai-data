@@ -13,7 +13,9 @@
   longer points at Run, whose caption says it is the hero's order;
   extended by [0194](0194-the-readme-says-who-the-module-is-for-and-where-a-production-licence-is-asked-for-before-how-it-works.md): *Who it is for* follows the hero, a line under
   *Try it* names where a production licence is asked for, and the hero's
-  caption calls its rows sample data
+  caption calls its rows sample data; amended by
+  [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md):
+  the sketch stands on a light ground
 - **Date:** 2026-11-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/architecture-sketch.test.mjs`, in

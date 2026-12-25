@@ -65,55 +65,81 @@ const BLUEPRINT = {
  */
 const SELECT = { tag: 'select', multiple: false, size: 0, style: { ...BLUEPRINT, appearance: 'none' } }
 
+/**
+ * Blueprint's typeahead from formancy 0.17.0 on, whose arrow is drawn as the
+ * select's is and with the same room kept for it (0214): a text box, of a
+ * `size` of 20 when it has no such attribute, and of the appearance the
+ * browser gives it, `auto` in Chromium 153 and Firefox 155 on 2026-12-24.
+ */
+const TEXT_BOX = { tag: 'input', type: 'text', multiple: false, size: 20, style: { ...BLUEPRINT, appearance: 'auto' } }
+
+/** What a probe that held keeps: no problem, and the appearance of the select and of the text box it measured. */
+const HELD = { problem: null, appearance: { select: 'none', input: 'auto' } }
+
 describe('which undecided texts the rule is for', () => {
   test('a text axe gave the gradient alone as its reason, and no other', () => {
     // A rule matched on axe's sentence passes for the wrong reason when the sentence is reworded; and one that took any
     // gradient would decide a text axe also could not place, a pseudo-element over it among them.
     expect(onGradientAlone({ keys: ['bgGradient'] })).toBe(true)
+    // An empty text box: axe says it has no value in place of what hid the ground it would be read on. Were it the colours that
+    // are too close, axe says so again once the gradients are off, and the box is left undecided.
+    expect(onGradientAlone({ keys: ['emptyValue'] })).toBe(true)
     expect(onGradientAlone({ keys: ['bgImage'] })).toBe(false)
     expect(onGradientAlone({ keys: ['bgGradient', 'pseudoContent'] })).toBe(false)
     expect(onGradientAlone({ keys: [] })).toBe(false)
     expect(onGradientAlone({ reason: "Element's background color could not be determined due to a background gradient" })).toBe(false)
   })
 
-  test('a select drawn as one box, and no other element', () => {
-    // The probe measured where a one-box select clips its text; a list box, or a div, can draw its text past its content box,
-    // where a gradient the rule set aside as clear of the text would lie under it.
+  test('a select drawn as one box or a text box, and no other element', () => {
+    // The probe measured where a one-box select and a text box clip their text; a list box, or a div, can draw its text past its
+    // content box, where a gradient the rule set aside as clear of the text would lie under it.
     expect(oneBox({ tag: 'select', multiple: false, size: 0 })).toBe(true)
     expect(oneBox({ tag: 'select', multiple: false, size: 1 })).toBe(true)
     expect(oneBox({ tag: 'select', multiple: true, size: 0 })).toBe(false)
     expect(oneBox({ tag: 'select', multiple: false, size: 4 })).toBe(false)
     expect(oneBox({ tag: 'div', multiple: undefined, size: undefined })).toBe(false)
-    expect(oneBox({ tag: 'input', multiple: false, size: 20 })).toBe(false)
+    expect(oneBox({ tag: 'input', type: 'text', multiple: false, size: 20 })).toBe(true)
+    // A date's or a file's control draws parts of its own beside or in place of the text, which no probe measured.
+    for (const type of ['date', 'file', 'number', 'checkbox', undefined]) expect(oneBox({ tag: 'input', type, multiple: false, size: 20 })).toBe(false)
+    expect(oneBox({ tag: 'textarea', type: 'textarea', multiple: undefined, size: undefined })).toBe(false)
   })
 
   test('nothing is decided in a browser before its probe has held there', () => {
     // A gate that decided its selects before the probe ran, or after it failed, would pass every contrast check in a browser
     // whose selects draw their text past the box the rule takes the arrow to lie clear of.
-    expect(whyLeft(undefined, SELECT)).toBe('no probe has yet shown that this browser clips a select’s text to its content box')
-    expect(whyLeft('read ltr, it drew 104 pixels of its text past its content box', SELECT)).toBe(
-      'this browser’s probe did not hold: read ltr, it drew 104 pixels of its text past its content box',
-    )
-    expect(whyLeft(null, SELECT)).toBeNull()
+    expect(whyLeft(undefined, SELECT)).toBe('no probe has yet shown that this browser clips a control’s text to its content box')
+    const past = 'a text box, read ltr, drew 104 pixels of its text past its content box'
+    for (const element of [SELECT, TEXT_BOX]) expect(whyLeft({ ...HELD, problem: past }, element)).toBe(`this browser’s probe did not hold: ${past}`)
+    expect(whyLeft(HELD, SELECT)).toBeNull()
+    expect(whyLeft(HELD, TEXT_BOX)).toBeNull()
   })
 
-  test('an element that is gone, is no select drawn as one box, or is not of the appearance the probe measured is never decided', () => {
+  test('an element that is gone, is no control drawn as one box, or is not of the appearance the probe measured is never decided', () => {
     // Each is a text the probe says nothing of: decided, its gradients set aside, axe would measure a text the arrow may lie over.
-    expect(whyLeft(null, null)).toBe('gone from the page')
+    expect(whyLeft(HELD, null)).toBe('gone from the page')
     for (const element of [
       { ...SELECT, multiple: true },
       { ...SELECT, size: 4 },
       { ...SELECT, tag: 'div', multiple: undefined, size: undefined },
+      { ...TEXT_BOX, type: 'date' },
     ])
-      expect(whyLeft(null, element)).toBe('a gradient behind a text that is not a select drawn as one box')
+      expect(whyLeft(HELD, element)).toBe('a gradient behind a text that is not a select drawn as one box or a text box')
     // The platform's select, or Chromium's base-select, lays its text out as the probe's `appearance: none` never showed.
-    expect(whyLeft(null, { ...SELECT, style: { ...SELECT.style, appearance: 'auto' } })).toBe('a select of the appearance auto, where the probe measured none')
-    expect(whyLeft(null, { ...SELECT, style: { ...SELECT.style, appearance: 'base-select' } })).toBe(
+    expect(whyLeft(HELD, { ...SELECT, style: { ...SELECT.style, appearance: 'auto' } })).toBe('a select of the appearance auto, where the probe measured none')
+    expect(whyLeft(HELD, { ...SELECT, style: { ...SELECT.style, appearance: 'base-select' } })).toBe(
       'a select of the appearance base-select, where the probe measured none',
     )
-    expect(whyLeft(null, { ...SELECT, style: BLUEPRINT })).toBe('a select of the appearance nobody read, where the probe measured none')
-    // And a select it is for still answers to where its gradients lie.
-    expect(whyLeft(null, { ...SELECT, style: { ...SELECT.style, 'padding-right': '10px' } })).toMatch(/^a gradient over the box its text is drawn in/)
+    expect(whyLeft(HELD, { ...SELECT, style: BLUEPRINT })).toBe('a select of the appearance nobody read, where the probe measured none')
+    // A text box is held to the appearance the browser's probe gave its own, whichever word the browser has for it.
+    expect(whyLeft(HELD, { ...TEXT_BOX, style: { ...TEXT_BOX.style, appearance: 'none' } })).toBe(
+      'a text box of the appearance none, where the probe measured auto',
+    )
+    expect(whyLeft({ problem: null, appearance: { select: 'none', input: 'textfield' } }, TEXT_BOX)).toBe(
+      'a text box of the appearance auto, where the probe measured textfield',
+    )
+    // And a control it is for still answers to where its gradients lie: the typeahead of 0.2.0 to 0.15.0 kept no room for its arrow.
+    expect(whyLeft(HELD, { ...TEXT_BOX, style: { ...TEXT_BOX.style, 'padding-right': '10px' } })).toMatch(/^a gradient over the box its text is drawn in/)
+    expect(whyLeft(HELD, { ...SELECT, style: { ...SELECT.style, 'padding-right': '10px' } })).toMatch(/^a gradient over the box its text is drawn in/)
   })
 })
 

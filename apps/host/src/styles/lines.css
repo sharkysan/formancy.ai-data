@@ -82,7 +82,7 @@
   padding: 0.375rem 0.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--ground) 60%, transparent);
+  background: var(--glass);
   color: var(--text);
   font: inherit;
   font-size: 1rem;

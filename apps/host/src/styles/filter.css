@@ -4,8 +4,7 @@
  * toolbar, under the search -- the filter line and the conditions applied
  * as chips (0131) -- and the grid's views before it, where the server
  * offers views or the person keeps some (0105, 0196, view-picker.tsx).
- * Room variables and color-mix() of them only, and the room's one literal
- * ink (#06050d) on the view pressed; every rule names a class of the
+ * Room variables and color-mix() of them only; every rule names a class of the
  * filter's or the views' own, so nothing here selects inside .sheet or
  * .grid-bench.
  */
@@ -59,12 +58,12 @@
   padding-inline: calc(1rem - 1px);
   border: 2px solid transparent;
   background: var(--client);
-  color: #06050d;
+  color: var(--on-client);
   font-weight: 600;
 }
 
 .view-row .button[aria-pressed='true']:active {
-  background: color-mix(in srgb, var(--client) 88%, var(--ground));
+  background: color-mix(in srgb, var(--client) 88%, var(--text));
 }
 
 /* A view of the person's own: its name in italics for the eye, as "Your
@@ -237,7 +236,7 @@
   overflow-y: auto;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
-  background: var(--ground);
+  background: var(--glass);
   list-style: none;
 }
 

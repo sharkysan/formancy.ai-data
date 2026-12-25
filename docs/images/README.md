@@ -269,7 +269,7 @@ first review on github.com to say, with the window width and the date.
 editor, not taken: your application and the studio, each over its plane of
 the data server; the server's one image holding both planes, data-core,
 data-identity and the configuration store; and the two adapters and their
-databases below it. It is drawn for the README's column, on its own dark
+databases below it. It is drawn for the README's column, on its own light
 ground with rounded corners so that it reads on GitHub's light and dark
 pages alike, in `@formancy/themes`' room.css colours written as room.css
 writes them -- violet for what a person acts on, teal for what the server

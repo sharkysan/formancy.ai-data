@@ -17,13 +17,13 @@
   font-size: 0.875rem;
 }
 
-/* The queue and the open draft: glass panels, as a form's versions are. */
+/* The queue and the open draft: sheets, as a form's versions are. */
 .review {
   margin: 1rem 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  background: rgb(255 255 255 / 2%);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
 .review > h3 {

@@ -248,10 +248,12 @@ Formancy Data
   `apps/host/src/delete.test.tsx` and `apps/host/src/delete-rows.test.tsx`
   ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md)).
 - **Q29. A stylesheet here declares one of the admin's palette's variables
-  again, or an app draws with it without importing it.**
-  `scripts/palette.test.mjs` fails, naming the stylesheet and the variable,
-  or the app
-  ([0096](../decisions/0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md)).
+  again or writes a colour of its own, or an app draws with the palette
+  without importing it.**
+  `scripts/palette.test.mjs` fails, naming the stylesheet and the variable
+  or the colour, or the app
+  ([0096](../decisions/0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md),
+  [0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
 
 ### Performance
 

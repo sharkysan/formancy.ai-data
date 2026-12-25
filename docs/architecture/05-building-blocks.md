@@ -433,7 +433,8 @@ texts of everything it bundles in `THIRD-PARTY-NOTICES.txt` (0046). Each
 is formancy.ai's admin applied: the admin's palette, `@formancy/themes`'
 `room.css`, imported in `apps/*/src/main.tsx` before the app's own
 stylesheet, which declares none of its variables
-([0096](../decisions/0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md)), and the room's faces imported in
+([0096](../decisions/0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md)) and writes no colour of its own off the paper
+([0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)), and the room's faces imported in
 `apps/*/src/main.tsx` from Fontsource's packages and bundled, so no page
 asks another host for anything
 ([0072](../decisions/0072-the-apps-serve-their-own-fonts-and-no-page-asks-another-host-for-anything.md)).

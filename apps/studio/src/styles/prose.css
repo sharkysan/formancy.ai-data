@@ -59,7 +59,7 @@ p.untested {
   border: 1px solid color-mix(in srgb, var(--invalid) 45%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, var(--invalid) 10%, transparent);
-  color: #ffc2ca;
+  color: var(--invalid);
   font-size: 0.875rem;
 }
 
