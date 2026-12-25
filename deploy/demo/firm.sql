@@ -160,10 +160,18 @@ create table firm.reminder (
 );
 create index ix_reminder_invoice on firm.reminder (invoice_no);
 
+-- A month as a chart names it under its bar, "Nov 26": to_char() would write
+-- it by the server's language, and is not immutable for a column to rest on.
+create function firm.month_label(month date) returns varchar(8) immutable strict language sql as $$
+  select (array['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'])[extract(month from month)::integer]
+    || ' ' || lpad((extract(year from month)::integer % 100)::text, 2, '0')
+$$;
+
 -- What the charts read, a row a month, a customer a year and a group a month.
 create table firm.turnover_month (
   month date constraint pk_turnover_month primary key,
-  amount numeric(14, 2) not null
+  amount numeric(14, 2) not null,
+  label varchar(8) not null generated always as (firm.month_label(month)) stored
 );
 create table firm.turnover_customer (
   year integer not null,
@@ -177,6 +185,7 @@ create table firm.turnover_group (
   group_id integer not null constraint fk_turnover_group_group references firm.article_group,
   name varchar(60) not null,
   amount numeric(14, 2) not null,
+  label varchar(8) not null generated always as (firm.month_label(month)) stored,
   constraint pk_turnover_group primary key (month, group_id)
 );
 

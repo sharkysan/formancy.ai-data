@@ -84,6 +84,16 @@ describe("the firm's kept sums", () => {
     expect(await drift()).toEqual(EXACT)
   })
 
+  // A chart's months: one named after another is a bar under the wrong name.
+  test('name each month as a chart does', async () => {
+    const rows =
+      await db`select to_char(month, 'YYYY-MM') as month, label from firm.turnover_month union select to_char(month, 'YYYY-MM'), label from firm.turnover_group`
+    const names = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
+    expect(rows.length).toBeGreaterThan(50)
+    for (const { month, label } of rows as unknown as Array<{ month: string; label: string }>)
+      expect([month, label]).toEqual([month, `${String(names[Number(month.slice(5)) - 1])} ${month.slice(2, 4)}`])
+  })
+
   // Each way a line's part can move from one row to another.
   test('follow a line put in, changed, moved and taken away, and an order deleted', async () => {
     const [order, other] = await db`select o.id from firm.work_order o where status = 'done' order by id limit 2`
