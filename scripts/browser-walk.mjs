@@ -36,7 +36,9 @@ function hearRequests(page, now) {
 /** What the page's status lines and alerts that are drawn say, in the order they stand, or null where the page answers nothing any more: a press that was refused says so in an alert. */
 const statusLines = (page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('[role="status"], [role="alert"]')].filter((line) => line.getClientRects().length > 0).flatMap((line) => line.textContent?.trim() || []),
+    [...document.querySelectorAll('[role="status"], [role="alert"]')]
+      .filter((line) => line.getClientRects().length > 0)
+      .flatMap((line) => line.textContent?.trim() || []),
   )
 
 /**
