@@ -375,8 +375,10 @@ running at once, and turns observability off. A sign-in from the page
 starts a container if the visitor's is not running; a request to the
 runtime plane for a container that is not running is the Worker's 503,
 `unavailable`, which data-client reads as nothing saved. The container
-stops five minutes after its Durable Object is inactive, and with it the
-visitor's data, key and write ids. A second Durable Object, one for everybody,
+stops five minutes after its Durable Object is inactive, and an hour after its
+start in any case, by the object's alarm
+([0225](../decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)),
+and with it the visitor's data, key and write ids. A second Durable Object, one for everybody,
 `DemoPlaces`, counts who holds one of the ten places: a sign-in takes one before
 anything starts, a server in use says so once a minute, and while none is free the
 list of people says when the next is, which the sign-in page shows and asks again

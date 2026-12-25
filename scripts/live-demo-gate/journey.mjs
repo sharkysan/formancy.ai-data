@@ -11,7 +11,6 @@ import { LIST_PAGE_SIZE, WRITE_ID_HEADER } from '../../packages/data-core/dist/i
 import {
   COOKIE_NAME,
   IDLE_MINUTES,
-  KEY_LIFETIME_MS,
   MAX_INSTANCES,
   NOT_RUNNING,
   PAGE_SAFE_HEADERS,
@@ -19,6 +18,7 @@ import {
   PERSONAS,
   PREFIX,
   ROLE_GRANTS,
+  SERVER_MINUTES,
   SERVER_PORT,
   WORKER_HEADERS,
 } from '../../apps/live-demo/dist/worker/pure.mjs'
@@ -215,6 +215,7 @@ export async function apiJourney({ origin, stand, check, timed }) {
       JSON.stringify({
         personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
         idleMinutes: IDLE_MINUTES,
+        serverMinutes: SERVER_MINUTES,
         free: MAX_INSTANCES,
         full: null,
       })
@@ -261,8 +262,8 @@ export async function apiJourney({ origin, stand, check, timed }) {
     JSON.stringify(container?.inactivityTimeouts) === JSON.stringify([IDLE_MINUTES * 60_000]) ? null : `set ${JSON.stringify(container?.inactivityTimeouts)}`,
   )
   check(
-    'the Durable Object stored its key and set an alarm a day on',
-    own?.state.stored().has('key') && Math.abs(own.state.alarm - (start.startedAt + KEY_LIFETIME_MS)) < 60_000
+    'the Durable Object stored its key and set an alarm for the end of its hour',
+    own?.state.stored().has('key') && Math.abs(own.state.alarm - (start.startedAt + SERVER_MINUTES * 60_000)) < 60_000
       ? null
       : `stored ${String([...(own?.state.stored().keys() ?? [])])}, alarm ${String(own?.state.alarm)}`,
   )

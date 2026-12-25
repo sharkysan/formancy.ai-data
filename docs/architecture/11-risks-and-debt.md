@@ -1169,9 +1169,11 @@ out by a meta in each page and no header
 
 **The live demo.** Accepted rather than fixed, for a demo that is not a
 deployment of the product: it costs the rightsholder money while anybody
-uses it, bounded only by its cap, and one visitor can take every place;
-every change goes when a visitor's container sleeps or a deploy changes the
-image; it shows PostgreSQL alone; Cloudflare runs its code on formancy.ai's
+uses it, bounded only by its cap, and one visitor can take every place, for an
+hour at a time
+([0225](../decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md));
+every change goes when a visitor's container sleeps, at the end of that hour or
+when a deploy changes the image; it shows PostgreSQL alone; Cloudflare runs its code on formancy.ai's
 zone and holds what a visitor types until their container stops; the
 cookie is the container's credential; with observability off a failed start
 leaves no kept log, only a line in the Worker's live log for whoever tails

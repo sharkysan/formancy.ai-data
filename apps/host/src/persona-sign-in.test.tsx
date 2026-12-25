@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { createDataClient } from '@formancy/data-client'
-import { IDLE_MINUTES, NOT_RUNNING, PERSONAS, PREFIX, START_FAILED } from '@formancy/data-live-demo/worker'
+import { IDLE_MINUTES, NOT_RUNNING, PERSONAS, PREFIX, SERVER_MINUTES, START_FAILED } from '@formancy/data-live-demo/worker'
 import { demoSession } from './demo.js'
 import { PREFERENCES } from './prefs.js'
 import { audit, focusedName, paragraphs, unnamed } from './test-accessible.js'
@@ -102,8 +102,8 @@ describe('signed out, the demo', () => {
   })
 
   // A visitor arrives without the README: before they start a server the
-  // page says what starts, how long it lives -- the Worker's own idle time,
-  // not a number typed here -- that one cookie names it, and where the
+  // page says what starts, how long it lives -- the Worker's own times,
+  // not numbers typed here -- that one cookie names it, and where the
   // source is, at the address the packages' manifests give.
   test('says what starts, for how long, what the cookie holds, and links the repository; and passes the floor', async () => {
     demoPage()
@@ -112,7 +112,7 @@ describe('signed out, the demo', () => {
     const said = paragraphs(card).join('\n')
     expect(said).toMatch(/your own start on Cloudflare/)
     expect(said).toMatch(/PostgreSQL/)
-    expect(said).toContain(`${String(IDLE_MINUTES)} minutes after your last request`)
+    expect(said).toContain(`${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after they started at the latest`)
     expect(said).toMatch(/One cookie holds a random name for your server and nothing else/)
     expect(within(card).getByRole('link', { name: 'sharkysan/formancy.ai-data' }).getAttribute('href')).toBe(REPOSITORY)
     expect(await floor('the people')).toEqual(CLEAN('the people'))

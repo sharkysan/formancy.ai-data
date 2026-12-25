@@ -10,7 +10,7 @@ import type { Persona } from '../personas.js'
 import type { TokenClaims } from '../token.js'
 import { demoFull, jsonAnswer, startFailed } from './answers.js'
 import { instanceCookie } from './cookie.js'
-import { IDLE_MINUTES, SIGN_IN_BYTES } from './limits.js'
+import { IDLE_MINUTES, SERVER_MINUTES, SIGN_IN_BYTES } from './limits.js'
 import { fullSaid } from './places.js'
 import type { Full, PlacesNow } from './places.js'
 
@@ -21,10 +21,11 @@ export interface PersonaCard {
   description: string
 }
 
-/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request, how many places are free (0221), null where the count did not say, and what to read where none is for this visitor. */
+/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request and how long it runs at most (0225), how many places are free (0221), null where the count did not say, and what to read where none is for this visitor. */
 export interface SessionIndex {
   personas: PersonaCard[]
   idleMinutes: number
+  serverMinutes: number
   free: number | null
   full: string | null
 }
@@ -39,6 +40,7 @@ export function sessionIndex(places: PlacesNow | null): SessionIndex {
   return {
     personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
     idleMinutes: IDLE_MINUTES,
+    serverMinutes: SERVER_MINUTES,
     free: places?.free ?? null,
     full: full === null ? null : fullSaid(full),
   }

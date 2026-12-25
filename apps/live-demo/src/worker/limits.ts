@@ -61,11 +61,13 @@ export const START_DEADLINE_MS = 60_000
 export const POLL_MS = 250
 
 /**
- * How long a Durable Object keeps the key of its last start once no
- * container runs: a day, after which an alarm deletes it, so nothing about a
- * visitor outlives a day.
+ * How long a visitor's server runs at most, in use or not (0225): an hour
+ * from its start, which is also how long a token is good for (token.ts).
+ * One request every few minutes would otherwise hold one of MAX_INSTANCES
+ * for as long as somebody sends it. An alarm ends the server then and
+ * deletes its key, so nothing about a visitor outlives the hour.
  */
-export const KEY_LIFETIME_MS = 24 * 60 * 60 * 1000
+export const SERVER_MINUTES = 60
 
 /** The most a sign-in's body may be: `{"persona":"…"}` is a few dozen bytes. */
 export const SIGN_IN_BYTES = 1024
