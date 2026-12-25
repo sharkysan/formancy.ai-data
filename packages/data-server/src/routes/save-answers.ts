@@ -41,6 +41,11 @@ function unavailable(deadlineMs: number): WriteAnswer {
   return { status: 503, body: { code: 'unavailable', message } }
 }
 
+/** The 409 of a record or a row that moved on since it was read: found by the read before the save (`readBehind`), or by the guard of the step that wrote it. */
+export function staleAnswer(part: SavePart | undefined): WriteAnswer {
+  return at({ status: 409, body: { code: 'stale', message: STALE } }, part)
+}
+
 /** `answer` with the part it is about. */
 export function at(answer: WriteAnswer, part: SavePart | undefined): WriteAnswer {
   if (part === undefined) return answer
@@ -116,7 +121,7 @@ export function failedAnswer(forms: SaveForms, plan: SavePlan, outcome: Exclude<
 function stepAnswer(forms: SaveForms, plan: SavePlan, step: SaveStep, failure: RecordFailure): WriteAnswer {
   if (step === 'save') return failure.code === 'unavailable' ? unavailable(plan.request.deadlineMs) : recordFailure(forms.parent, failure)
   const part = plannedStep(plan, step)?.at
-  if (failure.code === 'stale') return { status: 409, body: { code: 'stale', message: STALE, ...(part === undefined ? {} : { at: part }) } }
+  if (failure.code === 'stale') return staleAnswer(part)
   if (step === 'record') return at(recordFailure(forms.parent, failure), { record: true })
   const child = forms.children.get(childPart(plan, step.child).form) as FormBindings
   return at('delete' in step ? deleteFailure(failure) : recordFailure(child, failure), part)

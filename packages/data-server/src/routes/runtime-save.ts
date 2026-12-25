@@ -25,7 +25,7 @@ import { createOffered, requiredOf } from './runtime-menu.js'
 import type { ServedForm } from './runtime-menu.js'
 import { CREATED_WITH_ROWS, FORMS_UNREAD, memberships, withoutEchoes } from './runtime-writes.js'
 import type { readForWrite } from './runtime-writes.js'
-import { at, failedAnswer, planAnswer, savedAnswer } from './save-answers.js'
+import { at, failedAnswer, planAnswer, savedAnswer, staleAnswer } from './save-answers.js'
 import type { SaveForms } from './save-answers.js'
 import { saveBodyOf } from './save-body.js'
 import { INVALID_WRITE_ID, writeId } from './write-once.js'
@@ -178,7 +178,7 @@ async function recordInput(
   const read = await steps.readForWrite(parent, open, actor, record)
   if (!read.ok) return refused(at(read.answer, { record: true }))
   const { current, unread, described } = read
-  // The record as read now is newer than the one the person saved over: the database will answer stale, and an echo the change moved is not theirs (0098).
+  // The record as read now is newer than the one the person saved over: the planner answers stale (`readBehind`), and an echo the change moved is not theirs (0098).
   const behind = current !== undefined && current.version !== null && current.version !== version
   const echoless = withoutEchoes(parent, actor, 'update', answers, current?.answers, behind)
   return { ok: true, value: { record: { update: { record, version, answers: echoless, asRead: current, described } }, unread } }
@@ -326,6 +326,7 @@ async function saved(
     const { unread } = record.value
     return planAnswer(plan, (refusal) => {
       const part = 'at' in refusal ? refusal.at : undefined
+      if (refusal.code === 'stale') return staleAnswer(part)
       if (refusal.code === 'record-not-read' && unread !== undefined) return at(recordFailure(parent.bindings, unread), part)
       return at(steps.refusal(request, operationAt(body, part), refusal as PlanRefusal), part)
     })

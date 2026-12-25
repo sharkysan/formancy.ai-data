@@ -43,8 +43,8 @@ export const EVERY_PICK: Picks = { every: true }
 /**
  * Whether `field`'s selection `token` is a pick. Whatever cannot be
  * compared with the record as read is one -- no read; a read of another
- * record; a read at another version, which the guarded statement will
- * answer stale whatever is checked; a field this actor may not read, whose
+ * record; a read at another version, over which no write is planned
+ * (`readBehind`); a field this actor may not read, whose
  * value comparing would tell them whether they had guessed it -- so the
  * stricter check is made, never the looser.
  */

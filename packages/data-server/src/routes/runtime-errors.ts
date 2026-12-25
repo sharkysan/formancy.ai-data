@@ -1,5 +1,8 @@
 import type { FormBindings, PlanRefusalCode, RecordFailure, RuntimeRefusal, UnknownOutcome } from '@formancy/data-core'
 
+/** What a person is told whose record moved on since they read it, whether the read before the write found it or the statement's own guard. */
+const STALE = 'The record changed since it was read. Reload it, review the changes, and save again.'
+
 export interface HttpRefusal {
   status: number
   /** The body every runtime refusal has, declared once in data-core so the client reads the shape sent here. */
@@ -58,6 +61,9 @@ export function planRefusal(code: PlanRefusalCode, message: string): HttpRefusal
     case 'version-ended':
       // The version as read had ended (0113): history, which the person cannot change here.
       return { status: 409, body: { code, message } }
+    case 'stale':
+      // The record as read is at another version than the one named: nothing was sent, and the person is told what the statement's own guard tells them.
+      return { status: 409, body: { code, message: STALE } }
     case 'record-not-read':
       // The update route plans with the record it read and answers a read
       // that failed itself (0040), so only a read that came back as another
@@ -113,7 +119,7 @@ export function recordFailure(bindings: FormBindings, failure: RecordFailure): H
     case 'not-found':
       return { status: 404, body: { code: 'not-found', message: 'No such record.' } }
     case 'stale':
-      return { status: 409, body: { code: 'stale', message: 'The record changed since it was read. Reload it, review the changes, and save again.' } }
+      return { status: 409, body: { code: 'stale', message: STALE } }
     case 'version-ended':
       // An ended version is history; the open one is changed from a date instead (0113).
       return { status: 409, body: { code: 'version-ended', message: 'This version has ended, and only the open version is changed. Nothing was saved.' } }

@@ -10,7 +10,7 @@ import { decodeAnswers, inCatalogValues, invalid, pinnedValues, readAnswers, rea
 import { holding, supersedeHeld } from './narrowing.js'
 import { membershipChecks } from './selections.js'
 import type { FormRecord, PlannedSupersede, PlanRefusal } from './plan-types.js'
-import { columnsOf, prepare, refuse, unaddressable } from './prepare.js'
+import { columnsOf, prepare, readBehind, refuse, unaddressable } from './prepare.js'
 import { filtersFor, throughFields, throughFor } from './scope.js'
 import { clockOf, stampedColumns, stampsOf } from './stamps.js'
 import { decodeRecordKey } from './token.js'
@@ -128,9 +128,11 @@ export function planSupersede(
   if (decoded.errors.length > 0) return invalid(decoded.errors)
   const start = decoded.values.find((value) => value.name === validity.from)
   if (start === undefined || typeof start.value !== 'string') return invalid([{ field: fromField, code: 'required', message: 'A value is required.' }])
+  const behind = readBehind(asRead, expectedVersion)
+  if (behind !== undefined) return behind
   // Read at the version named: the start as stored, cut to a whole second
   // at most, and both spelled as one shape, so their text orders them.
-  if (asRead?.version === expectedVersion) {
+  if (asRead !== undefined) {
     if (asRead.answers[toField] !== null) return refuse('version-ended', 'This version has ended; only the open version of a chain changes from a date.')
     if (start.value <= String(asRead.answers[fromField]))
       return invalid([{ field: fromField, code: 'not-after', message: 'The next version must start after the open one starts.' }])

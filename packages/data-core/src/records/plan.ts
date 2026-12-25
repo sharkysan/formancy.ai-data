@@ -14,7 +14,7 @@ import { columnAnswer, lookupAnswer } from './answers.js'
 import { driftRefusal } from './drift.js'
 import { createHeld, holding, updateHeld } from './narrowing.js'
 import type { FieldError, FormRecord, InvalidValues, PlannedInsert, PlannedRead, PlannedUpdate, PlanRefusal } from './plan-types.js'
-import { columnsOf, prepare, type Prepared, refuse, unaddressable } from './prepare.js'
+import { columnsOf, prepare, type Prepared, readBehind, refuse, unaddressable } from './prepare.js'
 import { filtersFor, readColumns, throughFields, throughFor } from './scope.js'
 import { EVERY_PICK, membershipChecks } from './selections.js'
 import { decodeRecordKey } from './token.js'
@@ -348,7 +348,7 @@ export function versionFits(prepared: Prepared, kind: 'rowversion' | 'version-co
  * `asRead`, the record as read for this actor, at the version the update is
  * guarded by: the guard then makes the read and the write one state, or the
  * write stale. Read at another version it is the person's older read, kept,
- * and the guard answers it as stale. A field the actor may not read is never
+ * and the update is stale (`readBehind`). A field the actor may not read is never
  * compared: it has no value of theirs to echo, and the comparison would tell
  * them whether they had guessed one. Without the read, nothing here can tell
  * an echo from a change, so the update is refused rather than risk the cut.
@@ -483,6 +483,8 @@ export function planUpdate(
     ? { ok: true, stamped: { values: [], clock: [] } }
     : stampsOf(prepared, bindings, context, 'update')
   if (!stamps.ok) return stamps
+  const behind = readBehind(asRead, expectedVersion)
+  if (behind !== undefined) return behind
   const picks = options.allPicked === true ? EVERY_PICK : { every: false as const, record: recordToken, version: expectedVersion, asRead }
   // A narrowed lookup is checked against what the record will hold (0191): this patch, else the record as read.
   const held = holding(
@@ -492,7 +494,7 @@ export function planUpdate(
   )
   const memberships = membershipChecks(snapshot, bindings, policy, context, 'update', decoded.selections, picks, held)
   if (!memberships.ok) return memberships
-  const move = planMove(policy, context, bindings, decoded.values, asRead, expectedVersion)
+  const move = planMove(policy, context, bindings, decoded.values, asRead)
   if (!move.ok) return move
 
   return {
