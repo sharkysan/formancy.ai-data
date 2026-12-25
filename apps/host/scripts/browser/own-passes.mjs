@@ -4,6 +4,7 @@
 // state is measured as every state of the others is.
 
 import { afterEveryPass, guardRequests, hearPolicy } from '../../../../scripts/browser-gate.mjs'
+import { walkStates } from '../../../../scripts/browser-walk.mjs'
 import { DIST } from './serve.mjs'
 import { SHORT, shortJourney } from './stacked.mjs'
 import { FINGER, touchJourney } from './touch.mjs'
@@ -23,10 +24,7 @@ export async function walk(browser, { label, width, height, hasTouch = false, jo
   try {
     await page.goto(`http://127.0.0.1:${String(port)}/`, { waitUntil: 'load' })
     console.log(`\n${label} -- ${String(width)}x${String(height)}`)
-    for (const [state, act] of journey) {
-      await act(page)
-      await measured(page, state)
-    }
+    await walkStates(page, journey, measured)
     await afterEveryPass(gate, page, { dist: DIST, refused: false, guard })
   } finally {
     await page.close()

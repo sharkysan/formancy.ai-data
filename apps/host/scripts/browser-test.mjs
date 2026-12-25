@@ -303,6 +303,7 @@ import {
   policyRefused,
   rowUnmeasured,
 } from '../../../scripts/browser-gate.mjs'
+import { walkStates } from '../../../scripts/browser-walk.mjs'
 import { controlTextClipped } from '../../../scripts/gradient-contrast.mjs'
 import { recordedPerBrowser } from '../../../scripts/release-report/gate-results.mjs'
 import { actionJourney } from './browser/acting.mjs'
@@ -478,7 +479,7 @@ async function run(gate, browser) {
 
         const run = { record: await plane.order(2), customer: 9000 + pass, reached }
         // The list that goes on last, since it signs in as another clerk.
-        for (const [state, act] of [
+        const states = [
           ...workspaceJourney(plane, gate, run),
           ...recordJourney(plane, hop, gate, run),
           ...deleteJourney(plane, gate, run),
@@ -506,10 +507,8 @@ async function run(gate, browser) {
           // From the classic page to the everyday one, and back.
           ...everydayJourney(gate),
           ...moreJourney(plane, gate),
-        ]) {
-          await act(page)
-          await measured(page, state)
-        }
+        ]
+        await walkStates(page, states, measured)
         // Every check of the Opens beside a box passes over none drawn: the pass drew both kinds.
         check(
           'the pass measured an Open beside a lookup’s box, available and unavailable',

@@ -1123,6 +1123,10 @@ and when Tab from an order's Customer does not land on its Open in either
 renderer, unavailable on a new order and available on a loaded one
 (`apps/host/scripts/browser/beside.mjs`,
 [0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)).
+A step of the host's gate that waits for something that never comes is told
+with its state, the requests the page had sent and not heard of again, and what
+the page's status lines said (`scripts/browser-walk.mjs`), since a timeout names
+only what was waited for.
 It fails when a double press on a step under a record's state takes it,
 when the step's question does not take the keyboard or its next Tab is not
 Keep it, when a rule of `host.css` reaches a paper with a step on it, and
