@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import { PER_TENANT, ROLE_GRANTS } from '../../apps/live-demo/dist/worker/pure.mjs'
-import { closedRoutes, cookieProblems, expectedMenu, lineTotal, pagesOf, units } from './journey.mjs'
+import { billed } from './firm.mjs'
+import { closedRoutes, cookieProblems, expectedMenu, lineTotal, menuProblem, pagesOf, units } from './journey.mjs'
 
 describe('what the journey expects', () => {
   // The menu a persona sees is a claim the page makes in their sentence;
   // the gate holds it to ROLE_GRANTS, the one place it is decided, and to
   // the chain the image's forms are published with.
   test("is each role's menu as ROLE_GRANTS grants it, with the master-detail chain", () => {
-    for (const [role, { may }] of Object.entries(ROLE_GRANTS)) {
+    for (const [role, { may }] of Object.entries(ROLE_GRANTS).filter(([each]) => each !== 'bookkeeper')) {
       const menu = expectedMenu(role)
       expect(
         menu.map((form) => form.id),
@@ -20,6 +21,34 @@ describe('what the journey expects', () => {
       { form: 'order-line', field: 'order', one: false, when: null },
     ])
     expect(() => expectedMenu('administrator')).toThrow(/no role administrator/)
+    // The firm's bookkeeper is shown the firm's forms and none of the four, and each with what she may do on it (0215).
+    const firm = Object.entries(ROLE_GRANTS.bookkeeper.may)
+      .filter(([, may]) => may.length > 0)
+      .map(([id, operations]) => ({ id, operations }))
+    expect(firm.length).toBeGreaterThan(10)
+    expect(menuProblem('bookkeeper', firm)).toBeNull()
+    expect(menuProblem('bookkeeper', firm.slice(1))).toMatch(/^it is/)
+    expect(
+      menuProblem(
+        'bookkeeper',
+        firm.map((form) => ({ ...form, operations: ['read', 'delete'] })),
+      ),
+    ).toMatch(/^it is/)
+    expect(menuProblem('clerk', expectedMenu('clerk'))).toBeNull()
+    expect(menuProblem('clerk', [...expectedMenu('clerk'), ...firm])).toMatch(/^it is/)
+  })
+
+  // A sum rounded once at the end is another sum than the invoice's: two
+  // lines of 0.125 are 0.13 each, 0.26 and not 0.25, and with tax 0.30 (0215).
+  test('is what a firm’s order is billed at, a line at a time and to five Rappen', () => {
+    expect(billed([{ quantity: '1.00', unit_price: '100.00' }])).toBe(108_10)
+    expect(
+      billed([
+        { quantity: '0.25', unit_price: '0.50' },
+        { quantity: '0.25', unit_price: '0.50' },
+      ]),
+    ).toBe(30)
+    expect(billed([])).toBe(0)
   })
 
   // Nine pages of fifty for 420 orders: what a visitor pages through.

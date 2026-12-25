@@ -269,3 +269,4 @@ only enforcement is "we remember" says so plainly.
 | [0212](0212-the-live-demos-orders-open-on-those-to-ship.md) | The live demo's orders open on those to ship, one of three views its order form is published with | accepted |
 | [0213](0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md) | A record's next step is a button under its state, and asks before it is taken | accepted |
 | [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md) | The apps are light, as formancy's room is since 0.17.0, and no stylesheet writes a colour of its own | accepted |
+| [0215](0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md) | The live demo has a building services firm of its own beside the fixture's rows, whose turnover the database keeps by triggers and whose bookkeeper takes an order to its invoice | accepted |

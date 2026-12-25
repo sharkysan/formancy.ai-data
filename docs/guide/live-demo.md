@@ -11,7 +11,7 @@ steps in [REPO-METADATA.md](../../.github/REPO-METADATA.md#creating-the-live-dem
 which also holds [its settings](../../.github/REPO-METADATA.md#the-live-demos-worker-on-cloudflare)
 ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md)).
 
-You sign in as one of three people, each sentence the page shows derived
+You sign in as one of four people, each sentence the page shows derived
 from what the forms' policies grant:
 - **Clara**, order clerk of tenant 1: reads tenant 1's customers, orders,
   order lines and deliveries, and nothing of tenant 2's; adds customers;
@@ -19,6 +19,9 @@ from what the forms' policies grant:
   lines.
 - **Otto**, the same for tenant 2.
 - **Vera**, auditor of tenant 1: reads, and changes nothing.
+- **Nora**, bookkeeper of a building services firm, which has nothing to do
+  with the tenants: reads all of the firm's records, and changes its orders
+  and their lines.
 
 Each tenant has 120 customers and 420 orders, with their lines and
 deliveries, generated from a fixed seed and dated back from a fixed day, so
@@ -37,10 +40,19 @@ An order offers only active customers, while an older order of a customer
 no longer active still names it and saves
 ([0192](../decisions/0192-the-live-demos-order-offers-only-active-customers.md)). As
 Otto, tenant 1's orders are not there; as Vera, every write is refused. The
-four forms are what the generator made from the demo account's grants,
+forms are what the generator made from the demo account's grants,
 published when the image is built through the real administrator's plane:
 the customer form offers no change or delete and the order line no
 delete, for the reasons the generator's notes give.
+
+**The firm.** Nora's firm fits and services heating, ventilation and plumbing
+near Bern, and is invented like everything here. Five years of it are in a
+schema of its own, some 106,800 rows: customers and their installations,
+articles, quotations, orders with their lines, work reports, invoices, payments
+and reminders. Its orders open on those to invoice. Right a quantity, and the
+month's turnover moves with it; press the step under the order's state, and its
+invoice is there, at what its lines say, which nobody can then change
+([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
 
 **What you meet.**
 - Your first sign-in waits while your server starts: 5.7 to 11.7 s through

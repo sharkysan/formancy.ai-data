@@ -1,0 +1,321 @@
+import { FIRST_NAMES, LAST_NAMES } from '../data/words.js'
+import type { Random } from '../data/random.js'
+import { stream } from '../data/random.js'
+import type {
+  Article,
+  Customer,
+  Employee,
+  FirmData,
+  Installation,
+  Invoice,
+  Line,
+  OrderStatus,
+  Payment,
+  Quotation,
+  Reminder,
+  WorkOrder,
+  WorkReport,
+} from './model.js'
+import { ANCHOR, dayNumber, dayOf, FIRM, FIRM_SEED, invoiceCents, referenceOf } from './model.js'
+import { CUSTOMER_KINDS, GROUPS, INSTALLATIONS, REMARKS, STREETS, SUPPLIERS, TOWNS, TRADES_OF_STAFF } from './words.js'
+
+/*
+ * The building services firm's data, generated: pure, deterministic, from a
+ * seed and the word lists alone, counted back from the day the demo's other
+ * rows are. What it must hold is invariants.ts. The shares below make the
+ * rows look like a firm's -- busier before winter, growing a little a year,
+ * a few customers who order often -- and nothing depends on their value.
+ */
+const SHARES = {
+  contact: 0.55,
+  email: 0.7,
+  inactive: 0.06,
+  installation: 0.75,
+  quoted: 0.45,
+  noValidUntil: 0.08,
+  remark: 0.12,
+  /** Paid late, paid in two parts, not paid yet though long due. */
+  late: 0.18,
+  parts: 0.03,
+  unpaid: 0.012,
+} as const
+
+/** How much of a year's work falls in each month: heating before winter, air conditioning in early summer. */
+const SEASON = [8, 7, 8, 8, 9, 10, 7, 7, 11, 13, 12, 7] as const
+/** What each year orders against the first. */
+const GROWTH = [100, 106, 111, 119, 126] as const
+
+const anchor = dayNumber(ANCHOR)
+const firstDay = dayNumber(`${String(Number(ANCHOR.slice(0, 4)) - FIRM.years)}${ANCHOR.slice(4)}`) + 1
+
+const isWeekend = (day: number): boolean => [0, 6].includes(new Date(day * 86_400_000).getUTCDay())
+/** `day`, or the Monday after it. */
+function workday(day: number): number {
+  let at = day
+  while (isWeekend(at)) at += 1
+  return at
+}
+
+function person(random: Random): string {
+  return `${random.pick(FIRST_NAMES)} ${random.pick(LAST_NAMES)}`
+}
+
+function customers(random: Random): Array<{ customer: Customer; weight: number }> {
+  const taken = new Set<string>()
+  return Array.from({ length: FIRM.customers }, (_, index) => {
+    const [postcode, city] = random.pick(TOWNS)
+    const kind = random.weighted(CUSTOMER_KINDS)
+    const named = (): string =>
+      kind === 'person'
+        ? person(random)
+        : kind === 'Gemeinde' || kind === 'Schule'
+          ? `${kind} ${city}`
+          : `${kind} ${random.pick(LAST_NAMES)}${kind === 'Liegenschaften' ? ' AG' : random.chance(0.4) ? ' GmbH' : ''}`
+    let name = named()
+    // A town has one municipality: a second is somebody else.
+    for (let more = 0; taken.has(`${name} ${city}`); more += 1) name = more < 4 ? named() : `${person(random)} & Co.`
+    taken.add(`${name} ${city}`)
+    const firm = kind !== 'person'
+    return {
+      customer: {
+        no: 1001 + index,
+        name,
+        contact: firm && random.chance(SHARES.contact) ? person(random) : null,
+        street: `${random.pick(STREETS)} ${String(random.int(1, 128))}`,
+        postcode,
+        city,
+        email: random.chance(SHARES.email) ? `kunde${String(1001 + index)}@example.ch` : null,
+        paymentDays: random.weighted([
+          [30, 8],
+          [10, 1],
+          [60, 1],
+        ]),
+        active: !random.chance(SHARES.inactive),
+      },
+      weight: (firm ? 3 : 1) + Math.floor(random.next() ** 4 * 30),
+    }
+  })
+}
+
+function articles(random: Random): Array<{ article: Article; weight: number }> {
+  return GROUPS.flatMap((group, at) =>
+    group.goods.flatMap(([name, cents], good) =>
+      group.sizes.map(([size, share], variant) => ({
+        article: {
+          no: `${String(at + 1)}${String(good + 1).padStart(2, '0')}-${String(variant + 1).padStart(2, '0')}`,
+          groupId: at + 1,
+          supplierId: at < 2 ? null : random.int(1, SUPPLIERS.length),
+          name: size === '' ? name : `${name} ${size}`,
+          unit: group.unit,
+          // To five Rappen, as a price list has it.
+          priceCents: Math.round((cents * share) / 500) * 5,
+          active: true,
+        },
+        weight: (group.weight * 12) / group.goods.length / group.sizes.length,
+      })),
+    ),
+  )
+}
+
+/** The lines of one job: an hour or more of work first, then what was used, no article twice. */
+function linesOf(random: Random, goods: ReadonlyArray<{ article: Article; weight: number }>): Line[] {
+  const labour = goods.filter(({ article }) => article.groupId === 1)
+  const rest = goods.filter(({ article }) => article.groupId !== 1)
+  const count = random.int(FIRM.lines.min, FIRM.lines.max)
+  const chosen = new Map<string, Article>()
+  const take = (from: typeof goods): void => {
+    const article = random.weighted(from.map((each) => [each.article, each.weight] as const))
+    chosen.set(article.no, article)
+  }
+  take(labour)
+  for (let tries = 0; chosen.size < count && tries < 40; tries += 1) take(rest)
+  return [...chosen.values()].map((article, index) => ({
+    lineNo: index + 1,
+    articleNo: article.no,
+    quantity:
+      article.unit === 'h' ? random.int(2, 64) * 25 : article.unit === 'm' ? random.int(2, 80) * 50 : article.unit === 'Pausch.' ? 100 : random.int(1, 8) * 100,
+    unitPriceCents: article.priceCents,
+  }))
+}
+
+/** The days orders came in on, oldest first: more in the busy months, more each year, none at a weekend. */
+function orderDays(random: Random): number[] {
+  const days = Array.from({ length: anchor - firstDay + 1 }, (_, index) => firstDay + index).filter((day) => !isWeekend(day))
+  const weights = days.map(
+    (day) =>
+      (SEASON[new Date(day * 86_400_000).getUTCMonth()] as number) * (GROWTH[Math.min(GROWTH.length - 1, Math.floor((day - firstDay) / 365.25))] as number),
+  )
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  // Cut points drawn once and walked once: a weighted draw a day would read every weight seven thousand times.
+  const points = Array.from({ length: FIRM.orders }, () => random.next() * total).sort((a, b) => a - b)
+  const drawn: number[] = []
+  let at = 0
+  let sum = weights[0] as number
+  for (const point of points) {
+    while (point >= sum && at < days.length - 1) sum += weights[(at += 1)] as number
+    drawn.push(days[at] as number)
+  }
+  return drawn
+}
+
+/** An order's own record; young ones are open or done, older ones invoiced. */
+function statusFor(random: Random, age: number): OrderStatus {
+  if (age > 45) return 'invoiced'
+  return random.weighted<OrderStatus>([
+    ['open', age < 14 ? 6 : 2],
+    ['done', 4],
+    ['invoiced', age < 7 ? 0 : 5],
+  ])
+}
+
+/** How an invoice was paid by the anchor, and what it was reminded of. */
+function settled(random: Random, invoice: Omit<Invoice, 'openCents'>): { payments: Payment[]; reminders: Reminder[] } {
+  const due = dayNumber(invoice.dueOn)
+  const never = random.chance(SHARES.unpaid)
+  const late = never || random.chance(SHARES.late)
+  const paidOn = late ? due + random.int(3, 70) : random.int(Math.min(dayNumber(invoice.invoicedOn) + 2, due), due)
+  const reminders: Reminder[] = []
+  for (const [level, after, feeCents] of [
+    [1, 10, 0],
+    [2, 30, 20_00],
+    [3, 55, 40_00],
+  ] as const) {
+    const sent = workday(due + after)
+    if (sent <= anchor && (never || paidOn > sent)) reminders.push({ invoiceNo: invoice.no, sentOn: dayOf(sent), level, feeCents })
+  }
+  if (never || paidOn > anchor) return { payments: [], reminders }
+  const first = random.chance(SHARES.parts) && invoice.amountCents > 100_00 ? Math.floor(invoice.amountCents / 2) : invoice.amountCents
+  const payments = [{ invoiceNo: invoice.no, paidOn: dayOf(paidOn), amountCents: first }]
+  const second = paidOn + 30
+  if (first < invoice.amountCents && second <= anchor) payments.push({ invoiceNo: invoice.no, paidOn: dayOf(second), amountCents: invoice.amountCents - first })
+  return { payments, reminders }
+}
+
+/** The generated firm for `seed`. Two calls with one seed are the same rows. */
+export function generateFirm(seed: number = FIRM_SEED): FirmData {
+  const staff = stream(seed, 'employees')
+  const employees: Employee[] = Array.from({ length: FIRM.employees }, (_, index) => ({
+    id: index + 1,
+    name: person(staff),
+    trade: staff.weighted(TRADES_OF_STAFF),
+  }))
+  const buyers = customers(stream(seed, 'customers'))
+  const goods = articles(stream(seed, 'articles'))
+  const places = stream(seed, 'installations')
+  const installations: Installation[] = buyers
+    .filter(() => places.chance(SHARES.installation))
+    .flatMap(({ customer }) =>
+      Array.from(
+        {
+          length: places.weighted([
+            [1, 6],
+            [2, 3],
+            [3, 1],
+          ]),
+        },
+        () => customer,
+      ),
+    )
+    .map((customer, index) => {
+      const [kind, models] = places.pick(INSTALLATIONS)
+      const since = places.int(firstDay - 3650, anchor - 90)
+      return {
+        id: index + 1,
+        customerNo: customer.no,
+        kind,
+        model: places.pick(models),
+        installedOn: dayOf(since),
+        nextServiceOn: customer.active ? dayOf(workday(anchor + places.int(-20, 340))) : null,
+      }
+    })
+  const byCustomer = new Map<number, Installation[]>()
+  for (const each of installations) byCustomer.set(each.customerNo, [...(byCustomer.get(each.customerNo) ?? []), each])
+
+  const work = stream(seed, 'orders')
+  const drawBuyer = buyers.map(({ customer, weight }) => [customer, weight] as const)
+  const quotations: Quotation[] = []
+  const quote = (customer: Customer, day: number, lines: readonly Line[], status: Quotation['status']): number => {
+    quotations.push({
+      id: quotations.length + 1,
+      customerNo: customer.no,
+      quotedOn: dayOf(day),
+      validUntil: work.chance(SHARES.noValidUntil) ? null : dayOf(day + 30),
+      status,
+      lines,
+    })
+    return quotations.length
+  }
+  const orders = orderDays(work).map((day, index): WorkOrder => {
+    const customer = work.weighted(drawBuyer)
+    const lines = linesOf(work, goods)
+    const id = index + 1
+    const invoiced = workday(day + work.int(5, 25))
+    const mine = byCustomer.get(customer.no) ?? []
+    return {
+      id,
+      customerNo: customer.no,
+      installationId: mine.length > 0 && work.chance(0.8) ? work.pick(mine).id : null,
+      quotationId: work.chance(SHARES.quoted) ? quote(customer, day - work.int(4, 28), lines, 'accepted') : null,
+      orderedOn: dayOf(day),
+      status: invoiced > anchor ? (work.chance(0.6) ? 'open' : 'done') : statusFor(work, anchor - day),
+      remark: work.chance(SHARES.remark) ? work.pick(REMARKS) : null,
+      invoiceNo: `R-${dayOf(invoiced).slice(0, 4)}-${String(id).padStart(5, '0')}`,
+      invoicedOn: dayOf(invoiced),
+      dueOn: dayOf(invoiced + customer.paymentDays),
+      reference: referenceOf(customer.no, id),
+      lines,
+    }
+  })
+  for (let index = 0; index < FIRM.declined; index += 1) {
+    const day = workday(work.int(firstDay, anchor - 1))
+    quote(work.weighted(drawBuyer), Math.min(day, anchor), linesOf(work, goods), anchor - day < 30 ? 'open' : 'declined')
+  }
+
+  const hands = stream(seed, 'reports')
+  const field = employees.filter(({ trade }) => trade !== 'Büro')
+  const reports: WorkReport[] = orders
+    .filter(({ status }) => status !== 'open')
+    .flatMap((order) => {
+      const from = dayNumber(order.orderedOn)
+      const until = Math.min(dayNumber(order.invoicedOn), anchor)
+      return Array.from({ length: hands.int(1, 3) }, () => ({
+        orderId: order.id,
+        employeeId: hands.pick(field).id,
+        workedOn: dayOf(Math.min(workday(hands.int(from, until)), until)),
+        hours: hands.int(2, 32) * 25,
+      }))
+    })
+
+  const books = stream(seed, 'payments')
+  const invoices: Invoice[] = []
+  const payments: Payment[] = []
+  const reminders: Reminder[] = []
+  for (const order of orders.filter(({ status }) => status === 'invoiced')) {
+    const invoice = {
+      no: order.invoiceNo,
+      orderId: order.id,
+      customerNo: order.customerNo,
+      invoicedOn: order.invoicedOn,
+      dueOn: order.dueOn,
+      amountCents: invoiceCents(order.lines),
+    }
+    const { payments: paid, reminders: sent } = settled(books, invoice)
+    payments.push(...paid)
+    reminders.push(...sent)
+    invoices.push({ ...invoice, openCents: invoice.amountCents - paid.reduce((sum, { amountCents }) => sum + amountCents, 0) })
+  }
+  return {
+    groups: GROUPS.map(({ name }, index) => ({ id: index + 1, name })),
+    suppliers: SUPPLIERS.map(([name, city], index) => ({ id: index + 1, name, city })),
+    employees,
+    customers: buyers.map(({ customer }) => customer),
+    installations,
+    articles: goods.map(({ article }) => article),
+    quotations,
+    orders,
+    reports,
+    invoices,
+    payments,
+    reminders,
+  }
+}

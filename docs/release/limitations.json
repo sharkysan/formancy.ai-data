@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:9660f1b9cd817f46346e131627d0f96da5f7b5655cc2588f15b9ac0736444dca",
+      "reviewed": "sha256:557bdad2cbc092e23fc083a8c282274434f0b60a5819fcea7f91197ad8d70664",
       "limitations": [
         {
           "area": "operations",
@@ -6309,6 +6309,10 @@
           "says": "While the next rows are asked for, the host page's rows on screen are dimmed by a tenth alone, which is faint: more would leave a text under 4.5:1. The line above the grid says it in words."
         }
       ]
+    },
+    "0215": {
+      "reviewed": "sha256:d1b695f31fa13331f762881a04b1204db6dbcaaf3974d522a1cc6b0351497341",
+      "none": "What the live demo holds and who may do what in it: nothing a user, integrator or operator of a release meets."
     }
   }
 }

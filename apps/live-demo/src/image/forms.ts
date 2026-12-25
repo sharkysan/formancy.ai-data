@@ -1,8 +1,9 @@
 /*
- * The four forms the image publishes at build time, and how each one's
+ * The forms the image publishes at build time, and how each one's
  * policy and presentation are derived from what the generator makes of
  * the demo account's snapshot: customers, their orders, and each order's
- * lines and deliveries -- the master-detail chain the host page draws.
+ * lines and deliveries -- the master-detail chain the host page draws --
+ * and the building services firm's (firm-forms.ts, 0215).
  * Parcels have rows and no form; a delete reaches them through the
  * cascades named.
  *
@@ -30,11 +31,12 @@ import type {
 } from '@formancy/data-core'
 import { ROLE_GRANTS } from '../personas.js'
 import type { DemoFormId, DemoRole } from '../personas.js'
+import { FIRM_FORM_SPECS } from './firm-forms.js'
 
 /** The connection deploy/demo/connections.json names: the image's one database, as the demo's own account. */
 export const CONNECTION = 'demo'
 
-/** The schema every demo form's table is in: the fixture's. */
+/** The schema a demo form's table is in, the fixture's unless its spec says the firm's. */
 const SCHEMA = 'sales'
 
 /** Rows of the person's tenant only. */
@@ -76,6 +78,8 @@ export interface DemoMove {
 export interface DemoFormSpec {
   id: DemoFormId
   title: string
+  /** The schema its table is in, where it is not the fixture's. */
+  schema?: 'firm'
   table: string
   lookups: readonly DemoLookup[]
   /** Root columns the policy pins to the person's context: the tenant. */
@@ -92,8 +96,8 @@ export interface DemoFormSpec {
 
 const cascade = (table: string, foreignKey: string): CascadeRule => ({ table: { schema: SCHEMA, name: table }, foreignKey, onDelete: 'cascade' })
 
-/** In DEMO_FORMS' order. */
-export const DEMO_FORM_SPECS: readonly DemoFormSpec[] = [
+/** The tenants' four, over the fixture's schema. */
+const SALES_FORM_SPECS: readonly DemoFormSpec[] = [
   {
     id: 'customer',
     title: 'Customer',
@@ -168,11 +172,14 @@ export const DEMO_FORM_SPECS: readonly DemoFormSpec[] = [
   },
 ]
 
+/** In DEMO_FORMS' order. */
+export const DEMO_FORM_SPECS: readonly DemoFormSpec[] = [...SALES_FORM_SPECS, ...FIRM_FORM_SPECS]
+
 /** What `POST /v1/form-proposals` is asked for this form. */
 export function generationRequest(spec: DemoFormSpec): GenerationRequest {
   return {
     connection: CONNECTION,
-    root: { schema: SCHEMA, name: spec.table },
+    root: { schema: spec.schema ?? SCHEMA, name: spec.table },
     formId: spec.id,
     title: spec.title,
     lookups: spec.lookups.map(({ foreignKey, display, onlyWhere }) => ({
