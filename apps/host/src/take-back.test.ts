@@ -119,6 +119,7 @@ describe('whether there is anything to offer', () => {
     over: '3',
     version: '4',
     before: BEFORE,
+    sent: after,
     after,
     rows,
   })
@@ -166,10 +167,15 @@ describe('what the line says', () => {
   })
 
   // In the form's own words and order; what the database made with the save
-  // -- a total, a stamp -- is nothing the person did.
+  // -- a total, a stamp -- is nothing the person did, though they may write
+  // it too: an order's total, after a line of it was changed.
   test('names each field this person changed, and the rows saved with the record', () => {
-    const change = { record: 'k1:7', over: '3', version: '4', before: BEFORE, after: { ...BEFORE, notes: 'typed', customer: 'k1:2', total: '20.00' } }
+    const sent = { ...BEFORE, notes: 'typed', customer: 'k1:2' }
+    const change = { record: 'k1:7', over: '3', version: '4', before: BEFORE, sent, after: { ...sent, total: '20.00' } }
     expect(changedIn(order(), { ...change, rows: [] })).toEqual(['customer', 'notes'])
+    const writable = { create: null, update: ['customer', 'notes', 'total'] }
+    expect(changedIn(order({ writable }), { ...change, rows: [] })).toEqual(['customer', 'notes'])
+    expect(takesBack(order({ writable }), { ...change, rows: [] })).toEqual({ answers: { customer: 'k1:1', notes: 'as it was', total: '10.00' }, rows: [] })
     // Rows that cannot go back were changed too.
     for (const rows of [null, LINES]) expect(changedIn(order(), { ...change, after: BEFORE, rows })).toEqual(['its rows'])
   })

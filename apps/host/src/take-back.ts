@@ -32,6 +32,8 @@ export interface SavedChange {
   version: string
   /** The answers as the form was opened or last saved before it. */
   before: Answers
+  /** The answers as the save sent them, in the form's own spelling: what differs in them from `before` is the person's own doing. */
+  sent: Answers
   /** What the record holds since, in the spelling stored. */
   after: Answers
   /** The rows saved with it (0155), each as the update that puts it back; `[]` where none went with it, and null where one cannot go back. */
@@ -100,9 +102,10 @@ export interface Named {
   what: readonly string[]
 }
 
-/** What `change` changed, in the form's own words: each field by its heading, in the form's order, and the rows saved with the record. */
-export function changedIn(definition: Pick<PublishedForm, 'form' | 'writable'>, { before, after, rows }: SavedChange): string[] {
-  return [...changedKeys(definition, before, after).map((key) => headingOf(definition, key)), ...(rows?.length === 0 ? [] : ['its rows'])]
+/** What the person changed with `change`, in the form's own words: each field by its heading, in the form's order, and the rows saved with the record. A field they may write and did not, which the database changed with the save -- a total its lines add up to -- goes back with the rest and is no doing of theirs to name. */
+export function changedIn(definition: Pick<PublishedForm, 'form' | 'writable'>, { before, sent, after, rows }: SavedChange): string[] {
+  const theirs = changedKeys(definition, before, after).filter((key) => !same(before[key], sent[key]))
+  return [...theirs.map((key) => headingOf(definition, key)), ...(rows?.length === 0 ? [] : ['its rows'])]
 }
 
 /** The most fields the line names: past them it says how many more there are, so that it stays a line. */

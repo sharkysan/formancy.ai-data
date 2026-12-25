@@ -234,16 +234,16 @@ export function Pane({
         offer={steady}
         onAnswer={onAnswer}
         onReload={() =>
-          asked(reloadRows(), async () => {
-            const typed = session.carries()
+          asked(reloadRows(), async (discarded) => {
+            const typed = discarded || session.carries()
             const problem = await session.reload()
             if (problem === null) loaded(typed)
             return problem
           })
         }
         onLoad={(record) =>
-          void asked(reloadRows(), async () => {
-            const typed = session.carries()
+          void asked(reloadRows(), async (discarded) => {
+            const typed = discarded || session.carries()
             session.loadStored(record)
             loaded(typed)
             return null
