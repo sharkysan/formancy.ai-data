@@ -134,8 +134,8 @@ describe('an order set to invoiced', () => {
     'is billed at what its lines say when a line is changed at the same moment, %s',
     async (order) => {
       const { id, invoiceNo } = firm.orders.filter(({ status }) => status === 'done')[order === 'the line first' ? 30 : 31] ?? { id: 0, invoiceNo: '' }
-      const line = (sql: postgres.Sql) => sql`update firm.work_order_line set quantity = quantity + 7 where order_id = ${id} and line_no = 1`
-      const invoice = (sql: postgres.Sql) => sql`update firm.work_order set status = 'invoiced' where id = ${id}`
+      const line = (sql: postgres.ISql) => sql`update firm.work_order_line set quantity = quantity + 7 where order_id = ${id} and line_no = 1`
+      const invoice = (sql: postgres.ISql) => sql`update firm.work_order set status = 'invoiced' where id = ${id}`
       const [first, second] = order === 'the line first' ? [line, invoice] : [invoice, line]
       const other = postgres(started.container.getConnectionUri(), { onnotice: () => {}, max: 1 })
       try {
