@@ -12,7 +12,7 @@
  * server.
  */
 import { WRITE_ID_HEADER } from '@formancy/data-core'
-import { IDLE_MINUTES, MAX_INSTANCES } from './limits.js'
+import { IDLE_MINUTES, MAX_INSTANCES, SERVER_MINUTES } from './limits.js'
 
 /** On every answer the Worker makes: never cached, never sniffed, no referrer, and nothing loaded or framed. */
 export const WORKER_HEADERS: Readonly<Record<string, string>> = Object.freeze({
@@ -36,8 +36,8 @@ export function methodNotAllowed(allow: readonly string[]): Response {
   return jsonAnswer(405, { code: 'method-not-allowed', message: `This address answers ${allow.join(' and ')} only.` }, { Allow: allow.join(', ') })
 }
 
-/** Why a request reached no server: none runs for this visitor, either never started or stopped after its idle time. */
-export const NOT_RUNNING = `No demo server is running for you: yours stops ${String(IDLE_MINUTES)} minutes after your last request, and what you changed goes with it. Sign out and choose a person to start a new one.`
+/** Why a request reached no server: none runs for this visitor, either never started or stopped, after its idle time or at the end of its hour. */
+export const NOT_RUNNING = `No demo server is running for you: yours stops ${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after it started at the latest, and what you changed goes with it. Sign out and choose a person to start a new one.`
 
 /**
  * Why a sign-in started nothing. Every failed start reads the same, because

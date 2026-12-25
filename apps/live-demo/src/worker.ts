@@ -3,7 +3,7 @@
  * worker/handle.ts with each visitor's Durable Object as their instance,
  * that Durable Object, DemoServer, which starts the visitor's container
  * with a key of its own, signs their tokens with it, forwards their
- * requests to it, and forgets the key a day after no container runs; and the
+ * requests to it, and ends it and forgets its key an hour after its start; and the
  * one DemoPlaces, which counts who holds a place (0221).
  *
  * The only file that imports `cloudflare:workers`, and the only one this
@@ -34,7 +34,7 @@ import { IDENTITY_SECRET_VARIABLE, SERVER_PORT } from './image/contract.js'
 import { mintToken } from './token.js'
 import { forwardFailed, notRunning } from './worker/answers.js'
 import { handle } from './worker/handle.js'
-import { IDLE_MINUTES, KEY_LIFETIME_MS, PLACE_TOLD_MS } from './worker/limits.js'
+import { IDLE_MINUTES, PLACE_TOLD_MS, SERVER_MINUTES } from './worker/limits.js'
 import { current, keep, release, stand, take } from './worker/places.js'
 import type { Full, Held, PlacesNow } from './worker/places.js'
 import { claimsFor, personaById } from './worker/session.js'
@@ -243,7 +243,7 @@ export class DemoServer extends DurableObject<Env> {
 
   /**
    * Starts the container with `key` and waits for its server to answer
-   * /health: the key, kept in storage with an alarm a day on only once the
+   * /health: the key, kept in storage with an alarm for the server's end (0225) only once the
    * server answers, or undefined when the container could not be started,
    * its inactivity timeout could not be set or it did not answer in time,
    * each said in the live log by the step that failed (0086).
@@ -306,7 +306,7 @@ export class DemoServer extends DurableObject<Env> {
     if (!wait.healthy) return failed({ step: 'health', wait, restarts }, key)
     console.log(startedLine(wait, restarts))
     this.ctx.storage.kv.put(KEY, key)
-    await this.ctx.storage.setAlarm(Date.now() + KEY_LIFETIME_MS)
+    await this.ctx.storage.setAlarm(Date.now() + SERVER_MINUTES * 60_000)
     return key
   }
 
@@ -326,7 +326,7 @@ export class DemoServer extends DurableObject<Env> {
       await this.ctx.storage.deleteAlarm()
       await this.ctx.storage.deleteAll()
     } catch {
-      // Storage refused: an alarm left behind deletes the key a day on.
+      // Storage refused: an alarm left behind deletes the key at its hour.
     }
   }
 
@@ -352,12 +352,18 @@ export class DemoServer extends DurableObject<Env> {
     }
   }
 
-  /** A day after the last start: the key is deleted when no container runs, so nothing about a visitor outlives a day. */
+  /**
+   * The server's hour is over (0225): it ends, in use or not, its place is
+   * free and its key deleted. While a new start is under way this is the
+   * hour of the server before it, which ended by itself: the start sets an
+   * alarm of its own, or forgets everything. A destroy that throws leaves the
+   * alarm to Cloudflare, which tries it again.
+   */
   override async alarm(): Promise<void> {
-    if (this.ctx.container?.running === true) {
-      await this.ctx.storage.setAlarm(Date.now() + KEY_LIFETIME_MS)
-      return
-    }
+    if (this.#starting !== undefined) return
+    const container = this.ctx.container
+    if (container?.running === true) await container.destroy()
+    this.#freePlace()
     await this.ctx.storage.deleteAll()
   }
 }

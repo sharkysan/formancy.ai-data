@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { createIdentityVerifier } from '@formancy/data-server'
 import { describe, expect, test } from 'vitest'
 import { AUDIENCE, ISSUER, MIN_KEY_BYTES, mintToken, TENANT_CLAIM, TOKEN_SECONDS } from './token.js'
+import { SERVER_MINUTES } from './worker/limits.js'
 
 /**
  * The demo's tokens, signed with WebCrypto as the Worker and the image's
@@ -50,15 +51,15 @@ describe('a demo token', () => {
     expect(await (await verifier())(token)).toEqual({ ok: true, identity: { actor: { id: 'image-build', roles: ['data-admin'] }, attributes: {} } })
   })
 
-  // An hour: long enough for a visit, which a container outlives by ten
-  // minutes at most, and a token from before a restart dies with its key
-  // anyway. A lifetime counted in milliseconds would be a token valid for
-  // a thousand hours.
+  // An hour, as long as the server it is for runs at most (0225): shorter,
+  // and a visit would end before its server does. A lifetime counted in
+  // milliseconds would be a token valid for a thousand hours.
   test('expires an hour after it is issued', async () => {
     const now = Date.now()
     const { token } = await mintToken(KEY, { subject: 'otto', roles: ['clerk'], tenant: 2 }, now)
     const { iat, exp } = claims(token)
     expect(TOKEN_SECONDS).toBe(3600)
+    expect(TOKEN_SECONDS).toBe(SERVER_MINUTES * 60)
     expect(exp).toBe(Number(iat) + 3600)
     expect(iat).toBe(Math.floor(now / 1000))
   })

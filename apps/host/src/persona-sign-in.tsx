@@ -142,7 +142,8 @@ export function PersonaSignIn({
         <>
           <p className="lede">
             Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work
-            in. They stop {index.idleMinutes} minutes after your last request, and everything you changed goes with them.
+            in. They stop {index.idleMinutes} minutes after your last request, and {index.serverMinutes} minutes after they started at the latest, and
+            everything you changed goes with them.
           </p>
           {/* There before it speaks, and polite: it says another number of minutes as they pass. */}
           <div aria-live="polite">
