@@ -103,7 +103,8 @@ the list has it right under its grid, one Tab from it: on the everyday page that
 is the head of the list's foot. Everywhere else -- the record under the list, in
 its place in Separate views and Drill down, and in any window of 56rem or less
 -- it stands at the window's foot, over whatever is there, after the record, so
-that the next Tab from Save is Undo. A line under the list would be off the
+that the next Tab from Save is Undo -- from the second form's, where both
+renderers are shown. A line under the list would be off the
 window there, or hidden with the list: a person who has just saved would never
 learn that it can be taken back. Under the list its height is kept free, so that
 no row moves; at the window's foot what holds the keyboard is scrolled clear of

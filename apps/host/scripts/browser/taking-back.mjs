@@ -84,9 +84,11 @@ export function takingBackJourney(plane, { check }, run) {
       'A save taken back',
       async (page) => {
         const underList = (await records(page).getByRole('status', { name: 'Last save', exact: true }).count()) > 0
-        await (underList ? cell(page, at.record) : paper(page).getByRole('button', { name: 'Save', exact: true })).focus()
+        // With both renderers shown, the second one's Save is the record's last control.
+        const saves = page.getByRole('form', { name: /^Order, (React|Angular)$/ }).getByRole('button', { name: 'Save', exact: true })
+        await (underList ? cell(page, at.record) : saves.last()).focus()
         await page.keyboard.press('Tab')
-        check('one Tab reaches Undo, from Save or from the list', await focusedOn(page, undo(page)))
+        check('one Tab reaches Undo, from the last Save or from the list', await focusedOn(page, undo(page)))
         await undo(page).scrollIntoViewIfNeeded()
         const box = await undo(page).boundingBox()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
