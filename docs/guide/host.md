@@ -711,7 +711,7 @@ the one table that is its own child, and a picture draws a select closed
 
 *`pg-order` as the getting-started guide publishes it, generated from `sales.order` on PostgreSQL as the order form's own account, with the fixture's edge-case order open under both renderers, `@formancy/react` and `@formancy/angular`, drawn from one definition ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)). Its id, “9007199254740993”, is 2^53+1, which a JavaScript number reads back as …992, and its amount, “99999999999999.9999”, is the largest `numeric(18,4)` holds. Both panes show both digit for digit, because exact values travel as strings ([0008](../decisions/0008-exact-values-travel-as-strings.md)).*
 
-<img src="../images/readme/host-typeahead.webp" width="561" alt="The React pane of a new order with er typed into Customer and a list offering Muster AG alone.">
+<img src="../images/readme/host-typeahead.webp" width="581" alt="The React pane of a new order with er typed into Customer and a list offering Muster AG alone.">
 
 *The customer field is the published lookup, which the generator draws as a typeahead because its label can be searched ([0066](../decisions/0066-a-lookup-a-person-can-search-is-generated-as-a-typeahead.md)). As clara, a clerk of tenant 1, types, the server answers as her with the rows she may choose: “Muster AG”, and not tenant 2's Other Tenant GmbH, which matches too and has the same customer number. Each option travels under a token that is a reference, not a permission ([0012](../decisions/0012-a-lookup-token-is-a-reference-not-a-permission.md)).*
 
@@ -722,11 +722,11 @@ the one table that is its own child, and a picture draws a select closed
 <details>
 <summary>More: A refused choice, A save whose answer was lost, Leaving unsaved work, Deleting a record, A save after the table changed, Another tenant's record</summary>
 
-<img src="../images/readme/host-refused.webp" width="561" alt="The React pane of a new order with an error summary “There is 1 problem to fix” and, under Customer, the refusal.">
+<img src="../images/readme/host-refused.webp" width="581" alt="The React pane of a new order with an error summary “There is 1 problem to fix” and, under Customer, the refusal.">
 
 *A customer chosen from the list and deleted by somebody else before Save; the capture script inserts and deletes it through the database's owner. The server checks the choice again when the order is saved and refuses it on the field: “This is not one of the options this form offers.”*
 
-<img src="../images/readme/host-unknown.webp" width="561" alt="The React pane with a notice “It may have been saved”, the sentence that the answer was lost between this page and the data server, and a button “Check whether it was saved”.">
+<img src="../images/readme/host-unknown.webp" width="581" alt="The React pane with a notice “It may have been saved”, the sentence that the answer was lost between this page and the data server, and a button “Check whether it was saved”.">
 
 *A save whose answer was lost after the server stored it: the capture script lets the server store it and then tells the page the connection was reset. The page cannot know whether it was saved, so it says so, offers to check, and holds the save; the page sends nothing again ([0031](../decisions/0031-an-answer-lost-after-a-write-is-unknown.md)).*
 
@@ -738,7 +738,7 @@ the one table that is its own child, and a picture draws a select closed
 
 *`pg-order-delete`, the getting-started job's second order form, which the capture script publishes as the job does: it grants clerks delete and names each foreign key a delete of an order acts through ([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)). Each row of its grid has a Delete, a real button named for its record and reached by the arrow keys. Pressed, it asks in place, under the grid, with no overlay: the question names the record, and what the delete also does is said in the server's terms -- “Other records that refer to it are deleted with it.” -- never which tables or how many. “Keep it” comes first, so the keyboard is never put on the button that deletes ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md)).*
 
-<img src="../images/readme/host-drift.webp" width="561" alt="The React pane with a notice “Not saved” saying that the database changed since this form was published, in a way this form cannot save safely, that nothing was saved and that an administrator must review the form, above the loaded order with the notes clara typed still in it.">
+<img src="../images/readme/host-drift.webp" width="581" alt="The React pane with a notice “Not saved” saying that the database changed since this form was published, in a way this form cannot save safely, that nothing was saved and that an administrator must review the form, above the loaded order with the notes clara typed still in it.">
 
 *After clara loaded the record, the capture script narrowed `status` from `varchar(20)` to `varchar(8)` through the database's owner, which drift review says stops create and update. Her save, which changes only the notes, is refused by the server in a sentence that names no column: “Nothing was saved; an administrator must review the form.” What she typed stays in the form, and the row is as it was ([0041](../decisions/0041-the-runtime-refuses-what-drift-blocks.md)).*
 

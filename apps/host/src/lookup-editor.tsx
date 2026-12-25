@@ -61,8 +61,8 @@ function boxLook(invalid: boolean): CSSProperties {
     padding: '0 8px',
     font: 'inherit',
     color: 'var(--text)',
-    background: 'var(--ground)',
-    colorScheme: 'dark',
+    background: 'var(--glass)',
+    colorScheme: 'light',
     border: invalid ? '2px solid var(--invalid)' : '2px solid var(--client)',
     borderRadius: '4px',
     // AG Grid's popup takes text selection away from what it holds; the box gives it back.
@@ -87,7 +87,7 @@ function dropLook(shows: boolean): CSSProperties {
     color: 'var(--text)',
     font: 'inherit',
     ...(shows
-      ? { background: 'var(--ground)', border: '1px solid var(--edge-strong)', borderRadius: '8px', boxShadow: '0 8px 24px rgb(0 0 0 / 0.45)' }
+      ? { background: 'var(--glass)', border: '1px solid var(--edge-strong)', borderRadius: '8px', boxShadow: '0 8px 24px rgb(0 0 0 / 0.08)' }
       : { border: 0 }),
   }
 }
@@ -108,7 +108,7 @@ function optionLook(active: boolean, chosen: boolean): CSSProperties {
     padding: '6px 8px',
     cursor: 'pointer',
     overflowWrap: 'anywhere',
-    background: active ? 'color-mix(in srgb, var(--client) 30%, var(--ground))' : 'transparent',
+    background: active ? 'var(--chosen)' : 'transparent',
     fontWeight: chosen ? 600 : 400,
   }
 }

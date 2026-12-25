@@ -41,7 +41,7 @@ describe("the grid's theme parameters", () => {
   test('are room variables, or mixes of parameters that are', () => {
     const named = new Set(Object.keys(ROOM_GRID))
     const loose = strings(ROOM_GRID, 'params').filter(([at, value]) => {
-      if (at === 'params.browserColorScheme') return value !== 'dark'
+      if (at === 'params.browserColorScheme') return value !== 'light'
       if (at.endsWith('Border.style')) return value !== 'solid'
       if (/\.(ref|onto)$/.test(at)) {
         const target: unknown = ROOM_GRID[value as keyof typeof ROOM_GRID]

@@ -1,7 +1,7 @@
 /* ----------------------------------------------------------- the everyday page
  *
  * The workspace as one bar over a list and a record that fill the window
- * (0210): no panels, no glass, a rule where two parts meet. It is a frame
+ * (0210): no panels, a rule where two parts meet. It is a frame
  * over the classic page's elements, so what is not here is as it is there.
  * Room variables and mixes of them only, and nothing here selects inside
  * .sheet or .grid-bench.
@@ -89,6 +89,7 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
 .workspace[data-page='everyday'] main.workspace-main {
   gap: 0;
   height: 100dvh;
+  background: var(--glass);
   overflow: auto;
 }
 
@@ -97,8 +98,6 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   border: 0;
   border-radius: 0;
   background: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
 }
 
 .workspace[data-page='everyday'] .lanes,
@@ -144,6 +143,10 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   height: auto;
 }
 
+.workspace[data-page='everyday'] .lanes[data-layout='side-by-side'] > .split::before {
+  border-inline-start-width: 1px;
+}
+
 .workspace[data-page='everyday'] .lanes[data-layout='side-by-side'] > .detail {
   grid-area: 2 / 3 / 3 / 4;
   min-height: 0;
@@ -156,9 +159,11 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   max-height: none;
 }
 
+/* The record's lane is a shade off the list's, so the paper on it is a sheet and not a hole. */
 .workspace[data-page='everyday'] .detail {
   gap: var(--panel-gap);
   padding: var(--panel-pad);
+  background: color-mix(in srgb, var(--ground) 45%, var(--glass));
 }
 
 .bar {
@@ -311,8 +316,8 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   overflow-y: auto;
   border: 1px solid var(--edge-strong);
   border-radius: 14px;
-  background: var(--ground);
-  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 45%);
+  background: var(--glass);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 8%);
 }
 
 .over-head {

@@ -724,12 +724,19 @@ A client is its address, so people behind one NAT share a rate-limit
 bucket, and nothing reports a trusted-proxy list too wide or too narrow
 ([0071](../decisions/0071-the-server-believes-the-forwarded-address-only-from-the-proxies-an-operator-names.md)).
 
+**The room is light, and only light**
+([0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
+Somebody who works in the dark, or whose system asks for dark, gets the
+light room on every page here: the palette is upstream's, which has one. In
+it the rows kept on screen while the next are asked for are dimmed by a
+tenth, which is faint; the line above them says so in words.
+
 **The host page.** The server's sentences are English, and "Load the
 saved record" discards the draft
 ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
 A lookup's list says that more rows match, never how many, and in a
 typeahead it says so only while the list is open, on a line every
-reference theme of formancy 0.6.0 to 0.15.0 draws the open list over: a screen
+reference theme of formancy 0.6.0 to 0.17.0 draws the open list over: a screen
 reader hears it, the eye does not
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
 A form the person may only read, chosen with no record open, holds each
@@ -1076,11 +1083,11 @@ Safari (0058). Docker Desktop, Windows and macOS are run by no gate (0032),
 and nothing of the Cloudflare deployment has been measured through a real
 tunnel (0037). That a host on `@formancy/*` 0.3.0 reads the generated forms
 was measured by hand (0042). Most transient error codes are allowlisted from
-documentation and provoked by no test (0028). The arrow formancy
-0.14.0's Blueprint draws in a select is measured for contrast by no gate,
-and the gates' rule that decides the select's text behind it rests on how
-a select of the probe's own clips its text in each browser, not on each
-select it decides
+documentation and provoked by no test (0028). The arrow formancy's
+Blueprint draws in a select, and from 0.17.0 in a typeahead, is measured for
+contrast by no gate, and the gates' rule that decides the text behind it rests
+on how a control of the probe's own clips its text in each browser, not on each
+control it decides
 ([0178](../decisions/0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md)).
 The images are moving tags
 (0035), and only the adapter suites and data-fixtures run on every image of

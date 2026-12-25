@@ -7,7 +7,10 @@
   [0085](0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md):
   a select outside the open list whose contrast axe leaves undecided
   behind its drawn arrow is decided by this rule, not failed, in the check
-  that every text axe could not decide lies under the list
+  that every text axe could not decide lies under the list; extended by
+  [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md):
+  a text box's text behind the arrow a theme draws in it is decided by the
+  same rule, and the checks' names say control where they said select
 - **Date:** 2026-11-27
 - **Deciders:** Daniel Bacher
 - **Verified by:**

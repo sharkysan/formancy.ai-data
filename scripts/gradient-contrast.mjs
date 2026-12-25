@@ -1,4 +1,4 @@
-// The contrast axe leaves undecided behind a select's drawn arrow, decided
+// The contrast axe leaves undecided behind a control's drawn arrow, decided
 // (0178), for every browser gate.
 //
 // axe's colour-contrast gives up on a text whenever an element under it has
@@ -8,25 +8,28 @@
 // muted ink in the room the select keeps at its end (formancy 0.14.0's
 // `select:not([multiple])`), so from 0.14.0 every such select on a paper
 // was left undecided, and every gate failed it as a contrast nobody
-// measured.
+// measured. From 0.17.0 it draws a typeahead's arrow the same way, on a
+// text box (0214), and of one that is empty axe says it "has no value", its
+// `emptyValue`, in place of the reason it found no ground to read.
 //
 // The rule is the narrowest that decides it: a select drawn as one box --
-// not `multiple`, `size` at most 1 -- of the computed appearance `none`,
-// whose undecided contrast axe gives that reason alone for, and whose own
+// not `multiple`, `size` at most 1 -- of the computed appearance `none`, or
+// a text box of the appearance its browser gives one, whose undecided
+// contrast axe gives one of those reasons alone for, and whose own
 // background images are every one a gradient drawn once, each lying, by
 // its computed size, position and origin, at least MARGIN clear of the
-// select's content box. A browser draws such a select's chosen text inside
-// that box and clips it there, which `selectTextClipped` measures in the
+// control's content box. A browser draws such a control's text inside
+// that box and clips it there, which `controlTextClipped` measures in the
 // browser the gate runs, on a page of its own, and each gate checks in
 // every browser under one name before its first pass: the rule decides
 // nothing in a browser whose probe has not run, or did not hold. So the
 // gradients paint nowhere the text is, and the text is asked of axe again
-// with the select's background images taken off: axe's own colours, its
+// with the control's background images taken off: axe's own colours, its
 // own stack and compositing and its own threshold for the text's size
 // decide it, as they decide every other text. Anything else stays
 // undecided, and the gate fails it: an image that is not a gradient, one
 // that repeats, one whose size or position this file cannot read, one over
-// the content box, an element that is not such a select, and whatever axe
+// the content box, an element that is not such a control, and whatever axe
 // still cannot decide with the images off. What axe then measures below
 // the ratio it asks is kept apart, for each gate's check of it.
 //
@@ -40,11 +43,18 @@
 /** How far clear of the content box a gradient lies, and how far past it the probe lets a text's ink go: a pixel either way for how a browser snaps an edge. */
 export const MARGIN = 1
 
-/** axe's message key for a text it could not decide because of a background gradient. */
-const GRADIENT = 'bgGradient'
+/**
+ * axe's message keys for a text it could not decide because of a background
+ * gradient: the gradient itself, and, of an empty text box, that it has no
+ * value, which axe says whenever it found no contrast that is enough --
+ * whatever the cause, so a box whose own colours are too close is answered
+ * the same again once its gradients are off, and is never passed.
+ */
+const EMPTY = 'emptyValue'
+const GRADIENT = new Set(['bgGradient', EMPTY])
 
-/** Whether axe left `node` undecided for a background gradient and for nothing else. */
-export const onGradientAlone = (node) => Array.isArray(node.keys) && node.keys.length === 1 && node.keys[0] === GRADIENT
+/** Whether axe left `node` undecided for a background gradient, as it says that of the node, and for nothing else. */
+export const onGradientAlone = (node) => Array.isArray(node.keys) && node.keys.length === 1 && GRADIENT.has(node.keys[0])
 
 /** `value` split at every `separator` outside parentheses, each part trimmed. */
 export function splitTop(value, separator) {
@@ -202,25 +212,32 @@ export function gradientProblem(style) {
 
 /**
  * Whether an element, as `decideOne` reads it in the page -- its
- * `localName`, `multiple` and `size` -- is a select drawn as one box:
- * neither `multiple` nor of a `size` past 1. An element that is not a
- * select has neither property, and is not one.
+ * `localName`, `type`, `multiple` and `size` -- is a control the probe
+ * measured one of: a select drawn as one box, neither `multiple` nor of a
+ * `size` past 1, or an input of the type `text`. Every other input draws
+ * parts of its own, or none of its text.
  */
-export const oneBox = ({ tag, multiple, size }) => tag === 'select' && multiple === false && Number.isInteger(size) && size <= 1
+export const oneBox = ({ tag, type, multiple, size }) =>
+  tag === 'input' ? type === 'text' : tag === 'select' && multiple === false && Number.isInteger(size) && size <= 1
+
+/** What a sentence calls each control the rule is for. */
+const CALLED = Object.freeze({ select: 'a select', input: 'a text box' })
 
 /**
  * Why the rule leaves a node undecided without asking axe again, or null to
  * ask it: `probed`, this browser's probe -- undefined before one has run,
- * null when it held, else what it saw -- and `read`, what `decideOne` read
- * of the node in the page, null for a node gone from it.
+ * else its `problem`, null when it held, and the `appearance` of each control
+ * it measured -- and `read`, what `decideOne` read of the node in the page,
+ * null for a node gone from it.
  */
 export function whyLeft(probed, read) {
-  if (probed === undefined) return 'no probe has yet shown that this browser clips a select’s text to its content box'
-  if (probed !== null) return `this browser’s probe did not hold: ${probed}`
+  if (probed === undefined) return 'no probe has yet shown that this browser clips a control’s text to its content box'
+  if (probed.problem !== null) return `this browser’s probe did not hold: ${probed.problem}`
   if (read === null) return 'gone from the page'
-  if (!oneBox(read)) return 'a gradient behind a text that is not a select drawn as one box'
+  if (!oneBox(read)) return 'a gradient behind a text that is not a select drawn as one box or a text box'
   const appearance = read.style.appearance ?? ''
-  if (appearance !== 'none') return `a select of the appearance ${appearance || 'nobody read'}, where the probe measured none`
+  const measured = probed.appearance[read.tag]
+  if (appearance !== measured) return `${CALLED[read.tag]} of the appearance ${appearance || 'nobody read'}, where the probe measured ${measured}`
   return gradientProblem(read.style)
 }
 
@@ -237,7 +254,7 @@ export function verdictOf({ violations, incomplete, passes }) {
   return passes > 0 ? { verdict: 'passes' } : { verdict: 'left', why: 'its gradients set aside, axe measured nothing' }
 }
 
-/** What each browser's probe found, by the Browser it ran in: null when it held, else the sentence `selectTextClipped` returned. */
+/** What each browser's probe found, by the Browser it ran in: its problem, null when it held, and the appearance of each control it measured. */
 const probes = new WeakMap()
 
 /** The computed properties the rule reads: `gradientProblem`'s, and the appearance the probe measured. */
@@ -256,24 +273,16 @@ const READ = [
   ...['top', 'right', 'bottom', 'left'].flatMap((edge) => [`border-${edge}-width`, `padding-${edge}`]),
 ]
 
-/**
- * One node the rule is for, in `page`: read in the page, decided by
- * `whyLeft`, and only then asked of axe again, its verdict `verdictOf`'s.
- * The select's own inline `background-image` is put back through the CSSOM
- * as it was, or its `style` attribute removed when it had none, whatever
- * axe does: a page's `style-src` without 'unsafe-inline' refuses a style
- * attribute a script sets, and Firefox then empties the element's inline
- * style, while it refuses nothing set through the CSSOM -- measured under
- * `style-src 'self'` on 2026-11-27 in Chromium 153 and Firefox 155.
- */
-async function decideOne(page, at) {
-  const read = await page.evaluate(
+/** What the rule reads of the audit's node `at` in `page`, for `whyLeft`: null for one gone from it. */
+const readOf = (page, at) =>
+  page.evaluate(
     ({ index, properties }) => {
       const element = window.formancyGateUndecided?.[index]
       if (element === undefined || !element.isConnected) return null
       const style = getComputedStyle(element)
       return {
         tag: element.localName,
+        type: element.type,
         multiple: element.multiple,
         size: element.size,
         style: Object.fromEntries(properties.map((property) => [property, style.getPropertyValue(property)])),
@@ -281,28 +290,62 @@ async function decideOne(page, at) {
     },
     { index: at, properties: READ },
   )
-  const why = whyLeft(probes.get(page.context().browser()), read)
+
+/** Why the rule does not set the gradients of the audit's node `at` aside, or null when they lie clear of its text and may be. */
+export const whyKept = async (page, at) => whyLeft(probes.get(page.context().browser()), await readOf(page, at))
+
+/**
+ * What `work()` answers with the gradients of the audit's node `at` set
+ * aside, for a node `whyKept` answers null of. The control's own inline
+ * `background-image` is put back through the CSSOM
+ * as it was, or its `style` attribute removed when it had none, whatever
+ * `work` does: a page's `style-src` without 'unsafe-inline' refuses a style
+ * attribute a script sets, and Firefox then empties the element's inline
+ * style, while it refuses nothing set through the CSSOM -- measured under
+ * `style-src 'self'` on 2026-11-27 in Chromium 153 and Firefox 155.
+ */
+export async function withGradientsAside(page, at, work) {
+  const kept = await page.evaluate((index) => {
+    const { style } = window.formancyGateUndecided[index]
+    const inline = { value: style.getPropertyValue('background-image'), priority: style.getPropertyPriority('background-image') }
+    const had = window.formancyGateUndecided[index].hasAttribute('style')
+    style.setProperty('background-image', 'none', 'important')
+    return { ...inline, had }
+  }, at)
+  try {
+    return await work()
+  } finally {
+    await page.evaluate(
+      ({ index, value, priority, had }) => {
+        const element = window.formancyGateUndecided[index]
+        if (!had) element.removeAttribute('style')
+        else if (value === '') element.style.removeProperty('background-image')
+        else element.style.setProperty('background-image', value, priority)
+      },
+      { index: at, ...kept },
+    )
+  }
+}
+
+/** One node the rule is for, in `page`: decided by `whyLeft`, and only then asked of axe again, its verdict `verdictOf`'s. */
+async function decideOne(page, at) {
+  const why = await whyKept(page, at)
   if (why !== null) return { verdict: 'left', why }
-  const answer = await page.evaluate(async (index) => {
-    const element = window.formancyGateUndecided[index]
-    const attribute = element.getAttribute('style')
-    const inline = { value: element.style.getPropertyValue('background-image'), priority: element.style.getPropertyPriority('background-image') }
-    element.style.setProperty('background-image', 'none', 'important')
-    try {
+  const answer = await withGradientsAside(page, at, () =>
+    page.evaluate(async (index) => {
       // No preload, as the examples page's audit says: the rule reads no stylesheet, and a fetch from elsewhere is the page's to fail.
-      const results = await window.axe.run(element, { runOnly: { type: 'rule', values: ['color-contrast'] }, preload: false })
+      const results = await window.axe.run(window.formancyGateUndecided[index], {
+        runOnly: { type: 'rule', values: ['color-contrast'] },
+        preload: false,
+      })
       const first = (outcome) => outcome.flatMap((rule) => rule.nodes).map((node) => node.any[0] ?? {})
       return {
         violations: first(results.violations).map((check) => check.data ?? {}),
         incomplete: first(results.incomplete).map((check) => check.message ?? ''),
         passes: first(results.passes).length,
       }
-    } finally {
-      if (attribute === null) element.removeAttribute('style')
-      else if (inline.value === '') element.style.removeProperty('background-image')
-      else element.style.setProperty('background-image', inline.value, inline.priority)
-    }
-  }, at)
+    }, at),
+  )
   return verdictOf(answer)
 }
 
@@ -310,7 +353,10 @@ async function decideOne(page, at) {
  * The undecided nodes of the audit just run that the rule is for, decided:
  * `rest`, the nodes it is not for, for the gate's own deciders; `left`, one
  * sentence each for a node it left undecided; and `failing`, one each for a
- * node axe measured, its gradients set aside, below the ratio it asks.
+ * node axe measured, its gradients set aside, below the ratio it asks. An
+ * empty text box it cannot decide is of the `rest` too: axe says it has no
+ * value for any ground it could not read, one a pane cuts among them, which
+ * is not this rule's to know.
  */
 export async function decideGradients(page, undecided) {
   const rest = []
@@ -324,84 +370,107 @@ export async function decideGradients(page, undecided) {
     const decided = await decideOne(page, node.at)
     if (decided.verdict === 'violation')
       failing.push(`${node.html} (its gradients clear of its text, at ${String(decided.ratio)}:1, below the ${String(decided.expected)} axe asks)`)
+    else if (decided.verdict === 'left' && node.keys[0] === EMPTY) rest.push(node)
     else if (decided.verdict === 'left') left.push(`${node.html} (axe: ${String(node.reason)} -- ${decided.why})`)
   }
   return { rest, left, failing }
 }
 
-/** The probe's selects: black on white, a label far longer than the box, one each way of reading, padded at their end as Blueprint pads a select for its arrow. */
-const PROBE_PAGE = `<!doctype html><style>body{margin:0;background:#fff}select{appearance:none;-webkit-appearance:none;box-sizing:border-box;display:block;width:160px;height:40px;margin:0 0 8px;padding-block:8px;padding-inline:10px 40px;border:0;border-radius:0;outline:none;background:#fff;color:#000;font:16px/24px sans-serif}</style><select dir="ltr"><option>${'W'.repeat(40)}</option></select><select dir="rtl"><option>${'W'.repeat(40)}</option></select>`
+const LONG = 'W'.repeat(40)
+
+/**
+ * The probe's controls: black on white, a text far longer than the box, one
+ * each way of reading, padded at their end as Blueprint pads one for its
+ * arrow. The select's appearance is taken off, as Blueprint takes it; the
+ * text box keeps the browser's, as Blueprint leaves it.
+ */
+const PROBE_PAGE = `<!doctype html><style>body{margin:0;background:#fff}select{appearance:none;-webkit-appearance:none}select,input{box-sizing:border-box;display:block;width:160px;height:40px;margin:0 0 8px;padding-block:8px;padding-inline:10px 40px;border:0;border-radius:0;outline:none;background:#fff;color:#000;font:16px/24px sans-serif}</style>${['ltr', 'rtl'].map((dir) => `<select dir="${dir}"><option>${LONG}</option></select><input type="text" dir="${dir}" value="${LONG}">`).join('')}`
 
 /**
  * What the rule rests on, measured in `browser` on a page of its own: a
- * select drawn as one box, of the appearance `none`, draws its chosen text
- * inside its content box, reading either way, and clips it there. Each probe select's label runs
- * far past its box; its pixels are read from a screenshot decoded by the
- * page, and ink -- a pixel whose darkest channel is below half -- must lie
- * inside the content box, reach within 12 px of its end, and nowhere be
- * more than MARGIN past it. Null when it holds, or a sentence saying what
- * the browser drew; kept for `browser`, so that `decideGradients` decides a
- * select in it only once the probe has held there.
+ * select drawn as one box, of the appearance `none`, and a text box draw
+ * their text inside their content box, reading either way, and clip it
+ * there. Each probe control's text runs far past its box; its pixels are
+ * read from a screenshot decoded by the page, and ink -- a pixel whose
+ * darkest channel is below half -- must lie inside the content box, reach
+ * within 12 px of its end, and nowhere be more than MARGIN past it. Null
+ * when it holds, or a sentence saying what the browser drew; kept for
+ * `browser`, with the appearance each control had, so that
+ * `decideGradients` decides a control in it only once the probe has held
+ * there.
  */
-export async function selectTextClipped(browser) {
-  const verdict = await probeSelects(browser)
+export async function controlTextClipped(browser) {
+  const verdict = await probeControls(browser)
   probes.set(browser, verdict)
-  return verdict
+  return verdict.problem
 }
 
-/** `selectTextClipped`'s measurement, in a page of its own in `browser`. */
-async function probeSelects(browser) {
-  const page = await browser.newPage({ viewport: { width: 320, height: 200 } })
+/** One control of the probe's page: what the browser drew of its text, as the problem's sentence or null, and its computed appearance. */
+async function probeControl(page, tag, direction) {
+  const control = page.locator(`${tag}[dir="${direction}"]`)
+  const who = `${CALLED[tag]}, read ${direction},`
+  const box = await control.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    const edge = (side) => Number.parseFloat(style.getPropertyValue(`padding-${side}`)) + Number.parseFloat(style.getPropertyValue(`border-${side}-width`))
+    const content = { left: edge('left'), top: edge('top'), right: width - edge('right'), bottom: height - edge('bottom') }
+    return { left, top, width, height, content, appearance: style.getPropertyValue('appearance') }
+  })
+  const picture = await page.screenshot({
+    clip: { x: box.left, y: box.top, width: box.width, height: box.height },
+    scale: 'css',
+    animations: 'disabled',
+    caret: 'hide',
+  })
+  const ink = await page.evaluate(
+    async ({ data, content, margin, end }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      context.drawImage(image, 0, 0)
+      const pixels = context.getImageData(0, 0, image.width, image.height).data
+      const counts = { inside: 0, atEnd: 0, past: 0 }
+      for (let y = 0; y < image.height; y += 1) {
+        for (let x = 0; x < image.width; x += 1) {
+          const at = (y * image.width + x) * 4
+          if (Math.min(pixels[at], pixels[at + 1], pixels[at + 2]) >= 128) continue
+          // The pixel's square, from x to x + 1, against the box.
+          const inside = x >= content.left && x + 1 <= content.right && y >= content.top && y + 1 <= content.bottom
+          const near = x >= content.left - margin && x + 1 <= content.right + margin && y >= content.top - margin && y + 1 <= content.bottom + margin
+          if (!near) counts.past += 1
+          if (inside) counts.inside += 1
+          if (inside && (end === 'right' ? x + 1 > content.right - 12 : x < content.left + 12)) counts.atEnd += 1
+        }
+      }
+      return counts
+    },
+    { data: picture.toString('base64'), content: box.content, margin: MARGIN, end: direction === 'ltr' ? 'right' : 'left' },
+  )
+  const { appearance } = box
+  if (ink.past > 0) return { appearance, problem: `${who} drew ${String(ink.past)} pixels of its text past its content box` }
+  if (ink.inside === 0 || ink.atEnd === 0) return { appearance, problem: `${who} never drew its text to its content box's end, so the probe showed nothing` }
+  return { appearance, problem: null }
+}
+
+/** `controlTextClipped`'s measurement, in a page of its own in `browser`: both controls, each way of reading. */
+async function probeControls(browser) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 240 } })
   try {
     await page.setContent(PROBE_PAGE)
     const problems = []
-    for (const direction of ['ltr', 'rtl']) {
-      const select = page.locator(`select[dir="${direction}"]`)
-      const box = await select.evaluate((element) => {
-        const { left, top, width, height } = element.getBoundingClientRect()
-        const style = getComputedStyle(element)
-        const edge = (side) => Number.parseFloat(style.getPropertyValue(`padding-${side}`)) + Number.parseFloat(style.getPropertyValue(`border-${side}-width`))
-        return { left, top, width, height, content: { left: edge('left'), top: edge('top'), right: width - edge('right'), bottom: height - edge('bottom') } }
-      })
-      const picture = await page.screenshot({
-        clip: { x: box.left, y: box.top, width: box.width, height: box.height },
-        scale: 'css',
-        animations: 'disabled',
-        caret: 'hide',
-      })
-      const ink = await page.evaluate(
-        async ({ data, content, margin, end }) => {
-          const image = new Image()
-          image.src = `data:image/png;base64,${data}`
-          await image.decode()
-          const canvas = document.createElement('canvas')
-          canvas.width = image.width
-          canvas.height = image.height
-          const context = canvas.getContext('2d', { willReadFrequently: true })
-          context.drawImage(image, 0, 0)
-          const pixels = context.getImageData(0, 0, image.width, image.height).data
-          const counts = { inside: 0, atEnd: 0, past: 0 }
-          for (let y = 0; y < image.height; y += 1) {
-            for (let x = 0; x < image.width; x += 1) {
-              const at = (y * image.width + x) * 4
-              if (Math.min(pixels[at], pixels[at + 1], pixels[at + 2]) >= 128) continue
-              // The pixel's square, from x to x + 1, against the box.
-              const inside = x >= content.left && x + 1 <= content.right && y >= content.top && y + 1 <= content.bottom
-              const near = x >= content.left - margin && x + 1 <= content.right + margin && y >= content.top - margin && y + 1 <= content.bottom + margin
-              if (!near) counts.past += 1
-              if (inside) counts.inside += 1
-              if (inside && (end === 'right' ? x + 1 > content.right - 12 : x < content.left + 12)) counts.atEnd += 1
-            }
-          }
-          return counts
-        },
-        { data: picture.toString('base64'), content: box.content, margin: MARGIN, end: direction === 'ltr' ? 'right' : 'left' },
-      )
-      if (ink.past > 0) problems.push(`read ${direction}, it drew ${String(ink.past)} pixels of its text past its content box`)
-      else if (ink.inside === 0 || ink.atEnd === 0)
-        problems.push(`read ${direction}, its text never reached its content box's end, so the probe showed nothing`)
+    const appearance = {}
+    for (const tag of ['select', 'input']) {
+      for (const direction of ['ltr', 'rtl']) {
+        const drawn = await probeControl(page, tag, direction)
+        if (drawn.problem !== null) problems.push(drawn.problem)
+        appearance[tag] = drawn.appearance
+      }
     }
-    return problems.length === 0 ? null : problems.join('; ')
+    return { problem: problems.length === 0 ? null : problems.join('; '), appearance }
   } finally {
     await page.close()
   }

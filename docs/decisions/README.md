@@ -150,7 +150,7 @@ only enforcement is "we remember" says so plainly.
 | [0093](0093-a-column-named-proto-is-generated-under-another-key.md) | A column named `__proto__` is generated under another key, and `constructor` keeps its own | accepted |
 | [0094](0094-a-held-rows-delete-names-the-levels-it-drops-in-its-confirmation.md) | A row a Drill down level holds names the levels it drops in its Delete's confirmation, and drops nothing before Delete it | accepted |
 | [0095](0095-a-nullable-yes-no-column-is-a-select-of-yes-and-no.md) | A nullable yes/no column is a select of Yes and No, not a radio group | accepted |
-| [0096](0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md) | The apps wear formancy's `room.css` rather than a copy of `admin.css` | accepted |
+| [0096](0096-the-apps-wear-formancys-room-css-rather-than-a-copy-of-admin-css.md) | The apps wear formancy's `room.css` rather than a copy of `admin.css` | accepted; extended by 0214 |
 | [0097](0097-back-goes-on-past-the-open-forms-own-entries-in-every-layout.md) | Back goes on past the open form's own entries in every layout | accepted |
 | [0098](0098-an-echo-the-record-moved-since-it-was-read-is-a-stale-save.md) | An echo the record moved since it was read is a stale save, not over-posting | accepted |
 | [0099](0099-a-browse-role-reads-any-table-or-views-rows-as-the-connections-account-does.md) | A browse role reads any table or view's rows, a page at a time, as the connection's account reads them | accepted; extended by 0103, 0104, 0147, 0198 |
@@ -200,7 +200,7 @@ only enforcement is "we remember" says so plainly.
 | [0143](0143-a-form-is-listed-in-a-group.md) | A form is listed in a group | accepted; extended by 0144 |
 | [0144](0144-the-host-lists-its-forms-by-group.md) | The host lists its forms by group, with a search and the forms linked to the open one | accepted |
 | [0145](0145-the-layout-is-the-persons.md) | The layout is the person's: Stacked first, its height shared by a line they move, and the layout they chose kept | accepted; amended by 0210 |
-| [0146](0146-the-page-says-what-the-server-did.md) | The page says what the server did, and keeps the demo's controls out of the way | accepted; extended by 0179 |
+| [0146](0146-the-page-says-what-the-server-did.md) | The page says what the server did, and keeps the demo's controls out of the way | accepted; extended by 0179; narrowed by 0214 |
 | [0147](0147-the-studio-browses-with-the-filter-line-its-chips-and-a-box-under-each-header.md) | The studio browses with the filter line, its chips and a box under each header | accepted |
 | [0148](0148-the-workspaces-node-is-one-every-package-it-installs-accepts-and-so-is-the-server-images.md) | The workspace's Node is one every package it installs accepts, and so is the server image's | accepted; the Node the images run superseded by 0188 |
 | [0149](0149-a-new-record-starts-with-its-columns-constant-default.md) | A new record starts with its column's constant default | accepted; amended by 0150; extended by 0152, 0170 |
@@ -226,13 +226,13 @@ only enforcement is "we remember" says so plainly.
 | [0169](0169-the-guides-pages-picture-drill-down-a-persons-own-view-columns-and-a-starting-value-and-the-camera-waits-two-frames-between-shots.md) | The guide's pages picture Drill down, a person's own view, Columns and a starting value, and the camera waits two frames between shots | accepted |
 | [0170](0170-an-enum-is-a-select-of-its-labels-and-a-domain-whose-check-lists-its-values-a-select-of-them.md) | An enum is a select of its labels, and a domain whose check lists its values a select of them | accepted |
 | [0171](0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md) | Every release's notes are a summary, and an Unreleased entry is a sentence or two | accepted |
-| [0172](0172-the-readme-is-a-short-pitch-page-and-how-it-works-opens-with-a-sketch-drawn-by-hand.md) | The README is a short pitch page, and How it works opens with a sketch of the architecture drawn by hand | accepted; extended by 0194 |
+| [0172](0172-the-readme-is-a-short-pitch-page-and-how-it-works-opens-with-a-sketch-drawn-by-hand.md) | The README is a short pitch page, and How it works opens with a sketch of the architecture drawn by hand | accepted; extended by 0194; amended by 0214 |
 | [0173](0173-chosen-records-are-deleted-each-on-its-own-with-one-answer-per-record.md) | Chosen records are deleted each on its own, with one answer per record | accepted; extended by 0174, 0175, 0183 |
 | [0174](0174-the-host-page-deletes-the-chosen-records-of-a-page-and-the-studio-grants-who-may.md) | The host page deletes the chosen records of a page, and the studio grants who may | accepted; extended by 0176, 0185, 0186 |
 | [0175](0175-chosen-records-are-changed-each-on-its-own-to-the-values-given-in-fields-a-policy-names.md) | Chosen records are changed each on its own to the values given, in fields a policy names | accepted; extended by 0176, 0183, 0191 |
 | [0176](0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md) | The host page changes the chosen records of a page, and the studio grants who may and in which fields | accepted; extended by 0187 |
 | [0177](0177-the-examples-page-and-the-live-demo-ask-to-be-indexed-each-at-its-own-address-and-only-the-deploy-that-puts-it-there-says-so.md) | The examples page and the live demo ask to be indexed, each at its own address, and only the deploy that puts it there says so | accepted |
-| [0178](0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md) | The browser gates decide a select's text behind its drawn arrow with the arrow set aside, where the arrow lies clear of the text | accepted |
+| [0178](0178-the-browser-gates-decide-a-selects-text-behind-its-drawn-arrow-with-the-arrow-set-aside.md) | The browser gates decide a select's text behind its drawn arrow with the arrow set aside, where the arrow lies clear of the text | accepted; extended by 0214 |
 | [0179](0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md) | A grid edits the open record's cells, and saves its row when it is left | accepted; extended by 0180; narrowed by 0181; amended by 0201 |
 | [0180](0180-a-new-record-is-a-row-pinned-under-the-page-and-tab-past-its-last-cell-creates-it-and-opens-the-next.md) | A new record is a row pinned under the page, and Tab past its last cell creates it and opens the next | accepted; extended by 0181; amended by 0201 |
 | [0181](0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md) | A lookup is edited in its cell, by a combobox over the form's lookup source | accepted; extended by 0193 |
@@ -267,3 +267,4 @@ only enforcement is "we remember" says so plainly.
 | [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md) | The host page has an everyday frame over the same workspace, and each person chooses | accepted |
 | [0211](0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md) | The SBOM is judged in another job than the one that makes it, which runs cdxgen, whose dependencies nothing locks | accepted |
 | [0212](0212-the-live-demos-orders-open-on-those-to-ship.md) | The live demo's orders open on those to ship, one of three views its order form is published with | accepted |
+| [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md) | The apps are light, as formancy's room is since 0.17.0, and no stylesheet writes a colour of its own | accepted |

@@ -7,11 +7,12 @@ import { GRID_HEIGHTS } from './density.js'
  * room's (@formancy/themes/room.css, the admin's palette, 0096) or an opaque mix of
  * parameters that are -- grid-theme.test.ts fails on anything else.
  *
- * - The well is the bench: `--ground`, opaque, as AG Grid requires.
- * - The header is a 4% mix of the text onto the ground, in `--muted`: the
+ * - The well is the room's sheet: `--glass`, white and opaque, as AG Grid
+ *   requires.
+ * - The header is a 4% mix of the text onto the sheet, in `--muted`: the
  *   data carries the brightness. So is the index of a sort by more than one
  *   column, which AG Grid would draw at 70% of it, below 4.5:1 (0201).
- * - The open record is a 30% violet tint, and the shape that says "open" is
+ * - The open record is the room's `--chosen`, and the shape that says "open" is
  *   the bar the first column's cell draws (grid-options.tsx), not the fill.
  * - The focused cell's border and a focused header's ring are teal, the
  *   room's focus; AG Grid draws the cell's from `rangeSelectionBorderColor`,
@@ -30,10 +31,10 @@ import { GRID_HEIGHTS } from './density.js'
  * needs, since it cannot measure its theme.
  */
 export const ROOM_GRID = {
-  backgroundColor: 'var(--ground)',
+  backgroundColor: 'var(--glass)',
   foregroundColor: 'var(--text)',
   accentColor: 'var(--client)',
-  borderColor: 'var(--edge-strong)',
+  borderColor: 'var(--edge)',
   textColor: 'var(--text)',
   cellTextColor: 'var(--text)',
   subtleTextColor: 'var(--muted)',
@@ -45,12 +46,12 @@ export const ROOM_GRID = {
   headerSortIndexTextColor: 'var(--muted)',
   headerCellHoverBackgroundColor: { ref: 'foregroundColor', mix: 0.08, onto: 'backgroundColor' },
   rowHoverColor: { ref: 'foregroundColor', mix: 0.06, onto: 'backgroundColor' },
-  oddRowBackgroundColor: 'var(--ground)',
-  selectedRowBackgroundColor: { ref: 'accentColor', mix: 0.3, onto: 'backgroundColor' },
+  oddRowBackgroundColor: 'var(--glass)',
+  selectedRowBackgroundColor: 'var(--chosen)',
   rangeSelectionBorderColor: 'var(--server)',
   cellEditingBorder: { style: 'solid', width: 2, color: 'var(--client)' },
   cellEditingShadow: false,
-  inputBackgroundColor: 'var(--ground)',
+  inputBackgroundColor: 'var(--glass)',
   inputTextColor: 'var(--text)',
   inputBorder: { style: 'solid', width: 1, color: 'var(--edge-strong)' },
   inputFocusBorder: { style: 'solid', width: 2, color: 'var(--server)' },
@@ -73,7 +74,7 @@ export const ROOM_GRID = {
   columnBorder: false,
   headerRowBorder: true,
   headerColumnBorder: false,
-  browserColorScheme: 'dark',
+  browserColorScheme: 'light',
 } as const
 
 /**

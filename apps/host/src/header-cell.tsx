@@ -65,7 +65,7 @@ export function HeaderCell({ displayName, column, eGridHeader }: Pick<IHeaderPar
           padding: 0,
           border: '1px solid transparent',
           borderRadius: '6px',
-          background: open ? 'var(--edge-strong)' : 'transparent',
+          background: open ? 'var(--chosen)' : 'transparent',
           color: filtered ? 'var(--client)' : 'inherit',
           cursor: 'pointer',
         }}

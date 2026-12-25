@@ -14,8 +14,8 @@
   overflow-y: auto;
   border: 1px solid var(--edge-strong);
   border-radius: 14px;
-  background: var(--ground);
-  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 45%);
+  background: var(--glass);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 8%);
 }
 
 .filter-panel-head {
