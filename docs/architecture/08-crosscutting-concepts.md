@@ -302,7 +302,11 @@ that does not fit its form. A field holding a record's state can be held to
 the moves the policy lists, each a pair of values for named roles, any
 other change refused from the record as read and the move guarded by the
 version its person read
-([0112](../decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md));
+([0112](../decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md)):
+what is decided from a read holds for the statement only where both are at the
+version the write names, and over a read at another one the write is stale and
+unsent
+([0224](../decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md));
 the form tells each person the moves their roles may make, read as the
 check reads them, so a page draws the field as those and nothing else
 ([0127](../decisions/0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md)).
@@ -819,6 +823,15 @@ nowhere else
 **Held by** both adapters' `records-failures.integration.test.ts` on
 `DECLINE_PARITY` (`packages/data-fixtures/src/declines.ts`),
 `refusal.test.ts` beside the reader, and `routes/runtime.test.ts`.
+
+**A fault no route answers for is one sentence too.** A stored version edited
+by hand, a file system's error or a driver's says a path, a table or a host in
+its message: `createDataServer` answers it 500 `internal`, "This could not be
+completed; the operator's log says why.", and writes its name, code, message
+and stack to the log, and none of the fields a driver hung on it, which can
+hold a statement's values (`packages/data-server/src/fault.ts`). What Fastify
+refuses of a request by itself is said as Fastify says it. **Held by**
+`packages/data-server/src/app.test.ts`.
 
 **The sentence says what is safe next.** A refusal with no code of its own is
 `refused`, 422, "Sending it again will be refused the same way", and

@@ -90,9 +90,9 @@ describe('a change from a date', () => {
   // Read at the version named, the open version decides: one that has
   // ended is refused, and a start not after the open one's is the person's
   // to correct. Read at another version, neither is decided from a row the
-  // person never saw: the guarded write answers it stale. Watched failing
-  // with the version left out of the condition: the later read refused the
-  // change as ended.
+  // person never saw: the change is stale, and nothing is planned. Watched
+  // failing with the change planned and left to the statement's guard, which
+  // does not compare the starts.
   test('refuses an ended version and a start not after the open one, as read at the version named', () => {
     expect(change(NEXT, asRead({ valid_to: '2026-06-01' }))).toMatchObject({ ok: false, code: 'version-ended' })
     for (const start of ['2026-01-01', '2025-12-31']) {
@@ -102,7 +102,8 @@ describe('a change from a date', () => {
         fieldErrors: [{ field: 'valid_from', code: 'not-after' }],
       })
     }
-    expect(change(NEXT, asRead({ valid_to: '2026-06-01' }, '2'))).toMatchObject({ ok: true })
+    expect(change(NEXT, asRead({ valid_to: '2026-06-01' }, '2'))).toMatchObject({ ok: false, code: 'stale' })
+    expect(change({ ...NEXT, valid_from: '2025-12-31' }, asRead({}, '2'))).toMatchObject({ ok: false, code: 'stale' })
     expect(change({ amount: '10.0000' })).toMatchObject({ ok: false, code: 'invalid-values', fieldErrors: [{ field: 'valid_from', code: 'required' }] })
   })
 

@@ -5,6 +5,7 @@ import type { BundleV2 } from '../bundle.js'
 import type { ConfigurationStore } from '../config-store.js'
 import { createDrafts, UnreadableDraftError } from '../drafts.js'
 import type { Draft, DraftState } from '../drafts.js'
+import { INTERNAL } from '../fault.js'
 import { administrationOf, callerOf, draftRefuses, refusalFor } from '../governance.js'
 import type { Caller, DraftRefuses } from '../governance.js'
 import { FORM_ID } from '../published.js'
@@ -102,8 +103,6 @@ const sentences = (cannot: string, failed: string): GateSentences => ({
 })
 
 const SUBMIT = sentences('This draft cannot be submitted', 'a draft failed where it cannot')
-
-const INTERNAL = "This could not be completed; the operator's log says why."
 
 /** What a draft's base was, as a sentence says it. */
 const over = (base: number | null) => (base === null ? 'as the first version' : `over version ${String(base)}`)

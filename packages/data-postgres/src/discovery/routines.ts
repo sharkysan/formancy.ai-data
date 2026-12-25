@@ -59,13 +59,14 @@ function routineType(oid: number, spelling: string, textUnit: TextLengthUnit): R
  * extension's upgrade replaces and which are no deployment's logic. An
  * aggregate (`prokind` 'a') or a window function ('w') is neither of the
  * kinds a `RoutineMeta` is, and could never be an action: not read (0158).
+ * The catalog is compared as an oid, as comments.ts says why.
  */
 const IN_SCOPE = (schemas: readonly string[], sql: TransactionSql) => sql`
   n.nspname = any(${schemas})
   and p.prokind in ('f', 'p')
   and not exists (
     select from pg_catalog.pg_depend d
-    where d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass and d.objid = p.oid and d.deptype = 'e')`
+    where d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass::pg_catalog.oid and d.objid = p.oid and d.deptype = 'e')`
 
 /** A routine as discovery reads it of pg_proc, and as a run's description reads it again (actions/definition.ts). */
 export interface RoutineRow {

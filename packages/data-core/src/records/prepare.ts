@@ -7,7 +7,7 @@ import { bindingsVersionProblem } from '../generate/version.js'
 import { isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta, MetadataSnapshot, ObjectMeta } from '../metadata.js'
 import { findObject } from '../snapshot.js'
-import type { PlanRefusal, PlanRefusalCode } from './plan-types.js'
+import type { FormRecord, PlanRefusal, PlanRefusalCode } from './plan-types.js'
 import type { RecordColumn, RecordConcurrency, RecordTarget } from './types.js'
 
 /*
@@ -22,6 +22,23 @@ import type { RecordColumn, RecordConcurrency, RecordTarget } from './types.js'
 
 export function refuse(code: PlanRefusalCode, message: string): PlanRefusal {
   return { ok: false, code, message }
+}
+
+/**
+ * The refusal of a write whose record was read at another version than the
+ * one the write names, or undefined where the two agree or nothing was read.
+ *
+ * What a plan decides -- the move a state makes, which selection is a pick,
+ * what a narrowed lookup is held to, whether a next version starts after the
+ * open one -- it decides from the record as read, and that holds for the
+ * row the statement finds only where both are at one version. The read and
+ * the statement are two: a record read at another version may be at the one
+ * named by the time the statement runs, so a decision left to the
+ * statement's guard would be made by nobody. Answered here, as the guard
+ * answers it, and nothing is sent.
+ */
+export function readBehind(asRead: FormRecord | undefined, expectedVersion: string): PlanRefusal | undefined {
+  return asRead === undefined || asRead.version === expectedVersion ? undefined : refuse('stale', 'The record as read is not at the version this write names.')
 }
 
 /** The refusal of a record operation on a form whose records have no address a token can carry. */

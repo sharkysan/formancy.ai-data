@@ -97,12 +97,14 @@ describe('planUpdate and the record as read (0040)', () => {
   })
 
   // Read at another version, an equal value is still the person's older read:
-  // it is planned, and the update's version guard answers it as stale.
-  // Proved against whatever the read found, an unedited form would be told
-  // "nothing to update" about a record that has changed.
-  test('against a record as read at another version, nothing is removed', () => {
+  // the update is stale. Proved against whatever the read found, an unedited
+  // form would be told "nothing to update" about a record that has changed.
+  test('against a record as read at another version, the update is stale', () => {
     const newer = { ...AS_READ, version: NEWER }
-    expect(setBy(planUpdate(SOURCE, BINDINGS, POLICY, CLERK, TOKEN, VERSION, UNEDITED, newer, described(SOURCE, BINDINGS)))).toEqual(UNEDITED)
+    expect(planUpdate(SOURCE, BINDINGS, POLICY, CLERK, TOKEN, VERSION, UNEDITED, newer, described(SOURCE, BINDINGS))).toMatchObject({
+      ok: false,
+      code: 'stale',
+    })
   })
 
   // Compared with another record's read, or with one that does not hold the

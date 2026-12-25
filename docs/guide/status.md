@@ -4,7 +4,12 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.8.0, the eighth release, out on 2026-12-25.** Over 0.7.1 it adds
+**Status: 0.8.1, a security release, out on 2026-12-25.** A person signed in, who may
+update a form and write its state field, could set a state their roles may not move it
+to, in every version from 0.4.0 to 0.8.0; 0.8.1 mends that
+([0224](../decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)),
+and a server at one of them is replaced. 0.8.0, the eighth release, out the same day,
+added over 0.7.1
 the host page's everyday page, the list and the record side by side
 ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)),
 rows at one of three heights
@@ -26,8 +31,8 @@ and a filter's condition over several values of a field
 0.7.0's server image has a critical flaw in Node's `JSON.parse`
 ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)), which
 0.7.1 mended: a container that still runs it is replaced.
-[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.8.0 section says what else changed,
-what to do when upgrading from 0.7.1, and what is knowingly missing; its
+[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.8.1 and 0.8.0 sections say what else changed,
+what to do when upgrading, and what is knowingly missing; its
 *Unreleased* says what is on `main` since. The examples page at
 https://formancy.ai/data/examples/
 ([0069](../decisions/0069-the-examples-page-is-served-at-formancy-ai-data-examples.md))

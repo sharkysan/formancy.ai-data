@@ -440,7 +440,8 @@ describe('changing chosen records', () => {
       version: VERSION,
       message: expect.any(String),
     })
-    expect(updates.map((request) => request.key[0]?.value)).toEqual(['1', '2', '4'])
+    // The second is stale by the read before it, and the third refused: neither is sent.
+    expect(updates.map((request) => request.key[0]?.value)).toEqual(['1', '4'])
     updates = []
     outcomes = new Map<string, RecordOutcome>([['6', { ok: false, code: 'unavailable', message: 'm' }]])
     const unreached = await changeChosen('ticket', { records: chosen([6, 7]), answers: { note: 'x' } })

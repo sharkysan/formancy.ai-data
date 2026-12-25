@@ -336,8 +336,8 @@ export async function updateOne(
   const read = await readForWrite(steps, bundle, open, actor, record)
   if (!read.ok) return read.answer
   const { current, unread, described } = read
-  // The record as read now is newer than the one the person saved over: the
-  // database will answer stale, and an echo the change moved is not theirs.
+  // The record as read now is at another version than the one the person saved
+  // over: the planner answers stale (`readBehind`), and an echo the change moved is not theirs.
   const behind = current !== undefined && current.version !== null && current.version !== version
   const plan = planUpdate(
     bundle.snapshot,

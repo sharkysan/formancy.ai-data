@@ -11,6 +11,7 @@ import { createDataServer } from './app.js'
 import type { DataServerOptions } from './app.js'
 import type { AuditEvent } from './audit.js'
 import { createFileConfigurationStore } from './config-store.js'
+import type { ConfigurationStore } from './config-store.js'
 import type { ConnectionRegistry } from './connections.js'
 import { PATH_NOT_PLAIN } from './paths.js'
 
@@ -63,6 +64,54 @@ describe('the data server', () => {
     }
     expect(statuses).toEqual([401, 401, 429])
     for (let n = 0; n < 5; n += 1) expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200)
+  })
+
+  // An error no route caught -- a stored version damaged, a disk that will
+  // not be read, a driver's fault -- says a path, a table or a host in its
+  // message, and carries the statement's values where a driver hung them on
+  // it. The person who asked is told one sentence, and the operator's log
+  // the message without the values. Watched failing with Fastify's own
+  // handler: the message was the answer's, and the values were in the log.
+  test('a fault no route answers for is one sentence to the client, and never a value in the log', async () => {
+    const lines: string[] = []
+    const failing = async (): Promise<never> => {
+      throw Object.assign(new Error('EACCES: permission denied, open /srv/formancy/forms/customer/7.json'), {
+        code: 'EACCES',
+        parameters: ['a person’s own words'],
+      })
+    }
+    const store = { ...createFileConfigurationStore(root), latest: failing, read: failing } as ConfigurationStore
+    const app = await createDataServer({
+      verifyIdentity,
+      logger: { stream: { write: (line) => void lines.push(line) } },
+      runtime: { registry: registry(), store },
+    })
+    const answer = await app.inject({ method: 'GET', url: '/v1/forms/customer', headers: { authorization: 'Bearer good' } })
+    expect({ status: answer.statusCode, body: answer.json() }).toEqual({
+      status: 500,
+      body: { code: 'internal', message: "This could not be completed; the operator's log says why." },
+    })
+    const logged = lines.map((line) => JSON.parse(line) as { msg: string; err?: unknown }).filter((line) => line.err !== undefined)
+    expect(logged).toEqual([
+      expect.objectContaining({
+        msg: 'a request failed in the server',
+        err: expect.objectContaining({ name: 'Error', code: 'EACCES', message: expect.stringContaining('/srv/formancy/forms') }),
+      }),
+    ])
+    expect(lines.join('')).not.toContain('own words')
+  })
+
+  // What Fastify refuses of a request by itself is the caller's to mend, and is said as it was.
+  test('a body that is no JSON is still refused as Fastify refuses it', async () => {
+    const app = await createDataServer({ verifyIdentity, runtime: { registry: registry(), store: createFileConfigurationStore(root) } })
+    const answer = await app.inject({
+      method: 'POST',
+      url: '/v1/forms/customer/records/read',
+      headers: { authorization: 'Bearer good', 'content-type': 'application/json' },
+      payload: '{"record":',
+    })
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toMatchObject({ statusCode: 400, error: 'Bad Request' })
   })
 
   // The routes the plan describes and this release does not have must not

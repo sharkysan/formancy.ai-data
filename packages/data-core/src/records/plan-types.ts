@@ -71,6 +71,7 @@ export type PlanRefusalCode =
   | 'invalid-cursor'
   | 'cursor-gone'
   | 'version-ended'
+  | 'stale'
   | 'unstampable'
 
 export interface PlanRefusal {

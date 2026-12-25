@@ -671,17 +671,18 @@ describe.each([
   // Chosen records changed together (0175), the answer to the second
   // record's update lost after the database stored it. Every record takes
   // the same note, which is the marker, so the first is one somebody
-  // changed since it was read: its update carries the note and answers no
-  // row, and the first answer to carry the note is the second's. The first
+  // changed since it was read: it is stale by the read before its update,
+  // which is not sent (0224), and the first statement to carry the note is
+  // the second's. The first
   // is answered stale, the second as an update alone whose answer was lost
   // is -- 502 naming it with the version sent, inside the request's 200 --
   // and the third is not sent, since the connection is in doubt, and keeps
-  // its note. The note crossed the hop twice, the first record's update
-  // and the second's, and the third's code never -- it was neither read
+  // its note. The note crossed the hop once, in the second record's
+  // update, and the third's code never -- it was neither read
   // nor updated -- both counted again after one more round trip: the
   // server sent nothing again. A new request with the two left sends the
-  // note again, counted afresh, the second answered stale -- stored once --
-  // and the third changed. A loop that went on past the unknown outcome
+  // note again, counted afresh, the second answered stale and not sent --
+  // stored once -- and the third changed. A loop that went on past the unknown outcome
   // would have changed the third and counted its code.
   test('a change of chosen records is the lost record’s 502, the records after it not sent, and nothing sent again', async () => {
     const formId = `${connection}-removable-changed-lost`
@@ -714,22 +715,22 @@ describe.each([
       { sent: true, status: 502, body: expect.objectContaining({ code: 'unknown-outcome', operation: 'update', record: second.record, version: '1' }) },
       { sent: false },
     ])
-    expect({ sent: sent(), thirdSent: thirdSent() }).toEqual({ sent: 2, thirdSent: 0 })
+    expect({ sent: sent(), thirdSent: thirdSent() }).toEqual({ sent: 1, thirdSent: 0 })
     expect(await count(connection, REMOVABLE_NOTED, note)).toBe(1)
     // Counted again after one more round trip through the same pool -- a
     // read of the first record, which names neither marker.
     const read = await call(`/v1/forms/${formId}/records/read`, clerk, { record: first.record })
     expect(read.statusCode, read.body).toBe(200)
-    expect({ sent: sent(), thirdSent: thirdSent() }).toEqual({ sent: 2, thirdSent: 0 })
+    expect({ sent: sent(), thirdSent: thirdSent() }).toEqual({ sent: 1, thirdSent: 0 })
 
-    // The new request sends the note again, once for each record's update:
-    // counted afresh, from here, and not against the lost one, whose count
-    // ends above.
+    // The new request sends the note again, once, for the third record: the
+    // second is stale by the read before it. Counted afresh, from here, and
+    // not against the lost one, whose count ends above.
     const resent = hops[connection].countSent(answerBytes(kind, note))
     const again = await call(`/v1/forms/${formId}/records/update-chosen`, clerk, { records: [second, third], answers: { note } })
     expect(again.statusCode, again.body).toBe(200)
     expect(again.json<ChangedAnswer>().records.map((outcome) => (outcome.sent ? outcome.status : 'not sent'))).toEqual([409, 200])
-    expect(resent()).toBe(2)
+    expect(resent()).toBe(1)
     expect(await count(connection, REMOVABLE_NOTED, note)).toBe(2)
     const trail = events.filter((event): event is RuntimeAuditEvent => event.plane === 'runtime' && event.form === formId)
     expect(trail.map(({ operation, status, outcome, records: named, outcomes }) => ({ operation, status, outcome, records: named, outcomes }))).toEqual([

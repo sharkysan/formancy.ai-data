@@ -101,11 +101,14 @@ const verifyIdentity: IdentityVerifier = async (token) =>
 const RECORD = 'k1:5'
 const VERSION = '00000000000007d1'
 const NEWER = '00000000000007d2'
+const OLDER = '00000000000007d0'
 
 let calls: { inserts: InsertRequest[]; updates: UpdateRequest[] }
 /** The ticket's state as the fake row holds it, and the version it is at. */
 let status: string
 let rowVersion: string
+/** What happens to the record between the read before an update and its statement. */
+let meanwhile: () => void
 /** Whether the fake update throws, as an adapter's invariant or a driver's error does. */
 let throwing: boolean
 let events: RuntimeAuditEvent[]
@@ -118,7 +121,11 @@ function registry(): ConnectionRegistry {
   const described = { ...(describedOf(SNAPSHOT, { schema: 'sales', name: 'ticket' }) as DescribedRoot), definition: 'unchanged' }
   const records: RecordAdapter = {
     describe: async () => ({ ok: true, described }),
-    read: async () => ({ ok: true, described, record: { values: stored(), version: rowVersion } }),
+    read: async () => {
+      const record = { values: stored(), version: rowVersion }
+      meanwhile()
+      return { ok: true, described, record }
+    },
     list: async () => ({ ok: true, described, rows: [], after: null }),
     insert: async (request) => {
       calls.inserts.push(request)
@@ -165,6 +172,7 @@ beforeEach(async () => {
   calls = { inserts: [], updates: [] }
   status = 'open'
   rowVersion = VERSION
+  meanwhile = () => undefined
   throwing = false
   events = []
   root = await mkdtemp(join(tmpdir(), 'formancy-data-runtime-transitions-'))
@@ -292,15 +300,28 @@ describe('a state field’s moves on the runtime plane (0112)', () => {
   })
 
   // The record moved since the person read it: their move starts from a
-  // state they never saw, and the version guard is the answer -- 409
-  // stale, reload -- not a refusal of a move from where it went since.
+  // state they never saw, and the answer is 409 stale, reload -- not a
+  // refusal of a move from where it went since -- with nothing sent.
   test('a move from a state the person never read is stale, not refused', async () => {
     status = 'archived'
     rowVersion = NEWER
     const stale = await update('clerk', { status: 'closed' })
     expect(stale.statusCode).toBe(409)
     expect(stale.json()).toMatchObject({ code: 'stale' })
-    expect(calls.updates).toHaveLength(1)
+    expect(calls.updates).toEqual([])
+  })
+
+  // The read and the statement are two, and the statement holds the version
+  // alone: a move over a record read at another version is not checked by
+  // it, whatever the version is by then. Watched failing with the move left
+  // to the statement: 200, the order archived by a clerk who may not.
+  test('a move is never left to the statement’s version, which says nothing of the moves', async () => {
+    rowVersion = OLDER
+    meanwhile = () => (rowVersion = VERSION)
+    const refused = await update('clerk', { status: 'archived' })
+    expect(refused.statusCode).toBe(409)
+    expect(refused.json()).toMatchObject({ code: 'stale' })
+    expect(calls.updates).toEqual([])
   })
 
   // The trail names the move as planned once the plan is made, before the

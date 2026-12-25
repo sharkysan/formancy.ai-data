@@ -161,16 +161,11 @@ describe('an update', () => {
     expect(checks(update({ region: SOUTH }, asRead({ town: null })))).toEqual([{ field: 'region', tokens: [SOUTH], filters: { kind: 'unrestricted' } }])
   })
 
-  // Whatever cannot be compared with the record as read -- a read at
-  // another version, which the guarded statement will answer stale
-  // whatever is checked -- counts as changed: the stricter check. Watched
-  // failing before the planner read `narrowedBy`: the town was asked under
-  // the tenant alone.
-  test('narrows a town it cannot tell unchanged, under the region the record will hold', () => {
-    expect(checks(update({ region: NORTH, town: TOWN }, asRead({}, '2')))).toEqual([
-      { field: 'region', tokens: [NORTH], filters: { kind: 'unrestricted' } },
-      { field: 'town', tokens: [TOWN], filters: inRegion('N') },
-    ])
+  // The record as read at another version holds another town, or will: what
+  // the pair is checked against is not what the statement finds, and nothing
+  // is planned. Watched failing with the update planned.
+  test('is stale over a record as read at another version', () => {
+    expect(update({ region: NORTH, town: TOWN }, asRead({}, '2'))).toMatchObject({ ok: false, code: 'stale' })
   })
 
   // The town the record holds is what a changed region is checked

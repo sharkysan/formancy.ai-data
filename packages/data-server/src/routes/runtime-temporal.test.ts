@@ -233,15 +233,15 @@ describe('an instant and a time on update (0040)', () => {
 
   // The echo is proved against the record at the version the update is
   // guarded by. Against a newer record, an equal value is still the person's
-  // old read: it reaches the adapter, whose version guard refuses it as
-  // stale. Proved against whatever the read found, the update below would be
-  // 400 nothing-to-update -- "nothing changed" about a record that has.
-  test('an echo of an older version is not removed, and the update is stale', async () => {
+  // old read: the update is stale, and nothing is sent. Proved against
+  // whatever the read found, the update below would be 400 nothing-to-update
+  // -- "nothing changed" about a record that has.
+  test('an echo of an older version is not taken for no change: the update is stale', async () => {
     rowVersion = NEWER
     const stale = await update('temporal', UNEDITED)
     expect(stale.statusCode).toBe(409)
     expect(stale.json()).toMatchObject({ code: 'stale' })
-    expect(setBy()).toEqual({ created_at: '2026-10-08T10:34:56Z', at_time: '10:34' })
+    expect(setBy()).toEqual({})
   })
 
   // A form whose only writable fields are the temporal ones, saved unedited:

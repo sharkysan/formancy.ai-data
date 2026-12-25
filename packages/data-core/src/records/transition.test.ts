@@ -161,13 +161,21 @@ describe('a move in the planner', () => {
       ok: false,
       code: 'transition-denied',
     })
-    // Read at a newer version than the update names: the move would start
-    // from a state the person never read, and the version guard refuses
-    // the write as stale. Watched failing with the move checked against the
-    // newer read: the clerk was refused a move instead of told stale.
-    expect(
-      planUpdate(PG, PG_ORDER, MOVES, CLERK, ORDER_TOKEN, '1', { status: 'shipped' }, { ...asRead('delivered'), version: '2' }, described(PG, PG_ORDER)),
-    ).toMatchObject({ ok: true, moved: true })
+    // Read at another version than the update names, a newer one or one that
+    // is yet to come: the state the move starts from is not the one read, and
+    // no statement is planned for it. The person is told stale, not refused a
+    // move of a record they never saw. Watched failing with the move planned
+    // and left to the statement's guard, which holds the version alone and
+    // not the moves: `ok: true`.
+    for (const [held, version] of [
+      ['delivered', '2'],
+      ['placed', '0'],
+    ] as const)
+      for (const to of ['shipped', 'delivered'])
+        expect(
+          planUpdate(PG, PG_ORDER, MOVES, CLERK, ORDER_TOKEN, '1', { status: to }, { ...asRead(held), version }, described(PG, PG_ORDER)),
+          `${to}, read at ${version}`,
+        ).toMatchObject({ ok: false, code: 'stale' })
     // Another field changed, the state left alone: nothing moves.
     expect(planUpdate(PG, PG_ORDER, MOVES, CLERK, ORDER_TOKEN, '1', { notes: 'x' }, asRead('placed'), described(PG, PG_ORDER))).toMatchObject({
       ok: true,

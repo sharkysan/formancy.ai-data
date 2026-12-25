@@ -129,15 +129,14 @@ describe('an update', () => {
     expect(filtersBy(update({ customer: 'k1:1,1002', notes: 'rush' }))).toEqual({ customer: PICKED })
   })
 
-  // Read at another version, the person's read is older than the row: the
-  // guarded statement will answer stale whatever is checked, and nothing
-  // tells what they kept from what they changed. Without the read, or for
+  // Read at another version, the update is stale before any selection is
+  // checked. Without the read, or for
   // a field this actor may not read, there is nothing to compare with --
   // and comparing would tell them whether they had guessed the value. Each
   // is a pick: the stricter check. Watched failing with a missing read
   // taken as unchanged: each of the three was checked under the tenant alone.
   test('picks every selection it cannot compare with the record as read', () => {
-    expect(filtersBy(update({ customer: 'k1:1,1001' }, asRead({}, '2')))).toEqual({ customer: PICKED })
+    expect(update({ customer: 'k1:1,1001' }, asRead({}, '2'))).toMatchObject({ ok: false, code: 'stale' })
     expect(filtersBy(update({ customer: 'k1:1,1001' }, null))).toEqual({ customer: PICKED })
     // The intake role may update the customer and may not read it: its read holds no customer to compare with.
     const blind: FormPolicy = { ...ORDER_POLICY, operations: { ...ORDER_POLICY.operations, update: ['clerk', 'intake'] } }
@@ -222,7 +221,7 @@ describe('a change from a date', () => {
     expect(filtersBy(change('k1:CH'))).toEqual({ country: { kind: 'unrestricted' } })
     expect(filtersBy(change('k1:DE'))).toEqual({ country: ACTIVE_ONLY })
     // Read at another version, the person's read is not the version the change ends.
-    expect(filtersBy(change('k1:CH', { ...open, version: '2' }))).toEqual({ country: ACTIVE_ONLY })
+    expect(change('k1:CH', { ...open, version: '2' })).toMatchObject({ ok: false, code: 'stale' })
   })
 })
 
