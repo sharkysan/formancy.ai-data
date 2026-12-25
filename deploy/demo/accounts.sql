@@ -52,12 +52,12 @@ grant insert (tenant_id, customer_no, name, country_code, credit_limit, active) 
 
 grant select on sales.employee, sales.country to formancy_demo;
 
--- The building services firm (0215). Everything is read; what is written is
+-- The building services firms (0215, 0222). Everything is read; what is written is
 -- an order's state and remark, and what its lines say of quantity and price.
 -- No line is put in or taken away: one put in would have to be given what
 -- its article says, and a delete is not offered on a line. The sums and the invoices are the triggers', which
 -- run as their owner: no INSERT or UPDATE on them here.
-grant usage on schema firm to formancy_demo;
-grant select on all tables in schema firm to formancy_demo;
-grant update (status, remark, row_version) on firm.work_order to formancy_demo;
-grant update (quantity, unit_price, row_version) on firm.work_order_line to formancy_demo;
+grant usage on schema firm, firm_de to formancy_demo;
+grant select on all tables in schema firm, firm_de to formancy_demo;
+grant update (status, remark, row_version) on firm.work_order, firm_de.work_order to formancy_demo;
+grant update (quantity, unit_price, row_version) on firm.work_order_line, firm_de.work_order_line to formancy_demo;

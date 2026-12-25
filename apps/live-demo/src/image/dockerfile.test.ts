@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { POSTGRES_IMAGE } from '@formancy/data-fixtures'
 import { describe, expect, test } from 'vitest'
+import { FIRMS } from '../firm/firms.js'
+import { firmSql } from '../firm/render.js'
 import { AUDIENCE, ISSUER, TENANT_CLAIM } from '../token.js'
 import { IDENTITY_SECRET_VARIABLE, SERVER_PORT } from './contract.js'
 import { CONNECTION } from './forms.js'
@@ -135,6 +137,10 @@ describe('the demo image', () => {
       ),
     )
     expect([...named].filter((name) => !copied.has(name))).toEqual([])
+    // And what a firm's rows include, which no script names (0222).
+    const included = [...firmSql(FIRMS.german).matchAll(/^\\ir (.+)$/gm)].map((match) => match[1])
+    expect(included).toEqual(['firm.sql', 'firm-triggers.sql'])
+    expect(included.filter((name) => !copied.has(name ?? ''))).toEqual([])
     expect(copied.get('postgres.sql')).toBe('packages/data-fixtures/fixtures/postgres.sql')
     expect(env.get('FORMANCY_DATA_CONNECTIONS')).toBe('/demo/connections.json')
     expect(copied.get('connections.json')).toBe('deploy/demo/connections.json')

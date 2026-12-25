@@ -3,7 +3,7 @@
  * policy and presentation are derived from what the generator makes of
  * the demo account's snapshot: customers, their orders, and each order's
  * lines and deliveries -- the master-detail chain the host page draws --
- * and the building services firm's (firm-forms.ts, 0215).
+ * and the building services firms' (firm-forms.ts, 0215, 0222).
  * Parcels have rows and no form; a delete reaches them through the
  * cascades named.
  *
@@ -36,7 +36,7 @@ import { FIRM_FORM_SPECS } from './firm-forms.js'
 /** The connection deploy/demo/connections.json names: the image's one database, as the demo's own account. */
 export const CONNECTION = 'demo'
 
-/** The schema a demo form's table is in, the fixture's unless its spec says the firm's. */
+/** The schema a demo form's table is in, the fixture's unless its spec says a firm's. */
 const SCHEMA = 'sales'
 
 /** Rows of the person's tenant only. */
@@ -79,7 +79,7 @@ export interface DemoFormSpec {
   id: DemoFormId
   title: string
   /** The schema its table is in, where it is not the fixture's. */
-  schema?: 'firm'
+  schema?: 'firm' | 'firm_de'
   table: string
   lookups: readonly DemoLookup[]
   /** Root columns the policy pins to the person's context: the tenant. */

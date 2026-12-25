@@ -3,7 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { validatePolicy } from '@formancy/data-core'
 import type { FieldBinding, FormBindings, FormPolicy, GeneratedForm } from '@formancy/data-core'
 import { describe, expect, test } from 'vitest'
-import { DEMO_FORMS, ofTheFirm, ROLE_GRANTS } from '../personas.js'
+import { DEMO_FORMS, firmOf, ROLE_GRANTS } from '../personas.js'
 import { CONNECTION, DEMO_FORM_SPECS, demoPolicy, demoPresentation, fieldsFromOperations, generationRequest } from './forms.js'
 import type { DemoFormSpec } from './forms.js'
 
@@ -73,10 +73,10 @@ describe('the demo forms', () => {
   // DEMO_FORMS is what the personas' sentences name; a form published
   // under another id, or one left out, would be a sentence about a form
   // nobody can open.
-  test('are the forms the personas name, each generated on the demo connection from sales, or the firm’s from firm', () => {
+  test('are the forms the personas name, each generated on the demo connection from sales, or a firm’s from its own schema', () => {
     expect(DEMO_FORM_SPECS.map((spec) => spec.id)).toEqual(DEMO_FORMS.map((form) => form.id))
     for (const spec of DEMO_FORM_SPECS) {
-      const schema = ofTheFirm(spec.id) ? 'firm' : 'sales'
+      const schema = firmOf(spec.id)?.schema ?? 'sales'
       expect(generationRequest(spec)).toMatchObject({ connection: CONNECTION, root: { schema, name: spec.table }, formId: spec.id, title: spec.title })
     }
     expect(generationRequest(order)).toEqual({

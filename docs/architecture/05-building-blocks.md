@@ -832,9 +832,12 @@ form makes it, at that path
 page's demo build is its page. It is built by tsdown, like a package, and
 nothing installs it. `src/data/` generates the sample sales data from a
 fixed seed, with no dependency and no clock, holds it to its invariants
-and writes it as SQL for the image; `src/firm/` does the same for the
-building services firm in its own schema, `deploy/demo/firm.sql`, whose
-sums triggers keep ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)); `src/personas.ts` says once what each
+and writes it as SQL for the image; `src/firm/` does the same for two
+building services firms, one Swiss and one German, `firms.ts` saying what of
+each is its country's; both are made by `deploy/demo/firm.sql`, each in a
+schema of its own, whose
+sums triggers keep ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md),
+[0222](../decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)); `src/personas.ts` says once what each
 person's role may do on each form, which the forms' policies and the page's
 sentences are both derived from; `src/token.ts` signs their tokens with
 WebCrypto; `src/image/` generates and publishes the forms during the

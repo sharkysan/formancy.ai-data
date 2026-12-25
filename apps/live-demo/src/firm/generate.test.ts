@@ -1,19 +1,26 @@
 import { describe, expect, test } from 'vitest'
+import { FIRMS, firmNamed } from './firms.js'
 import { generateFirm } from './generate.js'
 import { firmProblems } from './invariants.js'
 import type { FirmData } from './model.js'
-import { checkDigit, FIRM, FIRM_SEED, invoiceCents, lineCents, netCents, referenceOf } from './model.js'
+import { checkDigit, CREDITOR_REFERENCE, FIRM, invoiceCents, lineCents, netCents, QR_REFERENCE } from './model.js'
 import { firmSql, renderFirmSql } from './render.js'
 
-/** The building services firm of the live demo (0215): the same rows on every build, a firm's books in order, and rules that find one that is not. */
-const firm = generateFirm()
+/** The building services firms of the live demo (0215, 0222): the same rows on every build, a firm's books in order, and rules that find one that is not. */
+const { swiss, german } = FIRMS
+const firms = { swiss: generateFirm(swiss), german: generateFirm(german) }
 
-describe('the firm', () => {
+describe.each([
+  ['swiss', swiss],
+  ['german', german],
+] as const)('the %s firm', (called, kind) => {
+  const firm = firms[called]
+
   // Rows that differ from build to build make every picture, every number a
   // page names and every report of a fault about some other data.
   test('is the same rows for one seed, and others for another', () => {
-    expect(renderFirmSql(generateFirm(FIRM_SEED))).toBe(renderFirmSql(firm))
-    expect(renderFirmSql(generateFirm(FIRM_SEED + 1))).not.toBe(renderFirmSql(firm))
+    expect(renderFirmSql(kind, generateFirm(kind))).toBe(renderFirmSql(kind, firm))
+    expect(renderFirmSql(kind, generateFirm(kind, kind.seed + 1))).not.toBe(renderFirmSql(kind, firm))
   })
 
   // What the page shows is a trade of years: a table left empty, or a
@@ -29,30 +36,74 @@ describe('the firm', () => {
     expect(firm.invoices.filter(({ openCents }) => openCents > 0).length).toBeGreaterThan(50)
   })
 
-  test.each([FIRM_SEED, 1, 2, 3])('keeps its books in order, from seed %i', (seed) => {
-    expect(firmProblems(generateFirm(seed))).toEqual([])
+  test.each([kind.seed, 1, 2, 3])('keeps its books in order, from seed %i', (seed) => {
+    expect(firmProblems(generateFirm(kind, seed), kind)).toEqual([])
   })
 
-  // SIX's own examples of a QR reference and the recursive check digit; a
-  // wrong one is an invoice no bank pays.
-  test('gives each invoice a reference a bank takes', () => {
-    for (const reference of ['210000000003139471430009017', '000000000000000000000000000'])
-      expect(checkDigit(reference.slice(0, 26))).toBe(Number(reference[26]))
-    expect(referenceOf(1042, 7)).toMatch(/^0{8}1042\d{14}\d$/)
+  // Two orders under one reference are one payment nobody can place.
+  test('gives each order a reference of its own', () => {
     expect(new Set(firm.orders.map(({ reference }) => reference)).size).toBe(firm.orders.length)
+  })
+
+  // An invoice says on which day the work was done, and an open order has none.
+  test('says of each order that is done on which day, and whose it is', () => {
+    for (const order of firm.orders) expect([order.id, order.performedOn === null]).toEqual([order.id, order.status === 'open'])
+    const businesses = firm.customers.filter(({ business }) => business).length
+    expect(businesses).toBeGreaterThan(FIRM.customers / 3)
+    expect(businesses).toBeLessThan((FIRM.customers * 2) / 3 + 60)
+  })
+})
+
+describe('what a country decides', () => {
+  test('is asked for by name, and any other name is refused with those there are', () => {
+    expect(firmNamed('german')).toBe(german)
+    for (const other of [undefined, '', 'french', 'toString']) expect(() => firmNamed(other)).toThrow('swiss or german')
+  })
+
+  // SIX's own examples of a QR reference and the recursive check digit, and
+  // ISO 11649's of a creditor reference; a wrong one is an invoice no bank pays.
+  test('is the reference a bank takes', () => {
+    for (const reference of ['210000000003139471430009017', '000000000000000000000000000']) {
+      expect(checkDigit(reference.slice(0, 26))).toBe(Number(reference[26]))
+      expect(QR_REFERENCE.holds(reference)).toBe(true)
+    }
+    expect(QR_REFERENCE.of(1042, 7)).toMatch(/^0{8}1042\d{14}\d$/)
+    expect(CREDITOR_REFERENCE.holds('RF18539007547034')).toBe(true)
+    expect(CREDITOR_REFERENCE.holds('RF19539007547034')).toBe(false)
+    expect(CREDITOR_REFERENCE.of(1042, 7)).toMatch(/^RF\d\d1042000007$/)
+    expect(CREDITOR_REFERENCE.holds(CREDITOR_REFERENCE.of(1042, 7))).toBe(true)
+  })
+
+  // The first order a visitor of the German page meets becomes an e-invoice,
+  // which a person at home is not sent; and the firm bills enough in a year
+  // that it has to send them from 2027 on.
+  test('is, in Germany, that the first order to invoice is a business’s and the firm large enough to owe an e-invoice', () => {
+    const { orders, customers, invoices } = firms.german
+    const first = orders.find(({ status }) => status === 'done')
+    expect(customers.find(({ no }) => no === first?.customerNo)?.business).toBe(true)
+    const billed = invoices.filter(({ invoicedOn }) => invoicedOn > '2025-09-30').reduce((sum, { amountCents }) => sum + amountCents, 0)
+    expect(billed / 1.19).toBeGreaterThan(800_000_00)
+  })
+
+  // A Swiss word on a German firm's sheet is the first thing a German reader sees.
+  test('is how its words are spelled', () => {
+    expect(JSON.stringify(german.words)).not.toMatch(/strasse|gefäss|gross|aussen|Offert|Rapport|CHF|Rappen/i)
+    expect(JSON.stringify(swiss.words)).not.toMatch(/ß/)
   })
 
   // The database rounds half up, line by line; a sum rounded once at the end
   // is some other sum.
-  test('rounds as the database does, a line at a time, and to five Rappen at the end', () => {
+  test('is rounded as the database does, a line at a time, and to five Rappen or the cent at the end', () => {
     expect(lineCents({ quantity: 1_50, unitPriceCents: 3 })).toBe(5)
     const lines = [{ lineNo: 1, articleNo: 'a', quantity: 1_00, unitPriceCents: 100_00 }]
-    expect([netCents(lines), invoiceCents(lines)]).toEqual([100_00, 108_10])
-    expect(invoiceCents([{ ...lines[0], lineNo: 1, articleNo: 'a', quantity: 1_00, unitPriceCents: 1_02 }])).toBe(1_10)
+    expect([netCents(lines), invoiceCents(lines, swiss), invoiceCents(lines, german)]).toEqual([100_00, 108_10, 119_00])
+    const odd = [{ lineNo: 1, articleNo: 'a', quantity: 1_00, unitPriceCents: 1_02 }]
+    expect([invoiceCents(odd, swiss), invoiceCents(odd, german)]).toEqual([1_10, 1_21])
   })
 })
 
 describe('the rules', () => {
+  const firm = firms.german
   const [order] = firm.orders
   const [invoice] = firm.invoices
   const broken: Record<string, Partial<FirmData>> = {
@@ -60,7 +111,7 @@ describe('the rules', () => {
     'due before it is billed': { orders: firm.orders.map((each, at) => (at === 0 ? { ...each, dueOn: '2020-01-01' } : each)) },
     'check digit is another': {
       orders: firm.orders.map((each, at) =>
-        at === 0 ? { ...each, reference: `${each.reference.slice(0, 26)}${String((Number(each.reference[26]) + 1) % 10)}` } : each,
+        at === 0 ? { ...each, reference: `${each.reference.slice(0, -1)}${String((Number(each.reference.at(-1)) + 1) % 10)}` } : each,
       ),
     },
     'has no invoice': { invoices: firm.invoices.slice(1) },
@@ -77,13 +128,15 @@ describe('the rules', () => {
     'not numbered as they went out': {
       orders: firm.orders.map((each) => (each.invoiceNo?.endsWith('-00005') === true ? { ...each, invoiceNo: 'R-2021-99999' } : each)),
     },
+    'done on another day': { orders: firm.orders.map((each) => (each.status === 'done' ? { ...each, performedOn: '2026-09-30' } : each)) },
+    'is no business': { customers: firm.customers.map((each) => ({ ...each, business: false })) },
     'before it is ordered': { reports: firm.reports.map((each, at) => (at === 0 ? { ...each, workedOn: '2020-01-01' } : each)) },
   }
 
   // A rule that never found anything is a rule nobody has seen work.
   test.each(Object.entries(broken))('find a firm whose books say %s, and no SQL is written of it', (said, change) => {
     const data = { ...firm, ...change }
-    expect(firmProblems(data).join('\n')).toContain(said)
-    expect(() => firmSql(data)).toThrow(said)
+    expect(firmProblems(data, german).join('\n')).toContain(said)
+    expect(() => firmSql(german, data)).toThrow(said)
   })
 })

@@ -7,7 +7,7 @@
     "database": "formancy_demo",
     "user": "formancy_demo",
     "password": "env:FORMANCY_DEMO_DB_PASSWORD",
-    "schemas": ["sales", "firm"],
+    "schemas": ["sales", "firm", "firm_de"],
     "tls": { "enabled": false }
   }
 ]

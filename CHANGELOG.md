@@ -19,6 +19,10 @@ which are kept unchanged under a heading of their own below it (0171).
   quotations, orders, invoices and payments, and Nora, its bookkeeper: an
   order she sets to invoiced has its invoice, at what its lines say then, and is
   in the month's turnover ([0215](docs/decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
+- **And a German firm beside it**, with Jonas, its bookkeeper: the same trade in
+  Cologne, billed in euro at 19 % to the cent, each order saying when its work was
+  done and whether it bills a business, which an e-invoice asks for
+  ([0222](docs/decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)).
 - **The README and the live demo's foot say whose the name is**
   ([0219](docs/decisions/0219-the-readme-and-the-demo-say-whose-the-name-is-in-formancys-words.md)):
   "formancy" is a trademark of Daniel Bacher, registered in Switzerland and
