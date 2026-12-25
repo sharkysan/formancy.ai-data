@@ -212,8 +212,9 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     holding.answer()
     await shows(renderer, 'Amount', '')
     expect(unsavedNotice()).toBeNull()
-    const said = lastSave()
-    const token = `k1:${/Order (\d+)/.exec(said)?.[1] ?? said}`
+    // Its key, said before the new form is: the pane that said "Created record 9." holds that form by now.
+    const words = screen.getAllByRole('status').map((line) => /^Created record (\d+)\. Both forms are empty, for a new record\.$/.exec(line.textContent ?? ''))
+    const token = `k1:${String(words.find((found) => found !== null)?.[1])}`
     const stored = await plane.clerk.read(engine.formId, token)
     expect(stored.ok && stored.value.answers['amount']).toBe('7.0000')
   })
