@@ -13,7 +13,7 @@ import { AUDIENCE, ISSUER, TENANT_CLAIM } from '@formancy/data-live-demo/worker'
 import mssql from 'mssql'
 import postgres from 'postgres'
 import { inject } from 'vitest'
-import { childForms, clerkPolicy, offered, ORDER_CASCADES, ORDER_MOVES, ORDER_VIEWS, STARTING, WITHHELD_VIEWS } from './test-forms.js'
+import { childForms, clerkPolicy, offered, ORDER_CASCADES, ORDER_MOVES, ORDER_VIEWS, RETURNING_MOVES, STARTING, WITHHELD_VIEWS } from './test-forms.js'
 import type { Proposed } from './test-forms.js'
 import { actionDb, losingRuns, publishActions } from './test-actions.js'
 import type { ActionDb, LosingRuns } from './test-actions.js'
@@ -119,6 +119,8 @@ export const PAGED = inject('paged')
  * parity schema's order and its lines, saved with it, one to three of them
  * (0155); `active` the order form again, which `startPlane({ picks: true })`
  * publishes with a customer lookup that offers only active customers (0189);
+ * `returning` the order form again, which `startPlane({ returning: true })`
+ * publishes with `RETURNING_MOVES`, a placed order a draft again (0220);
  * `visit`, which `startPlane({ narrowed: true })` publishes (test-visits.ts).
  */
 export const ENGINES = [
@@ -136,6 +138,7 @@ export const ENGINES = [
     read: 'pg-order-read',
     withheld: 'pg-order-withheld',
     moves: 'pg-order-moves',
+    returning: 'pg-order-returning',
     unread: 'pg-order-unread',
     starting: 'pg-order-starting',
     party: 'pg-party',
@@ -160,6 +163,7 @@ export const ENGINES = [
     read: 'ms-order-read',
     withheld: 'ms-order-withheld',
     moves: 'ms-order-moves',
+    returning: 'ms-order-returning',
     unread: 'ms-order-unread',
     starting: 'ms-order-starting',
     party: 'ms-party',
@@ -264,6 +268,8 @@ export async function startPlane(
     views?: boolean
     /** An order form whose status the clerk moves from draft to placed to shipped, and never back (0112, 0127). */
     moves?: boolean
+    /** The same, with a move back from placed to draft: a step the clerk may take back (0220). */
+    returning?: boolean
     /** An order form whose status, which defaults to draft, the clerk neither reads nor writes (0149). */
     unread?: boolean
     /** An order form whose status starts at placed and whose group at Online, chosen over the generated base (0150). */
@@ -371,12 +377,13 @@ export async function startPlane(
     return reply.json<Record<string, unknown>>()
   }
   const views = options.views === true
-  for (const { connection, formId: order, versionColumn, read, withheld, moves, unread, starting, active } of ENGINES) {
+  for (const { connection, formId: order, versionColumn, read, withheld, moves, returning, unread, starting, active } of ENGINES) {
     for (const formId of [
       order,
       ...(options.paged === true ? [read] : []),
       ...(views ? [withheld] : []),
       ...(options.moves === true ? [moves] : []),
+      ...(options.returning === true ? [returning] : []),
       ...(options.unread === true ? [unread] : []),
       ...(options.starting === true ? [starting] : []),
       ...(options.picks === true ? [active] : []),
@@ -399,8 +406,8 @@ export async function startPlane(
           ? readOnly
           : formId === withheld
             ? { ...readOnly, fields: { ...base.fields, amount: { read: [], write: [] } } }
-            : formId === moves
-              ? { ...base, transitions: ORDER_MOVES, ...together('moves') }
+            : formId === moves || formId === returning
+              ? { ...base, transitions: formId === moves ? ORDER_MOVES : RETURNING_MOVES, ...(formId === moves ? together('moves') : {}) }
               : formId === unread
                 ? { ...base, fields: { ...base.fields, status: { read: [], write: [] } } }
                 : deletes

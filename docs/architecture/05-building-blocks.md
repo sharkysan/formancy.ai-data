@@ -700,12 +700,14 @@ the Angular half handed them through
 while its Opens say the same through `src/steady-offer.ts`
 ([0141](../decisions/0141-a-lookups-record-opens-below-the-record.md),
 [0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)); `src/state-step.ts` is which
-steps a record's state offers and every word of them, and
-`src/step-region.tsx` draws their buttons and the question each asks, once
+steps a record's state offers, which of them has a way back and every word of
+them, and `src/step-region.tsx` draws their buttons, the question one without a
+way back asks and what is said of one that is stored, once
 for both renderers, through a portal into the element each keeps under the
 state's control -- the Angular half told where through `src/angular-step.ts`,
 and the second press of a double press passed over by `src/second-press.ts` -- while `src/pane.tsx` saves a step as its Save saves
-([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)); `src/take-back.ts` is what of a save can go
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
+[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)); `src/take-back.ts` is what of a save can go
 back and every sentence said of it, `src/rows-back.ts` the same of the rows
 saved with a record, `src/last-save.ts` the open form's last save, held in
 memory, its Undo sent and its answer taken into every form that holds the

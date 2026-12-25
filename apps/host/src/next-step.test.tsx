@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { audit, paragraphs, unnamed } from './test-accessible.js'
 import {
   answer,
@@ -7,6 +8,7 @@ import {
   chooseRenderer,
   control,
   formLink,
+  lastSave,
   load,
   loaded,
   mount,
@@ -26,16 +28,18 @@ import type { Engine, Plane } from './test-plane.js'
  * A record's next step beside its state (0213), through the page and the
  * real server on both engines: the order form whose status the clerk moves
  * from draft to placed to shipped (test-plane.ts's ORDER_MOVES), as
- * moves.test.tsx opens it. step-region.test.tsx holds what the button and
+ * moves.test.tsx opens it, and the one whose placed order may be a draft
+ * again (RETURNING_MOVES). step-region.test.tsx holds what the button and
  * its question do, with no database; here it is that the server takes the
  * step as it takes a Save -- once, the typed work with it -- and refuses a
- * stale one, on either page (0210) and under both renderers.
+ * stale one, on either page (0210) and under both renderers, and that it
+ * takes the way back of a step taken without asking (0220).
  */
 
 let plane: Plane
 
 beforeAll(async () => {
-  plane = await startPlane({ moves: true })
+  plane = await startPlane({ moves: true, returning: true })
 })
 
 afterAll(async () => {
@@ -53,14 +57,14 @@ const ARRIVES = { timeout: 15_000 }
 /** What an update of a stale record answers, the server's sentence. */
 const STALE = 'The record changed since it was read. Reload it, review the changes, and save again.'
 
-/** A fresh placed order of tenant 1's, made beside the page. */
-async function placedOrder({ formId }: Engine): Promise<string> {
+/** A fresh order of tenant 1's in `status`, made beside the page. */
+async function orderIn(status: 'draft' | 'placed', { formId }: Engine): Promise<string> {
   const definition = await plane.clerk.form(formId)
   if (!definition.ok) throw new Error(definition.message)
   const source = definition.value.form.model.fields.find((field) => field.key === 'customer')?.optionsSource ?? ''
   const found = await plane.clerk.query(formId, source, { operation: 'create', search: 'Muster' })
   if (!found.ok || found.value.rows[0] === undefined) throw new Error('no customer to order for')
-  const created = await plane.clerk.create(formId, { customer: found.value.rows[0].token, order_date: EDGES.orderDate, status: 'placed', amount: '1' })
+  const created = await plane.clerk.create(formId, { customer: found.value.rows[0].token, order_date: EDGES.orderDate, status, amount: '1' })
   if (!created.ok || created.value.record === null) throw new Error('the order was not created')
   return created.value.record
 }
@@ -97,7 +101,7 @@ describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
   // the order in two versions. Not run where it was written: CI's is its
   // first run.
   test.each(RENDERERS)('in %s, ships an order with the note typed into it, in one save', async (renderer) => {
-    const record = await placedOrder(engine)
+    const record = await orderIn('placed', engine)
     const user = await openForm(plane, engine.moves)
     await load(user, record)
     await loaded(record)
@@ -122,6 +126,35 @@ describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
     expect(within(paper(renderer)).queryByRole('button', { name: /mark as/i })).toBeNull()
   })
 
+  // A clerk may make a placed order a draft again: one press places it,
+  // asks nothing and stores it once, a double press too. And what stands for
+  // the question is there: the server takes the move back as it takes any
+  // other (0112), which nothing without a server shows. Not run where it was
+  // written: CI's is its first run.
+  test.each(RENDERERS)('in %s, places a draft with one press, and takes it back', async (renderer) => {
+    const record = await orderIn('draft', engine)
+    const user = await openForm(plane, engine.returning)
+    await load(user, record)
+    await loaded(record)
+    const before = plane.sent.length
+    await user.dblClick(await step(renderer, 'Mark as placed'))
+    await said(renderer, /^Saved\.$/)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(record)} (Status). Undo`), ARRIVES)
+    expect(within(paper(renderer)).queryByRole('region', { name: /\?$/ })).toBeNull()
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Marked as placed.'), ARRIVES)
+    expect(writes(before)).toHaveLength(1)
+    expect((await stored(engine, record)).status).toBe('placed')
+    expect(await audit()).toEqual([])
+    expect(unnamed()).toEqual([])
+
+    await user.keyboard('{Control>}z{/Control}')
+    await waitFor(() => expect(lastSave()).toBe(`Taken back: Order ${recordKey(record)} (Status).`), ARRIVES)
+    expect(writes(before)).toHaveLength(2)
+    expect((await stored(engine, record)).status).toBe('draft')
+    const again = await step(renderer, 'Mark as placed')
+    await waitFor(() => expect(document.activeElement).toBe(again), ARRIVES)
+  })
+
   // A new order is in no state yet: no step, in either renderer.
   test('offers none on a new order', async () => {
     await openForm(plane, engine.moves)
@@ -131,7 +164,7 @@ describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
   // The order changed by somebody else since it was read: the step is
   // refused as a Save is, in the same notice, and the order is not shipped.
   test('refused stale, ships nothing and says so as Save does', async () => {
-    const record = await placedOrder(engine)
+    const record = await orderIn('placed', engine)
     const user = await openForm(plane, engine.moves)
     await load(user, record)
     await loaded(record)
@@ -149,7 +182,7 @@ describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
   // The everyday page draws the same record in another frame (0210): the
   // step is there too, and does the same.
   test('is offered and taken on the everyday page', async () => {
-    const record = await placedOrder(engine)
+    const record = await orderIn('placed', engine)
     const user = mount(plane.fetch, { page: 'everyday' })
     await signIn(user, TOKENS.clerk)
     await user.click(await formLink(engine.moves))

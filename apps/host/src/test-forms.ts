@@ -213,3 +213,9 @@ export const ORDER_MOVES: NonNullable<FormPolicy['transitions']> = {
     { from: 'placed', to: 'shipped', roles: ['clerk'] },
   ],
 }
+
+/** The same with a way back: a placed order may be a draft again, as in the live demo (0220). */
+export const RETURNING_MOVES: NonNullable<FormPolicy['transitions']> = {
+  ...ORDER_MOVES,
+  moves: [...ORDER_MOVES.moves, { from: 'placed', to: 'draft', roles: ['clerk'] }],
+}

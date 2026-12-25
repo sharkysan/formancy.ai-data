@@ -80,6 +80,9 @@ function after(at: Element | null): Element | undefined {
 }
 const afterGrid = (): Element | undefined => after(grid().closest('.grid-bench'))
 const afterSave = (): Element | undefined => after(screen.getByRole('button', { name: 'Save' }))
+const step = (name: string): Promise<HTMLElement> => screen.findByRole('button', { name }, ARRIVES)
+/** What is said in the form where a step of the state was (0220); null while it is not said. */
+const marked = (words: string): HTMLElement | null => screen.queryAllByRole('paragraph').find((paragraph) => paragraph.textContent === words) ?? null
 /** The line of order 1's saved note, and of its Undo. */
 const SAVED = 'Saved Order 1 (Notes). Undo'
 const BACK = 'Taken back: Order 1 (Notes).'
@@ -141,6 +144,63 @@ describe.each([
     expect(paneSays(renderer)).toBe('')
     expect(offered()).toBe(false)
     expect(await audit()).toEqual([])
+  })
+})
+
+// A step that can be moved straight back is taken by its one press because
+// Undo is there after it (0220): so Undo has to be, whichever way it is
+// asked for, and the step offered again once it is taken back.
+describe.each(['react', 'angular'] as const)('a step of the state and its Undo, under %s', (renderer) => {
+  // By the line's button, and by Ctrl+Z from the sentence, where the
+  // keyboard is after the step: gone with what it said, it leaves the
+  // keyboard on the step.
+  test('is taken at once, and back, by the button and by Ctrl+Z', async () => {
+    const data = memory()
+    const user = await orders(data, { renderer })
+    await open(user, 'note 1')
+    const PLACED = 'Saved Order 1 (Status). Undo'
+    const TAKEN_BACK = 'Taken back: Order 1 (Status).'
+
+    await user.click(await step('Mark as placed'))
+    await says(PLACED)
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as placed.')))
+    expect(data.stored('k1:1').answers['status']).toBe('placed')
+    expect(await audit()).toEqual([])
+    await user.click(undo())
+    await says(TAKEN_BACK)
+    expect({ stored: data.stored('k1:1').answers['status'], said: marked('Marked as placed.'), keyboard: focusedName() }).toEqual({
+      stored: 'draft',
+      said: null,
+      keyboard: 'Last save',
+    })
+
+    await user.click(await step('Mark as placed'))
+    await says(PLACED)
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as placed.')))
+    await user.keyboard('{Control>}z{/Control}')
+    await says(TAKEN_BACK)
+    await waitFor(() => expect(focusedName()).toBe('Mark as placed'))
+    expect({ stored: data.stored('k1:1').answers['status'], said: marked('Marked as placed.') }).toEqual({ stored: 'draft', said: null })
+    expect(data.sent.map(({ answers }) => answers['status'])).toEqual(['placed', 'draft', 'placed', 'draft'])
+  })
+
+  // Nothing comes back from shipped: it asks, and what it asks about is so
+  // -- no Undo after it, and Ctrl+Z does nothing.
+  test('asks first where there is no way back, and offers none after', async () => {
+    const data = memory()
+    data.change('k1:1', { status: 'placed' })
+    const user = await orders(data, { renderer })
+    await open(user, 'note 1')
+    await user.click(await step('Mark as shipped'))
+    const question = await screen.findByRole('region', { name: `${NAMES[renderer]} Mark as shipped?` }, ARRIVES)
+    expect(question.textContent).toContain('You cannot move it straight back.')
+    expect(data.sent).toEqual([])
+    await user.click(within(question).getByRole('button', { name: 'Mark it as shipped' }))
+    await says('Saved Order 1 (Status). You cannot move it back from shipped.')
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as shipped.')))
+    expect(offered()).toBe(false)
+    await user.keyboard('{Control>}z{/Control}')
+    expect({ sent: data.sent.length, stored: data.stored('k1:1').answers['status'] }).toEqual({ sent: 1, stored: 'shipped' })
   })
 })
 

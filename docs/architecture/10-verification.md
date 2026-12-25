@@ -633,6 +633,16 @@ on both pages and under both renderers (`last-save-line.test.tsx`). What the
 engines store of an Undo (`take-back-page.test.tsx`) and the browser's walk
 over one had their first run in CI.
 
+A step taken at once ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md))
+was written on 2026-12-25 without a database. What needs none ran and was
+watched failing, each rule broken on its own: which step is taken by one press
+and which asks, what a second press does, where the keyboard is and what is said
+after each answer, under both renderers
+(`apps/host/src/step-region.test.tsx`), and a step and its Undo on the page
+itself over records from memory (`last-save-line.test.tsx`). The step and its
+way back on both engines (`next-step.test.tsx`) and the browser's walk over
+them had their first run in CI.
+
 What the page calls a record
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md))
 was changed on 2026-12-25 without a database. What needs none ran and was
@@ -1152,10 +1162,14 @@ the page's status lines said (`scripts/browser-walk.mjs`), since a timeout names
 only what was waited for.
 It fails when a double press on a step under a record's state takes it,
 when the step's question does not take the keyboard or its next Tab is not
-Keep it, when a rule of `host.css` reaches a paper with a step on it, and
-when a step taken with a note typed does not leave both in the database and
-the keyboard on the state (`apps/host/scripts/browser/stepping.mjs`,
-[0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+Keep it, when a rule of `host.css` reaches a paper with a step on it, or with
+what is said of one, and when a step taken with a note typed does not leave both in the database and
+the keyboard on what is said where it was; and, of a step with a way back, when
+a double press does not take it, takes it and the step back too, or leaves the
+keyboard elsewhere, and when Ctrl+Z there does not take it back in the database
+and leave the keyboard on the step (`apps/host/scripts/browser/stepping.mjs`,
+[0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
+[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
 It fails when the line that says what was saved is not in the window, or moves
 Save as it arrives but clear of itself, when a double press on Save, or the
 second of one on Undo, takes the save back, when one Tab from Save or from the

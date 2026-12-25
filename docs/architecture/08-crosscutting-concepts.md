@@ -926,6 +926,13 @@ user interface is the rule, and this is what each part of it rests on.
   land; on the paper the page draws it with no
   style of its own
   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+  A step its person may move straight back is taken at the one press, with Undo
+  after it, and one they may not asks first. Its button goes with what it did,
+  and leaves a sentence in its place that says so and holds the keyboard, where
+  no key does anything, never a control that would change what was just done;
+  the sentence is no live region, since the save has been heard, and goes when
+  it is no longer true
+  ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
   What was saved last is a line in sight of whoever saved it, in every layout and
   window, whose Undo goes with the next thing done and never with time; it is a live region that is there before it
   speaks, its button in it, so that who hears the save hears that it can be

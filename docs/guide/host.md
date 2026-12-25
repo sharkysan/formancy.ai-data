@@ -173,16 +173,22 @@ The levels are in the page's memory, so a reload starts on the records
 ([0090](../decisions/0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md)).
 Where the policy holds a record's state to its moves and you may move it to
 one or two others from where it is, a button for each stands under the
-state: "Mark as shipped". It asks first, under the button, with the keyboard
-on the question: Tab reaches Keep it, then the answer, and Escape is Keep
-it. The question says "You cannot move it straight back." where you may not.
-With anything typed into the record, or a row saved with it changed, it is
-"Save and mark as shipped", and one save stores both. That save is
-Save's, and so is what the page says of it; where nothing could be sent --
-a required field empty, say -- the state goes back to where it was. A new
-record has no step, nor has one that may go to three states or more, and
-the next step is there once you open the record again
-([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+state: "Mark as placed". One press takes a step you may move straight back,
+and Undo is there if it was the wrong one. A step you may not, "Mark as
+shipped", asks first, under the button, with the keyboard on the question,
+which says "You cannot move it straight back.": Tab reaches Keep it, then the
+answer, and Escape is Keep it. While another save of the record is unanswered
+every step asks, and its answer waits for it. With anything typed into the
+record, or a row saved with it changed, it is "Save and mark as shipped", and
+one save stores both. That save is Save's, and so is what the page says of it;
+where nothing could be sent -- a required field empty, say -- the state goes
+back to where it was. Once it is stored, "Marked as placed." stands where the
+button was, with the keyboard on it if it was on the button, until you choose
+another state, take the save back or open the record again. A new record has no
+step, nor has one that may go to three states or more. After a step the way
+back is offered at once, and the next step once you open the record again
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
+[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
 Once you have saved a record, a line says so and names what you changed --
 "Saved Order 63 (Order date)." -- with Undo beside it. It is under the
 list where the list is beside the record or alone in the window, one Tab from

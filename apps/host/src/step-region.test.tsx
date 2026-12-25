@@ -13,8 +13,10 @@ import type { WithRows } from './with-rows.js'
 
 /*
  * A record's next step beside its state (0213), on the pane that draws the
- * record, under each renderer: where the button is, what its question does
- * with the keyboard, what is sent, and what each of Save's answers does.
+ * record, under each renderer: where the button is, which step asks first and
+ * which is taken by its one press (0220), what the question does with the
+ * keyboard, what is sent, what each of Save's answers does, and what is said
+ * where the step was.
  * Without a database: the pane is given a session over a client of its own,
  * which keeps what it is asked to write and answers what the case says --
  * so an answer can be held, and two requests compared whole. next-step.test.tsx
@@ -22,8 +24,9 @@ import type { WithRows } from './with-rows.js'
  *
  * Found by role and accessible name (formancy.ai 0034). Read off the DOM,
  * because the accessibility tree has nothing to say of it: the part a button
- * stands in, a theme's and with no role by design (formancy.ai 0233), and
- * `aria-disabled`, which Testing Library's role queries do not filter on.
+ * stands in, a theme's and with no role by design (formancy.ai 0233),
+ * `aria-disabled`, which Testing Library's role queries do not filter on, and
+ * that a sentence is in no live region and in nobody's Tab order.
  */
 
 beforeAll(() => {
@@ -46,6 +49,18 @@ const MOVES: NonNullable<PublishedForm['moves']> = {
     { state: 'placed', label: 'Placed' },
     { state: 'shipped', label: 'Shipped' },
   ],
+}
+
+/** The live demo's moves: a draft is placed and a placed order is a draft again, and nothing comes back from shipped. */
+const BOTH_WAYS: NonNullable<PublishedForm['moves']> = {
+  ...MOVES,
+  moves: [
+    { from: null, to: 'draft' },
+    { from: 'draft', to: 'placed' },
+    { from: 'placed', to: 'draft' },
+    ...MOVES.moves.filter(({ from }) => from === 'placed'),
+  ],
+  labels: [{ state: 'draft', label: 'Draft' }, ...MOVES.labels],
 }
 
 /** An order as the server serves it: its amount required, and its status, a select of the values its column's check lists (0152), held to `moves`. */
@@ -75,6 +90,7 @@ function definition(moves: PublishedForm['moves'] = MOVES, operations: Published
 }
 
 const RECORD = { record: 'k1:7', version: '3', answers: { amount: '5', status: 'placed', notes: 'as stored' } }
+const DRAFT = { ...RECORD, answers: { ...RECORD.answers, status: 'draft' } }
 
 type Update = Parameters<DataClient['update']>[1]
 
@@ -129,13 +145,23 @@ const steps = (): string[] =>
     .filter((text) => / as /.test(text))
 const status = (): HTMLSelectElement => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' })
 const unavailable = (element: HTMLElement): boolean => element.getAttribute('aria-disabled') === 'true'
+/** What is said where the step was, once it is stored; null while it is not said. */
+const marked = (words = 'Marked as placed.'): HTMLElement | null =>
+  screen.queryAllByRole('paragraph').find((paragraph) => paragraph.textContent === words) ?? null
+/** One press of the mouse, the browser counting it as the `detail`th of its place. False where it was told not to move the focus. */
+function press(on: HTMLElement, detail: number): boolean {
+  const moves = fireEvent.mouseDown(on, { detail })
+  fireEvent.mouseUp(on, { detail })
+  fireEvent.click(on, { detail })
+  return moves
+}
 
 describe.each(['react', 'angular'] as const)('a record’s next step under %s', (renderer: Renderer) => {
   const name = NAMES[renderer]
   /** The question by its name: the pane's, then its own words. */
   const question = (words = 'Mark as shipped?'): HTMLElement => screen.getByRole('region', { name: `${name} ${words}` })
   /** What the question says while its answer waits, in the status line that is there before it speaks. */
-  const waiting = (): string => within(question()).getByRole('status').textContent ?? ''
+  const waiting = (words?: string): string => within(question(words)).getByRole('status').textContent ?? ''
   const noQuestion = (): void => expect(screen.queryByRole('region', { name: /\?$/ })).toBeNull()
   /** The pane's line, the first status in it. */
   const line = (): string => within(screen.getByRole('region', { name })).getAllByRole('status')[0]?.textContent ?? ''
@@ -145,6 +171,13 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     session.open(RECORD)
     return session
   }
+  /** A draft, whose one step its person may take back. */
+  const returning = (client: DataClient): Session => {
+    const session = opened(client, BOTH_WAYS)
+    session.open(DRAFT)
+    return session
+  }
+  const place = (): Promise<HTMLElement> => screen.findByRole('button', { name: 'Mark as placed' }, ARRIVES)
 
   // The button belongs to the state: under its control, in the place the
   // renderer gives a host there, where the theme dresses it and the page
@@ -183,7 +216,7 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     }
   })
 
-  // It asks before anything is sent: the keyboard on the question, the
+  // With no way back it asks before anything is sent: the keyboard on the question, the
   // first Tab on the harmless answer and the next on the one that takes the
   // step, Escape and Keep it both giving the keyboard back to the button.
   test('asks first, in place, and Keep it and Escape send nothing', async () => {
@@ -240,13 +273,6 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     const { client, sent } = recording(stores)
     await drawn(opened(client))
     const step = await screen.findByRole('button', { name: 'Mark as shipped' }, ARRIVES)
-    // fireEvent answers false where the press was told not to move the focus.
-    const press = (on: HTMLElement, detail: number): boolean => {
-      const moves = fireEvent.mouseDown(on, { detail })
-      fireEvent.mouseUp(on, { detail })
-      fireEvent.click(on, { detail })
-      return moves
-    }
     expect(press(step, 1)).toBe(true)
     await waitFor(() => expect(document.activeElement).toBe(question()))
     expect(press(button('Save'), 2)).toBe(false)
@@ -270,8 +296,10 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
   })
 
   // What goes is what choosing the state and pressing Save sends, the two
-  // requests compared whole, and the page says what it says of that save;
-  // the keyboard, whose question is gone, is on the state it moved.
+  // requests compared whole, and the page says what it says of that save.
+  // The keyboard, whose question is gone, is on what is said where the
+  // button was: on the state, where it went before, Arrow Down moved the
+  // order on unasked.
   test('sends what choosing the state and pressing Save sends', async () => {
     const byHand = recording(stores)
     const user = await drawn(opened(byHand.client))
@@ -288,7 +316,8 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     await waitFor(() => expect(line()).toBe('Saved.'))
     expect(byStep.sent).toHaveLength(1)
     expect(byStep.sent).toEqual(byHand.sent)
-    await waitFor(() => expect(document.activeElement).toBe(status()))
+    await waitFor(() => expect(marked('Marked as shipped.')).not.toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as shipped.')))
     expect({ steps: steps(), status: status().value }).toEqual({ steps: [], status: 'shipped' })
     noQuestion()
   })
@@ -364,7 +393,7 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     expect(paragraphs(notice)[0]).toBe(STALE)
     await waitFor(() => expect(document.activeElement).toBe(notice))
     noQuestion()
-    expect(status().value).toBe('shipped')
+    expect({ status: status().value, said: marked('Marked as shipped.') }).toEqual({ status: 'shipped', said: null })
   })
 
   // A required field emptied: the form refuses and nothing is sent, so the
@@ -429,5 +458,310 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     await user.selectOptions(status(), 'placed')
     await waitFor(() => expect(steps()).toEqual(['Mark as shipped']))
     noQuestion()
+  })
+
+  // A step this person may move straight back is taken by its one press:
+  // Undo is there for the one taken by mistake (0217), and a question before
+  // each of forty is what the button was to spare. What goes is Save's own
+  // request. Said where the button was, ahead of whatever is offered next,
+  // for who reads there -- and once: a live region would say it a third time,
+  // after the pane's line and the last save's.
+  test('with a way back, is taken by its one press, and said where it was', async () => {
+    const byHand = recording(stores)
+    const user = await drawn(returning(byHand.client))
+    await waitFor(() => expect(status().value).toBe('draft'), ARRIVES)
+    await user.selectOptions(status(), 'placed')
+    await user.click(button('Save'))
+    await waitFor(() => expect(line()).toBe('Saved.'))
+    cleanup()
+
+    const byStep = recording(stores)
+    const again = await drawn(returning(byStep.client))
+    await again.click(await place())
+    noQuestion()
+    await waitFor(() => expect(line()).toBe('Saved.'))
+    expect(byStep.sent).toHaveLength(1)
+    expect(byStep.sent).toEqual(byHand.sent)
+    await waitFor(() => expect(marked()).not.toBeNull())
+    const said = marked() as HTMLElement
+    await waitFor(() => expect(document.activeElement).toBe(said))
+    expect({
+      under: said.closest('[data-formancy-field-path="status"]') !== null,
+      live: said.closest('[role="status"], [role="alert"], [aria-live]') !== null,
+      tab: said.tabIndex,
+      status: status().value,
+      steps: steps(),
+      next: said.compareDocumentPosition(button('Mark as draft')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    }).toEqual({ under: true, live: false, tab: -1, status: 'placed', steps: ['Mark as draft'], next: Node.DOCUMENT_POSITION_FOLLOWING })
+    expect(await audit()).toEqual([])
+    expect(unnamed()).toEqual([])
+  })
+
+  // The button has said that it saves the typed work too, as Save does, and
+  // Save never asked.
+  test('with a way back, saves typed work with its one press', async () => {
+    const { client, sent } = recording(stores)
+    const user = await drawn(returning(client))
+    await place()
+    await user.type(screen.getByRole('textbox', { name: 'Notes' }), '!')
+    await user.click(await screen.findByRole('button', { name: 'Save and mark as placed' }))
+    noQuestion()
+    await waitFor(() => expect(document.activeElement).toBe(marked()))
+    expect(sent.map(({ answers }) => answers)).toEqual([{ amount: '5', status: 'placed', notes: 'as stored!' }])
+  })
+
+  // While its save is out the button stays under the pointer and does
+  // nothing: gone, the second press of a double press would land on what
+  // moved up; and pressed again, it would send the version its own save is
+  // moving past.
+  test('with a way back, is taken once, however often it is pressed', async () => {
+    const { client, sent, hold, answer } = recording(stores)
+    hold()
+    const user = await drawn(returning(client))
+    const step = await place()
+    await user.dblClick(step)
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect({ same: button('Mark as placed') === step, unavailable: unavailable(step), said: marked() }).toEqual({ same: true, unavailable: true, said: null })
+    await user.click(step)
+    expect(document.activeElement).toBe(step)
+    await user.keyboard('{Enter>3/}')
+    noQuestion()
+    answer()
+    await waitFor(() => expect(document.activeElement).toBe(marked()))
+    expect(sent).toHaveLength(1)
+  })
+
+  // Answered before the double press is over, the second press lands where
+  // the page has changed: on the step back, which is offered in the same
+  // place, or on Save. It does nothing anywhere, and leaves the keyboard on
+  // what was said; the person's next press does what it says.
+  test('with a way back, does nothing at the second press, wherever it lands', async () => {
+    const { client, sent } = recording(stores)
+    await drawn(returning(client))
+    for (const at of ['Mark as draft', 'Save']) {
+      expect(press(await place(), 1)).toBe(true)
+      await waitFor(() => expect(document.activeElement).toBe(marked()))
+      const before = sent.length
+      expect(press(button(at), 2)).toBe(false)
+      expect({ sent: sent.length, keyboard: document.activeElement === marked() }).toEqual({ sent: before, keyboard: true })
+      expect(press(button('Mark as draft'), 1)).toBe(true)
+      await waitFor(() => expect(document.activeElement).toBe(marked('Marked as draft.')))
+      expect(marked()).toBeNull()
+    }
+    expect(sent.map(({ answers }) => answers['status'])).toEqual(['placed', 'draft', 'placed', 'draft'])
+  })
+
+  // The first press of a double press may be another control's -- a row's,
+  // which shows its record where the list was -- and its second land here.
+  test('with a way back, takes no press the browser counts as a second one', async () => {
+    const { client, sent } = recording(stores)
+    await drawn(returning(client))
+    press(await place(), 2)
+    noQuestion()
+    expect({ sent, status: status().value }).toEqual({ sent: [], status: 'draft' })
+  })
+
+  // Enter held down on Keep it: the question goes, and the keyboard is on
+  // the button with the key still down. One press takes the step now, so
+  // the answer that keeps the record as it is would move it.
+  test('with a way back, is not taken by the Enter that kept it', async () => {
+    const { client, sent, hold, answer } = recording(stores)
+    hold()
+    const user = await drawn(returning(client))
+    await place()
+    await user.click(button('Save'))
+    await user.click(button('Mark as placed'))
+    answer()
+    await waitFor(() => expect(unavailable(button('Mark it as placed'))).toBe(false))
+    button('Keep it').focus()
+    await user.keyboard('{Enter>4/}')
+    await waitFor(() => expect(document.activeElement).toBe(button('Mark as placed')))
+    noQuestion()
+    expect(sent).toHaveLength(1)
+  })
+
+  // Another save out: the step cannot go yet, and a button that did nothing
+  // would look broken. Its question has a place to say that it waits, and
+  // says nothing of a move that cannot be taken back.
+  test('with a way back, asks while another save of the record is out', async () => {
+    const { client, sent, hold, answer } = recording(stores)
+    hold()
+    const user = await drawn(returning(client))
+    await place()
+    await user.click(button('Save'))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    await user.click(button('Mark as placed'))
+    await waitFor(() => expect(waiting('Mark as placed?')).toBe(SAVE_OUT))
+    expect(paragraphs(question('Mark as placed?'))).toContain('Status goes from Draft to Placed, and the record is saved at once.')
+    expect(sent).toHaveLength(1)
+    answer()
+    await waitFor(() => expect(unavailable(button('Mark it as placed'))).toBe(false))
+    await user.click(button('Mark it as placed'))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    answer()
+    await waitFor(() => expect(marked()).not.toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(marked()))
+    noQuestion()
+    expect(sent.map(({ answers }) => answers['status'])).toEqual(['draft', 'placed'])
+  })
+
+  // A placed order may be shipped, which asks, or be a draft again, which
+  // does not. The question left open would say "Saving…" of the shipping
+  // while the order goes the other way.
+  test('with a way back, closes the question asked about the other', async () => {
+    const { client, sent, hold, answer } = recording(stores)
+    hold()
+    const user = await drawn(opened(client, BOTH_WAYS))
+    await user.click(await screen.findByRole('button', { name: 'Mark as shipped' }, ARRIVES))
+    await waitFor(() => expect(document.activeElement).toBe(question()))
+    await user.click(button('Mark as draft'))
+    noQuestion()
+    expect(['Mark as draft', 'Mark as shipped'].map((each) => unavailable(button(each)))).toEqual([true, true])
+    answer()
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as draft.')))
+    expect(sent.map(({ answers }) => answers['status'])).toEqual(['draft'])
+  })
+
+  // Not stored, nothing is said to be, and each of Save's answers leaves the
+  // keyboard where Save's does: on the notice, and the draft kept.
+  test('with a way back, answered stale, opens the notice Save opens', async () => {
+    const user = await drawn(returning(recording(isStale).client))
+    await user.click(await place())
+    const notice = await screen.findByRole('region', { name: `${name} Not saved` }, ARRIVES)
+    await waitFor(() => expect(document.activeElement).toBe(notice))
+    expect({ status: status().value, said: marked() }).toEqual({ status: 'placed', said: null })
+  })
+
+  // Refused by the form, nothing is sent and the state goes back: left at
+  // Placed, the Save that stores the corrected amount would place the order.
+  test('with a way back, refused by the form, sends nothing and leaves the state where it is', async () => {
+    const { client, sent } = recording(stores)
+    const user = await drawn(returning(client))
+    await place()
+    await user.clear(screen.getByRole('textbox', { name: /^Amount/ }))
+    await user.click(await screen.findByRole('button', { name: 'Save and mark as placed' }))
+    const problem = await screen.findByRole('link', { name: /Amount/ }, ARRIVES)
+    await waitFor(() => expect(document.activeElement?.contains(problem)).toBe(true), ARRIVES)
+    expect({ sent, status: status().value, steps: steps(), said: marked() }).toEqual({
+      sent: [],
+      status: 'draft',
+      steps: ['Save and mark as placed'],
+      said: null,
+    })
+  })
+
+  // Held as Save is held (0053): the line says why, and the keyboard is
+  // still on the button, which is still there.
+  test('with a way back, held as Save is held, leaves the keyboard on its button', async () => {
+    const { client, sent } = recording(stores)
+    const session = returning(client)
+    const user = await drawn(session)
+    session.hold('A deletion of this record has not been answered yet; nothing was sent.')
+    const step = await place()
+    await user.click(step)
+    await waitFor(() => expect(line()).toBe('A deletion of this record has not been answered yet; nothing was sent.'))
+    await waitFor(() => expect(unavailable(step)).toBe(false))
+    expect(document.activeElement).toBe(step)
+    expect({ sent, status: status().value, said: marked() }).toEqual({ sent: [], status: 'draft', said: null })
+  })
+
+  // Safari gives a button pressed with the mouse no keyboard: it is on
+  // whatever holds the button, the page's main, and the next Tab would start
+  // from the top of the page.
+  test('with a way back, has the keyboard after a press that gave its button none', async () => {
+    await drawn(returning(recording(stores).client))
+    const step = await place()
+    screen.getByRole('textbox', { name: 'Notes' }).focus()
+    fireEvent.click(step, { detail: 1 })
+    await waitFor(() => expect(marked()).not.toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(marked()))
+  })
+
+  // Taken elsewhere by the person while the save was out, the keyboard is
+  // theirs: moved to the sentence, the rest of the word would be lost.
+  test('with a way back, leaves the keyboard where the person has gone on', async () => {
+    const { client, hold, answer } = recording(stores)
+    hold()
+    const user = await drawn(returning(client))
+    await user.click(await place())
+    const notes = screen.getByRole('textbox', { name: 'Notes' })
+    await user.type(notes, '!')
+    answer()
+    await waitFor(() => expect(marked()).not.toBeNull())
+    expect(document.activeElement).toBe(notes)
+  })
+
+  // Said only while it is true. The state chosen anew in the form: the
+  // sentence would stand under a select that says Draft -- and it does not
+  // come back with the state, as no question does.
+  test('is said no more once the state is chosen anew', async () => {
+    const user = await drawn(returning(recording(stores).client))
+    await user.click(await place())
+    await waitFor(() => expect(marked()).not.toBeNull())
+    await user.selectOptions(status(), 'draft')
+    await waitFor(() => expect(marked()).toBeNull())
+    expect(document.activeElement).toBe(status())
+    await user.selectOptions(status(), 'placed')
+    await waitFor(() => expect(steps()).toEqual(['Mark as draft']))
+    expect(marked()).toBeNull()
+  })
+
+  // And for as long as it is: a note saved since, or the next step refused by
+  // the form, which sent nothing, leaves the order placed.
+  test('is still said after another save, and after a step that sent nothing', async () => {
+    const { client, sent } = recording(stores)
+    const user = await drawn(returning(client))
+    await user.click(await place())
+    await waitFor(() => expect(marked()).not.toBeNull())
+    await user.type(screen.getByRole('textbox', { name: 'Notes' }), '!')
+    await user.click(button('Save'))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    await waitFor(() => expect(steps()).toEqual(['Mark as draft']))
+    expect(marked()).not.toBeNull()
+    await user.clear(screen.getByRole('textbox', { name: /^Amount/ }))
+    await user.click(await screen.findByRole('button', { name: 'Save and mark as draft' }))
+    await screen.findByRole('link', { name: /Amount/ }, ARRIVES)
+    expect({ said: marked() !== null, status: status().value, sent: sent.length }).toEqual({ said: true, status: 'placed', sent: 2 })
+  })
+
+  // Taken back (0217) by somebody whose keyboard is on the sentence, by
+  // Ctrl+Z: it goes with what it said, and the keyboard is on the step,
+  // offered again, not at the top of the page.
+  test('is said no more once the save is taken back, and the keyboard is on the step', async () => {
+    const session = returning(recording(stores).client)
+    const user = await drawn(session)
+    await user.click(await place())
+    await waitFor(() => expect(document.activeElement).toBe(marked()))
+    act(() => void session.restored({ ...DRAFT, version: '5' }))
+    await waitFor(() => expect(marked()).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(button('Mark as placed')))
+  })
+
+  // The record opened again is a form nothing was done in yet.
+  test('is said no more once the record is opened again', async () => {
+    const session = returning(recording(stores).client)
+    const user = await drawn(session)
+    await user.click(await place())
+    await waitFor(() => expect(marked()).not.toBeNull())
+    act(() => void session.open({ ...RECORD, version: '4' }))
+    await screen.findByRole('button', { name: 'Mark as shipped' }, ARRIVES)
+    expect(marked()).toBeNull()
+  })
+
+  // Stored, and in another state than was asked for: a trigger keeps an
+  // order with no line a draft. "Marked as placed." would be untrue.
+  test('is not said of a record the database keeps in another state', async () => {
+    const { client, sent } = recording((request) => stores({ ...request, answers: { ...request.answers, status: 'draft' } }))
+    const user = await drawn(returning(client))
+    const step = await place()
+    await user.click(step)
+    await waitFor(() => expect(line()).toBe('Saved.'))
+    await waitFor(() => expect(unavailable(step)).toBe(false))
+    expect({ sent: sent.length, status: status().value, said: marked(), keyboard: document.activeElement === step }).toEqual({
+      sent: 1,
+      status: 'draft',
+      said: null,
+      keyboard: true,
+    })
   })
 })

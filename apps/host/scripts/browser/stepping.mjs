@@ -1,14 +1,24 @@
-// A record's next step beside its state in the browser (0213), on the
+// A record's next step beside its state in the browser (0213, 0220), on the
 // action order the plane publishes, whose status its clerk moves from open
-// to closed: the button under Status in each renderer's paper, with no rule
-// of host.css selecting anything there; a double press on it, which asks
-// and takes nothing, and a press the browser counts as the second of a
-// double press landing on the answer, as it does where the browser scrolled
-// the question into view under the pointer, which takes nothing either; the
-// question taking the keyboard, Keep it the next Tab, Escape giving the
-// keyboard back to the button; and the step taken from the keyboard with a
-// note typed, both in the database after one save and the keyboard on
-// Status -- each state measured by the gate's `measured` on the way, colour
+// to closed, for good, and from open to held and back.
+//
+// The step to closed asks: the button under Status in each renderer's paper,
+// with no rule of host.css selecting anything there; a double press on it,
+// which asks and takes nothing, and a press the browser counts as the second
+// of a double press landing on the answer, as it does where the browser
+// scrolled the question into view under the pointer, which takes nothing
+// either; the question taking the keyboard, Keep it the next Tab, Escape
+// giving the keyboard back to the button; and the step taken from the
+// keyboard with a note typed, both in the database after one save and the
+// keyboard on what is said where the button was.
+//
+// The step to held does not: a double press on it takes it, once, and asks
+// nothing; the keyboard is on what is said where it was; and a press counted
+// as the second of a double press, on the step back that stands there then,
+// takes nothing. From the sentence Ctrl+Z takes the step back, in the
+// database too, and the keyboard is on the step, offered again.
+//
+// Each state is measured by the gate's `measured` on the way, colour
 // contrast and target size among it.
 //
 // PostgreSQL only, as the gate is. What the engines answer is
@@ -24,17 +34,28 @@ import { carryOn } from './workspace.mjs'
 
 const formLink = (page, id) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${id}`, exact: true })
 const paper = (page, name) => page.getByRole('region', { name, exact: true }).getByRole('form', { name: `Order, ${name}`, exact: true })
-const status = (page, name) => paper(page, name).getByRole('combobox', { name: /^Status\b/ })
 const button = (page, name, words) => paper(page, name).getByRole('button', { name: words, exact: true })
 const question = (page, name, words) => paper(page, name).getByRole('region', { name: `${name} ${words}?`, exact: true })
+/** What is said where a step was, once the record is stored in the state it moved to. */
+const said = (page, name, state) => paper(page, name).getByText(`Marked as ${STATE_WORDS[state].toLowerCase()}.`, { exact: true })
+/** A press at the middle of `target` that the browser counts as the second of a double press. */
+async function pressSecond(page, target) {
+  await target.scrollIntoViewIfNeeded()
+  const box = await target.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+}
 
 const closed = STATE_WORDS.closed.toLowerCase()
 const MARK = `Mark as ${closed}`
 const SAVE_AND_MARK = `Save and mark as ${closed}`
+const HOLD = `Mark as ${STATE_WORDS.held.toLowerCase()}`
+const REOPEN = `Mark as ${STATE_WORDS.open.toLowerCase()}`
 
 /** The states, in order; `run` holds this width's pass. */
 export function stepJourney(plane, { check }, run) {
-  const at = { record: '', note: `stepped at width ${String(run.customer)}` }
+  const at = { record: '', returning: '', note: `stepped at width ${String(run.customer)}` }
   /** What is wrong with the order still being open, as the database's owner reads it, or null. */
   const stillOpen = async () => {
     const stored = await plane.actionOrderOf(at.record)
@@ -64,12 +85,7 @@ export function stepJourney(plane, { check }, run) {
         const asked = question(page, 'React', MARK)
         await asked.waitFor(WITHIN)
         check('a double press on a step: the keyboard is on its question', await landsOn(page, asked))
-        const answer = button(page, 'React', `Mark it as ${closed}`)
-        await answer.scrollIntoViewIfNeeded()
-        const box = await answer.boundingBox()
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-        await page.mouse.down({ clickCount: 2 })
-        await page.mouse.up({ clickCount: 2 })
+        await pressSecond(page, button(page, 'React', `Mark it as ${closed}`))
         check(
           'the second press of a double press on its answer takes nothing',
           (await asked.count()) === 1 && (await asked.getByText('Saving…', { exact: true }).count()) === 0 ? await stillOpen() : 'the step was taken',
@@ -105,7 +121,43 @@ export function stepJourney(plane, { check }, run) {
         const stored = await plane.actionOrderOf(at.record)
         check('one save stored the state and the note typed', stored.status === 'closed' && stored.note === at.note ? null : JSON.stringify(stored))
         await asked.waitFor({ state: 'detached', ...WITHIN })
-        check('and the keyboard is on the state it moved', await landsOn(page, status(page, 'Angular')))
+        check('and the keyboard is on what is said where the step was', await landsOn(page, said(page, 'Angular', 'closed')))
+      },
+    ],
+    [
+      'A step with a way back, taken',
+      async (page) => {
+        at.returning = await plane.actionOrder()
+        await open(page, at.returning)
+        await button(page, 'React', HOLD).waitFor(WITHIN)
+        await button(page, 'React', HOLD).dblclick()
+        const done = said(page, 'React', 'held')
+        await done.waitFor(WITHIN)
+        check('a double press on a step with a way back takes it: the keyboard is on what is said where it was', await landsOn(page, done))
+        const found = await rulesReaching(paper(page, 'React'))
+        check(
+          'the paper with what is said on it: no rule of host.css selects anything on it',
+          found.reached.length === 0 ? null : found.reached.slice(0, 6).join('; '),
+        )
+        await pressSecond(page, button(page, 'React', REOPEN))
+        // Taken, the button would be unavailable while its save is out, and gone after it.
+        const back = await button(page, 'React', REOPEN).evaluateAll((buttons) => buttons.map((each) => each.getAttribute('aria-disabled')))
+        const stored = await plane.actionOrderOf(at.returning)
+        check(
+          'and the second press of a double press takes nothing, on the step back that stands there then',
+          stored.status === 'held' && back.length === 1 && back[0] === null ? null : JSON.stringify({ stored, back }),
+        )
+      },
+    ],
+    [
+      'A step, taken back',
+      async (page) => {
+        // The gate's measure took the keyboard off the page: given back to the sentence first.
+        await said(page, 'React', 'held').focus()
+        await page.keyboard.press('Control+z')
+        await until(async () => (await plane.actionOrderOf(at.returning)).status === 'open', 'Ctrl+Z never took the step back')
+        check('Ctrl+Z takes the step back: the keyboard is on the step, offered again', await landsOn(page, button(page, 'React', HOLD)))
+        check('and nothing is said of it any more', (await said(page, 'React', 'held').count()) === 0 ? null : 'it still says that the order is held')
       },
     ],
     [

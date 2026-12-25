@@ -112,7 +112,8 @@ type Notice = { kind: 'stale' | 'refused' | 'declined' | 'unknown'; message: str
  * A saved record whose state its person may move to one or two others
  * offers each as a button under the state's control, in the paper (0213,
  * step-region.tsx): drawn by the page into an element the renderer keeps
- * for it, and, once its question is answered, saved as Save saves.
+ * for it, and saved as Save saves -- at once where they may move it straight
+ * back, else once its question is answered (0220).
  */
 export function Pane({
   session,

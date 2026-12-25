@@ -43,6 +43,12 @@ which are kept unchanged under a heading of their own below it (0171).
   `k1:38`", which nobody at a desk can read. A test or script that finds the
   page's controls by name needs the new ones, and Record token, which still
   takes `k1:38`, says how one is typed.
+- **A step of a record's state that can be moved back is taken at once**
+  ([0220](docs/decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)):
+  "Mark as placed" by one press, with Undo after it, where the person may make
+  a placed order a draft again. One with no way back still asks. "Marked as
+  placed." then stands where the button was, with the keyboard on it and no
+  longer on the state, which Arrow Down changed.
 - **A row saved in the grid is said on that line**, no longer on the grid's
   own ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),
   a step of a record's state says that it cannot be moved straight back
