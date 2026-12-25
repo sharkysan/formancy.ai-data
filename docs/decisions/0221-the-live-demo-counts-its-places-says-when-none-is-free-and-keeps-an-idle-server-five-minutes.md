@@ -17,8 +17,8 @@
     reads so in the list and in the refusal; whoever has a server signs in to it
     still, counted or not; a server that ends, or is found stopped, and a start
     that failed free their place, and nothing is stored once none is held; a
-    server in use is told of once a minute; and a count that cannot be asked
-    turns nobody away.
+    server in use is told of once a minute; the list says how many are free; and a
+    count that cannot be asked turns nobody away, and says null there.
   - `apps/host/src/persona-full.test.tsx` -- the page says so before a press, a
     press sends nothing, the page looks again by itself and gives the buttons
     back, and a press that came too late waits, the keyboard where it was.
@@ -56,6 +56,11 @@ yet is ([0029](0029-a-host-renders-a-published-form-through-one-client.md)). The
 page looks again every 20 s and gives them back once a place is free. A sign-in
 that comes too late is refused at once, with a code of its own, `demo-full`, and
 the page waits as if it had known.
+
+**The list says how many are free**, `free` in `GET /data/demo/session`, and null
+where the count did not answer. The page shows nothing of it: it is for whoever
+runs the demo, who could otherwise not tell a count that works from one that lets
+everybody in until ten are there.
 
 **Whoever has a server is never turned away from it.** They hold a place, and
 sign in to it again as somebody else too.

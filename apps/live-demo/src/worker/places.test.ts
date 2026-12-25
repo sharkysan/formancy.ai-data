@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { IDLE_MINUTES, MAX_INSTANCES, PLACE_HELD_MS, PLACE_TOLD_MS } from './limits.js'
-import { current, fullSaid, keep, look, release, take } from './places.js'
+import { current, fullSaid, keep, look, release, stand, take } from './places.js'
 import type { Held } from './places.js'
 
 /**
@@ -57,6 +57,16 @@ describe('a place', () => {
     expect(kept['forgotten']).toBe(NOW + PLACE_HELD_MS)
     expect(Object.keys(kept)).toHaveLength(MAX_INSTANCES + 1)
     expect(keep(kept, 'forgotten', NOW + MINUTE)['forgotten']).toBe(NOW + MINUTE + PLACE_HELD_MS)
+  })
+
+  // The one sign outside the demo that the count counts: whoever runs it
+  // reads there how many are free, long before none is.
+  test('is one fewer free with each held, and never fewer than none', () => {
+    expect(stand({}, undefined, NOW)).toEqual({ free: MAX_INSTANCES, full: null })
+    const one = keep({}, 'one', NOW)
+    expect(stand(one, undefined, NOW).free).toBe(MAX_INSTANCES - 1)
+    expect(stand(one, undefined, NOW + PLACE_HELD_MS).free).toBe(MAX_INSTANCES)
+    expect(stand(keep(crowded(), 'forgotten', NOW), 'other-4', NOW)).toEqual({ free: 0, full: null })
   })
 
   // Counted free while its container still runs, a place is offered that

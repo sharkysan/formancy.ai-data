@@ -346,7 +346,9 @@ and the result recorded in 0070, as 0069's were:
 3. What `max_instances` answers: eleven sign-ins with no cookie, one after
    another within five minutes, each starting a server of its own --
    `curl -s -X POST https://formancy.ai/data/demo/session -H 'Origin: https://formancy.ai' -H 'Content-Type: application/json' -d '{"persona":"vera"}' -o /dev/null -w '%{http_code} %{time_total}\n'`
-   -- and what the eleventh answered, and how long it took.
+   -- and what the eleventh answered, and how long it took. Between them
+   `curl -s https://formancy.ai/data/demo/session` says how many places are
+   `free` by the demo's own count (0221): one fewer with each, and never null.
 4. How long a server outlives its visitor, one request a trial: every
    request reaches the visitor's Durable Object, makes it active again and
    starts the countdown again, so a server asked once a minute never

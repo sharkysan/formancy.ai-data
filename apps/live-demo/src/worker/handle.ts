@@ -11,7 +11,7 @@ import { instanceNameOf, newInstanceName } from './cookie.js'
 import { routeOf } from './routes.js'
 import { readSignIn, sessionIndex, signInAnswer } from './session.js'
 import type { SignInResult } from './session.js'
-import type { Full } from './places.js'
+import type { PlacesNow } from './places.js'
 
 /** A visitor's own server, as the Worker reaches it. */
 export interface DemoInstance {
@@ -24,13 +24,13 @@ export interface DemoInstance {
 /** The instance of `name`: the same name, the same instance. */
 export type InstanceNamed = (name: string) => DemoInstance
 
-/** Whether a visitor -- by their instance's name, or none yet -- finds no place for a server (0221). */
-export type PlacesLook = (name: string | undefined) => Promise<Full | null>
+/** How the demo's places stand for a visitor, by their instance's name, or none yet (0221). */
+export type PlacesLook = (name: string | undefined) => Promise<PlacesNow>
 
 /** The list of people, and whether a place is free; one that cannot be asked is no reason to turn anybody away. */
 async function index(request: Request, places: PlacesLook): Promise<Response> {
-  const full = await places(instanceNameOf(request.headers.get('cookie'))).catch(() => null)
-  return jsonAnswer(200, sessionIndex(full))
+  const now = await places(instanceNameOf(request.headers.get('cookie'))).catch(() => null)
+  return jsonAnswer(200, sessionIndex(now))
 }
 
 async function signIn(request: Request, named: InstanceNamed): Promise<Response> {

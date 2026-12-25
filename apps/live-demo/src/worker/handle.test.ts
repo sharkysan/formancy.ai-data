@@ -47,7 +47,7 @@ function instances(options: { signIn?: () => Promise<SignInResult>; fetch?: (req
 }
 
 /** A place is free for whoever asks. */
-const free = async (): Promise<null> => null
+const free = async () => ({ free: 3, full: null })
 
 const signIn = (persona: string, headers: Record<string, string> = {}): Request =>
   new Request(`${PAGE}/data/demo/session`, {
@@ -65,7 +65,7 @@ describe('the Worker', () => {
   test('answers the session list from constants, reaching no instance', async () => {
     const { asked, named } = instances()
     const answer = await handle(api('/session'), named, free)
-    expect([answer.status, await answer.json()]).toEqual([200, sessionIndex()])
+    expect([answer.status, await answer.json()]).toEqual([200, sessionIndex({ free: 3, full: null })])
     expect(asked.names).toEqual([])
   })
 
@@ -78,7 +78,7 @@ describe('the Worker', () => {
     const asking: Array<string | undefined> = []
     const places = async (name: string | undefined) => {
       asking.push(name)
-      return name === visitor ? null : { freeInMinutes: 4 }
+      return { free: 0, full: name === visitor ? null : { freeInMinutes: 4 } }
     }
     const said = async (headers: Record<string, string> = {}): Promise<unknown> =>
       ((await (await handle(api('/session', headers), named, places)).json()) as { full: unknown }).full
@@ -86,7 +86,7 @@ describe('the Worker', () => {
     expect(await said({ cookie: `${COOKIE_NAME}=${visitor}` })).toBeNull()
     expect(asking).toEqual([undefined, visitor])
     const answer = await handle(api('/session'), named, () => Promise.reject(new Error('the count is gone')))
-    expect([answer.status, await answer.json()]).toEqual([200, sessionIndex()])
+    expect([answer.status, await answer.json()]).toEqual([200, sessionIndex(null)])
     expect(asked.names).toEqual([])
   })
 

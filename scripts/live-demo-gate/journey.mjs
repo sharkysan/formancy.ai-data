@@ -12,6 +12,7 @@ import {
   COOKIE_NAME,
   IDLE_MINUTES,
   KEY_LIFETIME_MS,
+  MAX_INSTANCES,
   NOT_RUNNING,
   PAGE_SAFE_HEADERS,
   PER_TENANT,
@@ -211,7 +212,12 @@ export async function apiJourney({ origin, stand, check, timed }) {
     'GET session lists the personas and the idle minutes, and starts nothing',
     expectStatus('GET session', index, 200) ??
       (JSON.stringify(index.json) ===
-      JSON.stringify({ personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })), idleMinutes: IDLE_MINUTES, full: null })
+      JSON.stringify({
+        personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
+        idleMinutes: IDLE_MINUTES,
+        free: MAX_INSTANCES,
+        full: null,
+      })
         ? index.cookies.length > 0 || stand.objects.size > 0
           ? 'it set a cookie or made a Durable Object'
           : null
