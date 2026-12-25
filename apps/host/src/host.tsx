@@ -14,6 +14,9 @@ import type { SignedIn } from './sign-in.js'
  */
 const Workspace = lazy(() => import('./workspace.js').then((module) => ({ default: module.Workspace })))
 
+/** Whose the name is, as formancy.ai's TRADEMARK.md says it (0219): by country, and by no sign, since a mark applied for is not registered. */
+const TRADEMARK = '“formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.'
+
 /**
  * The host page: what a host application's people see of the forms published
  * to them, on the runtime plane and nothing else (0029, the mirror of 0024).
@@ -24,7 +27,7 @@ const Workspace = lazy(() => import('./workspace.js').then((module) => ({ defaul
  * Every request goes through the one client the sign-in made, to this page's
  * own origin, under `base` -- `''` unless the live demo's build gives its
  * path (0070), where `session` also replaces the token with the demo's
- * people. The token lives in that client's closure and nowhere else, so
+ * people, and the foot says whose the name is: the demo is its owner's own. The token lives in that client's closure and nowhere else, so
  * signing out -- or reloading -- forgets it.
  *
  * The skip link puts the keyboard on main and does nothing else: it does not
@@ -107,6 +110,7 @@ export function Host({
             <a href="https://formancy.ai/legal/">Legal notice</a> · <a href="https://formancy.ai/privacy/">Privacy</a>
           </p>
           <p>Formancy Data is source-available, not open source. The formancy packages it renders with are Apache-2.0.</p>
+          {session === undefined ? null : <p className="trademark">{TRADEMARK}</p>}
         </footer>
       </div>
     </SaveContext.Provider>

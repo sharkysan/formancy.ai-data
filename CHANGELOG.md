@@ -19,6 +19,11 @@ which are kept unchanged under a heading of their own below it (0171).
   quotations, orders, invoices and payments, and Nora, its bookkeeper: an
   order she sets to invoiced has its invoice, at what its lines say then, and is
   in the month's turnover ([0215](docs/decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
+- **The README and the live demo's foot say whose the name is**
+  ([0219](docs/decisions/0219-the-readme-and-the-demo-say-whose-the-name-is-in-formancys-words.md)):
+  "formancy" is a trademark of Daniel Bacher, registered in Switzerland and
+  applied for in the European Union. The licence covers the code and not the
+  name.
 - **A save on the host page can be taken back**
   ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)):
   a line in sight of Save says what was saved last and offers Undo, Ctrl+Z
