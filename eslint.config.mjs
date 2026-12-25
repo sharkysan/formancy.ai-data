@@ -28,6 +28,6 @@ export default eslintConfig({
   untyped: ['scripts/install-fixture/**'],
   // The scripts that drive Playwright: the apps' browser gates and pictures,
   // and the two modules the gates share that run code in a page.
-  browser: ['apps/*/scripts/**', 'scripts/pictures/**', 'scripts/browser-gate.mjs', 'scripts/gradient-contrast.mjs'],
+  browser: ['apps/*/scripts/**', 'scripts/pictures/**', 'scripts/browser-gate.mjs', 'scripts/browser-walk.mjs', 'scripts/gradient-contrast.mjs'],
   react: ['apps/examples/**/*.{ts,tsx}', 'apps/host/**/*.{ts,tsx}', 'apps/studio/**/*.{ts,tsx}'],
 })
