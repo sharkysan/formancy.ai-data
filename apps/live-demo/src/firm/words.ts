@@ -1,13 +1,51 @@
+import { FIRST_NAMES, LAST_NAMES } from '../data/words.js'
+
 /*
- * The words the building services firm's data is made of (0215). The firm,
- * its customers, its people and its suppliers are invented; towns and their
- * postcodes are Swiss ones, street names are common ones, and no
+ * The words the building services firms' data is made of (0215, 0222), and
+ * the Swiss firm's; the German one's are words-de.ts. The firms, their
+ * customers, their people and their suppliers are invented; towns and their
+ * postcodes are real ones, street names are common ones, and no
  * combination is meant to name anybody. Plain lists, so a reader can see
  * every value the generator can write.
  */
 
-/** Towns the firm works in, near Zollikofen where the starters of Formancy Report put it, with a postcode each. */
-export const TOWNS: ReadonlyArray<readonly [string, string]> = [
+/** A kind of customer, by what its name begins with, and how often one is drawn. */
+export interface CustomerKind {
+  readonly name: string
+  readonly weight: number
+  /** Whose name follows: nobody's but the person's own, the town's, or an owner's. */
+  readonly of: 'person' | 'town' | 'owner'
+  /** What always follows an owner's; where nothing is said, some are a GmbH. */
+  readonly always?: '' | ` ${string}`
+}
+
+/** Everything a firm's rows say in words, and what its country's custom decides. */
+export interface FirmWords {
+  readonly firstNames: readonly string[]
+  readonly lastNames: readonly string[]
+  /** Towns the firm works in, with a postcode each. */
+  readonly towns: ReadonlyArray<readonly [postcode: string, town: string]>
+  readonly streets: readonly string[]
+  readonly customers: readonly CustomerKind[]
+  /** What follows the @ of a customer's address. */
+  readonly mail: string
+  /** The days a customer has to pay in, and how many have them. */
+  readonly paymentDays: ReadonlyArray<readonly [days: number, weight: number]>
+  /** The fee of each reminder, in cents, the first to the third. */
+  readonly fees: readonly [number, number, number]
+  readonly groups: readonly GroupWords[]
+  readonly suppliers: ReadonlyArray<readonly [name: string, city: string]>
+  readonly installations: ReadonlyArray<readonly [kind: string, models: readonly string[]]>
+  readonly remarks: readonly string[]
+  readonly trades: ReadonlyArray<readonly [trade: string, weight: number]>
+  /** The one of its trades that goes to no customer. */
+  readonly office: string
+  /** What there is to look around in, as its people call it, what it holds, and the tables counted for it. */
+  readonly contents: ReadonlyArray<readonly [name: string, holds: string, ...tables: string[]]>
+}
+
+/** Near Zollikofen, where the starters of Formancy Report put the firm. */
+const TOWNS: FirmWords['towns'] = [
   ['3000', 'Bern'],
   ['3007', 'Bern'],
   ['3012', 'Bern'],
@@ -40,7 +78,7 @@ export const TOWNS: ReadonlyArray<readonly [string, string]> = [
   ['3270', 'Aarberg'],
 ]
 
-export const STREETS: readonly string[] = [
+const STREETS: readonly string[] = [
   'Hauptstrasse',
   'Bahnhofstrasse',
   'Dorfstrasse',
@@ -63,20 +101,19 @@ export const STREETS: readonly string[] = [
   'Sägeweg',
 ]
 
-/** What a customer's name begins with, and how often such a customer is drawn. */
-export const CUSTOMER_KINDS: ReadonlyArray<readonly [string, number]> = [
-  ['person', 9],
-  ['Bäckerei', 2],
-  ['Restaurant', 2],
-  ['Hotel', 1],
-  ['Garage', 2],
-  ['Metzgerei', 1],
-  ['Schreinerei', 1],
-  ['Zahnarztpraxis', 1],
-  ['Coiffeur', 1],
-  ['Liegenschaften', 3],
-  ['Gemeinde', 1],
-  ['Schule', 1],
+const CUSTOMERS: readonly CustomerKind[] = [
+  { name: 'Privat', weight: 9, of: 'person' },
+  { name: 'Bäckerei', weight: 2, of: 'owner' },
+  { name: 'Restaurant', weight: 2, of: 'owner' },
+  { name: 'Hotel', weight: 1, of: 'owner' },
+  { name: 'Garage', weight: 2, of: 'owner' },
+  { name: 'Metzgerei', weight: 1, of: 'owner' },
+  { name: 'Schreinerei', weight: 1, of: 'owner' },
+  { name: 'Zahnarztpraxis', weight: 1, of: 'owner' },
+  { name: 'Coiffeur', weight: 1, of: 'owner' },
+  { name: 'Liegenschaften', weight: 3, of: 'owner', always: ' AG' },
+  { name: 'Gemeinde', weight: 1, of: 'town' },
+  { name: 'Schule', weight: 1, of: 'town' },
 ]
 
 /** Every group of articles: its name, the unit its goods are sold in, how often a line is of it, and what it sells with a price in cents. */
@@ -89,7 +126,7 @@ export interface GroupWords {
   readonly sizes: ReadonlyArray<readonly [string, number]>
 }
 
-export const GROUPS: readonly GroupWords[] = [
+const GROUPS: readonly GroupWords[] = [
   {
     name: 'Arbeit',
     unit: 'h',
@@ -222,7 +259,7 @@ export const GROUPS: readonly GroupWords[] = [
   },
 ]
 
-export const SUPPLIERS: ReadonlyArray<readonly [string, string]> = [
+const SUPPLIERS: FirmWords['suppliers'] = [
   ['Haustechnik Grosshandel Aare', 'Bern'],
   ['Rohrwerk Emmental', 'Burgdorf'],
   ['Lufttechnik Seeland', 'Lyss'],
@@ -233,14 +270,14 @@ export const SUPPLIERS: ReadonlyArray<readonly [string, string]> = [
   ['Dichtungen und Filter Bern-Ost', 'Ostermundigen'],
 ]
 
-export const INSTALLATIONS: ReadonlyArray<readonly [string, readonly string[]]> = [
+const INSTALLATIONS: FirmWords['installations'] = [
   ['Heizung', ['Wärmepumpe Luft/Wasser 8 kW', 'Wärmepumpe Sole/Wasser 12 kW', 'Gasheizung 24 kW', 'Pelletheizung 15 kW', 'Ölheizung 28 kW']],
   ['Lüftung', ['Komfortlüftung 250 m³/h', 'Lüftungsanlage 1200 m³/h', 'Küchenabluft 2400 m³/h', 'Monoblock 5000 m³/h']],
   ['Sanitär', ['Boiler 300 l', 'Enthärtungsanlage', 'Hebeanlage']],
   ['Kälte', ['Klimagerät Split 3.5 kW', 'Kühlraum 8 m³', 'Kaltwassersatz 20 kW']],
 ]
 
-export const REMARKS: readonly string[] = [
+const REMARKS: readonly string[] = [
   'Zutritt über den Hauswart, vorher anrufen.',
   'Bitte vor 9 Uhr, danach ist Betrieb.',
   'Schlüssel liegt beim Empfang.',
@@ -249,10 +286,48 @@ export const REMARKS: readonly string[] = [
   'Folgetermin für den Filterwechsel vereinbaren.',
 ]
 
-export const TRADES_OF_STAFF: ReadonlyArray<readonly [string, number]> = [
+const TRADES: FirmWords['trades'] = [
   ['Servicetechnik', 7],
   ['Montage', 9],
   ['Planung', 2],
   ['Lernende', 4],
   ['Büro', 2],
 ]
+
+export const SWISS_WORDS: FirmWords = {
+  firstNames: FIRST_NAMES,
+  lastNames: LAST_NAMES,
+  towns: TOWNS,
+  streets: STREETS,
+  customers: CUSTOMERS,
+  mail: 'example.ch',
+  paymentDays: [
+    [30, 8],
+    [10, 1],
+    [60, 1],
+  ],
+  fees: [0, 20_00, 40_00],
+  groups: GROUPS,
+  suppliers: SUPPLIERS,
+  installations: INSTALLATIONS,
+  remarks: REMARKS,
+  trades: TRADES,
+  office: 'Büro',
+  contents: [
+    ['Kundschaft', 'Name, Adresse und Zahlungsfrist', 'customer'],
+    ['Anlagen', 'Was bei wem steht, und wann der nächste Service fällig ist', 'installation'],
+    ['Artikel', 'Preis, Einheit, Artikelgruppe und Lieferant', 'article'],
+    ['Artikelgruppen', 'Wonach der Umsatz geordnet ist', 'article_group'],
+    ['Lieferanten', 'Woher die Artikel kommen', 'supplier'],
+    ['Mitarbeitende', 'Wer auf den Rapporten steht', 'employee'],
+    ['Offerten', 'Offen, angenommen oder abgelehnt', 'quotation'],
+    ['Offertpositionen', 'Artikel, Menge und Preis', 'quotation_line'],
+    ['Aufträge', 'Offen, erledigt oder verrechnet', 'work_order'],
+    ['Auftragspositionen', 'Artikel, Menge und Preis', 'work_order_line'],
+    ['Arbeitsrapporte', 'Wer an welchem Tag wie lange gearbeitet hat', 'work_report'],
+    ['Rechnungen', 'Betrag, Frist und was noch offen ist', 'invoice'],
+    ['Zahlungen', 'Tag und Betrag', 'payment'],
+    ['Mahnungen', 'Stufe, Tag und Gebühr', 'reminder'],
+    ['Umsatz', 'Je Monat, je Artikelgruppe und je Kundin oder Kunde', 'turnover_month', 'turnover_customer', 'turnover_group'],
+  ],
+}

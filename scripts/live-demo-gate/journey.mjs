@@ -22,7 +22,7 @@ import {
   SERVER_PORT,
   WORKER_HEADERS,
 } from '../../apps/live-demo/dist/worker/pure.mjs'
-import { firmJourney } from './firm.mjs'
+import { FIRMS, firmJourney } from './firm.mjs'
 
 /** How the image publishes its forms' parents: customers' orders, and an order's deliveries and lines (apps/live-demo/src/image/forms.ts). */
 const CHILDREN = {
@@ -49,7 +49,7 @@ export function expectedMenu(role) {
 
 /**
  * What is wrong with the menu `role` was shown, or null. The clerks' four
- * forms whole; of the building services firm's (0215), each form's id and
+ * forms whole; of a building services firm's (0215), each form's id and
  * what may be done on it, whose lookups between them
  * publish.integration.test.ts reads.
  */
@@ -447,7 +447,7 @@ export async function apiJourney({ origin, stand, check, timed }) {
           (gone.every((status) => status === 404) ? null : `reads after the delete answered ${gone.join(', ')}`)),
   )
 
-  await firmJourney({ a, token: tokens.nora, check, timed })
+  for (const firm of FIRMS) await firmJourney({ a, token: tokens[firm.who], firm, check, timed })
 
   // What only the Worker answers, and what nothing past it may. A segment
   // that a proxy decoding the path would read as climbing out of the form

@@ -11,7 +11,7 @@ steps in [REPO-METADATA.md](../../.github/REPO-METADATA.md#creating-the-live-dem
 which also holds [its settings](../../.github/REPO-METADATA.md#the-live-demos-worker-on-cloudflare)
 ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md)).
 
-You sign in as one of four people, each sentence the page shows derived
+You sign in as one of five people, each sentence the page shows derived
 from what the forms' policies grant:
 - **Clara**, order clerk of tenant 1: reads tenant 1's customers, orders,
   order lines and deliveries, and nothing of tenant 2's; adds customers;
@@ -19,9 +19,10 @@ from what the forms' policies grant:
   lines.
 - **Otto**, the same for tenant 2.
 - **Vera**, auditor of tenant 1: reads, and changes nothing.
-- **Nora**, bookkeeper of a building services firm, which has nothing to do
-  with the tenants: reads all of the firm's records, and changes its orders
-  and their lines.
+- **Nora**, bookkeeper of a building services firm in Switzerland, which has
+  nothing to do with the tenants: reads all of the firm's records, and changes
+  its orders and their lines.
+- **Jonas**, the same for a firm in Germany.
 
 Each tenant has 120 customers and 420 orders, with their lines and
 deliveries, generated from a fixed seed and dated back from a fixed day, so
@@ -47,7 +48,7 @@ published when the image is built through the real administrator's plane:
 the customer form offers no change or delete and the order line no
 delete, for the reasons the generator's notes give.
 
-**The firm.** Nora's firm fits and services heating, ventilation and plumbing
+**The firms.** Nora's firm fits and services heating, ventilation and plumbing
 near Bern, and is invented like everything here. Five years of it are in a
 schema of its own, some 107,000 rows: customers and their installations,
 articles, quotations, orders with their lines, work reports, invoices, payments
@@ -56,6 +57,9 @@ more hours than some of those bill: right a quantity, press the step under the
 order's state, and its invoice is there, at what its lines say, which nobody can
 then change, and the month's turnover holds it
 ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
+Jonas's is as large and does the same in and around Cologne, in euro, with 19 %
+of value added tax, to the cent
+([0222](../decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)).
 
 **What you meet.**
 - Your first sign-in waits while your server starts: 5.7 to 11.7 s through

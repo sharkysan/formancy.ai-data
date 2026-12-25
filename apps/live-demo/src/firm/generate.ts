@@ -1,4 +1,3 @@
-import { FIRST_NAMES, LAST_NAMES } from '../data/words.js'
 import type { Random } from '../data/random.js'
 import { stream } from '../data/random.js'
 import type {
@@ -6,6 +5,7 @@ import type {
   Customer,
   Employee,
   FirmData,
+  FirmKind,
   Installation,
   Invoice,
   Line,
@@ -16,12 +16,12 @@ import type {
   WorkOrder,
   WorkReport,
 } from './model.js'
-import { ANCHOR, dayNumber, dayOf, FIRM, FIRM_SEED, hoursOf, invoiceCents, referenceOf } from './model.js'
-import { CUSTOMER_KINDS, GROUPS, INSTALLATIONS, REMARKS, STREETS, SUPPLIERS, TOWNS, TRADES_OF_STAFF } from './words.js'
+import { ANCHOR, dayNumber, dayOf, FIRM, hoursOf, invoiceCents } from './model.js'
+import type { FirmWords } from './words.js'
 
 /*
- * The building services firm's data, generated: pure, deterministic, from a
- * seed and the word lists alone, counted back from the day the demo's other
+ * A building services firm's data, generated: pure, deterministic, from its
+ * seed and its word lists alone, counted back from the day the demo's other
  * rows are. What it must hold is invariants.ts. The shares below make the
  * rows look like a firm's -- busier before winter, growing a little a year,
  * a few customers who order often -- and nothing depends on their value.
@@ -63,40 +63,36 @@ function workday(day: number): number {
   return at
 }
 
-function person(random: Random): string {
-  return `${random.pick(FIRST_NAMES)} ${random.pick(LAST_NAMES)}`
+function person(random: Random, { firstNames, lastNames }: FirmWords): string {
+  return `${random.pick(firstNames)} ${random.pick(lastNames)}`
 }
 
-function customers(random: Random): Array<{ customer: Customer; weight: number }> {
+function customers(random: Random, words: FirmWords): Array<{ customer: Customer; weight: number }> {
   const taken = new Set<string>()
   return Array.from({ length: FIRM.customers }, (_, index) => {
-    const [postcode, city] = random.pick(TOWNS)
-    const kind = random.weighted(CUSTOMER_KINDS)
-    const named = (): string =>
-      kind === 'person'
-        ? person(random)
-        : kind === 'Gemeinde' || kind === 'Schule'
-          ? `${kind} ${city}`
-          : `${kind} ${random.pick(LAST_NAMES)}${kind === 'Liegenschaften' ? ' AG' : random.chance(0.4) ? ' GmbH' : ''}`
+    const [postcode, city] = random.pick(words.towns)
+    const kind = random.weighted(words.customers.map((each) => [each, each.weight] as const))
+    const named = (): string => {
+      if (kind.of === 'person') return person(random, words)
+      if (kind.of === 'town') return `${kind.name} ${city}`
+      return `${kind.name} ${random.pick(words.lastNames)}${kind.always ?? (random.chance(0.4) ? ' GmbH' : '')}`
+    }
     let name = named()
     // A town has one municipality: a second is somebody else.
-    for (let more = 0; taken.has(`${name} ${city}`); more += 1) name = more < 4 ? named() : `${person(random)} & Co.`
+    for (let more = 0; taken.has(`${name} ${city}`); more += 1) name = more < 4 ? named() : `${person(random, words)} & Co.`
     taken.add(`${name} ${city}`)
-    const firm = kind !== 'person'
+    const firm = kind.of !== 'person'
     return {
       customer: {
         no: 1001 + index,
         name,
-        contact: firm && random.chance(SHARES.contact) ? person(random) : null,
-        street: `${random.pick(STREETS)} ${String(random.int(1, 128))}`,
+        contact: firm && random.chance(SHARES.contact) ? person(random, words) : null,
+        street: `${random.pick(words.streets)} ${String(random.int(1, 128))}`,
         postcode,
         city,
-        email: random.chance(SHARES.email) ? `kunde${String(1001 + index)}@example.ch` : null,
-        paymentDays: random.weighted([
-          [30, 8],
-          [10, 1],
-          [60, 1],
-        ]),
+        email: random.chance(SHARES.email) ? `kunde${String(1001 + index)}@${words.mail}` : null,
+        paymentDays: random.weighted(words.paymentDays),
+        business: firm || name.endsWith(' & Co.'),
         active: !random.chance(SHARES.inactive),
       },
       weight: (firm ? 3 : 1) + Math.floor(random.next() ** 4 * 30),
@@ -104,14 +100,14 @@ function customers(random: Random): Array<{ customer: Customer; weight: number }
   })
 }
 
-function articles(random: Random): Array<{ article: Article; weight: number }> {
-  return GROUPS.flatMap((group, at) =>
+function articles(random: Random, { groups, suppliers }: FirmWords): Array<{ article: Article; weight: number }> {
+  return groups.flatMap((group, at) =>
     group.goods.flatMap(([name, cents], good) =>
       group.sizes.map(([size, share], variant) => ({
         article: {
           no: `${String(at + 1)}${String(good + 1).padStart(2, '0')}-${String(variant + 1).padStart(2, '0')}`,
           groupId: at + 1,
-          supplierId: at < 2 ? null : random.int(1, SUPPLIERS.length),
+          supplierId: at < 2 ? null : random.int(1, suppliers.length),
           name: size === '' ? name : `${name} ${size}`,
           unit: group.unit,
           // To five Rappen, as a price list has it.
@@ -183,16 +179,16 @@ function shifts(random: Random, total: number): number[] {
 }
 
 /** How an invoice was paid by the anchor, and what it was reminded of. */
-function settled(random: Random, invoice: Omit<Invoice, 'openCents'>): { payments: Payment[]; reminders: Reminder[] } {
+function settled(random: Random, invoice: Omit<Invoice, 'openCents'>, fees: FirmWords['fees']): { payments: Payment[]; reminders: Reminder[] } {
   const due = dayNumber(invoice.dueOn)
   const never = random.chance(SHARES.unpaid) && anchor - due < LONGEST_OPEN
   const late = never || random.chance(SHARES.late)
   const paidOn = late ? due + random.int(3, 70) : random.int(Math.min(dayNumber(invoice.invoicedOn) + 2, due), due)
   const reminders: Reminder[] = []
   for (const [level, after, feeCents] of [
-    [1, 10, 0],
-    [2, 30, 20_00],
-    [3, 55, 40_00],
+    [1, 10, fees[0]],
+    [2, 30, fees[1]],
+    [3, 55, fees[2]],
   ] as const) {
     const sent = workday(due + after)
     if (sent <= anchor && (never || paidOn > sent)) reminders.push({ invoiceNo: invoice.no, sentOn: dayOf(sent), level, feeCents })
@@ -214,16 +210,17 @@ function settled(random: Random, invoice: Omit<Invoice, 'openCents'>): { payment
   return { payments, reminders }
 }
 
-/** The generated firm for `seed`. Two calls with one seed are the same rows. */
-export function generateFirm(seed: number = FIRM_SEED): FirmData {
+/** The generated firm of a kind, from its own seed unless given another. Two calls with one seed are the same rows. */
+export function generateFirm(kind: FirmKind, seed: number = kind.seed): FirmData {
+  const { words } = kind
   const staff = stream(seed, 'employees')
   const employees: Employee[] = Array.from({ length: FIRM.employees }, (_, index) => ({
     id: index + 1,
-    name: person(staff),
-    trade: staff.weighted(TRADES_OF_STAFF),
+    name: person(staff, words),
+    trade: staff.weighted(words.trades),
   }))
-  const buyers = customers(stream(seed, 'customers'))
-  const goods = articles(stream(seed, 'articles'))
+  const buyers = customers(stream(seed, 'customers'), words)
+  const goods = articles(stream(seed, 'articles'), words)
   const places = stream(seed, 'installations')
   const installations: Installation[] = buyers
     .filter(() => places.chance(SHARES.installation))
@@ -240,12 +237,12 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       ),
     )
     .map((customer, index) => {
-      const [kind, models] = places.pick(INSTALLATIONS)
+      const [fitted, models] = places.pick(words.installations)
       const since = places.int(firstDay - 3650, anchor - 90)
       return {
         id: index + 1,
         customerNo: customer.no,
-        kind,
+        kind: fitted,
         model: places.pick(models),
         installedOn: dayOf(since),
         nextServiceOn: customer.active ? dayOf(workday(anchor + places.int(-20, 340))) : null,
@@ -284,11 +281,12 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       quotationId: work.chance(SHARES.quoted) ? quote(customer, day - work.int(4, 28), lines, 'accepted') : null,
       orderedOn: dayOf(day),
       status,
-      remark: work.chance(SHARES.remark) ? work.pick(REMARKS) : null,
+      remark: work.chance(SHARES.remark) ? work.pick(words.remarks) : null,
       invoiceNo: null,
+      performedOn: null,
       invoicedOn: dayOf(invoiced),
       dueOn: dayOf(invoiced + customer.paymentDays),
-      reference: referenceOf(customer.no, id),
+      reference: kind.reference.of(customer.no, id),
       lines,
     }
   })
@@ -302,8 +300,12 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
   // What has waited longest is the first a visitor of Formancy Report's page
   // opens: an order with a few lines, not a single one. Those before it are
   // still being worked on.
-  const first = drawn.find(({ status, lines }) => status === 'done' && lines.length >= 4 && lines.length <= 6)?.id ?? 0
-  const orders = drawn.map((order): WorkOrder => ({
+  const businesses = new Set(buyers.filter(({ customer }) => customer.business).map(({ customer }) => customer.no))
+  const first =
+    drawn.find(
+      ({ status, lines, customerNo }) => status === 'done' && lines.length >= 4 && lines.length <= 6 && (!kind.opensOnBusiness || businesses.has(customerNo)),
+    )?.id ?? 0
+  const placed = drawn.map((order): WorkOrder => ({
     ...order,
     invoiceNo: numbered.get(order.id) ?? null,
     status: order.status === 'done' && order.id < first ? 'open' : order.status,
@@ -314,11 +316,11 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
   }
 
   const hands = stream(seed, 'reports')
-  const field = employees.filter(({ trade }) => trade !== 'Büro')
+  const field = employees.filter(({ trade }) => trade !== words.office)
   // The order that has waited longest is the one a visitor of Formancy
   // Report's page meets first: its hours are among those nobody wrote down.
-  const longest = orders.find(({ status }) => status === 'done')
-  const reports: WorkReport[] = orders
+  const longest = placed.find(({ status }) => status === 'done')
+  const reports: WorkReport[] = placed
     .filter(({ status }) => status !== 'open')
     .flatMap((order) => {
       const from = dayNumber(order.orderedOn)
@@ -331,6 +333,10 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
         hours,
       }))
     })
+  // Done is the day of the last of its work, which an invoice has to say.
+  const lastDay = new Map<number, string>()
+  for (const { orderId, workedOn } of reports) if (workedOn > (lastDay.get(orderId) ?? '')) lastDay.set(orderId, workedOn)
+  const orders = placed.map((order): WorkOrder => ({ ...order, performedOn: lastDay.get(order.id) ?? null }))
 
   const books = stream(seed, 'payments')
   const invoices: Invoice[] = []
@@ -344,16 +350,16 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       customerNo: order.customerNo,
       invoicedOn: order.invoicedOn,
       dueOn: order.dueOn,
-      amountCents: invoiceCents(order.lines),
+      amountCents: invoiceCents(order.lines, kind),
     }
-    const { payments: paid, reminders: sent } = settled(books, invoice)
+    const { payments: paid, reminders: sent } = settled(books, invoice, words.fees)
     payments.push(...paid)
     reminders.push(...sent)
     invoices.push({ ...invoice, openCents: invoice.amountCents - paid.reduce((sum, { amountCents }) => sum + amountCents, 0) })
   }
   return {
-    groups: GROUPS.map(({ name }, index) => ({ id: index + 1, name })),
-    suppliers: SUPPLIERS.map(([name, city], index) => ({ id: index + 1, name, city })),
+    groups: words.groups.map(({ name }, index) => ({ id: index + 1, name })),
+    suppliers: words.suppliers.map(([name, city], index) => ({ id: index + 1, name, city })),
     employees,
     customers: buyers.map(({ customer }) => customer),
     installations,

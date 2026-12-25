@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { TENANTS } from './data/model.js'
-import { DEMO_FORMS, describeGrants, PERSONAS, ROLE_GRANTS } from './personas.js'
+import { DEMO_FORMS, describeGrants, firmOf, PERSONAS, ROLE_GRANTS } from './personas.js'
 
 /**
  * The people a visitor signs in as. What each may do is ROLE_GRANTS alone:
@@ -42,7 +42,16 @@ describe('the personas', () => {
         name: 'Nora',
         roles: ['bookkeeper'],
         tenant: 1,
-        description: "Bookkeeper of a building services firm: reads all of the firm's records, and nothing of the tenants'; changes orders and order lines.",
+        description:
+          "Bookkeeper of a building services firm in Switzerland: reads all of the firm's records, and nothing of anybody else's; changes orders and order lines.",
+      },
+      {
+        id: 'jonas',
+        name: 'Jonas',
+        roles: ['bookkeeper-de'],
+        tenant: 1,
+        description:
+          "Bookkeeper of a building services firm in Germany: reads all of the firm's records, and nothing of anybody else's; changes orders and order lines.",
       },
     ])
   })
@@ -57,6 +66,15 @@ describe('the personas', () => {
     expect(describeGrants('Reader', { ...ROLE_GRANTS.auditor.may, delivery: [] }, 1)).toBe(
       "Reader of tenant 1: reads tenant 1's customers, orders and order lines, and nothing of tenant 2's; changes nothing.",
     )
+  })
+
+  // The ids of the German firm's forms begin as the Swiss one's do: taken
+  // for them, Nora would read both firms' books, or Jonas neither.
+  test('give each bookkeeper one firm’s forms, all of them, and none of the other’s', () => {
+    const read = (role: 'bookkeeper' | 'bookkeeper-de') => DEMO_FORMS.filter(({ id }) => ROLE_GRANTS[role].may[id].length > 0).map(({ id }) => id)
+    expect(read('bookkeeper-de')).toEqual(read('bookkeeper').map((id) => id.replace('firm-', 'firm-de-')))
+    for (const role of ['bookkeeper', 'bookkeeper-de'] as const) expect(new Set(read(role).map((id) => firmOf(id)?.country)).size).toBe(1)
+    expect(firmOf('order')).toBeUndefined()
   })
 
   // The menu names only forms a person may read, and a delete names the

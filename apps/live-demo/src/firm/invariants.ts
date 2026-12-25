@@ -1,12 +1,12 @@
-import type { FirmData } from './model.js'
-import { ANCHOR, checkDigit, dayNumber, hoursOf, invoiceCents, netCents } from './model.js'
+import type { FirmData, FirmKind } from './model.js'
+import { ANCHOR, dayNumber, hoursOf, invoiceCents, netCents } from './model.js'
 
 /*
- * What the firm's data holds, whatever the seed: the rules a bookkeeper
+ * What a firm's data holds, whatever the seed: the rules a bookkeeper
  * would find broken, which no key and no check of the schema says. Each
  * problem is a sentence, and a build whose data has one stops.
  */
-export function firmProblems(data: FirmData): string[] {
+export function firmProblems(data: FirmData, kind: FirmKind): string[] {
   const problems: string[] = []
   const say = (holds: boolean, problem: string): void => {
     if (!holds && problems.length < 20) problems.push(problem)
@@ -42,10 +42,7 @@ export function firmProblems(data: FirmData): string[] {
       dayNumber(order.orderedOn) <= anchor && order.orderedOn <= order.invoicedOn && order.invoicedOn <= order.dueOn,
       `${at} is billed before it is ordered, or due before it is billed`,
     )
-    say(
-      order.reference.length === 27 && checkDigit(order.reference.slice(0, 26)) === Number(order.reference[26]),
-      `${at} has a reference whose check digit is another`,
-    )
+    say(kind.reference.holds(order.reference), `${at} has a reference whose check digit is another`)
     say(order.status !== 'invoiced' || dayNumber(order.invoicedOn) <= anchor, `${at} is invoiced on a day to come`)
     say(order.status === 'invoiced' || order.invoicedOn === ANCHOR, `${at} would be invoiced on another day than today`)
     say(
@@ -66,7 +63,7 @@ export function firmProblems(data: FirmData): string[] {
   }
   for (const invoice of data.invoices) {
     const order = orders.get(invoice.orderId)
-    say(order !== undefined && invoice.amountCents === invoiceCents(order.lines), `invoice ${invoice.no} asks for something else than its order's lines`)
+    say(order !== undefined && invoice.amountCents === invoiceCents(order.lines, kind), `invoice ${invoice.no} asks for something else than its order's lines`)
     say(invoice.openCents === 0 || anchor - dayNumber(invoice.dueOn) < 150, `invoice ${invoice.no} is open for longer than anybody waits`)
     say(
       invoice.openCents >= 0 && invoice.openCents === invoice.amountCents - (paid.get(invoice.no) ?? 0),
@@ -75,6 +72,11 @@ export function firmProblems(data: FirmData): string[] {
   }
   for (const { invoiceNo, sentOn, level } of data.reminders)
     say((invoices.get(invoiceNo)?.dueOn ?? '9') < sentOn && dayNumber(sentOn) <= anchor && level <= 3, `${invoiceNo} is reminded of before it is due`)
+  // The day an invoice says the work was done is a day somebody was there.
+  const last = new Map<number, string>()
+  for (const { orderId, workedOn } of data.reports) if (workedOn > (last.get(orderId) ?? '')) last.set(orderId, workedOn)
+  for (const order of data.orders)
+    say(order.performedOn === (last.get(order.id) ?? null), `order ${String(order.id)} was done on another day than its last report's`)
   // What was billed was worked: an order says its reports' hours once it is invoiced, and may say fewer until then.
   const worked = new Map<number, number>()
   for (const { orderId, hours } of data.reports) worked.set(orderId, (worked.get(orderId) ?? 0) + hours)
@@ -87,6 +89,7 @@ export function firmProblems(data: FirmData): string[] {
   }
   const waiting = data.orders.find(({ status }) => status === 'done')
   say(waiting === undefined || (worked.get(waiting.id) ?? 0) > hoursOf(waiting), 'the order that waited longest has nothing to be righted')
+  say(!kind.opensOnBusiness || waiting === undefined || customers.get(waiting.customerNo)?.business === true, "the order that waited longest is no business's")
   for (const { orderId, workedOn } of data.reports)
     say(
       (orders.get(orderId)?.orderedOn ?? '9') <= workedOn && dayNumber(workedOn) <= anchor,
