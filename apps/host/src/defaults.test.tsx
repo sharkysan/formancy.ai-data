@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import { audit, unnamed } from './test-accessible.js'
-import { answer, chooseCustomer, control, load, loaded, newRecord, openForm, RENDERERS, said, save, shows } from './test-host.js'
+import { answer, chooseCustomer, control, createdBy, load, loaded, newRecord, openForm, RENDERERS, save, shows } from './test-host.js'
 import { EDGES, ENGINES, startPlane } from './test-plane.js'
 import type { Plane } from './test-plane.js'
 
@@ -71,7 +71,7 @@ describe.each(ENGINES)("a new record on $engine starts with its column's default
       await answer(user, renderer, 'Order date', EDGES.orderDate)
       await answer(user, renderer, 'Amount', '3')
       await save(user, renderer)
-      const record = (await said(renderer, /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
+      const record = await createdBy(renderer)
       expect({ renderer, sent: creates(engine.formId, from) }).toEqual({ renderer, sent: [expect.objectContaining({ status: 'draft' })] })
       const stored = await plane.clerk.read(engine.formId, record)
       expect({ renderer, status: stored.ok && stored.value.answers['status'] }).toEqual({ renderer, status: 'draft' })
@@ -121,7 +121,7 @@ describe.each(ENGINES)("a new record on $engine starts with its column's default
     await answer(user, renderer, 'Order date', EDGES.orderDate)
     await answer(user, renderer, 'Amount', '3')
     await save(user, renderer)
-    const record = (await said(renderer, /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
+    const record = await createdBy(renderer)
     const [sent] = creates(engine.starting, from)
     expect({ group: sent?.['group'], status: sent?.['status'] }).toEqual({ group: 'Online', status: 'placed' })
     const stored = await plane.clerk.read(engine.starting, record)

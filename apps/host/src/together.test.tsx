@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { recordKey } from '@formancy/data-client'
 import { focusedName } from './test-accessible.js'
 import {
   chooseForm,
@@ -101,7 +102,7 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
       ['1', '1', '', ''],
       ['2', '2', '', ''],
     ])
-    const line = `Order line k1:${String(first?.[0])}`
+    const line = `Order line ${String(first?.[0])}`
 
     // Enter on a line opens it on the rail, the keyboard on its heading.
     rowCell(String(first?.[0])).focus()
@@ -169,22 +170,22 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
     const [, second] = rowTexts()
     const key = String(second?.[0])
     within(rowsTab())
-      .getByRole('button', { name: `Remove Order line k1:${key}` })
+      .getByRole('button', { name: `Remove Order line ${key}` })
       .focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Undo remove Order line k1:${key}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Undo remove Order line ${key}`), ARRIVES)
     expect(rowTexts()[1]?.slice(1, 5)).toEqual(['2', '2', '', 'To be deleted'])
     // One line left: the other's Remove is gone, and the line says why.
     expect(within(rowsTab()).queryAllByRole('button', { name: /^Remove / })).toEqual([])
     expect(rowsLine()).toBe('1 Order line row; each Order holds 1 to 3, so none can be removed. 1 Order line row to be deleted. Saved with the Order.')
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Remove Order line k1:${key}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Remove Order line ${key}`), ARRIVES)
     expect(rowTexts()[1]?.slice(1, 5)).toEqual(['2', '2', '', ''])
     expect(rowsLine()).toBe('2 Order line rows; each Order holds 1 to 3.')
 
     // Removed, then two added up to the most: Undo remove would be a fourth, so it is not there, and the line says why.
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Undo remove Order line k1:${key}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Undo remove Order line ${key}`), ARRIVES)
     for (const no of ['3', '4']) {
       await user.click(within(rowsTab()).getByRole('button', { name: 'Add Order line' }))
       const name = `New Order line ${String(Number(no) - 2)}`
@@ -193,9 +194,9 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
       await done(user, 'React', name)
     }
     await rowsSay(/^3 Order line rows; each Order holds 1 to 3, so none can be added or restored\. /)
-    expect(within(rowsTab()).queryByRole('button', { name: `Undo remove Order line k1:${key}` })).toBeNull()
+    expect(within(rowsTab()).queryByRole('button', { name: `Undo remove Order line ${key}` })).toBeNull()
     await user.click(within(rowsTab()).getByRole('button', { name: 'Remove New Order line 2' }))
-    await within(rowsTab()).findByRole('button', { name: `Undo remove Order line k1:${key}` }, ARRIVES)
+    await within(rowsTab()).findByRole('button', { name: `Undo remove Order line ${key}` }, ARRIVES)
     expect(rowsLine()).toBe('2 Order line rows; each Order holds 1 to 3. 1 Order line row added and 1 to be deleted. Saved with the Order.')
 
     await user.click(within(rowsTab()).getByRole('button', { name: 'Go to Save' }))
@@ -243,8 +244,8 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
     await done(user, renderer, 'New Order line 1')
     await user.click(within(rowsTab()).getByRole('button', { name: 'Go to Save' }))
     await user.click(recordSave(renderer))
-    const created = await said(renderer, /^Created record k1:\d+ with 1 Order line row\.$/)
-    const token = /(k1:\d+)/.exec(created)?.[1] ?? ''
+    const created = await said(renderer, /^Created record \d+ with 1 Order line row\.$/)
+    const token = `k1:${/\d+/.exec(created)?.[0] ?? ''}`
     expect(await plane.db.savedLines(engine.connection, token)).toEqual([{ no: 1, quantity: 2 }])
     expect(await plane.db.countSavedOrders(engine.connection, note)).toBe(1)
   })
@@ -306,7 +307,7 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
     const record = await plane.db.insertSavedOrder(engine.connection, stamp('checked'), 1)
     const user = await openRows(plane, engine, record)
     const [first] = rowTexts().map((row) => String(row[0]))
-    const line = `Order line k1:${String(first)}`
+    const line = `Order line ${String(first)}`
     await user.click(rowCell(String(first)))
     await rowAnswer(user, 'React', line, 'Quantity', '-1')
     await done(user, 'React', line)
@@ -334,7 +335,7 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
     expect(within(rowsTab()).queryByRole('button', { name: 'Go to Save' })).toBeNull()
     const [first] = rowTexts().map((row) => String(row[0]))
     await user.click(rowCell(String(first)))
-    const quantity = await waitFor(() => rowControl('React', `Order line k1:${String(first)}`, 'Quantity'), ARRIVES)
+    const quantity = await waitFor(() => rowControl('React', `Order line ${String(first)}`, 'Quantity'), ARRIVES)
     expect(quantity.disabled).toBe(true)
   })
 
@@ -377,19 +378,19 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine', (engine) =
     const row = dataRows(grid).find((each) => within(each).queryAllByRole('gridcell')[0]?.textContent === record.slice(3))
     ;(within(row as HTMLElement).getAllByRole('gridcell')[0] as HTMLElement).focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${record}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(record)}`), ARRIVES)
     await showChild(user, 'Order line')
     await rowsSay(/^1 Order line row; /)
     await rowsDrawn()
     const [first] = rowTexts().map((cells) => String(cells[0]))
-    const line = `Order line k1:${String(first)}`
+    const line = `Order line ${String(first)}`
     rowCell(String(first)).focus()
     await user.keyboard('{Enter}')
     await waitFor(() => expect(focusedName()).toBe(line), ARRIVES)
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
       .getAllByRole('listitem')
       .map((item) => item.textContent ?? '')
-    expect(crumbs).toEqual(['Records', `Order ${record}`])
+    expect(crumbs).toEqual(['Records', `Order ${recordKey(record)}`])
     await rowAnswer(user, 'React', line, 'Quantity', '5')
     await done(user, 'React', line)
     await user.click(within(rowsTab()).getByRole('button', { name: 'Go to Save' }))

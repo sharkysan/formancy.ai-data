@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { focusedName } from './test-accessible.js'
 import { answer, dataCell, formLink, gridSection, gridStatus, load, loaded, newRecord, openForm, showChild, shows, stamp, unsavedNotice } from './test-host.js'
 import { done, openRows, rowAnswer, rowCell, rowsSay, rowsTab, rowTexts } from './test-rows.js'
@@ -81,7 +82,7 @@ describe.each(ENGINES)('leaving a draft on $engine', (engine) => {
     const user = await drafted(engine.formId)
     await load(user, EDGES.seededOrder)
     let notice = await asking()
-    expect(within(notice).getAllByRole('paragraph')[0]?.textContent).toBe(`Loading ${EDGES.seededOrder} closes these forms:`)
+    expect(within(notice).getAllByRole('paragraph')[0]?.textContent).toBe(`Loading ${recordKey(EDGES.seededOrder)} closes these forms:`)
     await keep(user, notice)
     expect(focusedName()).toBe('Load')
     await shows('Angular', 'Amount', '41')
@@ -91,8 +92,8 @@ describe.each(ENGINES)('leaving a draft on $engine', (engine) => {
     await shows('Angular', 'Customer', 'Muster AG')
     await waitFor(
       () =>
-        expect(within(screen.getByRole('region', { name: `Order ${EDGES.seededOrder}` })).getAllByRole('status')[0]?.textContent).toBe(
-          `Discarded the unsaved changes. Loaded record ${EDGES.seededOrder} into both forms.`,
+        expect(within(screen.getByRole('region', { name: `Order ${recordKey(EDGES.seededOrder)}` })).getAllByRole('status')[0]?.textContent).toBe(
+          `Discarded the unsaved changes. Loaded record ${recordKey(EDGES.seededOrder)} into both forms.`,
         ),
       ARRIVES,
     )
@@ -187,7 +188,7 @@ describe.each(ENGINES)('leaving a draft on $engine', (engine) => {
     await user.click(dataCell(lines))
     again = await asking()
     await discard(user, again)
-    await screen.findByRole('heading', { level: 5, name: /^Order line k1:/ }, ARRIVES)
+    await screen.findByRole('heading', { level: 5, name: /^Order line \d/ }, ARRIVES)
   })
 
   // Work typed into another form while the notice is up is not dropped
@@ -225,14 +226,16 @@ describe.each(ENGINES)('leaving an order’s lines on $engine (0155)', (engine) 
     const user = await openRows(plane, engine, record)
     const [first] = rowTexts().map((row) => String(row[0]))
     await user.click(rowCell(String(first)))
-    await rowAnswer(user, 'React', `Order line k1:${String(first)}`, 'Quantity', '3')
-    await done(user, 'React', `Order line k1:${String(first)}`)
+    await rowAnswer(user, 'React', `Order line ${String(first)}`, 'Quantity', '3')
+    await done(user, 'React', `Order line ${String(first)}`)
     await user.click(within(rowsTab()).getByRole('button', { name: 'Add Order line' }))
     await rowAnswer(user, 'Angular', 'New Order line 1', 'Line no', '2')
     await done(user, 'Angular', 'New Order line 1')
     await newRecord(user)
     let notice = await asking()
-    expect(within(notice).getByRole('list').textContent).toBe(`Order ${record} with 1 Order line row added and 1 changed: changes that are not saved.`)
+    expect(within(notice).getByRole('list').textContent).toBe(
+      `Order ${recordKey(record)} with 1 Order line row added and 1 changed: changes that are not saved.`,
+    )
     await keep(user, notice)
     expect(focusedName()).toBe('New record')
     await showChild(user, 'Order line')

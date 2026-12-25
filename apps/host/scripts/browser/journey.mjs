@@ -9,6 +9,7 @@
 // measured on the way by the gate. On the new order and the loaded one,
 // Tab from each renderer's Customer lands on the Open beside it (0157).
 
+import { recordKey } from '@formancy/data-client'
 import { fromTheTop, lostCreate } from '../../../../scripts/browser-gate.mjs'
 import { CUSTOMER_OPEN, tabsOnto } from './beside.mjs'
 import { carryOn, demo } from './workspace.mjs'
@@ -109,7 +110,7 @@ export function recordJourney(plane, hop, { check, measure, asked }, run) {
         await page.getByRole('textbox', { name: 'Record token' }).fill(run.record)
         await page.getByRole('button', { name: 'Load', exact: true }).click()
         await page
-          .getByRole('region', { name: `Order ${run.record}`, exact: true })
+          .getByRole('region', { name: `Order ${recordKey(run.record)}`, exact: true })
           .getByRole('status')
           .filter({ hasText: 'Loaded record' })
           .waitFor(WITHIN)
@@ -339,7 +340,7 @@ export function recordJourney(plane, hop, { check, measure, asked }, run) {
         await page.getByRole('textbox', { name: 'Record token' }).fill(run.record)
         await carryOn(page, page.getByRole('button', { name: 'Load', exact: true }))
         await page
-          .getByRole('region', { name: `Order ${run.record}`, exact: true })
+          .getByRole('region', { name: `Order ${recordKey(run.record)}`, exact: true })
           .getByRole('status')
           .filter({ hasText: 'Loaded record' })
           .waitFor(WITHIN)
@@ -347,7 +348,7 @@ export function recordJourney(plane, hop, { check, measure, asked }, run) {
         await page
           .getByRole('region', { name: 'New record', exact: true })
           .getByRole('status')
-          .filter({ hasText: `Copied ${run.record}` })
+          .filter({ hasText: `Copied ${recordKey(run.record)}` })
           .waitFor(WITHIN)
         for (const name of ['React', 'Angular'])
           await until(async () => (await customer(page, name).inputValue()) === 'Muster AG', `the ${name} copy never showed Muster AG`)

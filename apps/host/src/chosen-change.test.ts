@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { recordKey } from '@formancy/data-client'
 import type { ChangedRecordOutcome, PublishedForm, Reconciliation, UpdateChosenOutcome } from '@formancy/data-client'
 import type { FormSchema } from '@formancy/spec'
 import {
@@ -47,7 +48,7 @@ import {
 } from './chosen-request.js'
 import type { ChosenRequest, ChosenTarget } from './chosen-request.js'
 import { NOT_FOUND } from './deletion.js'
-import type { Said } from './leave.js'
+import { saidText } from './test-said.js'
 import { DECLINED_BY } from './words.js'
 
 /*
@@ -118,9 +119,6 @@ const served = (fields: string[] | null, moves: PublishedForm['moves'] = MOVES):
   }) as unknown as PublishedForm
 
 const ORDERS = served(['notes', 'status', 'customer'])
-
-/** A Said as the page reads it aloud: the code set as plain text. */
-const text = (said: Said): string => said.map((part) => (typeof part === 'string' ? part : part.code)).join('')
 
 const at = (record: string, version = '1') => ({ record, version })
 const target = (...records: string[]): ChosenTarget => ({ noun: 'Order', records: records.map((record) => at(record)) })
@@ -238,7 +236,7 @@ describe('the fields a change offers, and its paper', () => {
     expect(paper?.submit().ok).toBe(true)
     const answers = changeAnswers(['rush'], (paper?.value() ?? {}) as Record<string, unknown>)
     expect(answers).toEqual({ rush: false })
-    expect(valuesSaid(changeForm(rushes, ['rush'], []), answers, new Map()).map(text)).toEqual(['Rush: no'])
+    expect(valuesSaid(changeForm(rushes, ['rush'], []), answers, new Map()).map(saidText)).toEqual(['Rush: no'])
     expect(lead(rushes, answers, 2)).toEqual([EACH_CHANGED])
     paper?.setValue(['rush'], true)
     expect(changeEngine(rushes, 'pg-order', 'react', ['rush', 'notes'], [], paper ?? null)?.value()).toEqual({ rush: true })
@@ -251,7 +249,7 @@ describe('what a change sends, and how its confirmation says it', () => {
   // nothing, nor sent as an empty text, which the server keeps as text --
   // and the confirmation says each field and its value: an option by its
   // label, a lookup by the label its record is named by or else its
-  // token, a yes or no, and "cleared" (watched failing with an empty
+  // key, a yes or no, and "cleared" (watched failing with an empty
   // answer left out of what is sent: "expected { customer: 'k1:42', …(2)
   // } to deeply equal { customer: 'k1:42', …(3) }").
   test('sends each field ticked, null for one left empty, and says each value', () => {
@@ -261,13 +259,13 @@ describe('what a change sends, and how its confirmation says it', () => {
     expect(changeAnswers(['notes'], {})).toEqual({ notes: null })
     const form = changeForm(ORDERS, ticked, ['placed'])
     expect(chosenLookups(form, answers)).toEqual([{ field: 'customer', source: 'pg-order.customer', token: 'k1:42' }])
-    expect(valuesSaid(form, answers, new Map([['customer', 'Muster AG']])).map(text)).toEqual([
+    expect(valuesSaid(form, answers, new Map([['customer', 'Muster AG']])).map(saidText)).toEqual([
       'Customer: Muster AG',
       'Status: Shipped',
       'Notes: cleared',
       'Rush: no',
     ])
-    expect(valuesSaid(form, { customer: 'k1:42' }, new Map()).map(text)).toEqual(['Customer: k1:42'])
+    expect(valuesSaid(form, { customer: 'k1:42' }, new Map()).map(saidText)).toEqual(['Customer: 42'])
   })
 
   // What the change does, before it is sent: each record on its own, of
@@ -358,14 +356,14 @@ describe('what the server answered a change', () => {
     const records = ['k1:1', 'k1:2', 'k1:3', 'k1:4', 'k1:5', 'k1:6', 'k1:7']
     const now = shown(answer(out(records), { ok: true, value }))
     expect(summary(now)).toBe('Changed 1 of 7 records.')
-    expect(lines(now).map(({ said }) => text(said))).toEqual([
-      `Order k1:2: ${STALE}`,
-      `Order k1:3: ${MOVE}`,
-      `Order k1:4: ${NOT_FOUND}`,
-      `Order k1:5: Shipped orders are kept. ${DECLINED_BY}`,
-      `Order k1:6: The connection to the database closed before the answer arrived. ${CHANGE_WORDS.mayHave}`,
+    expect(lines(now).map(({ said }) => saidText(said))).toEqual([
+      `Order 2: ${STALE}`,
+      `Order 3: ${MOVE}`,
+      `Order 4: ${NOT_FOUND}`,
+      `Order 5: Shipped orders are kept. ${DECLINED_BY}`,
+      `Order 6: The connection to the database closed before the answer arrived. ${CHANGE_WORDS.mayHave}`,
     ])
-    expect(text(notSent(now) ?? [])).toBe('Not sent, so not changed: Order k1:7.')
+    expect(saidText(notSent(now) ?? [])).toBe('Not sent, so not changed: Order 7.')
     expect([...leftOf(now)]).toEqual(['k1:1', 'k1:4'])
     expect(Object.fromEntries(marksOf(now))).toEqual({
       'k1:2': `Not changed. ${STALE}`,
@@ -376,7 +374,7 @@ describe('what the server answered a change', () => {
     })
     expect(chosenWork(now)).toBe('change-unknown')
     expect(toCheck(now)).toMatchObject({ operation: 'update-chosen', records: [at('k1:6')] })
-    expect(settledText(now, ['k1:2', 'k1:3'], (token) => `Order ${token}`)).toBe('2 chosen. Still chosen after the change: Order k1:2 and Order k1:3.')
+    expect(settledText(now, ['k1:2', 'k1:3'], (token) => `Order ${recordKey(token)}`)).toBe('2 chosen. Still chosen after the change: Order 2 and Order 3.')
   })
 
   // A request refused whole -- a value no codec takes, a lookup outside
@@ -424,10 +422,10 @@ describe('what the server answered a change', () => {
       ]),
     )
     expect(summary(found)).toBe('1 of 4 records has changed since this page read it: this change, or somebody else’s, changed it.')
-    expect(lines(found).map(({ said }) => text(said))).toEqual([
-      'Order k1:1: It is still at the version you saw.',
-      `Order k1:3: ${NOT_FOUND}`,
-      'Order k1:4: The database is not answering. Whether it was changed is still unknown.',
+    expect(lines(found).map(({ said }) => saidText(said))).toEqual([
+      'Order 1: It is still at the version you saw.',
+      `Order 3: ${NOT_FOUND}`,
+      'Order 4: The database is not answering. Whether it was changed is still unknown.',
     ])
     expect([...leftOf(found)]).toEqual(['k1:2', 'k1:3'])
     expect(marksOf(found).get('k1:1')).toBe('Not changed. It is still at the version you saw.')
@@ -474,9 +472,9 @@ describe('what the server answered a change', () => {
       'refused',
     ])
     const every = shown(checked(lost(['k1:1', 'k1:2']), [gone('k1:1'), gone('k1:2')]))
-    expect([summary(every), lines(every).map(({ said }) => text(said))]).toEqual([
+    expect([summary(every), lines(every).map(({ said }) => saidText(said))]).toEqual([
       '2 of 2 records cannot be found any more.',
-      [`Order k1:1: ${NOT_FOUND}`, `Order k1:2: ${NOT_FOUND}`],
+      [`Order 1: ${NOT_FOUND}`, `Order 2: ${NOT_FOUND}`],
     ])
     const three = shown(checked(lost(['k1:1', 'k1:2', 'k1:3']), [kept('k1:1'), gone('k1:2'), unread('k1:3')]))
     expect(summary(three)).toBe(
@@ -498,8 +496,8 @@ describe('what the server answered a change', () => {
     expect(done.unread).toBeNull()
     const refused = shown(readRefused(done, 'k1:1', 'The data server could not be reached.'))
     expect([refused.unread, refused.n, refused.said]).toEqual([{ record: 'k1:1', message: 'The data server could not be reached.' }, done.n + 1, done.said])
-    expect(text(readRefusedText('Order', { record: 'k1:1', message: 'The data server could not be reached.' }))).toBe(
-      `Order k1:1 ${READ_AGAIN_REFUSED} The data server could not be reached.`,
+    expect(saidText(readRefusedText('Order', { record: 'k1:1', message: 'The data server could not be reached.' }))).toBe(
+      `Order 1 ${READ_AGAIN_REFUSED} The data server could not be reached.`,
     )
     expect(readRefused(IDLE, 'k1:1', 'x')).toBe(IDLE)
   })

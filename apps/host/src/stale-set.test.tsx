@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { focusedName } from './test-accessible.js'
 import { notice, RENDERERS, said, showChild, stamp, unsavedNotice } from './test-host.js'
 import type { RendererName, User } from './test-host.js'
@@ -45,8 +46,8 @@ const ARRIVES = { timeout: 15_000 }
 /** Line `key` opened on the rail in the page, its quantity typed, and Done. */
 async function changeLine(user: User, renderer: RendererName, key: string, quantity: string): Promise<void> {
   await user.click(rowCell(key))
-  await rowAnswer(user, renderer, `Order line k1:${key}`, 'Quantity', quantity)
-  await done(user, renderer, `Order line k1:${key}`)
+  await rowAnswer(user, renderer, `Order line ${key}`, 'Quantity', quantity)
+  await done(user, renderer, `Order line ${key}`)
   await waitFor(() => expect(rowTexts().find((row) => row[0] === key)?.[4]).toBe('Changed'), ARRIVES)
 }
 
@@ -131,7 +132,7 @@ describe.each(ENGINES)('two people saving one order’s lines on $engine', (engi
     await user.type(typed, note)
     await user.click(within(stale).getByRole('button', { name: 'Keep my line changes' }))
     let asked = await asking()
-    expect(within(asked).getByRole('list').textContent).toBe(`Order ${record}, React: changes that are not saved.`)
+    expect(within(asked).getByRole('list').textContent).toBe(`Order ${recordKey(record)}, React: changes that are not saved.`)
     await user.click(within(asked).getByRole('button', { name: 'Keep editing' }))
     await waitFor(() => expect(focusedName()).toBe('Keep my line changes'), ARRIVES)
     expect(within(screen.getByRole('form', { name: `Order, ${renderer}` })).getByLabelText<HTMLInputElement>(/^Note\b/).value).toBe(note)
@@ -202,7 +203,7 @@ describe.each(ENGINES)('two people saving one order’s lines on $engine', (engi
     await waitFor(() => expect(rowTexts().find((row) => row[0] === first)?.[4]).toBe('Changed by someone else'), ARRIVES)
     await user.click(await within(rowsTab()).findByRole('button', { name: 'Load this line' }, ARRIVES))
     await rowsSay(
-      `1 Order line row; each Order holds 1 to 3. You may not remove saved rows here. Order line k1:${String(first)} was deleted by someone else: your change to it was discarded.`,
+      `1 Order line row; each Order holds 1 to 3. You may not remove saved rows here. Order line ${String(first)} was deleted by someone else: your change to it was discarded.`,
     )
     await waitFor(() => expect(focusedName()).toBe('Order line'), ARRIVES)
     expect(within(rowsTab()).queryByRole('button', { name: 'Load this line' })).toBeNull()
@@ -225,7 +226,7 @@ describe.each(ENGINES)('two people saving one order’s lines on $engine', (engi
     const stale = await staleAfter(user, renderer, engine, record, String(second))
     await user.click(within(stale).getByRole('button', { name: 'Load the saved record' }))
     let asked = await asking()
-    expect(within(asked).getByRole('list').textContent).toBe(`Order ${record} with 1 Order line row changed: changes that are not saved.`)
+    expect(within(asked).getByRole('list').textContent).toBe(`Order ${recordKey(record)} with 1 Order line row changed: changes that are not saved.`)
     await user.click(within(asked).getByRole('button', { name: 'Keep editing' }))
     await waitFor(() => expect(focusedName()).toBe('Load the saved record'), ARRIVES)
     await user.click(within(stale).getByRole('button', { name: 'Load the saved record' }))

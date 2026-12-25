@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { audit, unnamed } from './test-accessible.js'
-import { chooseForm, chooseRenderer, gridSection, load, loaded, mount, pane, said, signIn } from './test-host.js'
+import { chooseForm, chooseRenderer, createdBy, gridSection, load, loaded, mount, pane, said, signIn } from './test-host.js'
 import type { User } from './test-host.js'
 import { ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -72,7 +73,7 @@ async function endedVersion(engine: Engine): Promise<{ ended: string; open: stri
 async function nextOpen(engine: Engine, record: string): Promise<User> {
   const user = await priceOpen(engine, record)
   await user.click(changeButton() as HTMLElement)
-  await screen.findByRole('heading', { level: 3, name: `Next version of ${record}` }, ARRIVES_WITHIN)
+  await screen.findByRole('heading', { level: 3, name: `Next version of ${recordKey(record)}` }, ARRIVES_WITHIN)
   await waitFor(() => expect(control('Valid from').value).toBe(''), ARRIVES_WITHIN)
   return user
 }
@@ -103,8 +104,8 @@ describe.each(ENGINES)('a change from a date on $engine', (engine) => {
     await user.clear(control('Amount'))
     await user.type(control('Amount'), '10')
     await user.click(within(paper()).getByRole('button', { name: 'Save' }))
-    const next = (await said('React', /^Created record /)).slice('Created record '.length, -1)
-    await screen.findByRole('heading', { level: 3, name: `Price ${next}` }, ARRIVES_WITHIN)
+    const next = await createdBy('React')
+    await screen.findByRole('heading', { level: 3, name: `Price ${recordKey(next)}` }, ARRIVES_WITHIN)
     const ended = await plane.clerk.read(engine.price, record)
     expect(ended.ok && ended.value.answers['valid_to']).toBe('2026-07-01')
     const started = await plane.clerk.read(engine.price, next)

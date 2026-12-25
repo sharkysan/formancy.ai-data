@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription, computeAccessibleName } from 'dom-accessibility-api'
+import { recordKey } from '@formancy/data-client'
 import { focusedName } from './test-accessible.js'
 import { chooseForm, chooseRenderer, gridSection, loaded, load, mount, newRecord, pane, RENDERERS, said, searchRecords, signIn, stamp } from './test-host.js'
 import type { RendererName, User } from './test-host.js'
@@ -258,12 +259,12 @@ describe.each(ENGINES)('a town narrowed by its region on $engine', (engine: Engi
     await chooseRenderer(user, 'React')
     await searchRecords(user, note, [keyOf(record)])
     await user.click(cellOf(record, 'id'))
-    await screen.findByRole('heading', { level: 3, name: `Visit ${record}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Visit ${recordKey(record)}` }, ARRIVES)
     await within(visitPaper('React')).findByRole('combobox', { name: 'Town' }, ARRIVES)
     const from = plane.sent.length
     cellOf(record, 'town').focus()
     await user.keyboard('{F2}')
-    const name = `Town, Visit ${record}`
+    const name = `Town, Visit ${recordKey(record)}`
     await waitFor(() => expect(focusedName()).toBe(name), ARRIVES)
     await user.keyboard('{Control>}a{/Control}{Backspace}o')
     const offered = (): string[] => {

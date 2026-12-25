@@ -34,7 +34,7 @@ function Level({ pressed }: { pressed: boolean }): ReactElement {
   return (
     <section hidden={!shown} aria-labelledby="level-heading">
       <h2 id="level-heading" tabIndex={-1} ref={heading}>
-        Order line k1:400,1
+        Order line 400, 1
       </h2>
     </section>
   )
@@ -50,8 +50,8 @@ describe('an action asked after the next render', () => {
   test('waits for the render that draws what it asked, not an earlier one still to run its effects', () => {
     const { rerender } = render(<Level pressed={false} />)
     rerender(<Level pressed />)
-    expect(screen.getByRole('heading', { name: 'Order line k1:400,1' })).toBeTruthy()
-    expect(focusedName()).toBe('Order line k1:400,1')
+    expect(screen.getByRole('heading', { name: 'Order line 400, 1' })).toBeTruthy()
+    expect(focusedName()).toBe('Order line 400, 1')
   })
 
   // Asked twice before a render, both run, each once and in the order

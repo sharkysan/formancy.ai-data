@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { focusedName, paragraphs } from './test-accessible.js'
 import { CHANGED_SINCE_UNKNOWN } from './session.js'
 import {
@@ -121,7 +122,7 @@ describe.each(ENGINES)('a lost line on $engine (0031, 0047)', (engine) => {
     await waitFor(
       () =>
         expect(within(notice).getByRole('status').textContent).toBe(
-          `A record with this key is stored, record k1:${order.slice(3)},5. Load it to see whether it holds what was entered here.`,
+          `A record with this key is stored, record ${order.slice(3)}, 5. Load it to see whether it holds what was entered here.`,
         ),
       ARRIVES,
     )
@@ -148,7 +149,7 @@ describe.each(ENGINES)('a lost line on $engine (0031, 0047)', (engine) => {
           within(pane)
             .getAllByRole('status')
             .map((status) => status.textContent),
-        ).toContain(`Created record k1:${order.slice(3)},5.`),
+        ).toContain(`Created record ${order.slice(3)}, 5.`),
       ARRIVES,
     )
   })
@@ -158,8 +159,8 @@ describe.each(ENGINES)('a lost save of an order with its lines on $engine (0031,
   /** The order's line `first` changed to `quantity` in React, and the save of it pressed with its answer lost after it committed: its notice. */
   async function lostChange(user: User, first: string, quantity: string): Promise<HTMLElement> {
     await user.click(rowCell(first))
-    await rowAnswer(user, 'React', `Order line k1:${first}`, 'Quantity', quantity)
-    await done(user, 'React', `Order line k1:${first}`)
+    await rowAnswer(user, 'React', `Order line ${first}`, 'Quantity', quantity)
+    await done(user, 'React', `Order line ${first}`)
     await waitFor(() => expect(rowTexts()[0]?.[4]).toBe('Changed'), ARRIVES)
     plane.loseSave.set(engine.parity, 'after')
     await user.click(within(rowsTab()).getByRole('button', { name: 'Go to Save' }))
@@ -195,7 +196,7 @@ describe.each(ENGINES)('a lost save of an order with its lines on $engine (0031,
     )
     await user.click(within(notice).getByRole('button', { name: 'Load the saved record' }))
     const asked = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
-    expect(within(asked).getByRole('list').textContent).toBe(`Order ${record} with 1 Order line row changed: changes that are not saved.`)
+    expect(within(asked).getByRole('list').textContent).toBe(`Order ${recordKey(record)} with 1 Order line row changed: changes that are not saved.`)
     await user.click(within(asked).getByRole('button', { name: 'Discard and continue' }))
     await showChild(user, 'Order line')
     await waitFor(

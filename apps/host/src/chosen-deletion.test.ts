@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { recordKey } from '@formancy/data-client'
 import type { ChosenRecordOutcome, DeleteChosenOutcome, Reconciliation, UnknownChosen } from '@formancy/data-client'
 import {
   CASCADES_CHOSEN,
@@ -38,7 +39,7 @@ import {
 } from './chosen-request.js'
 import type { ChosenRequest, ChosenTarget } from './chosen-request.js'
 import { CASCADES, NOT_FOUND, REMOVED, RESTRICTED } from './deletion.js'
-import type { Said } from './leave.js'
+import { saidText } from './test-said.js'
 import { DECLINED_BY } from './words.js'
 
 /*
@@ -62,9 +63,6 @@ const answered = (now: ChosenRequest): ChosenRequest & { state: 'answered' } => 
   if (now.state !== 'answered') throw new Error(`the deletion is ${now.state}, not answered`)
   return now
 }
-
-/** A Said as the page reads it aloud: the code set as plain text. */
-const text = (said: Said): string => said.map((part) => (typeof part === 'string' ? part : part.code)).join('')
 
 const deleted = (record: string): ChosenRecordOutcome => ({ ok: true, value: { record, deleted: true } })
 const refused = (status: number, code: string, message: string): ChosenRecordOutcome => ({ ok: false, status, code, message })
@@ -124,7 +122,7 @@ describe('what the server answered', () => {
   // before. The region counts what this request deleted and names every
   // other record, those not sent together; the records gone leave the
   // choice and the rest are marked with why; the guard counts the one not
-  // known (watched failing with a 404 read as a refusal, Order k1:3 named
+  // known (watched failing with a 404 read as a refusal, Order 3 named
   // in the server's words and kept chosen: "expected [ …(5) ] to deeply
   // equal [ …(5) ]"; and with a check reading every record: "expected {
   // ok: false, status: 502, …(5) } to match object { code:
@@ -143,14 +141,14 @@ describe('what the server answered', () => {
     const records = ['k1:1', 'k1:2', 'k1:3', 'k1:4', 'k1:5', 'k1:6', 'k1:7', 'k1:8']
     const now = answered(answer(sending(records), { ok: true, value }))
     expect(summary(now)).toBe('Deleted 1 of 8 records.')
-    expect(lines(now).map(({ said }) => text(said))).toEqual([
-      `Order k1:2: ${STALE}`,
-      `Order k1:3: ${NOT_FOUND}`,
-      `Order k1:4: ${REFERENCED}`,
-      `Order k1:5: Closed orders are kept. ${DECLINED_BY}`,
-      `Order k1:6: The connection to the database closed before the answer arrived. ${MAY_HAVE}`,
+    expect(lines(now).map(({ said }) => saidText(said))).toEqual([
+      `Order 2: ${STALE}`,
+      `Order 3: ${NOT_FOUND}`,
+      `Order 4: ${REFERENCED}`,
+      `Order 5: Closed orders are kept. ${DECLINED_BY}`,
+      `Order 6: The connection to the database closed before the answer arrived. ${MAY_HAVE}`,
     ])
-    expect(text(notSent(now) ?? [])).toBe('Not sent, so not deleted: Order k1:7 and Order k1:8.')
+    expect(saidText(notSent(now) ?? [])).toBe('Not sent, so not deleted: Order 7 and Order 8.')
     expect([...leftOf(now)]).toEqual(['k1:1', 'k1:3'])
     expect(Object.fromEntries(marksOf(now))).toEqual({
       'k1:2': `Not deleted. ${STALE}`,
@@ -164,7 +162,7 @@ describe('what the server answered', () => {
     expect(close(now)).toBe(now)
     // The check reads the one record not known, described as the server described its loss.
     expect(toCheck(now)).toMatchObject({ code: 'unknown-outcome', operation: 'delete-chosen', status: 502, origin: 'database', records: [at('k1:6')] })
-    expect(settledText(now, ['k1:2', 'k1:4'], (token) => `Order ${token}`)).toBe('2 chosen. Still chosen after the deletion: Order k1:2 and Order k1:4.')
+    expect(settledText(now, ['k1:2', 'k1:4'], (token) => `Order ${recordKey(token)}`)).toBe('2 chosen. Still chosen after the deletion: Order 2 and Order 4.')
   })
 
   // Every record deleted, nothing is named and nothing is left to count:
@@ -255,10 +253,10 @@ describe('a request whose answer was lost', () => {
       ]),
     )
     expect(summary(found)).toBe(`1 of 4 records is not there any more: this deletion, or somebody else’s, deleted it.`)
-    expect(lines(found).map(({ said }) => text(said))).toEqual([
-      'Order k1:1: It is still stored, at the version you saw.',
-      'Order k1:2: It is still stored, and has changed since you saw it.',
-      'Order k1:4: The database is not answering. Whether it was deleted is still unknown.',
+    expect(lines(found).map(({ said }) => saidText(said))).toEqual([
+      'Order 1: It is still stored, at the version you saw.',
+      'Order 2: It is still stored, and has changed since you saw it.',
+      'Order 4: The database is not answering. Whether it was deleted is still unknown.',
     ])
     expect([...leftOf(found)]).toEqual(['k1:3'])
     expect(marksOf(found).get('k1:1')).toBe('Not deleted. It is still stored, at the version you saw.')
@@ -304,7 +302,7 @@ describe('a request whose answer was lost', () => {
     const open = answered(keepOpen(gone, 'k1:1'))
     expect(open.open).toBe('k1:1')
     expect(open.n).toBe(gone.n)
-    expect(text(stillOpenText(open.target.noun, 'k1:1'))).toBe(`Order k1:1 ${STILL_OPEN}`)
+    expect(saidText(stillOpenText(open.target.noun, 'k1:1'))).toBe(`Order 1 ${STILL_OPEN}`)
     const again = answered(checked(checking(open), [read('k1:2', { ok: true, state: 'unchanged', current: stored })]))
     expect(again.open).toBe('k1:1')
     const closed = answered(recordClosed(again))

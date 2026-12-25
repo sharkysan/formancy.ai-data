@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { atRisk, discards, drillBase, drillOwner, eachOnce, gridOwner, lead, levelOf, unlisted, WORK } from './leave.js'
 import type { LeaveRequest, PaneWork } from './leave.js'
+import { saidText } from './test-said.js'
 
 /*
  * The one guard over every way of leaving a form (0047), as a table: what
@@ -11,10 +12,10 @@ import type { LeaveRequest, PaneWork } from './leave.js'
 
 /** Every pane a workspace can hold at once: the record's two, and two children's two each. */
 const PANES: PaneWork[] = [
-  { owner: 'master', renderer: 'react', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
-  { owner: 'master', renderer: 'angular', name: ['Order ', { code: 'k1:1' }], work: null },
-  { owner: 'lines', renderer: 'react', name: ['Order line ', { code: 'k1:1,1' }], work: 'saving' },
-  { owner: 'lines', renderer: 'angular', name: ['Order line ', { code: 'k1:1,1' }], work: 'unknown' },
+  { owner: 'master', renderer: 'react', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
+  { owner: 'master', renderer: 'angular', name: ['Order ', { record: 'k1:1' }], work: null },
+  { owner: 'lines', renderer: 'react', name: ['Order line ', { record: 'k1:1,1' }], work: 'saving' },
+  { owner: 'lines', renderer: 'angular', name: ['Order line ', { record: 'k1:1,1' }], work: 'unknown' },
   { owner: 'staff', renderer: 'react', name: ['New Order'], work: 'changed' },
   { owner: 'staff', renderer: 'angular', name: ['New Order'], work: null },
 ]
@@ -72,7 +73,7 @@ describe('what each way of leaving a form discards', () => {
   test("a record's rows saved with it: spared by its create, kept by Keep my line changes, dropped by Load the saved record", () => {
     const rows: PaneWork[] = [
       ...PANES,
-      { owner: 'saved_line~saved_order', renderer: null, name: ['Order ', { code: 'k1:1' }, ' with 1 Order line row added'], work: 'changed' },
+      { owner: 'saved_line~saved_order', renderer: null, name: ['Order ', { record: 'k1:1' }, ' with 1 Order line row added'], work: 'changed' },
     ]
     const of = (request: LeaveRequest): string[] => atRisk(request, rows).map((pane) => `${pane.owner} ${String(pane.renderer)}`)
     expect(of({ kind: 'created', owner: 'master', record: 'k1:5', by: 'react' })).toEqual([
@@ -93,10 +94,10 @@ describe('what each way of leaving a form discards', () => {
     expect(of({ kind: 'ran', record: 'k1:1', label: 'Close the order' })).toEqual(['master react'])
     expect(lead({ kind: 'keep-rows', owner: 'master', record: 'k1:1', by: 'react' })).toEqual([
       'Reading ',
-      { code: 'k1:1' },
+      { record: 'k1:1' },
       " again in React, to keep its rows' changes, closes these forms:",
     ])
-    expect(lead({ kind: 'reload-rows', record: 'k1:1', rows: [] })).toEqual(['Loading ', { code: 'k1:1' }, ' as saved, with its rows, closes these forms:'])
+    expect(lead({ kind: 'reload-rows', record: 'k1:1', rows: [] })).toEqual(['Loading ', { record: 'k1:1' }, ' as saved, with its rows, closes these forms:'])
   })
 
   // Reading the record again after an action ran over it (0162) replaces
@@ -107,10 +108,10 @@ describe('what each way of leaving a form discards', () => {
   // react', 'master angular' ]").
   test('the record read again after a run drops its own forms, never its deletion', () => {
     const deleting: PaneWork[] = [
-      { owner: 'master', renderer: 'react', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
-      { owner: 'master', renderer: 'angular', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
-      { owner: 'master', renderer: null, name: ['Order ', { code: 'k1:1' }], work: 'deleting' },
-      { owner: 'lines', renderer: 'react', name: ['Order line ', { code: 'k1:1,1' }], work: 'changed' },
+      { owner: 'master', renderer: 'react', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
+      { owner: 'master', renderer: 'angular', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
+      { owner: 'master', renderer: null, name: ['Order ', { record: 'k1:1' }], work: 'deleting' },
+      { owner: 'lines', renderer: 'react', name: ['Order line ', { record: 'k1:1,1' }], work: 'changed' },
     ]
     const of = (request: LeaveRequest): string[] => atRisk(request, deleting).map((pane) => `${pane.owner} ${String(pane.renderer)}`)
     expect(of({ kind: 'ran', record: 'k1:1', label: 'Close the order' })).toEqual(['master react', 'master angular'])
@@ -123,8 +124,8 @@ describe('what each way of leaving a form discards', () => {
   // deeply equal [ 'master angular' ]").
   test('the record read again after a run asks only about the forms its confirmation did not list', () => {
     const both: PaneWork[] = [
-      { owner: 'master', renderer: 'react', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
-      { owner: 'master', renderer: 'angular', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
+      { owner: 'master', renderer: 'react', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
+      { owner: 'master', renderer: 'angular', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
     ]
     const of = (request: LeaveRequest): string[] => atRisk(request, both).map((pane) => `${pane.owner} ${String(pane.renderer)}`)
     expect(of({ kind: 'ran', record: 'k1:1', label: 'Close the order', agreed: ['react'] })).toEqual(['master angular'])
@@ -139,16 +140,16 @@ describe('what each way of leaving a form discards', () => {
   // react', …(2) ] to deeply equal [ 'master angular' ]").
   test('the record read again after a change of chosen records drops its own forms, and asks only about those not listed', () => {
     const changing: PaneWork[] = [
-      { owner: 'master', renderer: 'react', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
-      { owner: 'master', renderer: 'angular', name: ['Order ', { code: 'k1:1' }], work: 'changed' },
-      { owner: 'master', renderer: null, name: ['Order ', { code: 'k1:1' }], work: 'deleting' },
+      { owner: 'master', renderer: 'react', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
+      { owner: 'master', renderer: 'angular', name: ['Order ', { record: 'k1:1' }], work: 'changed' },
+      { owner: 'master', renderer: null, name: ['Order ', { record: 'k1:1' }], work: 'deleting' },
       { owner: gridOwner('master'), renderer: null, name: ['Change 2 chosen Order records'], work: 'changing' },
     ]
     const of = (request: LeaveRequest): string[] => atRisk(request, changing).map((pane) => `${pane.owner} ${String(pane.renderer)}`)
     expect(of({ kind: 'changed-chosen', record: 'k1:1', agreed: ['react'] })).toEqual(['master angular'])
     expect(lead({ kind: 'changed-chosen', record: 'k1:1' })).toEqual([
       'Reading ',
-      { code: 'k1:1' },
+      { record: 'k1:1' },
       ' again, since it was changed with the chosen records, closes these forms:',
     ])
   })
@@ -170,8 +171,8 @@ describe('what each way of leaving a form discards', () => {
   test("a deletion is its owner's work, and no renderer's", () => {
     const deletions: PaneWork[] = [
       ...PANES,
-      { owner: 'master', renderer: null, name: ['Order ', { code: 'k1:1' }], work: 'deleting' },
-      { owner: 'lines', renderer: null, name: ['Order line ', { code: 'k1:1,1' }], work: 'delete-unknown' },
+      { owner: 'master', renderer: null, name: ['Order ', { record: 'k1:1' }], work: 'deleting' },
+      { owner: 'lines', renderer: null, name: ['Order line ', { record: 'k1:1,1' }], work: 'delete-unknown' },
     ]
     const of = (request: LeaveRequest): string[] => atRisk(request, deletions).map((pane) => `${pane.owner} ${String(pane.renderer)}`)
     expect(of({ kind: 'row', record: 'k1:2' })).toEqual(['master react', 'lines react', 'lines angular', 'staff react', 'master null', 'lines null'])
@@ -191,8 +192,8 @@ describe('what each way of leaving a form discards', () => {
   // answer would have said).
   test("a deletion from a row not open is its grid's, asked about only by what takes the grid away", () => {
     const grids: PaneWork[] = [
-      { owner: gridOwner('master'), renderer: null, name: ['Order ', { code: 'k1:8' }], work: 'deleting' },
-      { owner: gridOwner('lines'), renderer: null, name: ['Order line ', { code: 'k1:1,3' }], work: 'delete-unknown' },
+      { owner: gridOwner('master'), renderer: null, name: ['Order ', { record: 'k1:8' }], work: 'deleting' },
+      { owner: gridOwner('lines'), renderer: null, name: ['Order line ', { record: 'k1:1,3' }], work: 'delete-unknown' },
     ]
     const of = (request: LeaveRequest): string[] => atRisk(request, grids).map((pane) => pane.owner)
     const keeps: LeaveRequest[] = [
@@ -230,14 +231,14 @@ describe('what each way of leaving a form discards', () => {
 describe("Drill down's levels (0090)", () => {
   /** A workspace in Drill down three levels deep: the record, an order under it, that order's line, and a kept fourth level. */
   const LEVELS: PaneWork[] = [
-    { owner: 'master', renderer: 'react', name: ['Employee ', { code: 'k1:1' }], work: 'changed' },
-    { owner: 'pg-order-staff~created_by', renderer: 'react', name: ['Order ', { code: 'k1:9' }], work: 'changed' },
-    { owner: drillOwner(2, 'pg-order-staff', 'created_by'), renderer: 'react', name: ['Order ', { code: 'k1:4711' }], work: 'changed' },
-    { owner: `${drillBase(2)}pg-order-line~order`, renderer: 'angular', name: ['Order line ', { code: 'k1:4711,9' }], work: 'saving' },
-    { owner: drillOwner(3, 'pg-order-line', 'order'), renderer: 'react', name: ['Order line ', { code: 'k1:4711,2' }], work: 'changed' },
-    { owner: drillOwner(3, 'pg-order-line', 'order'), renderer: 'angular', name: ['Order line ', { code: 'k1:4711,2' }], work: null },
-    { owner: gridOwner(`${drillBase(3)}pg-x~y`), renderer: null, name: ['X ', { code: 'k1:1' }], work: 'deleting' },
-    { owner: drillOwner(4, 'pg-employee', 'manager'), renderer: 'angular', name: ['Employee ', { code: 'k1:2' }], work: 'unknown' },
+    { owner: 'master', renderer: 'react', name: ['Employee ', { record: 'k1:1' }], work: 'changed' },
+    { owner: 'pg-order-staff~created_by', renderer: 'react', name: ['Order ', { record: 'k1:9' }], work: 'changed' },
+    { owner: drillOwner(2, 'pg-order-staff', 'created_by'), renderer: 'react', name: ['Order ', { record: 'k1:4711' }], work: 'changed' },
+    { owner: `${drillBase(2)}pg-order-line~order`, renderer: 'angular', name: ['Order line ', { record: 'k1:4711,9' }], work: 'saving' },
+    { owner: drillOwner(3, 'pg-order-line', 'order'), renderer: 'react', name: ['Order line ', { record: 'k1:4711,2' }], work: 'changed' },
+    { owner: drillOwner(3, 'pg-order-line', 'order'), renderer: 'angular', name: ['Order line ', { record: 'k1:4711,2' }], work: null },
+    { owner: gridOwner(`${drillBase(3)}pg-x~y`), renderer: null, name: ['X ', { record: 'k1:1' }], work: 'deleting' },
+    { owner: drillOwner(4, 'pg-employee', 'manager'), renderer: 'angular', name: ['Employee ', { record: 'k1:2' }], work: 'unknown' },
   ]
   const named = (request: LeaveRequest): string[] => atRisk(request, LEVELS).map((pane) => `${pane.owner} ${String(pane.renderer)}`)
 
@@ -311,9 +312,9 @@ describe("Drill down's levels (0090)", () => {
 })
 
 describe('what a confirmation lists of the forms it drops (0053, 0162, 0174)', () => {
-  const react: PaneWork = { owner: 'master', renderer: 'react', name: ['Order ', { code: 'k1:1' }], work: 'changed' }
-  const angular: PaneWork = { owner: 'master', renderer: 'angular', name: ['Order ', { code: 'k1:1' }], work: 'changed' }
-  const level: PaneWork = { owner: drillOwner(3, 'pg-order', 'order'), renderer: 'react', name: ['Order ', { code: 'k1:1' }], work: 'changed' }
+  const react: PaneWork = { owner: 'master', renderer: 'react', name: ['Order ', { record: 'k1:1' }], work: 'changed' }
+  const angular: PaneWork = { owner: 'master', renderer: 'angular', name: ['Order ', { record: 'k1:1' }], work: 'changed' }
+  const level: PaneWork = { owner: drillOwner(3, 'pg-order', 'order'), renderer: 'react', name: ['Order ', { record: 'k1:1' }], work: 'changed' }
 
   // The open record's forms and a Drill down level's are gathered from
   // two asks that can name one form twice -- the level that holds the open
@@ -343,26 +344,23 @@ describe('what the notice says', () => {
   // The lead names what was asked for, so the person can tell which press
   // they are being asked about: "closes these forms" alone would not say.
   test('names the target of each request', () => {
-    const text = (request: LeaveRequest) =>
-      lead(request)
-        .map((part) => (typeof part === 'string' ? part : `\`${part.code}\``))
-        .join('')
-    expect(text({ kind: 'row', record: 'k1:1004' })).toBe('Opening `k1:1004` closes these forms:')
+    const text = (request: LeaveRequest) => saidText(lead(request))
+    expect(text({ kind: 'row', record: 'k1:1004' })).toBe('Opening 1004 closes these forms:')
     expect(text({ kind: 'new' })).toBe('Starting a new record closes these forms:')
-    expect(text({ kind: 'load', record: 'k1:1999' })).toBe('Loading `k1:1999` closes these forms:')
-    expect(text({ kind: 'duplicate', record: 'k1:1004' })).toBe('Copying `k1:1004` into a new record closes these forms:')
-    expect(text({ kind: 'change', record: 'k1:1,7,2026-01-01' })).toBe('Starting the next version of `k1:1,7,2026-01-01` closes these forms:')
+    expect(text({ kind: 'load', record: 'k1:1999' })).toBe('Loading 1999 closes these forms:')
+    expect(text({ kind: 'duplicate', record: 'k1:1004' })).toBe('Copying 1004 into a new record closes these forms:')
+    expect(text({ kind: 'change', record: 'k1:1,7,2026-01-01' })).toBe('Starting the next version of 1, 7, 2026-01-01 closes these forms:')
     expect(text({ kind: 'form', title: 'Customer' })).toBe('Opening Customer closes these forms:')
     expect(text({ kind: 'history', direction: 'back' })).toBe('Going back closes these forms:')
     expect(text({ kind: 'history', direction: 'forward' })).toBe('Going forward closes these forms:')
     expect(text({ kind: 'sign-out' })).toBe('Signing out closes these forms:')
-    expect(text({ kind: 'child-row', owner: 'lines', record: 'k1:1003,4' })).toBe('Opening `k1:1003,4` closes these forms:')
+    expect(text({ kind: 'child-row', owner: 'lines', record: 'k1:1003,4' })).toBe('Opening 1003, 4 closes these forms:')
     expect(text({ kind: 'child-new', owner: 'lines', title: 'Order line' })).toBe('Starting a new Order line closes these forms:')
     expect(text({ kind: 'renderer', hides: ['react'], shows: 'Angular' })).toBe('Showing Angular closes these forms:')
-    expect(text({ kind: 'created', owner: 'master', record: 'k1:7', by: 'angular' })).toBe('Opening `k1:7`, just created in Angular, closes these forms:')
-    expect(text({ kind: 'drill', below: 1, record: 'k1:1003,4', title: 'Order line' })).toBe('Opening `k1:1003,4` closes these forms:')
+    expect(text({ kind: 'created', owner: 'master', record: 'k1:7', by: 'angular' })).toBe('Opening 7, just created in Angular, closes these forms:')
+    expect(text({ kind: 'drill', below: 1, record: 'k1:1003,4', title: 'Order line' })).toBe('Opening 1003, 4 closes these forms:')
     expect(text({ kind: 'drill', below: 1, record: null, title: 'Order line' })).toBe('Starting a new Order line closes these forms:')
-    expect(text({ kind: 'drill-delete', below: 2, record: 'k1:1003,4' })).toBe('Deleting `k1:1003,4` closes these forms:')
+    expect(text({ kind: 'drill-delete', below: 2, record: 'k1:1003,4' })).toBe('Deleting 1003, 4 closes these forms:')
   })
 
   // Each kind of unsaved work in its own words: a save the server has not

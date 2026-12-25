@@ -174,7 +174,7 @@ describe('a grid at rest', () => {
       const before = intervals.live()
       cell.focus()
       await user.keyboard('{F2}')
-      await waitFor(() => expect(focusedName()).toBe('Customer, Order k1:1'))
+      await waitFor(() => expect(focusedName()).toBe('Customer, Order 1'))
       await during(1000)
       expect({ frames: (await during(500)).frames, intervals: intervals.live() - before }).toEqual({ frames: 0, intervals: 1 })
       await user.keyboard('{Escape}')

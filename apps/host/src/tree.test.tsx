@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import { createDataClient } from '@formancy/data-client'
+import { createDataClient, recordKey } from '@formancy/data-client'
 import { audit, unnamed } from './test-accessible.js'
 import { chooseForm, mount, signIn } from './test-host.js'
 import type { User } from './test-host.js'
@@ -90,7 +90,7 @@ describe.each(ENGINES)('a tree of records on $engine', (engine) => {
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(item(tree, `${boss} first report`))
     await user.keyboard('{Enter}')
-    await screen.findByRole('heading', { level: 3, name: `Employee ${first}` }, ARRIVES_WITHIN)
+    await screen.findByRole('heading', { level: 3, name: `Employee ${recordKey(first)}` }, ARRIVES_WITHIN)
 
     item(tree, `${boss} first report`).focus()
     await user.keyboard('{ArrowLeft}')

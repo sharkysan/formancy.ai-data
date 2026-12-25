@@ -62,8 +62,8 @@ describe('what a copy leaves out', () => {
 
   // The status line: what was copied, into which forms, and what was not.
   test('is said after what was copied, and not at all when nothing was', () => {
-    expect(copiedLine('k1:7', ['Id'], false)).toEqual(['Copied ', { code: 'k1:7' }, ' into the form, for a new record. Not copied: Id.'])
-    expect(copiedLine('k1:7', ['Id', 'Code'], true)).toEqual(['Copied ', { code: 'k1:7' }, ' into both forms, for a new record. Not copied: Id, Code.'])
-    expect(copiedLine('k1:7', [], false)).toEqual(['Copied ', { code: 'k1:7' }, ' into the form, for a new record.'])
+    expect(copiedLine('k1:7', ['Id'], false)).toEqual(['Copied ', { record: 'k1:7' }, ' into the form, for a new record. Not copied: Id.'])
+    expect(copiedLine('k1:7', ['Id', 'Code'], true)).toEqual(['Copied ', { record: 'k1:7' }, ' into both forms, for a new record. Not copied: Id, Code.'])
+    expect(copiedLine('k1:7', [], false)).toEqual(['Copied ', { record: 'k1:7' }, ' into the form, for a new record.'])
   })
 })

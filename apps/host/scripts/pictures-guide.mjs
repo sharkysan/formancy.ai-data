@@ -46,7 +46,7 @@ const ORDER = '10422'
 const ORDER_FORM = 'pg-order'
 
 /** The trail at the parcel: each level above a button back to it, the one shown its name. */
-const TRAIL = ['Records', `Order k1:${ORDER}`, 'Delivery Express', 'Parcel Carton 1 of 2']
+const TRAIL = ['Records', `Order ${ORDER}`, 'Delivery Express', 'Parcel Carton 1 of 2']
 
 /** The columns host-columns hides, by label: the employees' numbers, which this account may not name (it may not read sales.employee). */
 const HIDDEN = ['Created by', 'Approved by']
@@ -125,8 +125,8 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       await records(page).getByRole('toolbar', { name: 'Views', exact: true }).getByRole('button', { name: 'Online orders', exact: true }).click()
       await records(page).getByRole('status').filter({ hasText: 'Rows 1–6.' }).waitFor()
       await layout(page, 'Side by side')
-      const order = detail(page, `Order k1:${ORDER}`)
-      await order.getByRole('tab', { name: `Order k1:${ORDER}`, exact: true }).click()
+      const order = detail(page, `Order ${ORDER}`)
+      await order.getByRole('tab', { name: `Order ${ORDER}`, exact: true }).click()
       await page.getByRole('button', { name: 'Everyday page', exact: true }).click()
       await page.getByRole('button', { name: 'Display', exact: true }).waitFor()
       await untilSnapshot(order, /combobox "Customer\*?"(?: \[[a-z]+\])*: Muster AG/, { within, what: "the order's customer" })
@@ -161,7 +161,7 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
       await signIn(page, tokens.clara)
       await layout(page, 'Drill down')
       await rowOf(grid(page), ORDER).click()
-      const order = detail(page, `Order k1:${ORDER}`)
+      const order = detail(page, `Order ${ORDER}`)
       await order.getByRole('tab', { name: 'Delivery', exact: true }).click()
       const deliveries = order.getByRole('tabpanel', { name: 'Delivery', exact: true })
       await deliveries.getByRole('status').filter({ hasText: 'Rows 1–2.' }).waitFor()
@@ -169,7 +169,7 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
         .getByRole('grid', { name: 'Delivery', exact: true })
         .getByRole('row', { name: /^Express / })
         .click()
-      const delivery = detail(page, `Delivery k1:${EXPRESS}`)
+      const delivery = detail(page, `Delivery ${EXPRESS}`)
       await delivery.getByRole('tab', { name: PARCEL.title, exact: true }).click()
       const parcels = delivery.getByRole('tabpanel', { name: PARCEL.title, exact: true })
       await parcels.getByRole('status').filter({ hasText: 'Rows 1–2.' }).waitFor()
@@ -177,7 +177,7 @@ export function guideScenes(plane, { records, detail, carryOn, signIn, untilSnap
         .getByRole('grid', { name: PARCEL.title, exact: true })
         .getByRole('row', { name: `${String(PARCELS[0].id)} ${PARCELS[0].label}`, exact: true })
         .click()
-      const parcel = detail(page, `Parcel k1:${String(PARCELS[0].id)}`)
+      const parcel = detail(page, `Parcel ${String(PARCELS[0].id)}`)
       await untilSnapshot(parcel, /combobox "Delivery\*?"(?: \[[a-z]+\])*: Express/, { within, what: "the parcel's delivery" })
       // The trail names every level, from the records down to the one shown.
       const crumbs = (await page.getByRole('navigation', { name: 'Breadcrumb', exact: true }).getByRole('listitem').allTextContents()).map((text) =>

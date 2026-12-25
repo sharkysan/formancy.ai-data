@@ -110,7 +110,7 @@ async function drawn(session: Session): Promise<ReturnType<typeof userEvent.setu
     <main>
       <h1>Orders</h1>
       <h2>Order</h2>
-      <h3>Order k1:7</h3>
+      <h3>Order 7</h3>
       <GuardContext.Provider value={guard}>
         <Pane session={session} owner="master" title="Order" idBase="order" />
       </GuardContext.Provider>

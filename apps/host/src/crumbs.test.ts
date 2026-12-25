@@ -5,7 +5,7 @@ import type { Crumb } from './crumbs.js'
 
 /*
  * What Drill down's trail calls each level (0090): a record by its first
- * required plain text field -- a customer's name -- or by its token, which
+ * required plain text field -- a customer's name -- or by its key, which
  * names any record, and a new one as new. Pure; drill.test.tsx holds the
  * rule to the published forms on both engines.
  */
@@ -32,7 +32,7 @@ describe("a level's name", () => {
     expect(recordName(FIELDS, ANSWERS, null)).toBe('k1:9')
   })
 
-  // Nothing to name it by: the trail then says the token, which always does.
+  // Nothing to name it by: the trail then says the key, which always does.
   test('is none when that field is empty, blank or not text', () => {
     expect(recordName(FIELDS, { ...ANSWERS, name: '  ' }, 'owner')).toBeNull()
     expect(recordName(FIELDS, { ...ANSWERS, name: null }, 'owner')).toBeNull()
@@ -67,11 +67,12 @@ describe("a level's name", () => {
   })
 
   // A crumb says the form and what names the record, so two levels of one
-  // form read apart; the token is code, as the page sets every token; and
-  // a new record is new, never an empty name (watched failing: no module).
-  test('is said with the form, the token as code, or as new', () => {
+  // form read apart; the record is said by its key, as the page says every
+  // record (0218); and a new record is new, never an empty name (watched
+  // failing: no module).
+  test('is said with the form, the record by its key, or as new', () => {
     expect(crumbOf(2, 'Customer', { token: 'k1:4711', name: 'Muster AG' })).toEqual({ level: 2, said: ['Customer Muster AG'] })
-    expect(crumbOf(3, 'Order line', { token: 'k1:4711,2', name: null })).toEqual({ level: 3, said: ['Order line ', { code: 'k1:4711,2' }] })
+    expect(crumbOf(3, 'Order line', { token: 'k1:4711,2', name: null })).toEqual({ level: 3, said: ['Order line ', { record: 'k1:4711,2' }] })
     expect(crumbOf(3, 'Order line', null)).toEqual({ level: 3, said: ['New Order line'] })
   })
 })
@@ -91,7 +92,7 @@ describe('the trail', () => {
     expect(trailOf('Order', { token: 'k1:4711', name: 'Muster AG' }, path, 3)).toEqual([
       { level: 0, said: ['Records'] },
       { level: 1, said: ['Order Muster AG'] },
-      { level: 2, said: ['Order line ', { code: 'k1:4711,2' }] },
+      { level: 2, said: ['Order line ', { record: 'k1:4711,2' }] },
       { level: 3, said: ['New Product'] },
     ])
     expect(trailOf('Order', 'new', path, 1)).toEqual([

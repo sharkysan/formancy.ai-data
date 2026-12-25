@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
-import { LIST_PAGE_SIZE } from '@formancy/data-client'
+import { LIST_PAGE_SIZE, recordKey } from '@formancy/data-client'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { STARTED_AGAIN } from './grid-datasource.js'
 import { CHECK_IT, HELD_ROW, NEW_MARK, NEW_ROW_SAID } from './grid-edit.js'
@@ -21,6 +21,7 @@ import {
   searchRecords,
   signIn,
   stamp,
+  tokenOf,
   unknownNotice,
   unsavedNotice,
 } from './test-host.js'
@@ -166,13 +167,13 @@ async function edit(user: User, cell: HTMLElement, name: string): Promise<void> 
   await waitFor(() => expect(focusedName()).toBe(name), ARRIVES)
 }
 
-/** What the line says once a create of `title` other than `before` is stored: its token, read as it says it. */
+/** What the line says once a create of `title` other than `before` is stored: its token, from the key it says (0218). */
 async function createdOf(title: string, before?: string): Promise<string> {
-  const pattern = new RegExp(`^Created ${title} (k\\d+:\\S+)\\.$`)
+  const pattern = new RegExp(`^Created ${title} (\\d+)\\.$`)
   return waitFor(() => {
-    const token = pattern.exec(line())?.[1]
-    if (token === undefined || token === before) throw new Error(`the line says "${line()}"`)
-    return token
+    const key = pattern.exec(line())?.[1]
+    if (key === undefined || tokenOf(key) === before) throw new Error(`the line says "${line()}"`)
+    return tokenOf(key)
   }, ARRIVES)
 }
 
@@ -231,7 +232,7 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     const token = await freshOrder(engine, notes)
     const user = await onForm(engine.formId, 'React', notes, [token])
     await user.click(pageCell(token, 'id'))
-    await screen.findByRole('heading', { level: 3, name: `Order ${token}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(token)}` }, ARRIVES)
     expect(pinnedRows(records())).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Duplicate record' }))
     await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES)
@@ -285,7 +286,7 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
   // Entry row after row: Tab past the page's last row saves it and opens a
   // new record under the page, the keyboard in its first editable cell;
   // Tab past that row's last cell creates it, pins it where it was,
-  // Created and its token, and opens the next; Enter creates the last and
+  // Created and its key, and opens the next; Enter creates the last and
   // ends the edit, the keyboard on its cell. The created rows stay until
   // the page is read again, which lists them. Without the next row the
   // entry would stop at each record; without the Created rows a person
@@ -296,8 +297,8 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     // Searched for all but the note's last letter: the search for the whole of it, at the end, is a new list, which a search for the same words would not be.
     const user = await onForm(engine.removable, 'React', note.slice(0, -1), [listed])
     await user.click(pageCell(listed, 'id'))
-    await screen.findByRole('heading', { level: 3, name: `Removable ${listed}` }, ARRIVES)
-    await edit(user, pageCell(listed, 'note'), `Note, Removable ${listed}`)
+    await screen.findByRole('heading', { level: 3, name: `Removable ${recordKey(listed)}` }, ARRIVES)
+    await edit(user, pageCell(listed, 'note'), `Note, Removable ${recordKey(listed)}`)
     await user.keyboard(`{Control>}a{/Control}{Backspace}${note} listed`)
     await user.keyboard('{Tab}')
     await waitFor(() => expect(focusedName()).toBe('Note, new record'), ARRIVES)
@@ -308,16 +309,16 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     const first = await createdOf('Removable')
     await waitFor(() => expect(focusedName()).toBe('Note, new record'), ARRIVES)
     // The page put the keyboard in the next row, so the line still says what was created, not what the row is.
-    expect(line()).toBe(`Created Removable ${first}.`)
+    expect(line()).toBe(`Created Removable ${recordKey(first)}.`)
     expect(pinnedRows(records())).toHaveLength(2)
-    expect(pinnedCell('id', 0).textContent).toBe(`${keyOf(first)}Created ${first}`)
+    expect(pinnedCell('id', 0).textContent).toBe(`${keyOf(first)}Created ${recordKey(first)}`)
 
     await user.keyboard(`${note} second`)
     await user.keyboard('{Enter}')
     const second = await createdOf('Removable', first)
-    await screen.findByRole('heading', { level: 3, name: `Removable ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Removable ${recordKey(second)}` }, ARRIVES)
     await waitFor(() => expect(pinnedRows(records())).toHaveLength(2), ARRIVES)
-    expect(pinnedCell('id', 1).textContent).toBe(`${keyOf(second)}Created ${second}`)
+    expect(pinnedCell('id', 1).textContent).toBe(`${keyOf(second)}Created ${recordKey(second)}`)
     await waitFor(() => expect(document.activeElement).toBe(pinnedCell('note', 1)), ARRIVES)
     expect([(await stored(engine.removable, first))['note'], (await stored(engine.removable, second))['note']]).toEqual([`${note} first`, `${note} second`])
 
@@ -363,24 +364,24 @@ describe.each(ENGINES)('the new record as a row under the page on $engine', (eng
     const note = stamp('own')
     const [listed] = (await removables(engine, note)) as [string]
     const user = await onForm(engine.removable, 'React', note, [listed])
-    expect(within(records()).getByRole('button', { name: `Delete Removable ${listed}` })).toBeTruthy()
-    expect(within(records()).getByRole('checkbox', { name: `Choose Removable ${listed}` })).toBeTruthy()
+    expect(within(records()).getByRole('button', { name: `Delete Removable ${recordKey(listed)}` })).toBeTruthy()
+    expect(within(records()).getByRole('checkbox', { name: `Choose Removable ${recordKey(listed)}` })).toBeTruthy()
     await startNew(user)
     await waitFor(() => expect(pinnedRows(records())).toHaveLength(1), ARRIVES)
     await edit(user, pinnedCell('note'), 'Note, new record')
     await user.keyboard(`${note} made`)
     await user.keyboard('{Enter}')
     const made = await createdOf('Removable')
-    await screen.findByRole('heading', { level: 3, name: `Removable ${made}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Removable ${recordKey(made)}` }, ARRIVES)
     const lists = plane.sent.length
     pinnedCell('note').focus()
     await user.keyboard('=')
     await waitFor(() => expect(line()).toBe("= keeps a value of the page's rows; this row is under the page."), ARRIVES)
     // Read after the line's answer, a render the Created row's cells were drawn before.
     const row = pinnedRows(records())[0] as HTMLElement
-    expect(pinnedCell('id').textContent).toBe(`${keyOf(made)}Created ${made}`)
-    expect(within(row).queryByRole('button', { name: `Delete Removable ${made}` })).toBeNull()
-    expect(within(row).queryByRole('checkbox', { name: `Choose Removable ${made}` })).toBeNull()
+    expect(pinnedCell('id').textContent).toBe(`${keyOf(made)}Created ${recordKey(made)}`)
+    expect(within(row).queryByRole('button', { name: `Delete Removable ${recordKey(made)}` })).toBeNull()
+    expect(within(row).queryByRole('checkbox', { name: `Choose Removable ${recordKey(made)}` })).toBeNull()
     expect(plane.sent.slice(lists).filter((request) => request.path.endsWith('/records/list'))).toEqual([])
     expect(dataRows(records())).toHaveLength(1)
   })

@@ -80,8 +80,8 @@ describe("the guide's section 5", () => {
     await user.click(await within(paper(renderer)).findByRole('option', { name: customer.choose }, { timeout: 15_000 }))
     for (const entry of create) await answer(user, renderer, entry.label, entry.value)
     await save(user, renderer)
-    const created = await said(renderer, new RegExp(`^${escape(HOST.created)} (\\S+)\\.$`))
-    const record = created.slice(HOST.created.length + 1, -1)
+    const created = await said(renderer, new RegExp(`^${escape(HOST.created)} (\\d+)\\.$`))
+    const number = created.slice(HOST.created.length + 1, -1)
     for (const entry of create) if (entry.stored !== undefined) await shows(renderer, entry.label, entry.stored)
 
     await answer(user, renderer, update.label, update.value)
@@ -94,7 +94,8 @@ describe("the guide's section 5", () => {
     // Open if it is closed, as the guide says: the renderer switch above opened it, and the browser keeps it open (0146).
     const demo = screen.getByRole('button', { name: HOST.demo })
     if (demo.getAttribute('aria-expanded') !== 'true') await user.click(demo)
-    await user.type(screen.getByRole('textbox', { name: HOST.record }), record)
+    // The order's number with `k1:` before it, as the guide has it typed (0218): the number alone is refused as no token, whoever's the order is.
+    await user.type(screen.getByRole('textbox', { name: HOST.record }), `k1:${number}`)
     await user.click(screen.getByRole('button', { name: HOST.load }))
     expect((await screen.findByRole('alert')).textContent).toBe(HOST.notFound)
   })

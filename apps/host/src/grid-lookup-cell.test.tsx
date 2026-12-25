@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
 import { createFormText } from '@formancy/core/words'
 import { DEFAULT_MAX_PAGE_SIZE } from '@formancy/data-core'
+import { recordKey } from '@formancy/data-client'
 import { NEW_MARK } from './grid-edit.js'
 import { failedSaid, refusedSaid } from './lookup-cell.js'
 import { focusedName } from './test-accessible.js'
@@ -185,7 +186,7 @@ async function opened(
   await chooseRenderer(user, renderer)
   await searchRecords(user, notes, [keyOf(record)])
   await user.click(cellOf(record, 'id'))
-  await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, ARRIVES)
+  await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, ARRIVES)
   for (const each of renderer === 'Both' ? (['React', 'Angular'] as const) : [renderer])
     await within(paper(each)).findByRole('combobox', { name: 'Customer' }, ARRIVES)
   return user
@@ -193,7 +194,7 @@ async function opened(
 
 /** F2 on `record`'s Customer cell, and the keyboard in its combobox. */
 async function editCustomer(user: User, record: string): Promise<string> {
-  const name = `Customer, Order ${record}`
+  const name = `Customer, Order ${recordKey(record)}`
   cellOf(record, 'customer').focus()
   await user.keyboard('{F2}')
   await waitFor(() => expect(focusedName()).toBe(name), ARRIVES)
@@ -229,7 +230,7 @@ describe.each(ENGINES)('a lookup edited in its cell on $engine', (engine: Engine
     expect(document.activeElement).toBe(combobox(name))
     await shows(renderer, 'Customer', SECOND_CUSTOMER.name)
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record} (Customer). Undo`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(record)} (Customer). Undo`), ARRIVES)
     expect(document.activeElement).toBe(cellOf(record, 'customer'))
     expect(cellOf(record, 'customer').textContent).toBe(SECOND_CUSTOMER.name)
     expect((await stored(formId, record))['customer']).toBe(second)
@@ -263,7 +264,7 @@ describe.each(ENGINES)('a lookup edited in its cell on $engine', (engine: Engine
     await waitFor(() => expect(offered()).toContain(SECOND_CUSTOMER.name), ARRIVES)
     while (active(name) !== SECOND_CUSTOMER.name) await user.keyboard('{ArrowDown}')
     await user.keyboard('{Tab}')
-    await waitFor(() => expect(focusedName()).toMatch(new RegExp(`^(?!Customer).*, Order ${record}$`)), ARRIVES)
+    await waitFor(() => expect(focusedName()).toMatch(new RegExp(`^(?!Customer).*, Order ${recordKey(record)}$`)), ARRIVES)
     await shows('React', 'Customer', SECOND_CUSTOMER.name)
 
     await user.keyboard('{Shift>}{Tab}{/Shift}')
@@ -401,9 +402,9 @@ describe.each(ENGINES)('a lookup edited in its cell on $engine', (engine: Engine
     await user.keyboard('{Enter}')
     holding.on = false
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toMatch(/^Created Order k\d+:\S+\.$/), ARRIVES)
-    const made = /^Created Order (k\d+:\S+)\.$/.exec(line())?.[1] ?? ''
-    await waitFor(() => expect(pinnedCustomer(`${keyOf(made)}Created ${made}`)?.textContent).toBe('Muster AG'), ARRIVES)
+    await waitFor(() => expect(line()).toMatch(/^Created Order \d+\.$/), ARRIVES)
+    const made = /^Created Order (\d+)\.$/.exec(line())?.[1] ?? ''
+    await waitFor(() => expect(pinnedCustomer(`${made}Created ${made}`)?.textContent).toBe('Muster AG'), ARRIVES)
     while (held.held.length > 0) await held.fail()
   })
 

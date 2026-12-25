@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { CHANGED_SINCE, LOADING_DROPS, MAY_HAVE_GONE } from './take-back.js'
 import { audit, unnamed } from './test-accessible.js'
 import {
@@ -120,14 +121,14 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await answer(user, renderer, 'Notes', 'typed over it')
     await save(user, renderer)
     await said(renderer, /^Saved\.$/)
-    await line(`Saved Order ${record} (Customer, Amount and 1 more). Undo`)
+    await line(`Saved Order ${recordKey(record)} (Customer, Amount and 1 more). Undo`)
     const saved = await read(formId, record)
     expect(saved.answers).toMatchObject({ amount: '7.0000', notes: 'typed over it' })
     expect(await audit()).toEqual([])
     expect(unnamed()).toEqual([])
 
     await takeBack(user)
-    await line(`Taken back: Order ${record} (Customer, Amount and 1 more).`)
+    await line(`Taken back: Order ${recordKey(record)} (Customer, Amount and 1 more).`)
     const after = await read(formId, record)
     expect(after.answers).toEqual(before.answers)
     expect(new Set([before.version, saved.version, after.version]).size).toBe(3)
@@ -138,7 +139,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     // And the form is at the version the Undo left: its next save is no stale one.
     await answer(user, renderer, 'Notes', 'once more')
     await save(user, renderer)
-    await line(`Saved Order ${record} (Notes). Undo`)
+    await line(`Saved Order ${recordKey(record)} (Notes). Undo`)
     expect((await read(formId, record)).answers['notes']).toBe('once more')
   })
 
@@ -151,7 +152,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await loaded(record)
     await answer(user, 'React', 'Notes', 'typed over it')
     await save(user, 'React')
-    await line(`Saved Order ${record} (Notes). Undo`)
+    await line(`Saved Order ${recordKey(record)} (Notes). Undo`)
     const saved = await read(formId, record)
     const changed = await plane.clerk.update(formId, { record, version: saved.version ?? '', answers: { amount: '99' } })
     expect(changed.ok).toBe(true)
@@ -184,12 +185,12 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await shows('React', 'Notes', `${notes} a`)
     await answer(user, 'React', 'Notes', `${notes} typed`)
     await save(user, 'React')
-    await line(`Saved Order ${first} (Notes). Undo`)
+    await line(`Saved Order ${recordKey(first)} (Notes). Undo`)
     await waitFor(() => expect(within(row(0)).queryByRole('gridcell', { name: `${notes} typed` })).not.toBeNull(), ARRIVES)
     await press(1)
     await shows('React', 'Notes', `${notes} b`)
     await takeBack(user)
-    await line(`Taken back: Order ${first} (Notes).`)
+    await line(`Taken back: Order ${recordKey(first)} (Notes).`)
     await waitFor(() => expect(within(row(0)).queryByRole('gridcell', { name: `${notes} a` })).not.toBeNull(), ARRIVES)
     expect((await read(formId, first)).answers['notes']).toBe(`${notes} a`)
     await shows('React', 'Notes', `${notes} b`)
@@ -209,7 +210,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await shows('React', 'Customer', name)
     await chooseCustomer(user, 'React', 'Muster', 'Muster AG')
     await save(user, 'React')
-    await line(`Saved Order ${record} (Customer). Undo`)
+    await line(`Saved Order ${recordKey(record)} (Customer). Undo`)
     const saved = await read(engine.active, record)
     await takeBack(user)
     await line('Not taken back. Customer: This is not one of the options this form offers.')
@@ -227,7 +228,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await answer(user, 'React', 'Status', 'shipped')
     await save(user, 'React')
     await said('React', /^Saved\.$/)
-    await line(`Saved Order ${record} (Status). You cannot move it back from shipped.`)
+    await line(`Saved Order ${recordKey(record)} (Status). You cannot move it back from shipped.`)
     expect((await read(formId, record)).answers['status']).toBe('shipped')
   })
 
@@ -239,7 +240,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     const record = await plane.db.insertSavedOrder(connection, note, 2)
     const user = await openRows(plane, engine, record)
     const key = String(rowTexts()[0]?.[0])
-    const name = `Order line k1:${key}`
+    const name = `Order line ${key}`
     await user.click(rowCell(key))
     await rowAnswer(user, 'React', name, 'Quantity', '7')
     await done(user, 'React', name)
@@ -249,11 +250,11 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await user.clear(own)
     await user.type(own, 'typed over it')
     await user.click(recordSave('React'))
-    await line(`Saved Order ${record} (Note, its rows). Undo`)
+    await line(`Saved Order ${recordKey(record)} (Note, its rows). Undo`)
     expect((await plane.db.savedLines(connection, record))[0]).toEqual({ no: 1, quantity: 7 })
     const from = plane.sent.length
     await takeBack(user)
-    await line(`Taken back: Order ${record} (Note, its rows).`)
+    await line(`Taken back: Order ${recordKey(record)} (Note, its rows).`)
     expect(plane.sent.slice(from).filter(({ path }) => /\/records\/(save|update)$/.test(path))).toHaveLength(1)
     expect(await plane.db.savedLines(connection, record)).toEqual([
       { no: 1, quantity: 1 },
@@ -274,7 +275,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await loaded(record)
     await answer(user, 'React', 'Notes', 'typed over it')
     await save(user, 'React')
-    await line(`Saved Order ${record} (Notes). Undo`)
+    await line(`Saved Order ${recordKey(record)} (Notes). Undo`)
     losing = true
     const from = plane.sent.length
     await takeBack(user)

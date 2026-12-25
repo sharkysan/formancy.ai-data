@@ -3,7 +3,7 @@ import { cleanup, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
 import { FORM_WORDS } from '@formancy/core/words'
 import { audit, unnamed } from './test-accessible.js'
-import { chooseCustomer, chooseForm, chooseRenderer, mount, newRecord, pane, paper, RENDERERS, rendered, said, signIn, statuses } from './test-host.js'
+import { chooseCustomer, chooseForm, chooseRenderer, createdBy, mount, newRecord, pane, paper, rendered, RENDERERS, signIn, statuses } from './test-host.js'
 import type { RendererName, User } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -178,8 +178,7 @@ describe.each(ENGINES)('the control a lookup is drawn as on $engine', (engine) =
       await user.type(field, value)
     }
     await user.click(within(linePaper(renderer)).getByRole('button', { name: 'Save' }))
-    const created = await said(renderer, /^Created record /)
-    const stored = await plane.clerk.read(engine.lines, created.slice('Created record '.length, -1))
+    const stored = await plane.clerk.read(engine.lines, await createdBy(renderer))
     expect(stored.ok && stored.value.answers['order']).toBe(order)
     const searches = searchesOf(engine.lines, from)
     expect({ asked: searches.length > 0, searches: [...new Set(searches)] }).toEqual({ asked: true, searches: [''] })

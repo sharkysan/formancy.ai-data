@@ -140,9 +140,9 @@ describe('a lookup’s records (0135)', () => {
 
   // The records a grid has heard of are the lookup's values in the line,
   // which reads and writes them by their labels, and a chip says the
-  // record by its label; one the grid has heard no label for is said as
-  // its token (watched failing with the records left off: the line had no
-  // values and the chip said the token).
+  // record by its label; one the grid has heard no label for is said by
+  // its key, as the list shows it (0218; watched failing with the records
+  // left off: the line had no values and the chip said the token).
   test('are the line’s values and the words a chip says the record in', () => {
     const fields = withRecords([ORDER, field('carrier')], known)
     expect(lineFields(fields, null).find((offered) => offered.field === 'order')).toEqual({
@@ -154,8 +154,8 @@ describe('a lookup’s records (0135)', () => {
     })
     expect(lineFields(fields, null).find((offered) => offered.field === 'carrier')).not.toHaveProperty('values')
     expect(summaryOf({ field: 'order', op: 'equals', value: 'k1:7' }, fields[0])).toBe('Order is “Order of 2026-10-08”')
-    expect(summaryOf({ field: 'order', op: 'equals', value: 'k1:9' }, fields[0])).toBe('Order is “k1:9”')
-    expect(summaryOf({ field: 'order', op: 'any-of', values: ['k1:7', 'k1:9'] }, fields[0])).toBe('Order is “Order of 2026-10-08” or “k1:9”')
+    expect(summaryOf({ field: 'order', op: 'equals', value: 'k1:9' }, fields[0])).toBe('Order is “9”')
+    expect(summaryOf({ field: 'order', op: 'any-of', values: ['k1:7', 'k1:9'] }, fields[0])).toBe('Order is “Order of 2026-10-08” or “9”')
     expect(lineFields(withRecords([ORDER], new Map()), null)[0]?.values).toEqual([])
   })
 })

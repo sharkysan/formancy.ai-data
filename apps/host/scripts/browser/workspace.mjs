@@ -9,6 +9,7 @@
 // open row's bar against the row, the columns fitted again when the
 // separator is let go, and no host rule reaching into a grid.
 
+import { recordKey } from '@formancy/data-client'
 import { FORM, LINES, TOKENS } from './plane.mjs'
 import { contrast, dataRows, describeFocus, focusedOn, paintedWhere, parseColor, searchFor, settled, until, WITHIN } from './measure.mjs'
 import { ringPainted, stackedState, tabbedOnto } from './stacked.mjs'
@@ -261,8 +262,11 @@ export function workspaceJourney(plane, { check }, run) {
         const opened = row(page, 'Records', run.record.slice(3))
         await opened.getByRole('gridcell').first().focus()
         await page.keyboard.press('Enter')
-        await page.getByRole('heading', { level: 3, name: `Order ${run.record}` }).waitFor(WITHIN)
-        check('Enter on a row: the keyboard is on the record', await focusedOn(page, page.getByRole('heading', { level: 3, name: `Order ${run.record}` })))
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(run.record)}` }).waitFor(WITHIN)
+        check(
+          'Enter on a row: the keyboard is on the record',
+          await focusedOn(page, page.getByRole('heading', { level: 3, name: `Order ${recordKey(run.record)}` })),
+        )
         // The demo's controls (0146): closed where a person arrives, the
         // renderer switch behind them not shown; Enter changes them, the
         // keyboard staying on the disclosure -- read as a change from what
@@ -367,7 +371,7 @@ export function workspaceJourney(plane, { check }, run) {
           .click()
         for (const name of ['React', 'Angular'])
           await page
-            .getByRole('region', { name: `Order line ${run.record},1 ${name}`, exact: true })
+            .getByRole('region', { name: `Order line ${recordKey(`${run.record},1`)} ${name}`, exact: true })
             .getByLabel(/^Quantity/)
             .waitFor(WITHIN)
       },
@@ -376,7 +380,7 @@ export function workspaceJourney(plane, { check }, run) {
       'Unsaved changes',
       async (page) => {
         await page
-          .getByRole('region', { name: `Order line ${run.record},1 React`, exact: true })
+          .getByRole('region', { name: `Order line ${recordKey(`${run.record},1`)} React`, exact: true })
           .getByLabel(/^Quantity/)
           .fill('7')
         await records(page).getByRole('button', { name: 'New record' }).click()

@@ -439,6 +439,18 @@ describe('a lookup’s panel', () => {
     })
   })
 
+  // A view may name a record the page has no label for: not read yet, or not
+  // one this person may see. It stands ticked by its key (0218), and what is
+  // applied is its token still.
+  test('ticks a record with no label by its key', async () => {
+    const user = userEvent.setup()
+    const heard = open(CUSTOMER, { start: { field: 'customer', op: 'any-of', values: ['k1:1', 'k1:1,77'] } })
+    expect(tick('1, 77').checked).toBe(true)
+    await user.click(tick('Muster AG'))
+    await user.click(press('Done'))
+    expect(heard.applied).toEqual([{ field: 'customer', op: 'equals', value: 'k1:1,77' }])
+  })
+
   // Offered again, a record ticked already would be taken for one more.
   test('offers no record that is ticked', async () => {
     open(CUSTOMER, { start: { field: 'customer', op: 'equals', value: 'k1:2' } })
@@ -503,7 +515,8 @@ describe('a lookup’s panel', () => {
     expect(abandoned.mock.calls.map(([text]) => String(text))).toEqual(['g', 'gr'])
   })
 
-  // Two records of one label are told apart by their tokens.
+  // Two records of one label are told apart by their keys, as the list shows
+  // them (0218): two lines that read the same are a guess.
   test('tells apart two records of one label', async () => {
     open(CUSTOMER, {
       search: async () => [
@@ -512,7 +525,7 @@ describe('a lookup’s panel', () => {
       ],
     })
     await userEvent.setup().type(search(), 'gra')
-    await waitFor(() => expect(options()).toEqual(['Grace Tradingk1:2', 'Grace Tradingk1:4']))
+    await waitFor(() => expect(options()).toEqual(['Grace Trading2', 'Grace Trading4']))
   })
 })
 

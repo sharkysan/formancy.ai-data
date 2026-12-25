@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription as computeDescription } from 'dom-accessibility-api'
-import { createDataClient, fieldHeading } from '@formancy/data-client'
+import { createDataClient, fieldHeading, recordKey } from '@formancy/data-client'
 import { STARTED_AGAIN } from './grid-datasource.js'
 import { focusedName } from './test-accessible.js'
 import {
@@ -165,7 +165,7 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     await searchRecords(user, notes, [record.slice(3)])
     const cell = within(row(records(), record.slice(3))).getAllByRole('gridcell')[0] as HTMLElement
     await user.click(cell)
-    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, { timeout: 15_000 })
     await rendered()
     await shows('React', 'Customer', 'Muster AG')
     const opened = row(records(), record.slice(3))
@@ -174,11 +174,11 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     within(opened).getAllByRole('gridcell')[1]?.focus()
     await user.keyboard(' ')
     expect(row(records(), record.slice(3)).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${record}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(record)}` })).toBeTruthy()
     expect(document.activeElement?.getAttribute('role')).toBe('gridcell')
 
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${record}`))
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(record)}`))
   })
 
   // New record opens both forms empty, with the keyboard on the detail's
@@ -211,10 +211,10 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     await user.click(cell)
     await waitFor(() => expect(unsavedNotice()).not.toBeNull())
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
-    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, { timeout: 15_000 })
     await shows('Angular', 'Amount', '1.0000')
-    expect(within(screen.getByRole('region', { name: `Order ${record}` })).getAllByRole('status')[0]?.textContent).toBe(
-      `Discarded the unsaved changes. Opened ${record}.`,
+    expect(within(screen.getByRole('region', { name: `Order ${recordKey(record)}` })).getAllByRole('status')[0]?.textContent).toBe(
+      `Discarded the unsaved changes. Opened ${recordKey(record)}.`,
     )
   })
 
@@ -407,7 +407,7 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
       .getAllByRole('gridcell')[0]
       ?.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${record}`), { timeout: 15_000 })
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(record)}`), { timeout: 15_000 })
     // The address names the view, not the record (read from the browser's location).
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=separate&view=record`)
     expect(screen.queryByRole('region', { name: 'Records' })).toBeNull()
@@ -419,7 +419,7 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     // A press shows the record too (0216): opened behind the records it was seen by nobody, on a phone, where Separate views is where a
     // page opens, by no way a finger has. A double press edits no cell of a list that is going.
     await user.dblClick(within(row(records(), record.slice(3))).getAllByRole('gridcell')[0] as HTMLElement)
-    await waitFor(() => expect(focusedName()).toBe(`Order ${record}`), { timeout: 15_000 })
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(record)}`), { timeout: 15_000 })
     expect(screen.queryByRole('region', { name: 'Records' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Back to the records' }))
     await waitFor(() => expect(document.activeElement?.closest('[role="row"]')).toBe(row(records(), record.slice(3))))
@@ -432,6 +432,6 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     await user.click(screen.getByRole('radio', { name: 'Side by side' }))
     await user.click(screen.getByRole('button', { name: 'Go to its row' }))
     await waitFor(() => expect(focusedName()).toBe('Records'))
-    expect(gridStatus('Records')?.textContent).toBe(`Record ${record} is not on this page.`)
+    expect(gridStatus('Records')?.textContent).toBe(`Record ${recordKey(record)} is not on this page.`)
   })
 })

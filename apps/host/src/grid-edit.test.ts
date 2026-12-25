@@ -295,7 +295,7 @@ describe('what the grid’s line says of a save (0179)', () => {
   // is checked in the record's notice.
   test('each outcome in its words', () => {
     const order = { noun: 'Order', token: 'k1:9', declinedBy: "These words are the database's own." }
-    expect(outcomeSaid({ kind: 'saved', message: 'Saved.' }, order)).toEqual({ said: ['Saved Order ', { code: 'k1:9' }, '.'], kind: 'stored' })
+    expect(outcomeSaid({ kind: 'saved', message: 'Saved.' }, order)).toEqual({ said: ['Saved Order ', { record: 'k1:9' }, '.'], kind: 'stored' })
     expect(outcomeSaid({ kind: 'stale', message: 'Changed since.' }, order)).toEqual({ said: ['Changed since. ', STALE_KEPT], kind: 'refused' })
     expect(outcomeSaid({ kind: 'declined', message: 'Closed.' }, order)).toEqual({ said: ["Closed. These words are the database's own."], kind: 'refused' })
     expect(outcomeSaid({ kind: 'refused', message: 'Down.' }, order)).toEqual({ said: ['Down.'], kind: 'refused' })
@@ -306,14 +306,14 @@ describe('what the grid’s line says of a save (0179)', () => {
     expect(outcomeSaid({ kind: 'unknown', message: 'Lost.', unknown: {} } as never, order)).toEqual({ said: [`Lost. ${CHECK_IT}`], kind: 'refused' })
   })
 
-  // A create says what it made, by the token it was given (0180): "Saved"
+  // A create says what it made, by the key it was given (0180): "Saved"
   // would name a record the person never opened. A lost one says no new
   // row opens until it is checked -- a second create would be a second
   // record, so the row is held, and the line says why nothing went on.
   test('a create in the new row says Created, and a lost one that no new row opens until it is checked', () => {
     const order = { noun: 'Order', token: 'k1:51', declinedBy: '' }
-    expect(outcomeSaid({ kind: 'created', message: 'Created record k1:51.' }, order)).toEqual({
-      said: ['Created Order ', { code: 'k1:51' }, '.'],
+    expect(outcomeSaid({ kind: 'created', message: 'Created record 51.' }, order)).toEqual({
+      said: ['Created Order ', { record: 'k1:51' }, '.'],
       kind: 'stored',
     })
     expect(outcomeSaid({ kind: 'unknown', message: 'Lost.', unknown: {} } as never, { ...order, fresh: true })).toEqual({
@@ -387,12 +387,12 @@ describe('the new record, a row pinned under the page (0180)', () => {
   // pinned row, so without the mark a new row would be a row of empty
   // cells and a created one a row like any listed. The state's mark comes
   // first, since a save out or not stored is what the person must hear.
-  test('a pinned row says New record or Created and its token, unless its save is out or did not store', () => {
+  test('a pinned row says New record or Created and its key, unless its save is out or did not store', () => {
     expect(rowMark('new', null, { kind: 'clean' })).toBe(NEW_MARK)
     expect(rowMark('new', null, { kind: 'edited' })).toBe(NEW_MARK)
     expect(rowMark('new', null, { kind: 'saving' })).toBe('Saving…')
     expect(rowMark('new', null, { kind: 'unknown', message: 'm' })).toBe('May have been saved')
-    expect(rowMark('created', 'k1:51', null)).toBe('Created k1:51')
+    expect(rowMark('created', 'k1:51', null)).toBe('Created 51')
     expect(rowMark('created', 'k1:51', { kind: 'refused', outcome: 'stale', message: 'm' })).toBe('Not saved')
     expect(rowMark('listed', 'k1:9', { kind: 'clean' })).toBe('')
   })

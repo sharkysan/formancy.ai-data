@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
+import { recordKey } from '@formancy/data-client'
 import { SAVE_OUT } from './deletion.js'
 import { SAVE_WAITED } from './grid-edit.js'
 import { RUN_HELD, RUNNING } from './running.js'
@@ -121,7 +122,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     await searchRecords(user, notes, [record.slice(record.indexOf(':') + 1)])
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
-    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, { timeout: 15_000 })
     // The row's Group cell, by the `col-id` AG Grid writes on it: the tree names a cell by its value alone.
     const group = (): HTMLElement =>
       within(dataRows(grid)[0] as HTMLElement)
@@ -129,7 +130,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
         .find((cell) => cell.getAttribute('col-id') === 'group') as HTMLElement
     group().focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${record}`), { timeout: 15_000 })
+    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${recordKey(record)}`), { timeout: 15_000 })
     await user.keyboard('{Control>}a{/Control}{Backspace}From the grid{Enter}')
     await writesHeld(holding, 1)
     await said('React', /^Saving…$/)
@@ -143,7 +144,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     expect(unnamed()).toEqual([])
     expect(holding.held).toHaveLength(1)
     holding.answer()
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record} (Group). Undo`), { timeout: 15_000 })
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(record)} (Group). Undo`), { timeout: 15_000 })
     await said('React', /^Saved\.$/)
     const stored = await plane.clerk.read(engine.formId, record)
     expect(stored.ok && stored.value.answers['group']).toBe('From the grid')
@@ -194,7 +195,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
   })
 
   // New while a create is out: the record is written, and the person needs
-  // its token -- without it they may well enter the order again. A save
+  // its key -- without it they may well enter the order again. A save
   // still out is work New would drop, so the page asks first (0047); told to
   // discard, it opens the new form, and the answer is still said on the
   // pane's line as the replaced form's, and the new, empty form stays empty
@@ -214,8 +215,8 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     await user.click(within(asking).getByRole('button', { name: 'Discard and continue' }))
     await shows(renderer, 'Amount', '')
     holding.answer()
-    const line = await said(renderer, /^The save sent before this form was replaced: Created record k1:\S+\.$/)
-    const token = /(k1:\S+)\.$/.exec(line)?.[1] ?? ''
+    const line = await said(renderer, /^The save sent before this form was replaced: Created record \d+\.$/)
+    const token = `k1:${/(\d+)\.$/.exec(line)?.[1] ?? ''}`
     const stored = await plane.clerk.read(engine.formId, token)
     expect(stored.ok && stored.value.answers['amount']).toBe('6.0000')
     await shows(renderer, 'Amount', '')
@@ -234,7 +235,7 @@ describe.each(ENGINES)('an action run in flight on $engine (0162)', (engine) => 
   // 2 } to deeply equal { runs: 1, held: 1 }"; with the forms not held
   // while it was out: the pane said "Saving…", the save sent beside the
   // run; and with the region not focused when asked again: "expected
-  // 'Close the order' to be 'Close the order: Order k1:1?'").
+  // 'Close the order' to be 'Close the order: Order 1?'").
   test.each(RENDERERS)('in %s, a second press while the run is out sends nothing, and the order closes once', async (renderer) => {
     const record = await plane.db.insertActionOrder(engine.connection)
     const holding = holdingWrites(plane.fetch)
@@ -290,10 +291,10 @@ describe.each(ENGINES)('an action run in flight on $engine (0162)', (engine) => 
   // nothing, as both answers are, and the order closes once (watched
   // failing on postgres:17-alpine and
   // mcr.microsoft.com/mssql/server:2022-latest with the confirmation's
-  // Escape taken out: "expected 'Close the order: Order k1:5?' to be 'Close
+  // Escape taken out: "expected 'Close the order: Order 5?' to be 'Close
   // the order'"; and with Escape acting while the run was out: "Unable to
   // find an accessible element with the role "region" and name "Close the
-  // order: Order k1:5?"").
+  // order: Order 5?"").
   test('Escape in the confirmation is Keep it, and nothing while the run is out', async () => {
     const record = await plane.db.insertActionOrder(engine.connection)
     const holding = holdingWrites(plane.fetch)
@@ -330,7 +331,7 @@ describe.each(ENGINES)('a save of an order with its lines in flight on $engine (
     const holding = holdingWrites(plane.fetch)
     const user = await openRows(plane, engine, record, undefined, holding.fetch)
     const [first] = rowTexts().map((row) => String(row[0]))
-    const line = `Order line k1:${String(first)}`
+    const line = `Order line ${String(first)}`
     await user.click(rowCell(String(first)))
     await rowAnswer(user, renderer, line, 'Quantity', '5')
     await done(user, renderer, line)
@@ -414,14 +415,14 @@ describe.each(ENGINES)('a save of an order with its lines in flight on $engine (
     const typing = rowControl('React', 'New Order line 1', 'Quantity')
     expect(document.activeElement).toBe(typing)
     holding.answer()
-    const stored = await waitFor(() => within(rowsTab()).getByRole('form', { name: /^Order line k1:\d+, React$/ }), { timeout: 15_000 })
+    const stored = await waitFor(() => within(rowsTab()).getByRole('form', { name: /^Order line \d+, React$/ }), { timeout: 15_000 })
     const name = (stored.getAttribute('aria-label') ?? '').replace(/, React$/, '')
-    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /^Order k1:\d+$/ })).toBeTruthy(), { timeout: 15_000 })
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /^Order \d+$/ })).toBeTruthy(), { timeout: 15_000 })
     expect(document.activeElement).toBe(rowControl('React', name, 'Quantity'))
     expect(screen.getByRole('tab', { name: 'Order line' }).getAttribute('aria-selected')).toBe('true')
     expect(unsavedNotice()).toBeNull()
     await waitFor(() => expect(rowTexts()[0]?.[4]).toBe('Changed'), { timeout: 15_000 })
-    const order = /(k1:\d+)/.exec(screen.getByRole('heading', { level: 3, name: /^Order k1:\d+$/ }).textContent ?? '')?.[1] ?? ''
+    const order = `k1:${/\d+/.exec(screen.getByRole('heading', { level: 3, name: /^Order \d+$/ }).textContent ?? '')?.[0] ?? ''}`
     expect(await plane.db.savedLines(engine.connection, order)).toEqual([
       { no: 1, quantity: 2 },
       { no: 2, quantity: 2 },

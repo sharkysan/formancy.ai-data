@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { PREFIX } from '@formancy/data-live-demo/worker'
 import { ROUTE_OPERATIONS } from '@formancy/data-server'
+import { recordKey } from '@formancy/data-client'
 import { demoSession } from './demo.js'
 import { demoDoor } from './test-demo.js'
 import { applyCondition, listsApplied, listsSent } from './test-filter.js'
@@ -11,6 +12,7 @@ import {
   chooseCustomer,
   chooseForm,
   chooseRenderer,
+  createdBy,
   dataRows,
   exportButton,
   exportLine,
@@ -31,6 +33,7 @@ import {
   signInAs,
   stamp,
   statuses,
+  tokenOf,
 } from './test-host.js'
 import type { Saved, User } from './test-host.js'
 import { chooseBlob, linesButton, linesRegion, STEPS } from './test-lines-page.js'
@@ -129,7 +132,7 @@ async function priceJourney(user: User, price: string): Promise<void> {
   fireEvent.change(priceControl('Valid from'), { target: { value: '2026-01-01' } })
   await user.type(priceControl('Amount'), '9.5')
   await user.click(within(pricePaper()).getByRole('button', { name: 'Save' }))
-  const record = (await said('React', /^Created record /)).slice('Created record '.length, -1)
+  const record = await createdBy('React')
   await load(user, record)
   await loaded(record, 'Price')
   await user.clear(priceControl('Amount'))
@@ -137,7 +140,7 @@ async function priceJourney(user: User, price: string): Promise<void> {
   await user.click(within(pricePaper()).getByRole('button', { name: 'Save' }))
   await said('React', /^Saved\.$/)
   await user.click(screen.getByRole('button', { name: 'Change from a date' }))
-  await screen.findByRole('heading', { level: 3, name: `Next version of ${record}` }, { timeout: 15_000 })
+  await screen.findByRole('heading', { level: 3, name: `Next version of ${recordKey(record)}` }, { timeout: 15_000 })
   fireEvent.change(priceControl('Valid from'), { target: { value: '2026-07-01' } })
   await user.click(within(pricePaper()).getByRole('button', { name: 'Save' }))
   // The next version is a record of its own: created, and what the detail shows.
@@ -147,12 +150,13 @@ async function priceJourney(user: User, price: string): Promise<void> {
       next =
         statuses('React')
           .flatMap((text) => /^Created record (.+)\.$/.exec(text)?.[1] ?? [])
+          .map(tokenOf)
           .find((token) => token !== record) ?? ''
       expect(next).not.toBe('')
     },
     { timeout: 15_000 },
   )
-  await screen.findByRole('heading', { level: 3, name: `Price ${next}` }, { timeout: 15_000 })
+  await screen.findByRole('heading', { level: 3, name: `Price ${recordKey(next)}` }, { timeout: 15_000 })
 }
 
 /**
@@ -270,7 +274,7 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     await answer(user, 'Angular', 'Amount', '9')
     await answer(user, 'Angular', 'Notes', words)
     await save(user, 'Angular')
-    const record = (await said('Angular', /^Created record /)).slice('Created record '.length, -1)
+    const record = await createdBy('Angular')
     await load(user, record)
     await loaded(record)
     await shows('React', 'Customer', 'Muster AG')
@@ -299,7 +303,7 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await user.click(screen.getByRole('button', { name: 'Delete record' }))
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${record}?` })).getByRole('button', { name: 'Delete it' }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(record)}?` })).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'No record open' })).toBeTruthy(), { timeout: 15_000 })
     // An order created with a line, in one save through the order's own Save (0155).
     await createWithLine(user, savedOrder, stamp('plane-save'))

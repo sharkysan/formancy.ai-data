@@ -153,13 +153,13 @@ describe('the boxes a person chooses records with', () => {
   // key fits no token has none, since no run could address it; no box is
   // in the Tab order; and the grid with them passes axe and names every
   // control (watched failing with the box drawn without its name: "Unable
-  // to find role="checkbox" and name "Choose Order k1:1""; and with its
+  // to find role="checkbox" and name "Choose Order 1""; and with its
   // tabIndex left to the browser: "expected [ +0, +0 ] to deeply equal [
   // -1, -1 ]").
   test('are named for their records, first, out of the Tab order, and pass axe', async () => {
     mount()
-    const first = await waitFor(() => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose Order k1:1' }))
-    expect(screen.getByRole('checkbox', { name: 'Choose Order k1:2' })).toBeTruthy()
+    const first = await waitFor(() => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose Order 1' }))
+    expect(screen.getByRole('checkbox', { name: 'Choose Order 2' })).toBeTruthy()
     expect(screen.getAllByRole('checkbox')).toHaveLength(2)
     expect(within(grid()).getAllByRole('columnheader')[0]?.textContent?.trim()).toBe('Choose')
     expect(within(await rowOf('3')).queryAllByRole('checkbox')).toEqual([])
@@ -183,9 +183,9 @@ describe('the boxes a person chooses records with', () => {
     const status = await cellOf('2', 'status')
     status.focus()
     await user.keyboard('{ArrowLeft}{ArrowLeft}')
-    expect(focusedName()).toBe('Choose Order k1:2')
+    expect(focusedName()).toBe('Choose Order 2')
     await user.keyboard(' ')
-    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose Order k1:2' }).checked).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose Order 2' }).checked).toBe(true)
     expect([...choice.now().chosen]).toEqual(['k1:2'])
     expect(choice.now().said).toBe('1 chosen.')
     expect(asked).toEqual([])
@@ -194,7 +194,7 @@ describe('the boxes a person chooses records with', () => {
     await user.keyboard(' ')
     expect([...choice.now().chosen]).toEqual([])
     await user.keyboard('{ArrowUp}')
-    expect(focusedName()).toBe('Choose Order k1:1')
+    expect(focusedName()).toBe('Choose Order 1')
     await user.keyboard(' ')
     expect((await rowOf('1')).getAttribute('aria-selected')).toBe('true')
     expect(asked).toEqual([])
@@ -214,7 +214,7 @@ describe('the boxes a person chooses records with', () => {
   test('are ticked by a click that opens nothing', async () => {
     const { asked, choice } = mount()
     const user = userEvent.setup()
-    await user.click(await waitFor(() => screen.getByRole('checkbox', { name: 'Choose Order k1:2' })))
+    await user.click(await waitFor(() => screen.getByRole('checkbox', { name: 'Choose Order 2' })))
     expect([...choice.now().chosen]).toEqual(['k1:2'])
     expect(asked).toEqual([])
   })
@@ -230,7 +230,7 @@ describe('the boxes a person chooses records with', () => {
     const user = userEvent.setup()
     ;(await cellOf('1', 'status')).focus()
     await user.keyboard('{ArrowLeft}{ArrowLeft}')
-    expect(focusedName()).toBe('Choose Order k1:1')
+    expect(focusedName()).toBe('Choose Order 1')
     await user.tab()
     const at = document.activeElement
     expect(at?.closest('[role="gridcell"]') ?? null).toBeNull()
@@ -251,16 +251,16 @@ describe('the boxes a person chooses records with', () => {
     await user.keyboard('{ArrowLeft}')
     await waitFor(() => expect(rowSays()).toBe('Space opens this record. Enter opens it and moves to it.'))
     await user.keyboard('{ArrowLeft}')
-    expect(focusedName()).toBe('Choose Order k1:2')
+    expect(focusedName()).toBe('Choose Order 2')
     await waitFor(() => expect(rowSays()).toBe('Space ticks or unticks this box. Enter opens the record and moves to it.'))
     await user.keyboard('{ArrowUp}')
-    expect(focusedName()).toBe('Choose Order k1:1')
+    expect(focusedName()).toBe('Choose Order 1')
     await waitFor(() => expect(rowSays()).toBe('This record is open. Space ticks or unticks this box.'))
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
-    expect(focusedName()).toBe('Delete Order k1:1')
+    expect(focusedName()).toBe('Delete Order 1')
     await waitFor(() => expect(rowSays()).toBe('This record is open. Space or Enter asks to delete it.'))
     await user.keyboard('{ArrowDown}')
-    expect(focusedName()).toBe('Delete Order k1:2')
+    expect(focusedName()).toBe('Delete Order 2')
     await waitFor(() => expect(rowSays()).toBe('Space or Enter asks to delete this record.'))
     // AG Grid says nothing of the rows beside it, or each would be heard twice, the second time as AG Grid's own Space (0201).
     expect(document.querySelector('.ag-aria-description-container')?.textContent).toBe('')
@@ -284,9 +284,9 @@ describe('the boxes a person chooses records with', () => {
 
     ;(await cellOf('2', 'status')).focus()
     await user.keyboard('={ArrowLeft}{ArrowLeft}')
-    expect(focusedName()).toBe('Choose Order k1:2')
+    expect(focusedName()).toBe('Choose Order 2')
     await user.keyboard('={ArrowRight}{ArrowRight}{ArrowRight}')
-    expect(focusedName()).toBe('Delete Order k1:2')
+    expect(focusedName()).toBe('Delete Order 2')
     await user.keyboard('=')
     expect(examples).toEqual(['status'])
   })
@@ -300,15 +300,15 @@ describe('the boxes a person chooses records with', () => {
   test('are described by why a deletion left their record chosen, until the choice changes', async () => {
     const { choice } = mount()
     const user = userEvent.setup()
-    const kept = await waitFor(() => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose Order k1:2' }))
+    const kept = await waitFor(() => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose Order 2' }))
     const mark = 'Not deleted. Other records still refer to this one, so the database keeps it. Nothing was deleted.'
     act(() => {
       choice.all()
-      choice.settle(new Set(['k1:1']), new Map([['k1:2', mark]]), '1 chosen. Still chosen after the deletion: Order k1:2.')
+      choice.settle(new Set(['k1:1']), new Map([['k1:2', mark]]), '1 chosen. Still chosen after the deletion: Order 2.')
     })
     await waitFor(() => expect(computeAccessibleDescription(kept)).toBe(mark))
     expect([kept.checked, kept.title]).toEqual([true, mark])
-    expect(computeAccessibleDescription(screen.getByRole('checkbox', { name: 'Choose Order k1:1' }))).toBe('')
+    expect(computeAccessibleDescription(screen.getByRole('checkbox', { name: 'Choose Order 1' }))).toBe('')
     expect(unnamed()).toEqual([])
     expect(await audit()).toEqual([])
     await user.click(kept)

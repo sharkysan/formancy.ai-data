@@ -13,6 +13,7 @@ import { columnDefsOf, gridOptionsFor } from './grid-options.js'
 import type { Said } from './leave.js'
 import type { RecordGridHandle } from './record-grid.js'
 import { createSession } from './session.js'
+import { saidText } from './test-said.js'
 import { useGridEdit } from './use-grid-edit.js'
 
 /*
@@ -108,8 +109,6 @@ const ROWS: GridRow[] = RECORDS.map((each, index) => ({
   labels: { customer: `Customer ${String(index + 1)}`, branch: 'Branch 1' },
 }))
 
-const words = (said: Said): string => said.map((part) => (typeof part === 'string' ? part : part.code)).join('')
-
 function lookupsOf(): { lookups: Lookups; fetch: typeof fetch } {
   const held: Array<() => void> = []
   const lookups: Lookups = {
@@ -161,7 +160,7 @@ function Grid({
   definition: PublishedForm
 }): ReactElement {
   const openRef = useRef<MasterOpen>({ kind: 'record', token: 'k1:1' })
-  const handle = useRef<RecordGridHandle | null>({ tell: (said: Said) => void told.line.push(words(said)) } as unknown as RecordGridHandle)
+  const handle = useRef<RecordGridHandle | null>({ tell: (said: Said) => void told.line.push(saidText(said)) } as unknown as RecordGridHandle)
   const well = useRef<HTMLDivElement>(null)
   const after = useAfterRender()
   const edit = useGridEdit({

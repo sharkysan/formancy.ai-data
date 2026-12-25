@@ -27,6 +27,7 @@
 // (actions.test.tsx, bulk-update.test.tsx, bulk-delete.test.tsx), and the boxes' keyboard path
 // without a server is choose-column.test.tsx's.
 
+import { recordKey } from '@formancy/data-client'
 import { landsOn } from './deleting.mjs'
 import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { ACTION_ORDER, CLOSE_ALL_LABEL, FORM } from './plane.mjs'
@@ -38,7 +39,7 @@ const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
 /** The Records grid's line: the first status with no name. */
 const status = (page) => records(page).getByRole('status', { name: /^$/ }).first()
 const bar = (page) => records(page).getByRole('group', { name: 'Chosen records', exact: true })
-const box = (page, record) => grid(page).getByRole('checkbox', { name: `Choose Order ${record}`, exact: true })
+const box = (page, record) => grid(page).getByRole('checkbox', { name: `Choose Order ${recordKey(record)}`, exact: true })
 const chosenRegion = (page, confirming = false) => page.getByRole('region', { name: `${CLOSE_ALL_LABEL}: 1 record${confirming ? '?' : ''}`, exact: true })
 /** The change of two chosen orders: its fields, and what the server answered; with the question mark, its confirmation (0176). */
 const changingTwo = (page, confirming = false) => page.getByRole('region', { name: `Change 2 chosen Order records${confirming ? '?' : ''}`, exact: true })

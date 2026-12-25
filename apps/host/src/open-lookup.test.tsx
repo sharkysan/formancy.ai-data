@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
-import { createDataClient } from '@formancy/data-client'
+import { createDataClient, recordKey } from '@formancy/data-client'
 import type { DataClient } from '@formancy/data-client'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import {
@@ -231,24 +231,24 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
       expect(within(recordPane(renderer)).getByRole('button', { name: `Open in Order (${engine.staff})` }).textContent).toBe(`Open in Order (${engine.staff})`)
 
       await user.click(await besideIn(recordPane(renderer), `Open in Order (${engine.formId})`))
-      await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-      expect(trail()).toEqual(['Records', `Order line ${line}`, `Order ${order}`])
-      expect(current()).toBe(`Order ${order}`)
+      await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+      expect(trail()).toEqual(['Records', `Order line ${recordKey(line)}`, `Order ${recordKey(order)}`])
+      expect(current()).toBe(`Order ${recordKey(order)}`)
       expect(window.location.hash).toBe(`#form=${engine.lines}&layout=drill&view=record&level=2`)
       expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Drill down' }).checked).toBe(true)
-      const notes = await notesAt(`Order ${order}`, renderer)
+      const notes = await notesAt(`Order ${recordKey(order)}`, renderer)
       await waitFor(() => expect({ value: notes.value, disabled: notes.disabled }).toEqual({ value: words, disabled: false }), ARRIVES)
 
-      await crumb(user, `Order line ${line}`)
-      await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+      await crumb(user, `Order line ${recordKey(line)}`)
+      await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
       expect(window.location.hash).toBe(`#form=${engine.lines}&layout=drill&view=record&level=1`)
       expect(unsavedNotice()).toBeNull()
       expect(quantity(renderer).value).toBe('42')
 
       await user.click(within(recordPane(renderer)).getByRole('button', { name: `Open in Order (${engine.staff})` }))
-      await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-      expect(trail()).toEqual(['Records', `Order line ${line}`, `Order ${order}`])
-      const read = await notesAt(`Order ${order}`, renderer)
+      await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+      expect(trail()).toEqual(['Records', `Order line ${recordKey(line)}`, `Order ${recordKey(order)}`])
+      const read = await notesAt(`Order ${recordKey(order)}`, renderer)
       await waitFor(() => expect({ value: read.value, disabled: read.disabled }).toEqual({ value: words, disabled: true }), ARRIVES)
     })
 
@@ -272,9 +272,9 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
       await waitFor(() => expect(opensIn(recordPane(renderer))).toEqual(bothOrders(engine)), ARRIVES)
       expect({ axe: await audit(), unnamed: unnamed() }).toEqual({ axe: [], unnamed: [] })
       await user.click(await besideIn(recordPane(renderer), `Open in Order (${engine.formId})`))
-      await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-      expect(trail()).toEqual(['Records', 'New Order line', `Order ${order}`])
-      const notes = await notesAt(`Order ${order}`, renderer)
+      await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+      expect(trail()).toEqual(['Records', 'New Order line', `Order ${recordKey(order)}`])
+      const notes = await notesAt(`Order ${recordKey(order)}`, renderer)
       await waitFor(() => expect(notes.value).toBe(`dated ${date}`), ARRIVES)
     })
   })
@@ -297,7 +297,7 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
     await user.click(open)
     await waitFor(
       () =>
-        expect(within(screen.getByRole('region', { name: `Order line ${line}` })).getAllByRole('status')[0]?.textContent).toBe(
+        expect(within(screen.getByRole('region', { name: `Order line ${recordKey(line)}` })).getAllByRole('status')[0]?.textContent).toBe(
           'Order does not show you this record.',
         ),
       ARRIVES,
@@ -316,7 +316,7 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
     const { order, line } = await lineOf(engine, stamp('open-kept'))
     const user = await lineLoaded(engine, 'React', line)
     await user.click(await besideIn(recordPane('React'), `Open in Order (${engine.formId})`))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Drill down' }).checked).toBe(true)
     expect(localStorage.getItem(PREFERENCES.layout)).toBeNull()
     cleanup()
@@ -340,18 +340,18 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
     const user = await lineLoaded(engine, 'React', line)
     const staff = `Open in Order (${engine.staff})`
     await user.click(await besideIn(recordPane('React'), `Open in Order (${engine.formId})`))
-    const notes = await notesAt(`Order ${order}`, 'React')
+    const notes = await notesAt(`Order ${recordKey(order)}`, 'React')
     await waitFor(() => expect(notes.value).toBe(words), ARRIVES)
     await user.type(notes, ' typed')
-    await crumb(user, `Order line ${line}`)
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+    await crumb(user, `Order line ${recordKey(line)}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
 
     await user.click(await besideIn(recordPane('React'), `Open in Order (${engine.formId})`))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     expect(unsavedNotice()).toBeNull()
-    expect((await notesAt(`Order ${order}`, 'React')).value).toBe(`${words} typed`)
-    await crumb(user, `Order line ${line}`)
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+    expect((await notesAt(`Order ${recordKey(order)}`, 'React')).value).toBe(`${words} typed`)
+    await crumb(user, `Order line ${recordKey(line)}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
 
     await user.click(within(recordPane('React')).getByRole('button', { name: staff }))
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
@@ -359,17 +359,17 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
       within(notice)
         .getAllByRole('paragraph')
         .map((text) => text.textContent),
-    ).toContain(`Opening ${order} closes these forms:`)
-    expect(listed(notice)).toEqual([`Order ${order}, React: changes that are not saved.`])
+    ).toContain(`Opening ${recordKey(order)} closes these forms:`)
+    expect(listed(notice)).toEqual([`Order ${recordKey(order)}, React: changes that are not saved.`])
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
     expect(unsavedNotice()).toBeNull()
     await waitFor(() => expect(focusedName()).toBe(staff), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order line ${line}`])
+    expect(trail()).toEqual(['Records', `Order line ${recordKey(line)}`])
 
     await user.click(within(recordPane('React')).getByRole('button', { name: staff }))
     await user.click(within(await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)).getByRole('button', { name: 'Discard and continue' }))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-    const read = await notesAt(`Order ${order}`, 'React')
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+    const read = await notesAt(`Order ${recordKey(order)}`, 'React')
     await waitFor(() => expect({ value: read.value, disabled: read.disabled }).toEqual({ value: words, disabled: true }), ARRIVES)
   })
 
@@ -389,12 +389,12 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
     await user.click(screen.getByRole('radio', { name: 'Drill down' }))
     await searchRecords(user, words, [order.slice(3)])
     await enterRow(user, 'Records', order.slice(3))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await enterRow(user, 'Order line', '1')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
-    const below = levelPane(`Order line ${line}`, 'React')
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
+    const below = levelPane(`Order line ${recordKey(line)}`, 'React')
     const parent = await waitFor(() => within(below).getByRole<HTMLSelectElement>('combobox', { name: /^Order\*?$/ }), ARRIVES)
     await waitFor(() => expect({ value: parent.value, disabled: parent.disabled }).toEqual({ value: order, disabled: true }), ARRIVES)
     expect(opensDrawn(below)).toEqual([])
@@ -415,23 +415,23 @@ describe.each(ENGINES)('Open under a lookup on $engine', (engine) => {
     const [approver, creator] = [await employeeName(engine, 'k1:1'), await employeeName(engine, 'k1:2')]
     const user = await lineLoaded(engine, 'React', line)
     await user.click(await waitFor(() => within(recordPane('React')).getByRole('button', { name: `Open in Order (${engine.staff})` }), ARRIVES))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-    const staff = (): HTMLElement => levelPane(`Order ${order}`, 'React')
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+    const staff = (): HTMLElement => levelPane(`Order ${recordKey(order)}`, 'React')
     await waitFor(() => expect(opensIn(staff()).sort()).toEqual(['Open Approved by in Employee', 'Open Created by in Employee']), ARRIVES)
 
     await user.click(await besideIn(staff(), 'Open Approved by in Employee'))
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order line ${line}`, `Order ${order}`, `Employee ${approver}`])
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
+    expect(trail()).toEqual(['Records', `Order line ${recordKey(line)}`, `Order ${recordKey(order)}`, `Employee ${approver}`])
     expect(window.location.hash).toBe(`#form=${engine.lines}&layout=drill&view=record&level=3`)
 
-    await crumb(user, `Order ${order}`)
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await crumb(user, `Order ${recordKey(order)}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await user.click(await besideIn(staff(), 'Open Created by in Employee'))
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:2'), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order line ${line}`, `Order ${order}`, `Employee ${creator}`])
+    await waitFor(() => expect(focusedName()).toBe('Employee 2'), ARRIVES)
+    expect(trail()).toEqual(['Records', `Order line ${recordKey(line)}`, `Order ${recordKey(order)}`, `Employee ${creator}`])
 
-    await crumb(user, `Order line ${line}`)
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+    await crumb(user, `Order line ${recordKey(line)}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.lines}&layout=drill&view=record&level=1`)
   })
 })

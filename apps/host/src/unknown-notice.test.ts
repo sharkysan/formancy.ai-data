@@ -19,7 +19,7 @@ describe('what a check found, in words', () => {
   // are in, and they may not be.
   test('present says a record with this key is stored, not that this save stored it', () => {
     const { text } = verdict({ ok: true, state: 'present', current: STORED }, 'database')
-    expect(text).toBe('A record with this key is stored, record k1:1,8. Load it to see whether it holds what was entered here.')
+    expect(text).toBe('A record with this key is stored, record 1, 8. Load it to see whether it holds what was entered here.')
     expect(text).not.toMatch(/was saved/)
   })
 

@@ -23,7 +23,7 @@ import {
   send,
 } from './deletion.js'
 import type { DeleteTarget, Deletion } from './deletion.js'
-import type { Said } from './leave.js'
+import { saidText } from './test-said.js'
 
 /*
  * One deletion on the host page (0053), as a table of states: confirming,
@@ -34,9 +34,6 @@ import type { Said } from './leave.js'
  */
 
 const ORDER: DeleteTarget = { noun: 'Order', record: 'k1:1003', version: '7', from: { kind: 'detail' }, open: true }
-
-/** `said` as text, a token in backticks: what a person reads. */
-const text = (said: Said): string => said.map((part) => (typeof part === 'string' ? part : `\`${part.code}\``)).join('')
 
 const LOST: UnknownWrite = {
   ok: false,
@@ -75,9 +72,9 @@ describe('what a confirmation says', () => {
   // from a record that was merely not found, which is never "Deleted"
   // (0031): it may be one the person can no longer see.
   test('names the record it asks about, and says Deleted or Closed after', () => {
-    expect(text(heading(ORDER))).toBe('Delete Order `k1:1003`?')
-    expect(text(gone(ORDER, 'Deleted'))).toBe('Deleted Order `k1:1003`.')
-    expect(text(gone(ORDER, 'Closed'))).toBe('Closed Order `k1:1003`.')
+    expect(saidText(heading(ORDER))).toBe('Delete Order 1003?')
+    expect(saidText(gone(ORDER, 'Deleted'))).toBe('Deleted Order 1003.')
+    expect(saidText(gone(ORDER, 'Closed'))).toBe('Closed Order 1003.')
   })
 })
 

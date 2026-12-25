@@ -15,6 +15,7 @@
 // pinned containers, and the tree gives no row a state that says the
 // keyboard is in it.
 
+import { recordKey } from '@formancy/data-client'
 import { lostCreate } from '../../../../scripts/browser-gate.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
@@ -124,7 +125,7 @@ export function togetherJourney(plane, hop, { check, measure, asked }, run) {
         const cell = grid.getByRole('gridcell', { name: at.record.slice(3), exact: true }).first()
         await cell.focus()
         await page.keyboard.press('Enter')
-        await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(at.record)}`, exact: true }).waitFor(WITHIN)
         await page.getByRole('tab', { name: 'Order line', exact: true }).click()
         await until(
           async () => (await lineOf(page)) === '2 Order line rows; each Order holds 1 to 3. You may not remove saved rows here.',
@@ -209,7 +210,7 @@ export function togetherJourney(plane, hop, { check, measure, asked }, run) {
         const truth = resent
           ? await pane(page, 'React')
               .getByRole('status')
-              .filter({ hasText: /^Created record k1:\d+ with 1 Order line row\.$/ })
+              .filter({ hasText: /^Created record \d+ with 1 Order line row\.$/ })
               .isVisible()
           : (await unknownNotice(page).isVisible()) && (await focusedOn(page, unknownNotice(page))) === null
         check(

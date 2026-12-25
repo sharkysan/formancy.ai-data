@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { NOT_FOUND } from './deletion.js'
 import { focusedName, paragraphs } from './test-accessible.js'
 import {
@@ -90,10 +91,10 @@ async function deleteThrough(engine: Engine, fetch: typeof globalThis.fetch, not
     .getAllByRole('row')
     .find((candidate) => within(candidate).queryAllByRole('gridcell')[0]?.textContent === record.slice(3)) as HTMLElement
   await user.click(within(row).getAllByRole('gridcell')[0] as HTMLElement)
-  await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, ARRIVES)
+  await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, ARRIVES)
   await rendered()
   await user.click(screen.getByRole('button', { name: 'Delete record' }))
-  await user.click(within(screen.getByRole('region', { name: `Delete Order ${record}?` })).getByRole('button', { name: 'Delete it' }))
+  await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(record)}?` })).getByRole('button', { name: 'Delete it' }))
   await waitFor(() => expect(focusedName()).toBe('It may have been deleted'), ARRIVES)
   return user
 }
@@ -124,7 +125,7 @@ describe.each(ENGINES)('a deletion whose answer was lost, on $engine', (engine) 
       within(unsavedNotice() as HTMLElement)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toContain(`Order ${record}: a deletion that may have been done, not yet checked.`)
+    ).toContain(`Order ${recordKey(record)}: a deletion that may have been done, not yet checked.`)
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Keep editing' }))
 
     const sent = plane.sent.length
@@ -139,7 +140,7 @@ describe.each(ENGINES)('a deletion whose answer was lost, on $engine', (engine) 
 
     await user.click(within(notice()).getByRole('button', { name: 'Close the record' }))
     await waitFor(() => expect(focusedName()).toBe('Records'))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Closed Order ${record}. No records match “${notes}”.`), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Closed Order ${recordKey(record)}. No records match “${notes}”.`), ARRIVES)
   })
 
   // Lost before it reached the server: still stored at the version sent,
@@ -156,11 +157,11 @@ describe.each(ENGINES)('a deletion whose answer was lost, on $engine', (engine) 
     await waitFor(() => expect(within(notice()).getByRole('status').textContent).toBe('It is still stored, at the version you saw.'), ARRIVES)
     const sent = plane.sent.length
     await user.click(within(notice()).getByRole('button', { name: 'Delete it again' }))
-    await waitFor(() => expect(focusedName()).toBe(`Delete Order ${record}?`))
+    await waitFor(() => expect(focusedName()).toBe(`Delete Order ${recordKey(record)}?`))
     expect(sentTo('/records/delete', sent)).toBe(0)
     await user.tab()
     expect(focusedName()).toBe('Keep it')
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${record}?` })).getByRole('button', { name: 'Delete it' }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(record)}?` })).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(focusedName()).toBe('Records'), ARRIVES)
     expect(sentTo('/records/delete', sent)).toBe(1)
     expect(await stored(engine.formId, record)).toBe(false)

@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { CLOSE_WORDS, actionForm } from './test-actions.js'
 import { chooseForm, chooseRenderer, load, loaded, mount, signIn } from './test-host.js'
 import type { RendererName, User } from './test-host.js'
@@ -16,7 +17,7 @@ import type { Engine, Plane } from './test-plane.js'
 const ARRIVES = { timeout: 15_000 }
 
 /** The action region's name: the action and the record, and a question mark while it confirms. */
-export const closing = (record: string, confirming = false): string => `${CLOSE_WORDS.label}: Order ${record}${confirming ? '?' : ''}`
+export const closing = (record: string, confirming = false): string => `${CLOSE_WORDS.label}: Order ${recordKey(record)}${confirming ? '?' : ''}`
 
 /** The region asking, confirming, or done, by its name. */
 export function closeRegion(record: string, confirming = false): HTMLElement {

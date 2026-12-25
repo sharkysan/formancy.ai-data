@@ -35,19 +35,19 @@ const entry = (key: string, name: string): TabEntry => ({
   },
 })
 
-const TABS = [entry('record', 'Order k1:7'), entry('lines', 'Order line'), entry('deliveries', 'Delivery')]
+const TABS = [entry('record', 'Order 7'), entry('lines', 'Order line'), entry('deliveries', 'Delivery')]
 
 function Page({ start, tabs = TABS }: { start: unknown; tabs?: readonly TabEntry[] }): ReactElement {
   return (
     <main>
-      <h3 id="heading">Order k1:7</h3>
+      <h3 id="heading">Order 7</h3>
       <TabList idBase="detail" labelledBy="heading" start={start} tabs={tabs} />
       <button type="button">After the tabs</button>
     </main>
   )
 }
 
-const tab = (name: string): HTMLElement => within(screen.getByRole('tablist', { name: 'Order k1:7' })).getByRole('tab', { name })
+const tab = (name: string): HTMLElement => within(screen.getByRole('tablist', { name: 'Order 7' })).getByRole('tab', { name })
 const selected = (): string[] => screen.getAllByRole('tab', { selected: true }).map((each) => each.textContent ?? '')
 
 describe('the tabs beside a record', () => {
@@ -59,19 +59,19 @@ describe('the tabs beside a record', () => {
     const user = userEvent.setup()
     render(<Page start={{}} />)
     await user.tab()
-    expect(focusedName()).toBe('Order k1:7')
+    expect(focusedName()).toBe('Order 7')
     await user.keyboard('{ArrowRight}')
     expect({ focused: focusedName(), selected: selected() }).toEqual({ focused: 'Order line', selected: ['Order line'] })
     expect(screen.getByRole('tabpanel', { name: 'Order line' })).toBeTruthy()
-    expect(screen.queryByRole('tabpanel', { name: 'Order k1:7' })).toBeNull()
+    expect(screen.queryByRole('tabpanel', { name: 'Order 7' })).toBeNull()
     await user.keyboard('{End}')
     expect({ focused: focusedName(), selected: selected() }).toEqual({ focused: 'Delivery', selected: ['Delivery'] })
     await user.keyboard('{ArrowRight}')
-    expect({ focused: focusedName(), selected: selected() }).toEqual({ focused: 'Order k1:7', selected: ['Order k1:7'] })
+    expect({ focused: focusedName(), selected: selected() }).toEqual({ focused: 'Order 7', selected: ['Order 7'] })
     await user.keyboard('{ArrowLeft}')
     expect(selected()).toEqual(['Delivery'])
     await user.keyboard('{Home}')
-    expect({ focused: focusedName(), selected: selected() }).toEqual({ focused: 'Order k1:7', selected: ['Order k1:7'] })
+    expect({ focused: focusedName(), selected: selected() }).toEqual({ focused: 'Order 7', selected: ['Order 7'] })
   })
 
   // The row is one tab stop: Tab from the tab selected goes into its panel
@@ -105,7 +105,7 @@ describe('the tabs beside a record', () => {
     expect(screen.queryByRole('textbox', { name: 'Order line notes', hidden: true })).toBeNull()
     await user.click(tab('Order line'))
     await user.type(screen.getByRole('textbox', { name: 'Order line notes' }), 'by Friday')
-    await user.click(tab('Order k1:7'))
+    await user.click(tab('Order 7'))
     expect(screen.queryByRole('textbox', { name: 'Order line notes' })).toBeNull()
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Order line notes', hidden: true }).value).toBe('by Friday')
     expect(screen.queryByRole('textbox', { name: 'Delivery notes', hidden: true })).toBeNull()
@@ -121,7 +121,7 @@ describe('the tabs beside a record', () => {
     const { rerender } = render(<Page start={{}} />)
     await user.click(tab('Order line'))
     rerender(<Page start={{}} />)
-    expect(selected()).toEqual(['Order k1:7'])
+    expect(selected()).toEqual(['Order 7'])
     expect(screen.queryByRole('textbox', { name: 'Order line notes', hidden: true })).toBeNull()
   })
 
@@ -131,7 +131,7 @@ describe('the tabs beside a record', () => {
     render(<Page start={{}} tabs={TABS.slice(0, 1)} />)
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(screen.queryByRole('tabpanel')).toBeNull()
-    expect(screen.getByRole('textbox', { name: 'Order k1:7 notes' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Order 7 notes' })).toBeTruthy()
   })
 
   // A deletion's question asked in a panel another tab hides must be on
@@ -147,7 +147,7 @@ describe('the tabs beside a record', () => {
     act(() => {
       hidden = shows.get('record')?.()
     })
-    expect({ hidden, selected: selected() }).toEqual({ hidden: true, selected: ['Order k1:7'] })
+    expect({ hidden, selected: selected() }).toEqual({ hidden: true, selected: ['Order 7'] })
     expect(shows.get('record')?.()).toBe(false)
   })
 

@@ -1,11 +1,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { focusedName } from './test-accessible.js'
 import {
   answer,
   answeredOnce,
   chooseCustomer,
   chooseForm,
+  createdBy,
   dataCell,
   formLink,
   gridSection,
@@ -13,7 +15,6 @@ import {
   mount,
   newRecord,
   openForm,
-  said,
   save,
   searchRecords,
   shows,
@@ -85,10 +86,10 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     seen.push(window.location.href)
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
-    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /^Order k1:/ })).toBeTruthy(), ARRIVES)
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /^Order \d/ })).toBeTruthy(), ARRIVES)
     seen.push(window.location.href)
     await load(user, EDGES.seededOrder)
-    await screen.findByRole('heading', { level: 3, name: `Order ${EDGES.seededOrder}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(EDGES.seededOrder)}` }, ARRIVES)
     seen.push(window.location.href)
     await newRecord(user)
     await shows('React', 'Amount', '')
@@ -97,8 +98,8 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     await answer(user, 'React', 'Amount', '16')
     await answer(user, 'React', 'Notes', words)
     await save(user, 'React')
-    const created = (await said('React', /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
-    await screen.findByRole('heading', { level: 3, name: `Order ${created}` }, ARRIVES)
+    const created = await createdBy('React')
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(created)}` }, ARRIVES)
     seen.push(window.location.href)
     await user.click(screen.getByRole('radio', { name: 'Separate views' }))
     // Enter on the created record's row, found by what was typed into it: the record view, which the address names.
@@ -232,14 +233,14 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     const token = `k1:${String(cell.textContent)}`
     cell.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(token)}`), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=separate&view=record`)
 
     window.history.back()
     await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('gridcell'), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=separate&view=records`)
     window.history.forward()
-    await waitFor(() => expect(focusedName()).toBe(`Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(token)}`), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=separate&view=record`)
 
     // Stacked replaces the entry, so the one behind asks for a view Stacked
@@ -266,14 +267,14 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     const token = `k1:${String(cell.textContent)}`
     cell.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(token)}`), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=1`)
 
     window.history.back()
     await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('gridcell'), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=records`)
     window.history.forward()
-    await waitFor(() => expect(focusedName()).toBe(`Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(token)}`), ARRIVES)
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=1`)
 
     await user.click(screen.getByRole('radio', { name: 'Stacked' }))
@@ -298,7 +299,7 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     const token = `k1:${String(cell.textContent)}`
     cell.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(token)}`), ARRIVES)
     await user.click(screen.getByRole('radio', { name: 'Stacked' }))
 
     await backTo(`#form=${engine.formId}&layout=stacked&view=records`, 1)
@@ -319,10 +320,10 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     const token = `k1:${String(cell.textContent)}`
     cell.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(token)}`), ARRIVES)
     window.location.hash = `#form=${engine.formId}&layout=drill&view=record&level=5`
     await waitFor(() => expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=1`), ARRIVES)
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${token}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(token)}` })).toBeTruthy()
   })
 
   // Signed out and in again: the history keeps the entries the first
@@ -434,7 +435,7 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
 
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
-    await waitFor(() => expect(within(unsavedNotice() as HTMLElement).getAllByRole('paragraph')[0]?.textContent).toMatch(/^Opening k1:/))
+    await waitFor(() => expect(within(unsavedNotice() as HTMLElement).getAllByRole('paragraph')[0]?.textContent).toMatch(/^Opening \d/))
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Keep editing' }))
     await waitFor(() => expect(window.location.hash).toBe(here), ARRIVES)
     expect(screen.getByRole('heading', { level: 2, name: `Order ${engine.formId}` })).toBeTruthy()
