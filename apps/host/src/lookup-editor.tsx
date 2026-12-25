@@ -87,7 +87,7 @@ function dropLook(shows: boolean): CSSProperties {
     color: 'var(--text)',
     font: 'inherit',
     ...(shows
-      ? { background: 'var(--glass)', border: '1px solid var(--edge-strong)', borderRadius: '8px', boxShadow: '0 8px 24px rgb(0 0 0 / 0.18)' }
+      ? { background: 'var(--glass)', border: '1px solid var(--edge-strong)', borderRadius: '8px', boxShadow: '0 8px 24px rgb(0 0 0 / 0.08)' }
       : { border: 0 }),
   }
 }

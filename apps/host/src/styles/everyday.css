@@ -314,10 +314,10 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   gap: 0.75rem;
   padding: 0.75rem 1rem 1rem;
   overflow-y: auto;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--edge-strong);
   border-radius: 14px;
   background: var(--glass);
-  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 18%);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 8%);
 }
 
 .over-head {

@@ -66,11 +66,19 @@ is `--on-client`; the open record, the form chosen, the tab in front and the
 option under the keyboard are all `--chosen`, where each had a tint of its
 own. The glows, the blur behind panels, the inset light and the lines behind
 the page are gone. What is left written out is the paper, white under every
-theme, and black at an alpha for the two dialogs' shadows.
+theme, and black at an alpha for a shadow.
 
 **A sheet has the quiet line, a control the strong one.** `--edge` is round a
-panel, a dialog and a grid's rows, `--edge-strong`, 3.2:1 and more, round what
-is pressed or typed into, so what can be used stands out from what holds it.
+panel and a grid's rows, `--edge-strong`, 3.2:1 and more, round what is pressed
+or typed into, so what can be used stands out from what holds it -- and round
+what lies over the page, a column's filter, Display and a lookup's list.
+
+**A shadow is black at 8 per cent, no more.** In the dark room a shadow left the
+text beside a dialog easier to read; here it takes the ground from under it.
+WebKit's gate read the header beside an open filter at 4.39:1 under the 18 per
+cent the first version cast. At 8, the muted text keeps 4.5:1 wherever a shadow
+falls: 5.02:1 on a header, 4.66:1 on one under the pointer, 4.69:1 on the open
+row. The strong line does the rest.
 
 **On the everyday page the list is white to its edges**, and the record beside
 it stands on a shade between the sheet and the ground, so its paper is a sheet
