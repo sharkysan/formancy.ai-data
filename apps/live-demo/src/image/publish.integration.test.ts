@@ -230,6 +230,21 @@ describe('the demo forms, published over the demo account', () => {
     const dates = listed.rows.map((row) => row.answers.order_date)
     expect(dates).toEqual(dates.toSorted())
   })
+
+  // What the button under an order's status rests on (0213): the moves the
+  // page is told of are the person's own, and the server holds every write to
+  // them, so an order that has left the house is not taken back.
+  test('offers a clerk the moves of an order, an auditor none, and refuses one back from shipped', async () => {
+    const movesOf = async (person: string) =>
+      ((await call(as(person), '/v1/forms/order')).json as { moves: { moves: Array<{ from: string | null; to: string }> } | null }).moves?.moves ?? []
+    expect((await movesOf('clara')).filter(({ from }) => from === 'placed').map(({ to }) => to)).toEqual(['shipped', 'draft'])
+    expect(await movesOf('vera')).toEqual([])
+    const shipped = data.orders.find((order) => order.tenantId === 1 && order.status === 'shipped')
+    const record = `k1:${String(shipped?.id)}`
+    const read = (await call(as('clara'), '/v1/forms/order/records/read', { record })).json as { version: string; answers: Record<string, unknown> }
+    const back = await write(as('clara'), '/v1/forms/order/records/update', { record, version: read.version, answers: { ...read.answers, status: 'placed' } })
+    expect([back.status, (back.json as { code?: string }).code]).toEqual([403, 'transition-denied'])
+  })
 })
 
 describe("a clerk's day on the demo's data", () => {

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import type { OptionsSources, SubmitOutcome } from '@formancy/angular'
 import type { FormEngine } from '@formancy/core'
 import type { LookupOffer } from './lookup-opens.js'
+import type { StepPlace } from './state-step.js'
 
 /**
  * The Angular renderer's half of a pane, as a React component: the examples
@@ -19,13 +20,15 @@ import type { LookupOffer } from './lookup-opens.js'
  * always calls the pane's current handler without being started again. The
  * lookups' offer (0141) is read through one too, as each application starts:
  * the pane keeps one offer for the session's life, so a new one never starts
- * an application again.
+ * an application again. So is where the state's steps are drawn (0213),
+ * which the pane decides once for each engine.
  */
 export function AngularForm({
   sheet,
   engine,
   sources,
   offer,
+  step,
   submitLabel = 'Save',
   onSubmit,
 }: {
@@ -34,6 +37,8 @@ export function AngularForm({
   sources: OptionsSources
   /** Open under each lookup it names (0141); none where the pane offers none. */
   offer?: LookupOffer | undefined
+  /** Where the steps of the record's state are drawn (0213); none where it offers none. */
+  step?: StepPlace | undefined
   /** What the submit says: Save, or a together row's Done, which sends nothing (0155). Read as the application starts. */
   submitLabel?: string
   onSubmit: (outcome: SubmitOutcome) => void
@@ -45,9 +50,11 @@ export function AngularForm({
   }, [onSubmit])
   const label = useRef(submitLabel)
   const offered = useRef(offer)
+  const placed = useRef(step)
   useEffect(() => {
     offered.current = offer
-  }, [offer])
+    placed.current = step
+  }, [offer, step])
 
   useEffect(() => {
     if (sheet === null) return undefined
@@ -58,7 +65,9 @@ export function AngularForm({
     // React half paints without waiting, and the bundle splits where the two
     // frameworks meet.
     import('./angular-bootstrap.js')
-      .then(({ mountAngularForm }) => mountAngularForm(sheet, engine, sources, (outcome) => submit.current(outcome), offered.current ?? null, label.current))
+      .then(({ mountAngularForm }) =>
+        mountAngularForm(sheet, engine, sources, (outcome) => submit.current(outcome), offered.current ?? null, label.current, placed.current ?? null),
+      )
       .then((teardown) => {
         if (cancelled) teardown()
         else unmount = teardown

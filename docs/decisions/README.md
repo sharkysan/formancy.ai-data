@@ -181,7 +181,7 @@ only enforcement is "we remember" says so plainly.
 | [0124](0124-a-list-view-may-be-offered-to-some-roles-and-open-their-grids.md) | A list view may be offered to some roles, and open their grids | accepted; amended by 0125 |
 | [0125](0125-a-list-view-may-count-days-from-today-and-compare-with-the-signed-in-persons-attribute.md) | A list view may count days from today and compare with the signed-in person's attribute | accepted |
 | [0126](0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md) | A person keeps their own list views, on the server, for themselves alone | accepted; amended by 0128, 0196 |
-| [0127](0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md) | A host page draws a state field as the moves its person may make | accepted; amended by 0129, 0152; extended by 0149, 0170 |
+| [0127](0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md) | A host page draws a state field as the moves its person may make | accepted; amended by 0129, 0152; extended by 0149, 0170, 0213 |
 | [0128](0128-the-grids-of-an-open-form-share-a-persons-own-views.md) | The grids of an open form share a person's own views | accepted |
 | [0129](0129-an-administrator-labels-a-state-fields-states.md) | An administrator labels a state field's states | accepted |
 | [0130](0130-a-filters-range-may-leave-out-either-bounds-own-value.md) | A filter's range may leave out either bound's own value | accepted |
@@ -211,7 +211,7 @@ only enforcement is "we remember" says so plainly.
 | [0154](0154-the-readme-speaks-to-a-buyer-first-and-the-detail-lives-in-the-guide.md) | The README speaks to a buyer first, and the detail lives in the guide | accepted; extended by 0168, 0172 |
 | [0155](0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md) | A record's rows may be saved with it, in one transaction guarded by its version and checked as a whole | accepted; extended by 0159, 0183 |
 | [0156](0156-a-trigger-can-refuse-a-write-in-words-the-person-reads.md) | A trigger can refuse a write in words the person reads | accepted; extended by 0160 |
-| [0157](0157-a-lookups-first-open-sits-beside-its-field.md) | A lookup's first Open sits beside its field, joined to its box | accepted |
+| [0157](0157-a-lookups-first-open-sits-beside-its-field.md) | A lookup's first Open sits beside its field, joined to its box | accepted; extended by 0213 |
 | [0158](0158-a-snapshot-records-the-routines-in-scope-when-asked-and-only-then.md) | A snapshot records the routines in scope when asked, and only then | accepted; amended by 0159; extended by 0161, 0163, 0167 |
 | [0159](0159-a-form-binds-a-database-routine-as-an-action-over-the-open-record.md) | A form binds a database routine as an action over the open record | accepted; extended by 0160; amended by 0161; extended by 0163, 0165, 0167 |
 | [0160](0160-an-action-runs-in-one-transaction-that-locks-the-record-moves-its-version-and-calls-the-routine-guarded-and-never-retried.md) | An action runs in one transaction that locks the record, moves its version and calls the routine, guarded and never retried | accepted; extended by 0161, 0165, 0167 |
@@ -264,7 +264,8 @@ only enforcement is "we remember" says so plainly.
 | [0207](0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md) | The release names the Cosign it signs with, and stays on 2 | accepted |
 | [0208](0208-a-columns-panel-ticks-several-of-its-values.md) | A column's panel ticks several of its values, and a lookup's takes several records | accepted |
 | [0209](0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md) | A person chooses how close together the host page draws its records: comfortable, compact or dense | accepted; amended by 0210 |
-| [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md) | The host page has an everyday frame over the same workspace, and each person chooses | accepted |
+| [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md) | The host page has an everyday frame over the same workspace, and each person chooses | accepted; extended by 0213 |
 | [0211](0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md) | The SBOM is judged in another job than the one that makes it, which runs cdxgen, whose dependencies nothing locks | accepted |
 | [0212](0212-the-live-demos-orders-open-on-those-to-ship.md) | The live demo's orders open on those to ship, one of three views its order form is published with | accepted |
+| [0213](0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md) | A record's next step is a button under its state, and asks before it is taken | accepted |
 | [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md) | The apps are light, as formancy's room is since 0.17.0, and no stylesheet writes a colour of its own | accepted |

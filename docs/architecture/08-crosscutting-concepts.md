@@ -911,6 +911,13 @@ user interface is the rule, and this is what each part of it rests on.
   keyboard on the choice of a page in the frame just drawn, and violet is
   filled on the everyday one for Save alone and what must be answered
   ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
+  Nothing that acts takes the place of something else that acts: a record's
+  next step stands under its state, never where Save is, and its question
+  opens under the button without moving it; the second press of a double
+  press does nothing, wherever the browser's scroll to the question lets it
+  land; on the paper the page draws it with no
+  style of its own
+  ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
   A choice of records is a column of real checkboxes, never the grid's
   own selection, which stays the open row: each box in a cell the arrow
   keys reach, out of the Tab order so the grid stays one stop, its Space

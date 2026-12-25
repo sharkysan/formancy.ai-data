@@ -8,12 +8,15 @@ import { HostAngularForm } from './angular-form.js'
 import { HOST_LABEL } from './angular-label.js'
 import { HOST_OFFER } from './angular-offer.js'
 import { HOST_SAVE } from './angular-save.js'
+import { HOST_STEP } from './angular-step.js'
 import type { LookupOffer } from './lookup-opens.js'
+import type { StepPlace } from './state-step.js'
 
 /**
  * Put the Angular renderer in `host`, over `engine`, and return how to remove
  * it: the examples page's mount, with the host's save beside the engine, and
- * what it offers under each lookup (0141).
+ * what it offers under each lookup (0141), and where the steps of the
+ * record's state are drawn (0213).
  *
  * One application per pane and per engine, because the engine, the sources
  * and the save arrive through the injector and an injector's providers are
@@ -36,6 +39,7 @@ export async function mountAngularForm(
   save: (outcome: SubmitOutcome) => void,
   offer: LookupOffer | null,
   label = 'Save',
+  step: StepPlace | null = null,
 ): Promise<() => void> {
   const root = document.createElement('formancy-data-host-form')
   host.append(root)
@@ -50,6 +54,7 @@ export async function mountAngularForm(
         { provide: HOST_SAVE, useValue: save },
         { provide: HOST_OFFER, useValue: offer },
         { provide: HOST_LABEL, useValue: label },
+        { provide: HOST_STEP, useValue: step },
       ],
     })
     app.bootstrap(HostAngularForm, root)

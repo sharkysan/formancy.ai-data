@@ -32,6 +32,12 @@ which are kept unchanged under a heading of their own below it (0171).
   chooses, by Everyday page at the foot of Forms, and nothing open or typed is
   lost. A host application keeps the classic page; the live demo opens on the
   everyday one.
+- **A record's next step is a button under its state on the host page**
+  ([0213](docs/decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)):
+  "Mark as shipped", where the policy lets the person move the record to one
+  or two states. It asks first, since nothing is undone, and says when it
+  saves typed work too. It sends what choosing the state and pressing Save
+  sends.
 
 ### Changed
 

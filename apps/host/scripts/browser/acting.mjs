@@ -30,7 +30,7 @@ const action = (page) => page.getByRole('button', { name: CLOSE_WORDS.label, exa
 const dialog = (page, record) => closing(page, record).getByRole('form', { name: new RegExp(`^${CLOSE_WORDS.label}, (React|Angular)$`) })
 
 /** The order `record` opened by its token, as the demo's Load opens it, with the demo's controls put back as they were. */
-async function open(page, record) {
+export async function open(page, record) {
   const disclosure = page.getByRole('button', { name: 'For the demo', exact: true })
   const shown = (await disclosure.getAttribute('aria-expanded')) === 'true'
   await demo(page, true)

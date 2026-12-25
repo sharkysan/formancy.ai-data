@@ -3630,7 +3630,7 @@
       ]
     },
     "0127": {
-      "reviewed": "sha256:df74e4ec44b507338058227c2bea81cdacf2aa372f4f9b180c5239cfaf8520a0",
+      "reviewed": "sha256:10efe8fc0189ae891f72d131ddb9d0318a37f5b9cc55fd4284de481fb31d0cb2",
       "limitations": [
         {
           "area": "host",
@@ -4659,7 +4659,7 @@
       ]
     },
     "0157": {
-      "reviewed": "sha256:3841a8c778dcc37f9604814fff063070c3ef372499b899bf035796fe89934d66",
+      "reviewed": "sha256:23c067b9bfbc38c9c6fc37c9616cd2c1d718ecc76eb59e70ece513e384c44dab",
       "limitations": [
         {
           "area": "host",
@@ -6222,7 +6222,7 @@
       ]
     },
     "0210": {
-      "reviewed": "sha256:2dcce3842ce030a9f9e4fde0d0072a6e08976a9befe47cd30c9235504e88e6e5",
+      "reviewed": "sha256:58a34d5ccee0615a194a888886e2fd516263d0e66f298e01dd62f54a3b91328c",
       "limitations": [
         {
           "area": "host",
@@ -6235,7 +6235,7 @@
         },
         {
           "area": "host",
-          "says": "The everyday page offers no step beside a record's state, and no undo of a save or an action."
+          "says": "The everyday page offers no undo of a save, a step or an action."
         },
         {
           "area": "host",
@@ -6259,6 +6259,43 @@
     "0212": {
       "reviewed": "sha256:ce9481438bbad37047792654c165b0d13d00370fefa3b70fdd2e62ecfc3807a7",
       "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
+    },
+    "0213": {
+      "reviewed": "sha256:69b9d896a9ff238c0347dfbba2a4bf704dcbabd26487eba57454cedf9447f19f",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "Every step of a record's state asks before it is taken, and nothing turns the question off: there is no undo.",
+          "heldBy": "apps/host/src/step-region.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A step's question is dressed by the paper's theme alone: it has no frame, its two answers look alike, and an answer that waits for another save says so but looks ready."
+        },
+        {
+          "area": "host",
+          "says": "A step stands under its state wherever the administrator put the field: directly above Save in a form whose last field is the state."
+        },
+        {
+          "area": "host",
+          "says": "A record that may move to more than two states offers no step, and after a step the next one is offered once the record is opened again.",
+          "heldBy": "apps/host/src/state-step.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A step the server refused leaves the state moved in the form, as a refused Save does, so the next Save sends it again; one that sent nothing puts it back.",
+          "heldBy": "apps/host/src/step-region.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "With both renderers shown, a step saves what was typed into its own form and says nothing of the other's."
+        },
+        {
+          "area": "host",
+          "says": "A step's label starts with a small letter unless it is an abbreviation, so a name loses its capital there.",
+          "heldBy": "apps/host/src/state-step.test.ts"
+        }
+      ]
     },
     "0214": {
       "reviewed": "sha256:bb5ee9dd124ef7327967919cb7e494e3d10399e778f9c6153bd0705700469068",

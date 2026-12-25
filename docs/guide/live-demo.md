@@ -29,7 +29,10 @@ and the orders open on those to ship, the one that has waited longest first
 ([0212](../decisions/0212-the-live-demos-orders-open-on-those-to-ship.md)). Press
 All records, search the orders and page through them, open
 one with its lines and deliveries in tabs beside it, find a customer with
-the typeahead, change an order, add one with a line and delete it again.
+the typeahead, change an order, add one with a line and delete it again. A
+placed order offers Mark as shipped under its status, and Mark as draft; a
+shipped one stays shipped
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
 An order offers only active customers, while an older order of a customer
 no longer active still names it and saves
 ([0192](../decisions/0192-the-live-demos-order-offers-only-active-customers.md)). As

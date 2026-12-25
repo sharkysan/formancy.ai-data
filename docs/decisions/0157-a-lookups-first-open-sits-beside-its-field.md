@@ -1,6 +1,6 @@
 # 0157 — A lookup's first Open sits beside its field, joined to its box
 
-- **Status:** accepted; amends [0141](0141-a-lookups-record-opens-below-the-record.md)'s place for a lookup's Opens
+- **Status:** accepted; amends [0141](0141-a-lookups-record-opens-below-the-record.md)'s place for a lookup's Opens; extended by [0213](0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md): the page draws a record's next step under its state, in an element the renderer keeps for it
 - **Date:** 2026-11-27
 - **Deciders:** Daniel Bacher
 - **Verified by:** the Open beside a lookup's box in both renderers, the
