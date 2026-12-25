@@ -1,5 +1,6 @@
 import type { ChosenOutcome, RuntimeRefusal } from '@formancy/data-core'
 import type { FastifyRequest } from 'fastify'
+import { faultForLog } from '../fault.js'
 import type { WriteAnswer } from './write-once.js'
 
 /*
@@ -131,7 +132,7 @@ export async function eachAlone<T>(
     } catch (error) {
       // Whatever it had sent, nobody here can say, so nothing more is; the
       // items before it keep their outcomes, in the answer and the trail.
-      request.log.error({ form: request.params.id, err: error }, SAID[operation].threw)
+      request.log.error({ form: request.params.id, err: faultForLog(error) }, SAID[operation].threw)
       outcomes.push({ sent: true, ...SAID[operation].thrown })
       stopped = 'doubt'
       continue

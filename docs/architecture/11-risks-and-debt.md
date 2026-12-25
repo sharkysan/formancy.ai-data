@@ -66,6 +66,10 @@ create that leaves the field to its default, and a write by another
 application or by SQL, move it unchecked, and a move is a pair of values
 with no condition on anything else
 ([0112](../decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md)).
+A grant to update a form without reading it is taken: its person's writes are
+decided without a read, so only the version guards them, and a version is a
+small number
+([0224](../decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)).
 An action's routine is opaque: it may write fields no grant lets its
 person write, move a state field outside the listed moves, delete through
 keys the policy does not name, and with `reach: 'owner'` act beyond the
@@ -131,9 +135,8 @@ stored, and nothing says it is no longer offered: `resolve` would have
 to answer whether each row meets the condition, a change to the port.
 Every create picks every value it holds, so a duplicate of an order whose
 customer is now inactive, or a file's line naming one, is refused on its
-field; an update over a record that moved since it was read picks every
-selection, and may be refused on a lookup where it would have been
-answered stale. The condition is the same for every person, and only an
+field; an update over a record that moved since it was read is answered
+stale before any selection is asked about. The condition is the same for every person, and only an
 equality, a yes/no or an empty column. A regeneration that finds a
 condition's column gone drops the whole lookup, which fails closed and
 loses the lookup until the draft is fixed. Nothing in the studio declares

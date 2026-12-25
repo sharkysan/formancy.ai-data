@@ -519,10 +519,12 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    and `planUpdate` needs a confirmed concurrency token. Where the policy
    names a state field, a change of it is a listed move for one of the
    actor's roles from the record as read -- a create's from nothing -- or
-   403 `transition-denied` before any statement; read at a newer version,
-   the move is left to the stale answer, and the plan's `moved` reaches
-   the audit event
+   403 `transition-denied` before any statement, and the plan's `moved`
+   reaches the audit event
    ([0112](../decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md)).
+   Read at another version than the one sent, nothing is decided from the
+   record: the answer is `stale`, and no statement is sent
+   ([0224](../decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)).
 4. Each lookup selection is checked by `lookups.rejects` under the actor's
    filters, with a deadline and no abandonment, since a write goes on after
    its client leaves; one that cannot answer is 503, nothing saved (6.8).

@@ -2,13 +2,14 @@ import rateLimit, { normalizeIP } from '@fastify/rate-limit'
 import { DEFAULT_LOOKUP_DEADLINE_MS, DEFAULT_SAVE_DEADLINE_MS, REQUEST_BODY_MAX_BYTES } from '@formancy/data-core'
 import type { HostIdentity, IdentityVerifier } from '@formancy/data-identity'
 import Fastify, { LogController } from 'fastify'
-import type { FastifyInstance, FastifyRequest } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { actionDeadlineProblem, DEFAULT_ACTION_DEADLINE_MS } from './action-deadline.js'
 import { DEFAULT_BULK_DEADLINE_MS } from './bulk-deadline.js'
 import { CONFIGURATION_ID_MAX_LENGTH } from './config-store.js'
 import type { ConfigurationStore } from './config-store.js'
 import type { ConnectionRegistry } from './connections.js'
 import { crossOrigin, originsProblem } from './cors.js'
+import { faultForLog, INTERNAL } from './fault.js'
 import { lookupDeadlineProblem } from './lookup-deadline.js'
 import { PATH_NOT_PLAIN, plainPath } from './paths.js'
 import { DEFAULT_RATE_LIMIT } from './rate-limit.js'
@@ -173,6 +174,29 @@ class RouteOnlyLog extends LogController {
   }
 }
 
+/** The status an error asks for where it is one a server may answer with; 500 otherwise, as for whatever was thrown that is no error. */
+function statusOf(error: unknown): number {
+  const status = typeof error === 'object' && error !== null ? (error as { statusCode?: unknown }).statusCode : undefined
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500
+}
+
+/**
+ * The answer to an error no route caught. Fastify's own refusals of a
+ * request -- a body that is no JSON, or too large, a request past the rate
+ * limit -- go on as Fastify answers them. Anything else is a fault: a stored
+ * version edited by hand, a file system's error, an adapter's statement the
+ * database will not have. Its message is written for the operator and may
+ * name a path, a table or a host, which Fastify's default would send to
+ * whoever asked: here the client gets one sentence, and the log what
+ * `faultForLog` keeps of it.
+ */
+async function uncaught(error: unknown, request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
+  const status = statusOf(error)
+  if (status < 500) return reply.send(error)
+  request.log.error({ req: request, err: faultForLog(error) }, 'a request failed in the server')
+  return reply.code(status).send({ code: 'internal', message: INTERNAL })
+}
+
 function bearer(request: FastifyRequest): string | undefined {
   const header = request.headers.authorization
   if (header === undefined) return undefined
@@ -246,6 +270,8 @@ export async function createDataServer(options: DataServerOptions): Promise<Fast
     // header at all, as before 0071.
     ...(trustedProxies.length === 0 ? {} : { trustProxy: [...trustedProxies] }),
   })
+
+  app.setErrorHandler(uncaught)
 
   // Nothing this server answers may be kept by a cache (0037). A form id may
   // end in `.js` or `.css`, which a CDN caches by extension, and a cache that

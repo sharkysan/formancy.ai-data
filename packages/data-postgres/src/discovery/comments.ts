@@ -21,7 +21,10 @@ interface CommentRow {
  * catalog the commented object lives in (`classoid`) and, for a relation, by
  * `objsubid`: zero for the relation itself, the column's attnum for a column.
  * Readable by every role, so a comment is never hidden from a restricted
- * account on PostgreSQL.
+ * account on PostgreSQL. The catalog is compared as the oid it is: against a
+ * regclass, pg_catalog has no `=` that takes both as they stand, and one
+ * planted on the search path that does would be the one called
+ * (sql/catalog.ts).
  */
 export async function readComments(sql: TransactionSql, schemas: readonly string[]): Promise<Map<number, ObjectComments>> {
   const rows = await sql<CommentRow[]>`
@@ -29,7 +32,7 @@ export async function readComments(sql: TransactionSql, schemas: readonly string
     from pg_catalog.pg_description d
     join pg_catalog.pg_class c on c.oid = d.objoid
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass
+    where d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass::pg_catalog.oid
       and n.nspname = any(${schemas})`
 
   const byObject = new Map<number, ObjectComments>()

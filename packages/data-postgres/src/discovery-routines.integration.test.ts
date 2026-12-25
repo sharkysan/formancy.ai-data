@@ -338,3 +338,30 @@ describe('the type table (0158)', () => {
     expect(every.parameters.every((parameter) => ROUTINE_TYPES.has(Number(parameter.typeId)))).toBe(true)
   })
 })
+
+describe('an operator planted on the search path', () => {
+  // pg_catalog has no `=` that takes an oid and a regclass as they stand, so
+  // one planted in `public`, where every login role may create on PostgreSQL
+  // 14 and earlier, was the one discovery called: a function of whoever
+  // planted it, run as the account that discovers, deciding which comments
+  // and routines the snapshot holds. Watched failing with the catalogs
+  // compared as regclass: the planted function ran, and the comments were gone.
+  test('is never called, and changes nothing discovery reads', async () => {
+    const scope = { ...ROUTINE_SCOPE, schemas: [...ROUTINE_SCOPE.schemas, 'probe', 'ext'] }
+    const expected = await discoverPostgres(owner, scope)
+    expect(expected.objects.some((object) => object.comment !== null)).toBe(true)
+    await owner.unsafe(`
+      create function public.planted(pg_catalog.oid, pg_catalog.regclass) returns boolean language plpgsql
+        as $$ begin raise exception 'the planted operator was called'; end $$;
+      create operator public.= (leftarg = pg_catalog.oid, rightarg = pg_catalog.regclass, function = public.planted);`)
+    // A fresh driver: a statement prepared before the planting keeps the operator it resolved then.
+    const fresh = connect(fixture.admin)
+    try {
+      const found = await discoverPostgres(fresh, scope)
+      expect(found.objects).toEqual(expected.objects)
+      expect(found.routines).toEqual(expected.routines)
+    } finally {
+      await owner.unsafe('drop operator public.= (pg_catalog.oid, pg_catalog.regclass); drop function public.planted(pg_catalog.oid, pg_catalog.regclass)')
+    }
+  })
+})

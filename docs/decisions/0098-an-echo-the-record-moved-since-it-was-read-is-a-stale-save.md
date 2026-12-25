@@ -1,6 +1,6 @@
 # 0098 — An echo the record moved since it was read is a stale save, not over-posting
 
-- **Status:** accepted; narrows [0022](0022-the-runtime-plane-asks-the-policy-every-time.md): a changed read-only value from a client that read an old version is answered as stale
+- **Status:** accepted; narrows [0022](0022-the-runtime-plane-asks-the-policy-every-time.md): a changed read-only value from a client that read an old version is answered as stale; amended by [0224](0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md): over a record read at another version than the write names nothing is decided and nothing is sent, and the answer is stale
 - **Date:** 2026-10-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/data-server/src/e2e.integration.test.ts`, on

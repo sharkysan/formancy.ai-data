@@ -2949,7 +2949,7 @@
       ]
     },
     "0098": {
-      "reviewed": "sha256:e450a1885d66d6947beda22b4d5bceb71a559f98c97fb6513227634650212adc",
+      "reviewed": "sha256:7a79ce6dc62ea0708b5f41fa500179294f8d51e309da6367f8bcd41ee0f81335",
       "limitations": [
         {
           "area": "writes",
@@ -3322,7 +3322,7 @@
       ]
     },
     "0112": {
-      "reviewed": "sha256:7fc0cb7b67c4a192229d6ca74ceb81f16f68f726298cd305dbac6ee27e352add",
+      "reviewed": "sha256:6aaa9d0a40751851d1acd58e3940b54356ad524891478d3f68c0670615096abe",
       "limitations": [
         {
           "area": "access",
@@ -3355,7 +3355,7 @@
       ]
     },
     "0113": {
-      "reviewed": "sha256:09dbe5c4fd9200c79ddd13d2365a938027454159e4a54dde6ce30d8a78e30900",
+      "reviewed": "sha256:298833dc19335de0c832c3ca6e65fde33238e439d70c7e0bad00a2a9a630c51b",
       "limitations": [
         {
           "area": "forms",
@@ -5882,7 +5882,7 @@
       ]
     },
     "0189": {
-      "reviewed": "sha256:a2dc6baa0d3da1c95421f67085e2bd594b601870685cb578d07edb2c5aa3816a",
+      "reviewed": "sha256:74c84a05f1184a9af8f0e7c857f845a2312aaccdc5eedb417006b4c16303e1a8",
       "limitations": [
         {
           "area": "forms",
@@ -5893,11 +5893,6 @@
           "area": "writes",
           "says": "A value already chosen outside a lookup's condition is shown and kept as stored, and nothing says it is no longer offered; a save that changes it, or a create that holds it -- a duplicate of the record or a file's line among them -- is refused on its field, in the words a value of another tenant's gets.",
           "heldBy": "packages/data-server/src/routes/runtime-picks.test.ts"
-        },
-        {
-          "area": "writes",
-          "says": "An update or a change from a date over a record that changed since it was read checks every selection under its lookup's condition, so a value outside it may be refused on its field where the write would otherwise have been answered stale.",
-          "heldBy": "packages/data-core/src/records/selections.test.ts"
         },
         {
           "area": "forms",
@@ -5933,7 +5928,7 @@
       ]
     },
     "0191": {
-      "reviewed": "sha256:fc2989e01ba691defbd9dd3374df99616cf418975a65e7991179b07508bb9294",
+      "reviewed": "sha256:fe925832ced9745dfa12bb67691bd77b4ac1540e877b4151ab6eaa72bb6fba2b",
       "limitations": [
         {
           "area": "forms",
@@ -6471,6 +6466,20 @@
           "area": "host",
           "says": "The question about unsaved changes, once it is up, stays when the save it names is answered; Discard and continue then drops nothing and says nothing was dropped.",
           "heldBy": "apps/host/src/guard.test.tsx"
+        }
+      ]
+    },
+    "0224": {
+      "reviewed": "sha256:7f063114b52527c92482c1d929920fbdd2c135a49e32323e20403c60c6be21e2",
+      "limitations": [
+        {
+          "area": "access",
+          "says": "A role may be given update on a form without read: its person's writes are decided without the record as read, a state's move among them refused, and only the version they name guards the rest."
+        },
+        {
+          "area": "operations",
+          "says": "An update answered stale by the read before it reached no statement, and its audit event names no move.",
+          "heldBy": "packages/data-server/src/routes/runtime-transitions.test.ts"
         }
       ]
     }

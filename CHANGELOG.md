@@ -12,6 +12,93 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+## 0.8.1 — 2026-12-25
+
+**A security release of Formancy Data: upgrade every server that runs a policy
+with moves of a state field, at any version from 0.4.0 to 0.8.0.** A person signed
+in, who may update a form and write its state field, could set the state to one
+their roles may not move it to, by the way two of their own updates were timed.
+It gave nobody a record they could not change already, nor anything of another
+tenant. It was found in a review of the code, and no use of it is known.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.8.1`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.8.1.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.8.0
+
+- **Replace the server**, its image or `@formancy/data-server` with the packages it
+  installs. There is no new setting, no migration and no new route, and a stored
+  form, policy or view is read as 0.8.0 stored it.
+- **If states matter to you**, look through your records for one in a state its
+  person could not have moved it to. The audit trail says who wrote which record
+  and that its state moved, never from where or to where ([0112](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md)), so where
+  the states went is for the database to say.
+- **An update over a record somebody changed since** is 409 `stale` as before, and
+  reaches no statement now; its audit event names no move ([0224](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)).
+- **A fault of the server's own** is answered 500 `internal` with one sentence,
+  where it was Fastify's answer with the error's message. A client that read
+  `error` or `statusCode` of a 500 reads `code`.
+- **From 0.7.1 or earlier,** read 0.8.0's *Upgrade from 0.7.1* below too.
+
+### What's mended
+
+- **A state moves only as the policy lets its person move it**, whatever is sent and
+  when: a write decided from a record read at another version than it names is stale,
+  and nothing is sent ([0224](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)).
+- **PostgreSQL discovery calls no operator but the database's own.** Two comparisons
+  could call one planted in `public` by a database role that may create there, every
+  login role on PostgreSQL 14 and earlier: it ran as the account that discovers, in
+  a transaction that only reads ([0016](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0016-postgres-operations.md)).
+- **An error no route expected no longer says its message to who asked**, which could
+  name a path of the store, a table or a host; the operator's log has it, without the
+  values a driver may add.
+
+### What's new
+
+- **`recordKey(token)` in `@formancy/data-client`** is the key a record's token names,
+  as a list shows it, for a host page to say to a person ([0218](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
+- **In the repository, not in a package:** on the host page a save can be taken back
+  ([0217](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)), a step of a state that can be moved back is taken at once
+  ([0220](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)), what is pressed while a save is out waits for it
+  ([0223](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)), a record is called what the list calls it ([0218](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)) and the page
+  can be used on a phone again ([0216](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0216-in-separate-views-a-press-on-a-row-shows-its-record.md)). The live demo has two firms to look
+  around in ([0215](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md), [0222](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)) and says when it is full ([0221](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).
+
+### Known gaps
+
+0.8.0's, below, but for the undo: the host page takes back its last save, and nothing
+before it. The performance figures were measured on 0.7.0's code and not again.
+
+Every change since 0.8.0, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/CHANGELOG.md#development-between-080-and-081)
+under *Development between 0.8.0 and 0.8.1*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.1/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.8.0 and 0.8.1
+
+### Security
+
+- **A write decided from a record read at another version is stale, and nothing is
+  sent** ([0224](docs/decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)):
+  a state's move left to the statement's version guard was checked by nobody where
+  the record came to that version in between, so a person could move a state as their
+  roles may not. In every release from 0.4.0 to 0.8.0.
+- **PostgreSQL discovery compares a catalog as an oid** ([0016](docs/decisions/0016-postgres-operations.md)):
+  against a regclass, an operator planted in a schema on the account's path was the
+  one called.
+- **An error no route caught is answered 500 `internal` with one sentence**, where
+  Fastify's answer held its message, and logged without the fields a driver adds.
+
 ### Added
 
 - **The live demo has a firm to look around in.** Beside the clerks' orders
