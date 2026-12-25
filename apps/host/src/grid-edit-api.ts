@@ -51,7 +51,7 @@ export interface GridEditOptions {
   client: DataClient
   formId: string
   definition: PublishedForm
-  /** The form's title, which names its records: "Order k1:9". */
+  /** The form's title, which names its records: "Order 9". */
   title: string
   columns: readonly GridColumn[]
   renderer: RendererChoice

@@ -38,5 +38,5 @@ export function leftOut(fields: readonly FieldDef[], record: FormRecord, copied:
 /** What the detail's line says of a copy: the record copied, into which forms, and the fields left out. */
 export function copiedLine(token: string, left: readonly string[], both: boolean): Said {
   const into = both ? ' into both forms, for a new record.' : ' into the form, for a new record.'
-  return ['Copied ', { code: token }, left.length === 0 ? into : `${into} Not copied: ${left.join(', ')}.`]
+  return ['Copied ', { record: token }, left.length === 0 ? into : `${into} Not copied: ${left.join(', ')}.`]
 }

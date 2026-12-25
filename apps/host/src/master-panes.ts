@@ -50,7 +50,11 @@ export function useMasterPanes({
       sessions.map((session) =>
         paneEntry('master', session, (): Said => {
           const now = open.current
-          return now?.kind === 'record' ? [`${title} `, { code: now.token }] : now?.kind === 'next' ? ['Next version of ', { code: now.of }] : ['New record']
+          return now?.kind === 'record'
+            ? [`${title} `, { record: now.token }]
+            : now?.kind === 'next'
+              ? ['Next version of ', { record: now.of }]
+              : ['New record']
         }),
       ),
     [sessions, title, open],

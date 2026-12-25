@@ -1,6 +1,6 @@
 import { createFormEngine, withDefaults } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
-import { fieldProblems, isUnknownWrite, lookupSources } from '@formancy/data-client'
+import { fieldProblems, isUnknownWrite, lookupSources, recordKey } from '@formancy/data-client'
 import type {
   DataClient,
   FormRecord,
@@ -209,7 +209,7 @@ function same(a: unknown, b: unknown): boolean {
 function said(outcome: WriteOutcome, created: boolean): string {
   if (!outcome.ok) return outcome.message
   if (!created) return 'Saved.'
-  return outcome.value.record === null ? 'Created.' : `Created record ${outcome.value.record}.`
+  return outcome.value.record === null ? 'Created.' : `Created record ${recordKey(outcome.value.record)}.`
 }
 
 export function createSession({ client, formId, definition, renderer, namespace, fixed = [], rows }: SessionOptions) {

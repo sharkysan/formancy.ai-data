@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { Said } from './leave.js'
 
 /**
@@ -9,9 +10,9 @@ import type { Said } from './leave.js'
  */
 export const DECLINED_BY = "This reason is the database's own."
 
-/** A sentence of the page's, with its tokens and ids set as code. */
+/** A sentence of the page's: a record by the key the list shows it by, as plain text (0218), and a code or id set as code. */
 export function Words({ said }: { said: Said }): ReactElement {
-  return <>{said.map((part, index) => (typeof part === 'string' ? part : <code key={index}>{part.code}</code>))}</>
+  return <>{said.map((part, index) => (typeof part === 'string' ? part : 'record' in part ? recordKey(part.record) : <code key={index}>{part.code}</code>))}</>
 }
 
 /**

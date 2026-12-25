@@ -120,8 +120,8 @@ export function Detail({
       : open.kind === 'new'
         ? ['New record']
         : open.kind === 'next'
-          ? ['Next version of ', { code: open.of }]
-          : [`${formTitle} `, { code: open.token }]
+          ? ['Next version of ', { record: open.of }]
+          : [`${formTitle} `, { record: open.token }]
 
   return (
     <section className="detail" id="detail" aria-labelledby="detail-heading" hidden={hidden}>

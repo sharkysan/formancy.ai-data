@@ -3,7 +3,7 @@ import type { CSSProperties, ReactElement } from 'react'
 import { getAt, parsePath } from '@formancy/core'
 import type { FormEngine, Path } from '@formancy/core'
 import { createFormText, errorSentence } from '@formancy/core/words'
-import { fieldHeading } from '@formancy/data-client'
+import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { LookupSource } from '@formancy/data-client'
 import { acceptRemoteAnswer, capRemoteAnswer, optionsAnswers, optionsReadPath, resolvedLocale, sameOptionsAnswers } from '@formancy/spec'
 import type { OptionsAnswers, RemoteCompleteness, RemoteOption } from '@formancy/spec'
@@ -277,7 +277,7 @@ export function LookupEditor({
     return () => controller.abort()
   }, [source, stored, named, answers])
 
-  const options = shownOptions(stored === null ? null : { value: stored, label: named.get(stored) ?? stored }, rows)
+  const options = shownOptions(stored === null ? null : { value: stored, label: named.get(stored) ?? recordKey(stored) }, rows)
   const expanded = typing.open && options.length > 0
   const activeIndex = typing.active === null ? -1 : options.findIndex((option) => option.value === typing.active)
   const id = useId()
@@ -296,7 +296,7 @@ export function LookupEditor({
 
   /**
    * `value` picked: the engine's answer, and its label the row's and the box's where it is known -- a page's or one asked for. The
-   * stored answer listed before its label has come is listed by its token, which is no label: the row then asks for it on its save.
+   * stored answer listed before its label has come is listed by its key, which is no label: the row then asks for it on its save.
    */
   const pick = (value: string): void => {
     const now = latest.current
@@ -397,7 +397,7 @@ export function LookupEditor({
         autoComplete="off"
         spellCheck={false}
         style={boxLook(problems.length > 0)}
-        value={typing.query ?? (stored === null ? '' : (named.get(stored) ?? stored))}
+        value={typing.query ?? (stored === null ? '' : (named.get(stored) ?? recordKey(stored)))}
         onChange={(event) => setTyping(typed(event.target.value))}
       />
       {problems.length === 0 ? null : (

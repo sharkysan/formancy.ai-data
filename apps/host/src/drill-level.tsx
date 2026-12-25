@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { DataClient } from '@formancy/data-client'
 import type { ChildForm } from './children.js'
 import { recordName } from './crumbs.js'
@@ -103,7 +104,7 @@ export function DrillLevel({
       sessions.map((session) =>
         paneEntry(owner, session, (): Said => {
           const now = openRef.current
-          return now.kind === 'record' ? [`${title} `, { code: now.token }] : [`New ${title}`]
+          return now.kind === 'record' ? [`${title} `, { record: now.token }] : [`New ${title}`]
         }),
       ),
     [sessions, owner, title],
@@ -126,7 +127,7 @@ export function DrillLevel({
       const request = { kind: 'child-row', owner, record: target.record } as const
       opening.read(request, target.record, false, {
         opened: (now, record) => {
-          setLine(['Opened ', { code: now.token }, '.'])
+          setLine(['Opened ', { record: now.token }, '.'])
           setStored(record.answers)
         },
         refused: (message) => setLine([message]),
@@ -149,7 +150,7 @@ export function DrillLevel({
     if (result.kind === 'saved' || result.kind === 'created') setStored(from.saved().answers)
     opening.answered(result, from, (now) => {
       setOpen({ kind: 'record', token: now.token })
-      if (now.discarded) setLine(['Discarded the unsaved changes. ', 'Opened ', { code: now.token }, '.'])
+      if (now.discarded) setLine(['Discarded the unsaved changes. ', 'Opened ', { record: now.token }, '.'])
       drill.saved(step, now.token, nameOf(from))
     })
     const now = openRef.current
@@ -171,7 +172,7 @@ export function DrillLevel({
     else removal.ask(detailTarget(title, now.token, removal.heard(now.token)))
   }
 
-  const heading: Said = open.kind === 'record' ? [`${title} `, { code: open.token }] : [`New ${title}`]
+  const heading: Said = open.kind === 'record' ? [`${title} `, { record: open.token }] : [`New ${title}`]
   const parentNow = open.kind === 'record' ? { kind: 'record' as const, token: open.token } : { kind: 'new' as const }
 
   return (
@@ -237,7 +238,7 @@ export function DrillLevel({
                   key={session.renderer}
                   session={session}
                   owner={owner}
-                  title={open.kind === 'record' ? `${title} ${open.token}` : `New ${title}`}
+                  title={open.kind === 'record' ? `${title} ${recordKey(open.token)}` : `New ${title}`}
                   idBase={owner}
                   namedBy={headingId}
                   onAnswer={(result) => answered(result, session)}

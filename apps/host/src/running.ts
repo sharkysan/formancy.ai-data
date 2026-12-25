@@ -125,10 +125,10 @@ export const isSelection = (target: RunTarget): boolean => target.action.scope =
 /** "1 record", "3 records". */
 export const counted = (n: number): string => `${String(n)} ${n === 1 ? 'record' : 'records'}`
 
-/** The region's question and title: "Close the order: Order `k1:7`", or over the records chosen, "Close the chosen orders: 3 records". */
+/** The region's question and title: "Close the order: Order 7", or over the records chosen, "Close the chosen orders: 3 records". */
 export function heading(target: RunTarget): Said {
   if (isSelection(target)) return [`${target.label}: ${counted(target.records.length)}`]
-  return [`${target.label}: ${target.noun} `, { code: target.records[0]?.record ?? '' }]
+  return [`${target.label}: ${target.noun} `, { record: target.records[0]?.record ?? '' }]
 }
 
 /** What a run says once it is done: the administrator's sentence, or "Done.", and over the records chosen, how many it ran over. */

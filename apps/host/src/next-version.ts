@@ -24,7 +24,7 @@ export function isOpen(answers: Readonly<Record<string, unknown>> | null, versio
 export function nextLine(token: string, both: boolean): Said {
   return [
     `${both ? 'Both forms hold' : 'The form holds'} the next version of `,
-    { code: token },
+    { record: token },
     ': give the date it starts, change what changes, and save. Saving ends this version on that date.',
   ]
 }

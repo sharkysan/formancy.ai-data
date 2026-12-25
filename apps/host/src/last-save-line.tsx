@@ -32,7 +32,7 @@ const DOES: Readonly<Record<Offer, string>> = { undo: 'Undo', check: CHECK_IT_WE
 
 /**
  * The line that says what was saved last, with Undo until the next thing is
- * done (0217): "Saved Order `k1:63` (Order date)." Its words are a live
+ * done (0217): "Saved Order 63 (Order date)." Its words are a live
  * region that is there before it speaks, politely, each sentence a new
  * element; the button is in it, so that who hears the line hears that it
  * offers one, and is described by it for who comes to it by Tab, or presses

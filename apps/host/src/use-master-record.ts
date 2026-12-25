@@ -177,7 +177,7 @@ export function useMasterRecord({
       (discarded) =>
         opening.read(request, token, discarded, {
           opened: (now) => {
-            opened(now.token, [...(now.discarded ? DISCARDED : []), 'Opened ', { code: token }, '.'])
+            opened(now.token, [...(now.discarded ? DISCARDED : []), 'Opened ', { record: token }, '.'])
             if (moves) toDetail()
             else if (now.discarded) after(toRow)
             if (then !== undefined) after(then)
@@ -290,7 +290,7 @@ export function useMasterRecord({
       (discarded) =>
         opening.read(request, token, discarded, {
           opened: (now) =>
-            opened(now.token, [...(now.discarded ? DISCARDED : []), 'Loaded record ', { code: token }, both ? ' into both forms.' : ' into the form.']),
+            opened(now.token, [...(now.discarded ? DISCARDED : []), 'Loaded record ', { record: token }, both ? ' into both forms.' : ' into the form.']),
           refused: (message) => {
             setLoadRefusal(message)
             demo.reveal()
@@ -311,7 +311,7 @@ export function useMasterRecord({
     if (from === 'form') grid.current?.reload()
     opening.answered(result, session, (now) => {
       tabs.created()
-      opened(now.token, now.discarded ? [...DISCARDED, 'Opened ', { code: now.token }, '.'] : undefined)
+      opened(now.token, now.discarded ? [...DISCARDED, 'Opened ', { record: now.token }, '.'] : undefined)
     })
     if (result.kind === 'saved') storedIn(session)
   }

@@ -360,14 +360,14 @@ export function readRefused(now: ChosenRequest, record: string, message: string)
   return now.state === 'answered' ? { ...now, unread: { record, message }, n: numbered(now) } : now
 }
 
-/** "Order `k1:3` could not be read again after the change, so its forms were left at the version from before it: …": the server's sentence last. */
+/** "Order 3 could not be read again after the change, so its forms were left at the version from before it: …": the server's sentence last. */
 export function readRefusedText(noun: string, unread: { record: string; message: string }): Said {
-  return [`${noun} `, { code: unread.record }, ` ${READ_AGAIN_REFUSED} ${unread.message}`]
+  return [`${noun} `, { record: unread.record }, ` ${READ_AGAIN_REFUSED} ${unread.message}`]
 }
 
-/** "Order `k1:3` is still open in the detail, …": what the region says of the open record a check found gone, left open. */
+/** "Order 3 is still open in the detail, …": what the region says of the open record a check found gone, left open. */
 export function stillOpenText(noun: string, record: string): Said {
-  return [`${noun} `, { code: record }, ` ${STILL_OPEN}`]
+  return [`${noun} `, { record }, ` ${STILL_OPEN}`]
 }
 
 /** Closed by another request, Keep them, or Close: only what holds no work closes. */
@@ -489,24 +489,20 @@ export function frameOf(now: ChosenRequest & { state: 'answered' }): 'unknown' |
 
 /**
  * Each record the region names, in the order sent, as a row's Delete names
- * it -- "Order `k1:8`: Other records still refer to this one…" -- every
+ * it -- "Order 8: Other records still refer to this one…" -- every
  * record not done but those the request stopped before, which `notSent`
  * names together; where the request's answer was lost, those a check has
  * read and did not find done, which the summary counts.
  */
 export function lines(now: ChosenRequest & { state: 'answered' }): Array<{ record: string; said: Said }> {
   const named = now.each.filter(({ fate }) => fate.kind !== 'done' && fate.kind !== 'not-sent' && fate.kind !== 'lost' && !(now.lost && fate.kind === 'found'))
-  return named.map(({ record, fate }) => ({ record, said: [`${now.target.noun} `, { code: record }, `: ${words(now.kind, fate)}`] }))
+  return named.map(({ record, fate }) => ({ record, said: [`${now.target.noun} `, { record }, `: ${words(now.kind, fate)}`] }))
 }
 
-/** "Not sent, so not deleted: Order `k1:11` and Order `k1:12`.", or nothing where the request sent every record. */
+/** "Not sent, so not deleted: Order 11 and Order 12.", or nothing where the request sent every record. */
 export function notSent(now: ChosenRequest & { state: 'answered' }): Said | null {
   const left = now.each.filter(({ fate }) => fate.kind === 'not-sent')
   if (left.length === 0) return null
-  const each = left.flatMap(({ record }, index): Said => [
-    index === 0 ? ' ' : index === left.length - 1 ? ' and ' : ', ',
-    `${now.target.noun} `,
-    { code: record },
-  ])
+  const each = left.flatMap(({ record }, index): Said => [index === 0 ? ' ' : index === left.length - 1 ? ' and ' : ', ', `${now.target.noun} `, { record }])
   return [WORDS[now.kind].notSent, ...each, '.']
 }

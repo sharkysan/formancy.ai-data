@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import type { DataClient, FormRecord, PublishedForm } from '@formancy/data-client'
-import { LIST_PAGE_SIZE } from '@formancy/data-client'
+import { LIST_PAGE_SIZE, recordKey } from '@formancy/data-client'
 import { recordName } from './crumbs.js'
 import type { OpenHow } from './grid-keys.js'
 import { emptyLevelLine } from './tree-lines.js'
@@ -19,7 +19,7 @@ import { emptyLevelLine } from './tree-lines.js'
  * expand, Enter opens the record and moves there, Space opens it beside,
  * as a grid's row does (0047). A record whose level holds none says so
  * once and is a leaf from then on. What a record is called is its crumb's
- * name (`crumbs.ts`), else its token.
+ * name (`crumbs.ts`), else its key.
  */
 
 /** One record of the tree, and what is known below it. */
@@ -85,7 +85,7 @@ export function RecordTree({
   const [line, setLine] = useState('Loading the records with no parent.')
   const items = useRef(new Map<string, HTMLLIElement>())
 
-  const nameOf = (row: FormRecord): string => recordName(definition.form.model.fields, row.answers, field) ?? row.record ?? ''
+  const nameOf = (row: FormRecord): string => recordName(definition.form.model.fields, row.answers, field) ?? recordKey(row.record ?? '')
 
   /** One page of a level: the records whose field names `parent`, or none; after `after`. */
   async function page(parent: string | null, after: string | null): Promise<{ rows: FormRecord[]; next: string | null } | { refused: string }> {

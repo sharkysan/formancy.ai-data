@@ -104,14 +104,14 @@ export function lead(deleting: Deleting): string[] {
   return [REMOVED, ...(deleting.cascades ? [CASCADES] : []), ...(deleting.clears ? [CLEARS] : []), ...(deleting.restricted ? [RESTRICTED] : [])]
 }
 
-/** The confirmation's question: "Delete Order `k1:1003`?". */
+/** The confirmation's question: "Delete Order 1003?". */
 export function heading(target: DeleteTarget): Said {
-  return [`Delete ${target.noun} `, { code: target.record }, '?']
+  return [`Delete ${target.noun} `, { record: target.record }, '?']
 }
 
 /** What the grid says first once the record has gone from it: deleted, or closed after a 404. */
 export function gone(target: DeleteTarget, word: 'Deleted' | 'Closed'): Said {
-  return [`${word} ${target.noun} `, { code: target.record }, '.']
+  return [`${word} ${target.noun} `, { record: target.record }, '.']
 }
 
 /** What a check found, in words: only what the read showed. */

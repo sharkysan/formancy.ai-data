@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { DataClient } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
 import type { ChildForm, ParentOpen } from './children.js'
@@ -86,7 +87,7 @@ export function OneChild({
       sessions.map((session) =>
         paneEntry(owner, session, (): Said => {
           const now = heldRef.current
-          return now?.kind === 'record' ? [`${title} `, { code: now.token }] : [`New ${title}`]
+          return now?.kind === 'record' ? [`${title} `, { record: now.token }] : [`New ${title}`]
         }),
       ),
     [sessions, owner, title],
@@ -129,7 +130,7 @@ export function OneChild({
         opening.replaced()
         for (const session of sessions) session.start({ [child.field]: parentToken })
         setHeld({ kind: 'new' })
-        setLine([...(discarded ? ['Discarded the unsaved changes. '] : []), `A new ${title}, for ${parentNoun} `, { code: parentToken }, '.'])
+        setLine([...(discarded ? ['Discarded the unsaved changes. '] : []), `A new ${title}, for ${parentNoun} `, { record: parentToken }, '.'])
         onTab?.()
         after(() => detailHeading.current?.focus())
       },
@@ -142,7 +143,7 @@ export function OneChild({
     opening.answered(result, from, (now) => {
       setHeld({ kind: 'record', token: now.token })
       setFinding({ kind: 'found' })
-      setLine(['Created ', { code: now.token }, '.'])
+      setLine(['Created ', { record: now.token }, '.'])
     })
   }
 
@@ -180,7 +181,7 @@ export function OneChild({
         <div className="child-detail">
           <div className="title-row">
             <h5 id={`${headingId}-detail`} className="child-detail-heading" tabIndex={-1} ref={detailHeading}>
-              <Words said={held.kind === 'record' ? [`${title} `, { code: held.token }] : [`New ${title}`]} />
+              <Words said={held.kind === 'record' ? [`${title} `, { record: held.token }] : [`New ${title}`]} />
             </h5>
           </div>
           <p role="status" className="status quiet-line">
@@ -194,7 +195,7 @@ export function OneChild({
                   key={session.renderer}
                   session={session}
                   owner={owner}
-                  title={held.kind === 'record' ? `${title} ${held.token}` : `New ${title}`}
+                  title={held.kind === 'record' ? `${title} ${recordKey(held.token)}` : `New ${title}`}
                   level={6}
                   idBase={owner}
                   namedBy={`${headingId}-detail`}

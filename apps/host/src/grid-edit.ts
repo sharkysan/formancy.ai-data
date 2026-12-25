@@ -1,4 +1,4 @@
-import { fieldHeading } from '@formancy/data-client'
+import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { PublishedForm } from '@formancy/data-client'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { CANNOT_OPEN, listed } from './grid-datasource.js'
@@ -39,7 +39,7 @@ import type { SaveResult } from './session.js'
  * - **A new record is a row pinned under the page** (0180), where the
  *   detail holds one and a create from the grid can be made: its cells the
  *   create copy's, though it has no token or version yet; each record
- *   created there pinned above it, Created and its token, until the page is
+ *   created there pinned above it, Created and its key, until the page is
  *   read again; and Tab past a row's last cell going on to the next row
  *   drawn -- the page's, then those under it, then the new row.
  */
@@ -190,13 +190,13 @@ export const NEW_MARK = 'New record'
  * What a row's first cell says after its value: the open row's state, where
  * its save is out or did not store; otherwise, on a row pinned under the
  * page (0180), what it is -- the new record, or one created there and its
- * token -- since the accessibility tree names a row by its cells' text
+ * key -- since the accessibility tree names a row by its cells' text
  * alone and AG Grid's live region says nothing of a pinned row.
  */
 export function rowMark(kind: 'listed' | 'new' | 'created', token: string | null, state: RowState | null): string {
   const said = state === null ? '' : markOf(state)
   if (said !== '' || kind === 'listed') return said
-  return kind === 'new' ? NEW_MARK : `Created ${token ?? ''}`
+  return kind === 'new' ? NEW_MARK : `Created ${recordKey(token ?? '')}`
 }
 
 /** What the row's first cell says after its value: text, read with the row. */
@@ -301,7 +301,7 @@ export const NEW_ROW_SAID = 'New record, under the page. F2 edits it; Tab past i
 
 /** What the line says when the keyboard reaches a record created under the page: what it is, and what the keys do there. */
 export function createdSaid(noun: string, token: string): Said {
-  return [`${noun} `, { code: token }, ', created under the page, where it stays until the page is read again. Space opens it, and F2 edits it.']
+  return [`${noun} `, { record: token }, ', created under the page, where it stays until the page is read again. Space opens it, and F2 edits it.']
 }
 
 /** What the line adds to a create whose answer was lost: the row is held, and the entry goes no further until it is checked. */
@@ -315,7 +315,7 @@ export function stepFrom(cells: readonly string[], at: string, backwards: boolea
 
 /**
  * What the grid's line says of a save of the row: in the room's teal where
- * it stored (0146), a create by the token it was given (0180), else as a
+ * it stored (0146), a create by the key it was given (0180), else as a
  * refusal, in the session's words; `fresh`, a create's, whose loss holds
  * the row.
  */
@@ -325,9 +325,9 @@ export function outcomeSaid(
 ): { said: Said; kind: 'stored' | 'refused' } {
   switch (result.kind) {
     case 'saved':
-      return { said: [`Saved ${noun} `, { code: token }, '.'], kind: 'stored' }
+      return { said: [`Saved ${noun} `, { record: token }, '.'], kind: 'stored' }
     case 'created':
-      return { said: [`Created ${noun} `, { code: token }, '.'], kind: 'stored' }
+      return { said: [`Created ${noun} `, { record: token }, '.'], kind: 'stored' }
     case 'stale':
       return { said: [`${result.message} `, STALE_KEPT], kind: 'refused' }
     case 'declined':

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { FilterDays, LineField, LookupRow } from '@formancy/data-client'
 import { choicesOf, shapeOf, takesSeveral } from './filter-draft.js'
 import type { FilterDraft } from './filter-draft.js'
@@ -222,7 +223,7 @@ function Choices({ idBase, field, draft, onEdit, nullable }: FilterValuesProps &
  * pressed where it is pressed; either stands ticked under the box, which is
  * empty for the next (0206), and the panel applies what is ticked. One
  * unticked stays, to be ticked again, until the panel closes. A record
- * whose label another found shares shows its token beside it.
+ * whose label another found shares shows its key beside it.
  */
 function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPick }: FilterValuesProps): ReactElement {
   const { refused: unanswered, search } = lookup
@@ -316,7 +317,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPi
         {found.map((row, index) => (
           <li key={row.token} id={`${idBase}-record-${String(index)}`} role="option" aria-selected={index === active} onMouseDown={() => take(row)}>
             <span className="filter-option-label">{row.label}</span>
-            {shared(row) ? <span className="filter-option-hint">{row.token}</span> : null}
+            {shared(row) ? <span className="filter-option-hint">{recordKey(row.token)}</span> : null}
           </li>
         ))}
       </ul>
@@ -326,7 +327,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPi
           {standing.map((token) => (
             <Tick
               key={token}
-              label={labelled.find((each) => each.value === token)?.label ?? token}
+              label={labelled.find((each) => each.value === token)?.label ?? recordKey(token)}
               checked={draft.values.includes(token)}
               onTick={() => tick(takesSeveral(field) || draft.values.includes(token) ? ticked(draft.values, token) : [token])}
             />

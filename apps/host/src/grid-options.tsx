@@ -117,7 +117,7 @@ const MARK_LOOK = { marginLeft: '8px', fontWeight: 600 } as const
  * page, since a row pinned under it is never selected, and its bar is the
  * edit's (0180). Then the row's mark: the open row's, where its draft's
  * save is out or did not store (0179), and what a pinned row is -- New
- * record, or Created and its token (0180): text, read with the row.
+ * record, or Created and its key (0180): text, read with the row.
  */
 function OpenCell(params: ICellRendererParams<GridRow> & { edit?: GridEdit }): ReactElement {
   const open = params.node.isSelected() === true || (params.node.rowPinned != null && params.edit?.isOpen(params.data) === true)

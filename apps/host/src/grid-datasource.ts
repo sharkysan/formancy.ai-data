@@ -1,7 +1,7 @@
 import type { IDatasource, IGetRowsParams, SortModelItem } from 'ag-grid-community'
 import type { DataClient, FormRecord, ListFilterTerm, ListSortTerm, PublishedForm, RecordListQuery } from '@formancy/data-client'
 import { sameSort } from './views.js'
-import { fieldHeading } from '@formancy/data-client'
+import { fieldHeading, recordKey } from '@formancy/data-client'
 
 /*
  * What a record grid asks the runtime plane for, and what it says about the
@@ -106,12 +106,13 @@ export function rowsOf(records: readonly FormRecord[], start: number): GridRow[]
   }))
 }
 
-/** What a cell shows: a lookup's label where the server gave one, otherwise the answer as the form holds it. */
+/** What a cell shows: a lookup's label where the server gave one, its record's key where it gave none (0218), otherwise the answer as the form holds it. */
 export function cellText(row: GridRow | undefined, column: GridColumn): string {
   if (row === undefined) return ''
   const label = row.labels[column.key]
   if (label !== undefined) return label
   const value = row.answers[column.key]
+  if (column.source !== null && typeof value === 'string') return recordKey(value)
   return value === null || value === undefined
     ? ''
     : typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint'

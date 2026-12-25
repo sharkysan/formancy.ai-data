@@ -33,7 +33,7 @@ import { LookupEditor } from './lookup-editor.js'
  *   so does AG Grid's putting it on the editor's own cell before a key has
  *   ended the edit, as it does on a row pinned under the page drawn as its
  *   editor opens (0180).
- * - **Named for its field and record**: "Status, Order k1:9". Invalid --
+ * - **Named for its field and record**: "Status, Order 9". Invalid --
  *   by the engine or by the server, once a save has said so -- it is
  *   `aria-invalid`, described by the form's own sentence for each problem,
  *   the renderers' words (formancy's `errorSentence`).

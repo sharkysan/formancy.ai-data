@@ -51,9 +51,9 @@ import { DECLINED_BY, RegionHeading, Words } from './words.js'
  * did not, it did not run, and the page is read again.
  */
 
-/** "It is about Order `k1:7` and Order `k1:9`.": the records a refusal of a run over a selection names, as a row's Delete names each. */
+/** "It is about Order 7 and Order 9.": the records a refusal of a run over a selection names, as a row's Delete names each. */
 function about(target: RunTarget, named: readonly string[]): Said {
-  const each = named.flatMap((record, index): Said => [index === 0 ? '' : index === named.length - 1 ? ' and ' : ', ', `${target.noun} `, { code: record }])
+  const each = named.flatMap((record, index): Said => [index === 0 ? '' : index === named.length - 1 ? ' and ' : ', ', `${target.noun} `, { record }])
   return ['It is about ', ...each, '.']
 }
 

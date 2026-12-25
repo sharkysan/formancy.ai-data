@@ -111,11 +111,11 @@ export function changedIn(definition: Pick<PublishedForm, 'form' | 'writable'>, 
 /** The most fields the line names: past them it says how many more there are, so that it stays a line. */
 const NAMED = 2
 
-/** "Order `k1:63` (Order date, Notes)": two saves of one record are told apart by what they changed. */
+/** "Order 63 (Order date, Notes)": two saves of one record are told apart by what they changed. */
 function namedSaid({ noun, record, what }: Named): Said {
   const more = what.length - NAMED
   const named = `${what.slice(0, NAMED).join(', ')}${more > 0 ? ` and ${String(more)} more` : ''}`
-  return [`${noun} `, { code: record }, ...(named === '' ? [] : [` (${named})`])]
+  return [`${noun} `, { record }, ...(named === '' ? [] : [` (${named})`])]
 }
 
 /** What the line says of a save, and of why it offers no Undo where it offers none. */
