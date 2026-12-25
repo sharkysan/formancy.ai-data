@@ -86,6 +86,11 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   padding: 4.5rem 0.75rem 7rem;
 }
 
+/* The demo's foot says whose the name is too (0219), in three lines more. */
+.page.in:has(.trademark) .workspace[data-page='everyday'] .forms {
+  padding-bottom: 11.5rem;
+}
+
 .workspace[data-page='everyday'] main.workspace-main {
   gap: 0;
   height: 100dvh;
