@@ -35,6 +35,10 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The live demo's orders open on those to ship**
+  ([0212](docs/decisions/0212-the-live-demos-orders-open-on-those-to-ship.md)),
+  the one that has waited longest first, with Shipped, Drafts and All records
+  a press away.
 - **The composed stack's web front runs nginx 1.30.9, where it ran 1.30.5,**
   from `nginx/nginx-unprivileged`, where the image's publisher moved it: the
   old address, `nginxinc/`, gets no release after 1.30.6. Build the stack

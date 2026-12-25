@@ -55,6 +55,7 @@ function orderBindings(created = 'employee', approved = 'employee_2', customer =
       lookupBinding(customer, 'fk_order_customer', ['tenant_id', 'customer_no'], 'customer', { create: true, update: false }),
       columnBinding('tenant_id', { create: true, update: false }),
       columnBinding('order_date', { create: true, update: true }),
+      columnBinding('status', { create: true, update: true }),
       columnBinding('amount', { create: true, update: false }),
       lookupBinding(created, 'fk_order_created_by', ['created_by'], 'employee'),
       lookupBinding(approved, 'fk_order_approved_by', ['approved_by'], 'employee'),
@@ -185,8 +186,8 @@ describe('the demo forms', () => {
       ['employee_2', 'employee'],
     ] as const) {
       const bindings = orderBindings(created, approved)
-      expect(demoPresentation(order, baseOf(bindings), bindings)).toEqual({
-        version: 1,
+      const { fields, sections } = demoPresentation(order, baseOf(bindings), bindings)
+      expect({ fields, sections }).toEqual({
         fields: [
           { field: created, anchor: { kind: 'lookup', foreignKey: 'fk_order_created_by' }, label: 'Created by' },
           { field: approved, anchor: { kind: 'lookup', foreignKey: 'fk_order_approved_by' }, label: 'Approved by' },
@@ -198,6 +199,37 @@ describe('the demo forms', () => {
     const lines = DEMO_FORM_SPECS.find((spec) => spec.id === 'order-line') as DemoFormSpec
     const bindings: FormBindings = { ...orderBindings(), fields: [lookupBinding('order', 'fk_order_line_order', ['order_id'], 'order')] }
     expect(demoPresentation(lines, baseOf(bindings), bindings)).toEqual({ version: 1, fields: [], sections: [] })
+  })
+
+  // The order's list opens on what a clerk opens it for, and offers the
+  // rest (0212). Chosen by column, since a view names a field's key, which
+  // is the generator's to change: a view left on an old key is refused when
+  // the image is built, and one mapped to the wrong field lists the wrong
+  // orders under a name that says otherwise.
+  test("open the orders on those to ship, by the fields the views' columns have", () => {
+    const bindings = orderBindings()
+    const renamed: FormBindings = {
+      ...bindings,
+      fields: bindings.fields.map((binding) => (binding.kind === 'column' && binding.column === 'status' ? { ...binding, field: 'state' } : binding)),
+    }
+    for (const [given, status] of [
+      [bindings, 'status'],
+      [renamed, 'state'],
+    ] as const)
+      expect(demoPresentation(order, baseOf(given), given).views).toEqual([
+        {
+          name: 'To ship',
+          filter: [{ field: status, op: 'equals', value: 'placed' }],
+          sort: [{ field: 'order_date', direction: 'asc' }],
+          default: true,
+        },
+        { name: 'Shipped', filter: [{ field: status, op: 'equals', value: 'shipped' }], sort: [{ field: 'order_date', direction: 'desc' }] },
+        { name: 'Drafts', filter: [{ field: status, op: 'equals', value: 'draft' }], sort: [{ field: 'order_date', direction: 'desc' }] },
+      ])
+    const without: FormBindings = { ...bindings, fields: bindings.fields.filter((binding) => binding.field !== 'status') }
+    expect(() => demoPresentation(order, baseOf(without), without)).toThrow(
+      'order: the demo\'s view "To ship" names status, and the generated form has no field for it',
+    )
   })
 
   // Since 0137 the generator labels two lookups into one table by their

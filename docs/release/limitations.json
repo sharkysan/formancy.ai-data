@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:af5b6c761e2ff1b30a9139c47f3b764f915a4504a2e461d59ed5fafe26bd0126",
+      "reviewed": "sha256:9660f1b9cd817f46346e131627d0f96da5f7b5655cc2588f15b9ac0736444dca",
       "limitations": [
         {
           "area": "operations",
@@ -6255,6 +6255,10 @@
           "says": "What a release's SBOM says of a package beyond its name, its version and what it depends on, a licence or a hash among it, is what cdxgen wrote, and nothing here holds it."
         }
       ]
+    },
+    "0212": {
+      "reviewed": "sha256:ce9481438bbad37047792654c165b0d13d00370fefa3b70fdd2e62ecfc3807a7",
+      "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
     }
   }
 }

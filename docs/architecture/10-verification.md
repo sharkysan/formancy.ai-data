@@ -1297,7 +1297,8 @@ offer an order
 writes and refusals, a second visitor's
 own data, neither secret in what the container wrote, the reset -- and
 then the page in Chromium under the live headers, with axe, at 320 pixels
-and by keyboard. It is not workerd and not Cloudflare: it does not take a
+and by keyboard, its orders opening on those to ship
+([0212](../decisions/0212-the-live-demos-orders-open-on-those-to-ship.md)). It is not workerd and not Cloudflare: it does not take a
 container's network away, stop it when idle or cap how many run, and
 `wrangler dev` was measured not to run a container here, so the Durable
 Object's code is held by review until the first deploy is read by hand.
