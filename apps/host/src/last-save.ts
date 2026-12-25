@@ -6,7 +6,7 @@ import { gridOwner } from './leave.js'
 import type { Said } from './leave.js'
 import { reachOf } from './pane-reach.js'
 import type { Session } from './session.js'
-import { changedIn, checkedSaid, MAY_HAVE_GONE, refusedSaid, savedSaid, takenBackSaid, takesBack, TAKING_BACK } from './take-back.js'
+import { changedIn, checkedSaid, LOADING_DROPS, MAY_HAVE_GONE, refusedSaid, savedSaid, takenBackSaid, takesBack, TAKING_BACK } from './take-back.js'
 import type { Named, TakesBack } from './take-back.js'
 import type { Stored } from './with-rows.js'
 
@@ -110,6 +110,8 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
   }
   const say = (said: Said, kind: LastSaveNow['kind'], offer: Offer | null = null): void =>
     tell({ ...now, said, kind, offer, n: now.n + 1, waits: waits(offer) })
+  /** A record that has moved on, with the way to it as it is now where a form `loads` it. */
+  const sayLoads = (sentence: string, loads: boolean): void => say([loads ? `${sentence} ${LOADING_DROPS}` : sentence], 'refused', loads ? 'load' : null)
   /** The button as it may be pressed now; nothing said anew. */
   const refresh = (): void => {
     if (now.waits !== waits(now.offer)) tell({ ...now, waits: waits(now.offer) })
@@ -187,7 +189,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
       if (stale) reread(formId)
       const loads = stale && isDrawn(at)
       if (!loads) held = null
-      say([refusedSaid(at.definition, outcome)], 'refused', loads ? 'load' : null)
+      sayLoads(refusedSaid(at.definition, outcome), loads)
     }
   }
 
@@ -206,7 +208,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     lost = null
     if (found.state === 'unchanged') return say([checkedSaid(found)], 'refused', 'undo')
     reread(at.formId)
-    say([checkedSaid(found)], 'refused', isDrawn(at) ? 'load' : null)
+    sayLoads(checkedSaid(found), isDrawn(at))
   }
 
   /** The record read again into the forms that hold it as it was, as each one's own Load the saved record does. */

@@ -922,8 +922,8 @@ user interface is the rule, and this is what each part of it rests on.
   window, whose Undo goes with the next thing done and never with time; it is a live region that is there before it
   speaks, its button in it, so that who hears the save hears that it can be
   taken back; its arrival moves nothing under a pointer, and what holds the keyboard clear
-  of it where it would lie over it (WCAG 2.4.11); Ctrl+Z outside a field is its
-  Undo; and the keyboard, once
+  of it where it would lie over it (WCAG 2.4.11); Ctrl+Z outside a text
+  field is its Undo; and the keyboard, once
   the button it pressed has gone, is on the line
   ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
   A choice of records is a column of real checkboxes, never the grid's

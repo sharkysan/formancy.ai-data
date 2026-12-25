@@ -8,7 +8,7 @@ import type { Page } from './page.js'
 import { PREFERENCES } from './prefs.js'
 import { createSession } from './session.js'
 import type { Session } from './session.js'
-import { MAY_HAVE_GONE, TYPED_SINCE, UNDO_WAITS } from './take-back.js'
+import { LOADING_DROPS, MAY_HAVE_GONE, TYPED_SINCE, UNDO_WAITS } from './take-back.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { MENU, memory, orderForm } from './test-memory.js'
 import type { Memory } from './test-memory.js'
@@ -317,7 +317,8 @@ describe('Undo', () => {
     await says(SAVED)
     data.change('k1:1', { notes: 'by somebody else' })
     await user.click(undo())
-    await says('Not taken back: this record has changed since. Load the saved record')
+    // What the press costs is said before it.
+    await says(`Not taken back: this record has changed since. ${LOADING_DROPS} Load the saved record`)
     expect(focusedName()).toBe('Last save')
     await user.click(within(line()).getByRole('button', { name: 'Load the saved record' }))
     await waitFor(() => expect(notes().value).toBe('by somebody else'), ARRIVES)
@@ -425,10 +426,27 @@ describe('Ctrl+Z', () => {
     expect(data.stored('k1:1').answers['notes']).toBe('note 1')
   })
 
-  // In a field it is for the typing there; typed and not saved, that typing
-  // is the last thing done wherever the keyboard is; and with nothing to take
-  // back, or with Shift, which does again, it is nobody's here.
-  test('is the browser’s in a field, over typing not saved, and with nothing to take back', async () => {
+  // A choice takes no text either: the browser's own there would put the note
+  // back in the form, unsent, and the record keep the wrong one. Nor does it
+  // once there is nothing left to take back, pressed a second time.
+  test('takes the save back from a choice, and does nothing more pressed again', async () => {
+    const data = memory()
+    const user = await orders(data)
+    await open(user, 'note 1')
+    await saveNote(user, 'typed')
+    await says(SAVED)
+    expect(fireEvent.keyDown(screen.getByRole('combobox', { name: 'Status' }), { key: 'z', ctrlKey: true })).toBe(false)
+    await says(BACK)
+    for (const at of [screen.getByRole('radio', { name: 'Stacked' }), screen.getByRole('button', { name: 'Save' })]) {
+      expect(fireEvent.keyDown(at, { key: 'z', ctrlKey: true })).toBe(false)
+    }
+    expect({ sent: data.sent.length, said: line().textContent, notes: notes().value }).toEqual({ sent: 2, said: BACK, notes: 'note 1' })
+  })
+
+  // In a text field it is for the typing there; typed and not saved, that
+  // typing is the last thing done wherever the keyboard is; and before
+  // anything was saved here, or with Shift, which does again, it is nobody's.
+  test('is the browser’s in a text field, over typing not saved, and before anything is saved', async () => {
     const data = memory()
     const user = await orders(data)
     await open(user, 'note 1')
@@ -437,7 +455,10 @@ describe('Ctrl+Z', () => {
     expect(left(save)).toBe(true)
     await saveNote(user, 'typed')
     await says(SAVED)
-    expect([left(notes()), left(save, { shiftKey: true }), left(save, { ctrlKey: false })]).toEqual([true, true, true])
+    // A note of several lines, which the orders from memory have none of.
+    const lines = document.body.appendChild(document.createElement('textarea'))
+    expect([left(notes()), left(lines), left(save, { shiftKey: true }), left(save, { ctrlKey: false })]).toEqual([true, true, true, true])
+    lines.remove()
     await user.type(notes(), ' since')
     expect(left(save)).toBe(true)
     expect(data.sent).toHaveLength(1)
@@ -469,7 +490,7 @@ describe('an Undo whose answer was lost', () => {
     await user.tab({ shift: true })
     screen.getByRole('button', { name: 'Check whether it was taken back' }).focus()
     await user.keyboard('{Enter}')
-    await says('The record has changed since, by this Undo or by someone else. Load the saved record')
+    await says(`The record has changed since, by this Undo or by someone else. ${LOADING_DROPS} Load the saved record`)
     expect(focusedName()).toBe('Last save')
     expect(data.sent).toHaveLength(2)
     await user.click(within(line()).getByRole('button', { name: 'Load the saved record' }))

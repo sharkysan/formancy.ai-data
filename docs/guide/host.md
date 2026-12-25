@@ -185,12 +185,13 @@ and changing the layout or the page leave it there. Undo saves once more: what
 your save changed goes back as it was, a row saved with the record too, and
 what you have typed since stays in the form, unsaved. The line then says what
 was taken back, and offers nothing further. Ctrl+Z, Cmd+Z on a Mac, is that
-Undo wherever the keyboard is but in a field, unless you have typed something
-you have not saved: then, and in a field, it takes back typing, as anywhere.
+Undo wherever the keyboard is but in a text field, unless you have typed
+something you have not saved: then, and in a text field, it takes back typing,
+as anywhere.
 
 A record somebody changed since is left as it is: "Not taken back: this record
-has changed since.", with Load the saved record beside it while the record is
-open. Where any of a save cannot go back the line offers no Undo and says why:
+has changed since.", with Load the saved record beside it while the
+record is open, which drops what you have typed and not saved. Where any of a save cannot go back the line offers no Undo and says why:
 a field you write and may not read, a state you may not move back -- "You
 cannot move it back from shipped." -- a version that has ended, or a row added
 or deleted with the record. An Undo whose answer was lost is not sent again:

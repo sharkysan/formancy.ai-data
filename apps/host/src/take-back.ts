@@ -133,6 +133,9 @@ export const TYPED_SINCE = 'What was typed since is still in the form, not saved
 /** A stale answer: somebody, or something, has moved the record on, and nothing of it is overwritten (0015). */
 export const CHANGED_SINCE = 'Not taken back: this record has changed since.'
 
+/** What Load the saved record costs, said wherever the line offers it, before it is pressed. */
+export const LOADING_DROPS = 'Loading it drops what is typed and not saved.'
+
 /** An answer lost on the way (0031): it may have been stored. */
 export const MAY_HAVE_GONE = 'It may have been taken back: the answer was lost.'
 

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import { CHANGED_SINCE, MAY_HAVE_GONE } from './take-back.js'
+import { CHANGED_SINCE, LOADING_DROPS, MAY_HAVE_GONE } from './take-back.js'
 import { audit, unnamed } from './test-accessible.js'
 import {
   answer,
@@ -156,7 +156,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     const changed = await plane.clerk.update(formId, { record, version: saved.version ?? '', answers: { amount: '99' } })
     expect(changed.ok).toBe(true)
     await takeBack(user)
-    await line(`${CHANGED_SINCE} Load the saved record`)
+    await line(`${CHANGED_SINCE} ${LOADING_DROPS} Load the saved record`)
     expect((await read(formId, record)).answers).toMatchObject({ amount: '99.0000', notes: 'typed over it' })
     // The form still holds what it was saved with: the way to the record as it is now is beside the refusal.
     await user.click(within(screen.getByRole('status', { name: 'Last save' })).getByRole('button', { name: 'Load the saved record' }))
@@ -280,7 +280,7 @@ describe.each(ENGINES)('taking a save back on $engine', (engine: Engine) => {
     await takeBack(user)
     await line(`${MAY_HAVE_GONE} Check whether it was taken back`)
     await user.click(screen.getByRole('button', { name: 'Check whether it was taken back' }))
-    await line('The record has changed since, by this Undo or by someone else. Load the saved record')
+    await line(`The record has changed since, by this Undo or by someone else. ${LOADING_DROPS} Load the saved record`)
     expect(updates(from)).toBe(1)
     await user.click(within(screen.getByRole('status', { name: 'Last save' })).getByRole('button', { name: 'Load the saved record' }))
     await shows('React', 'Notes', 'as it was')

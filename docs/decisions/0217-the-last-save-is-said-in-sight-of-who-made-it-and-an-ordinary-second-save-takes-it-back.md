@@ -48,8 +48,9 @@
     record as it is now (with it not offered), which says that changes were
     discarded only where there were some (with it always said), Ctrl+Z is the
     line's Undo from Save and from a cell (with the browser's own left to it),
-    and the browser's in a field, with Shift and over typing not saved (each
-    with its rule taken out), it says why it waits (with it not said) and is
+    and the browser's in a text field, with Shift, over typing not saved and before
+    anything was saved (each with its rule taken out), and nothing's once there is
+    nothing to take back (with it left to the browser), it says why it waits (with it not said) and is
     another button for another save (with one for both), a double press on Save
     or on Undo takes nothing back twice (with the browser's count of a press
     ignored, and with its second press moving the keyboard), the keyboard is on
@@ -138,16 +139,18 @@ save teaches a person to look for the button, and its absence alone reads as a
 fault. A field nobody here writes -- who changed it, when, a total -- is made
 anew by the second save and stands in nobody's way.
 
-**Ctrl+Z is that Undo**, Cmd+Z on a Mac, wherever the keyboard is but in a
-field: on Save, which has just been pressed, or on a cell. Left to the browser
-there, it puts back the text last typed and leaves the record saved, the
-opposite of what the press asks for. In a field it is the browser's, for the
-typing in it, and so it is anywhere while something typed is not saved, which is
-then the last thing done.
+**Ctrl+Z is that Undo**, Cmd+Z on a Mac, wherever the keyboard is but in a text
+field: on Save, which has just been pressed, on a choice or a date, or on a
+cell. Left to the browser there, it puts back the text last typed into some
+field and the record stays saved: the page would show an undo that never
+happened. So once something was saved, the key is the page's outside a text
+field, and does nothing where the line offers no Undo. In a text field it is the
+browser's, for the typing in it, and so it is anywhere while something typed is
+not saved, which is then the last thing done.
 
 **What only the server knows, it says.** A stale answer is "Not taken back: this
-record has changed since.", with nothing overwritten, the lists read again, and
-Load the saved record beside it where a form still holds the record as it was. A
+record has changed since.", with nothing overwritten, the lists read again, and Load the saved record beside it where a form
+still holds the record as it was, with what that press drops said before it. A
 customer no longer offered is refused as it is on any save
 ([0189](0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md)),
 said with its field. An answer that was lost is not sent again
@@ -193,8 +196,8 @@ renderer, for a record, a row edited in the grid and a record under another.
   or not.
 - Changing between a layout that has it under the list and one that has it at
   the window's foot draws it anew, and it is not heard again.
-- With the keyboard in a field, Ctrl+Z puts back that field's typing and not the
-  save, as in any page.
+- With the keyboard in a text field, Ctrl+Z puts back that field's typing and not
+  the save, as in any page; and nothing on the page says that the key is there.
 - A row saved with its record, and typed into while that save was out, takes the
   Undo of the whole save with it; and a record saved while an Undo is out is
   offered none.
@@ -204,7 +207,8 @@ renderer, for a record, a row edited in the grid and a record under another.
   row, is said where it was and offers no Undo.
 
 **What it forecloses.** A second line that says what was saved, a write that the
-page does not hear, and another use of Ctrl+Z outside a field.
+page does not hear, and another use of Ctrl+Z
+outside a text field.
 
 ## Alternatives considered
 

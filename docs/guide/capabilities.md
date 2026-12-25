@@ -152,7 +152,7 @@ get*](../../README.md#what-you-get) is the short version, and
 - **The host page takes the last save back**: a line under the list, or at
   the window's foot where the list is not in sight, says what was saved,
   which fields, and offers Undo until the next thing is done, never on a
-  timer; Ctrl+Z outside a field is that Undo. It is a second save at the version the first left, under the same
+  timer; Ctrl+Z outside a text field is that Undo. It is a second save at the version the first left, under the same
   policy, checks and audit, and only where everything the first changed can
   go back, and says why where it cannot; a record changed since is left as it is
   ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).

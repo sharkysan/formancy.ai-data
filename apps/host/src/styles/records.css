@@ -285,6 +285,12 @@
   scroll-padding-bottom: calc(var(--control-height) + 1.5rem);
 }
 
+/* An open lookup list hangs over the window's foot: the line waits at the
+   page's end until it is closed, and the list is drawn over it there. */
+.lanes-frame:has([role='combobox'][aria-expanded='true']) > .last-save[data-framed][data-said] {
+  position: static;
+}
+
 /* The grid's well. Only its size is the host's; inside is AG Grid's theme. */
 .grid-bench {
   flex: none;

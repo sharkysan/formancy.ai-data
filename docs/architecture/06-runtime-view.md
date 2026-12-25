@@ -1883,7 +1883,8 @@ answered it, for ten minutes; and a form with more lookup fields than
    (`hear-writes.ts`). Undo waits while one is out, and one that was done, or
    may have been, ends the offer; a refusal does not, nor does a save of the
    same record, over the version the last one left, that changed nothing.
-3. Undo pressed, by its button or by Ctrl+Z outside a field (`undo-key.ts`), sends
+3. Undo pressed, by its button or by Ctrl+Z outside a text
+   field (`undo-key.ts`), sends
    what goes back, and nothing typed since, at the version
    the save left: `records/update`, or `records/save` where rows went with it.
    Every form the guard knows that holds the record at that version is saving
