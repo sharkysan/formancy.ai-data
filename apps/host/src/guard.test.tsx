@@ -40,7 +40,7 @@ const DEFINITION = {
   opens: [],
 } as unknown as PublishedForm
 
-const STORED = (version: string): WriteOutcome => ({ ok: true, value: { record: 'k1:7', version, answers: { amount: '6', notes: null } } }) as WriteOutcome
+const STORED = (version: string): WriteOutcome => ({ ok: true, value: { record: 'k1:7', version, answers: { amount: '6', notes: null } } })
 const STALE = { ok: false, status: 409, code: 'stale', message: 'This record was changed by someone else since it was read.' } as WriteOutcome
 
 const ROW: LeaveRequest = { kind: 'row', record: 'k1:8' }

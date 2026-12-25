@@ -128,7 +128,7 @@ export interface Guard {
   askOnAnswer(request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel?: () => void): void
   pending: Pending | null
   /** How many requests the person has made: another count is a later request than one made at this one (0223). */
-  asks(): number
+  asks: () => number
   /** Whether a request is waiting now, for the person or for a save's answer: read when an answer arrives late, outside a render. */
   waiting(): boolean
   /**
