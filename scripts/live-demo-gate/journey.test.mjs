@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PER_TENANT, ROLE_GRANTS } from '../../apps/live-demo/dist/worker/pure.mjs'
-import { billed } from './firm.mjs'
+import { billed, FIRMS } from './firm.mjs'
 import { closedRoutes, cookieProblems, expectedMenu, lineTotal, menuProblem, pagesOf, units } from './journey.mjs'
 
 describe('what the journey expects', () => {
@@ -8,7 +8,7 @@ describe('what the journey expects', () => {
   // the gate holds it to ROLE_GRANTS, the one place it is decided, and to
   // the chain the image's forms are published with.
   test("is each role's menu as ROLE_GRANTS grants it, with the master-detail chain", () => {
-    for (const [role, { may }] of Object.entries(ROLE_GRANTS).filter(([each]) => each !== 'bookkeeper')) {
+    for (const [role, { may }] of Object.entries(ROLE_GRANTS).filter(([each]) => !each.startsWith('bookkeeper'))) {
       const menu = expectedMenu(role)
       expect(
         menu.map((form) => form.id),
@@ -21,13 +21,17 @@ describe('what the journey expects', () => {
       { form: 'order-line', field: 'order', one: false, when: null },
     ])
     expect(() => expectedMenu('administrator')).toThrow(/no role administrator/)
-    // The firm's bookkeeper is shown the firm's forms and none of the four, and each with what she may do on it (0215).
-    const firm = Object.entries(ROLE_GRANTS.bookkeeper.may)
-      .filter(([, may]) => may.length > 0)
-      .map(([id, operations]) => ({ id, operations }))
+    // A firm's bookkeeper is shown the firm's forms and none of the four, and each with what they may do on it (0215, 0222).
+    const [firm, other] = ['bookkeeper', 'bookkeeper-de'].map((role) =>
+      Object.entries(ROLE_GRANTS[role].may)
+        .filter(([, may]) => may.length > 0)
+        .map(([id, operations]) => ({ id, operations })),
+    )
     expect(firm.length).toBeGreaterThan(10)
     expect(menuProblem('bookkeeper', firm)).toBeNull()
+    expect(menuProblem('bookkeeper-de', other)).toBeNull()
     expect(menuProblem('bookkeeper', firm.slice(1))).toMatch(/^it is/)
+    expect(menuProblem('bookkeeper', other)).toMatch(/^it is/)
     expect(
       menuProblem(
         'bookkeeper',
@@ -39,16 +43,15 @@ describe('what the journey expects', () => {
   })
 
   // A sum rounded once at the end is another sum than the invoice's: two
-  // lines of 0.125 are 0.13 each, 0.26 and not 0.25, and with tax 0.30 (0215).
-  test('is what a firm’s order is billed at, a line at a time and to five Rappen', () => {
-    expect(billed([{ quantity: '1.00', unit_price: '100.00' }])).toBe(108_10)
-    expect(
-      billed([
-        { quantity: '0.25', unit_price: '0.50' },
-        { quantity: '0.25', unit_price: '0.50' },
-      ]),
-    ).toBe(30)
-    expect(billed([])).toBe(0)
+  // lines of 0.125 are 0.13 each, 0.26 and not 0.25, and with tax 0.30 in
+  // Switzerland and 0.31 in Germany (0215, 0222).
+  test('is what a firm’s order is billed at, a line at a time and to five Rappen, or to the cent', () => {
+    const halves = Array.from({ length: 2 }, () => ({ quantity: '0.25', unit_price: '0.50' }))
+    const sums = FIRMS.map((firm) => [billed([{ quantity: '1.00', unit_price: '100.00' }], firm), billed(halves, firm), billed([], firm)])
+    expect(sums).toEqual([
+      [108_10, 30, 0],
+      [119_00, 31, 0],
+    ])
   })
 
   // Nine pages of fifty for 420 orders: what a visitor pages through.

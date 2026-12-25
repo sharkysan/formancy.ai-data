@@ -1,6 +1,6 @@
 # 0215 — The live demo has a building services firm of its own, whose sums the database keeps
 
-- **Status:** accepted; extends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md), whose fixture's schema and rows stay as they are
+- **Status:** accepted; extends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md), whose fixture's schema and rows stay as they are; extended by [0222](0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md), under which a German firm of the same tables stands beside this one, and an order says when it was done and whether it bills a business
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:**

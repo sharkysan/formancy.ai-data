@@ -63,7 +63,7 @@ const MALFORMED = {
 }
 const UNKNOWN = {
   code: 'unknown-persona',
-  // "Clara, Otto, Vera or Nora": British English lists a choice without a comma before "or", as the rest of the page does.
+  // "Clara, Otto, Vera, Nora or Jonas": British English lists a choice without a comma before "or", as the rest of the page does.
   message: `The demo has no such person: sign in as ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(PERSONAS.map((persona) => persona.name))}.`,
 }
 

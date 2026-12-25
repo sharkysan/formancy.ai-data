@@ -45,7 +45,7 @@ describe('the session', () => {
       full: null,
     })
     expect(sessionIndex({ free: 0, full: { freeInMinutes: 3 } })).toMatchObject({ free: 0, full: fullSaid({ freeInMinutes: 3 }) })
-    expect(sessionIndex(null).personas.map(({ id }) => id)).toEqual(['clara', 'otto', 'vera', 'nora'])
+    expect(sessionIndex(null).personas.map(({ id }) => id)).toEqual(['clara', 'otto', 'vera', 'nora', 'jonas'])
   })
 
   test('reads a sign-in naming a known persona, sent from the page', async () => {
@@ -122,7 +122,7 @@ describe('the session', () => {
     for (const persona of ['admin', 'Clara', '', 'clara ']) {
       expect(await refusal(signIn(JSON.stringify({ persona })))).toEqual({
         status: 400,
-        body: { code: 'unknown-persona', message: 'The demo has no such person: sign in as Clara, Otto, Vera or Nora.' },
+        body: { code: 'unknown-persona', message: 'The demo has no such person: sign in as Clara, Otto, Vera, Nora or Jonas.' },
       })
     }
   })

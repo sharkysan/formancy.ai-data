@@ -82,7 +82,8 @@ RUN pnpm --filter @formancy/data-server --prod deploy /app \
  && pnpm --filter @formancy/data-live-demo --prod deploy /tools \
  && mkdir /seed \
  && node /tools/dist/data/cli.mjs > /seed/demo-data.sql \
- && node /tools/dist/firm/cli.mjs > /seed/firm-data.sql
+ && node /tools/dist/firm/cli.mjs swiss > /seed/firm-swiss.sql \
+ && node /tools/dist/firm/cli.mjs german > /seed/firm-german.sql
 
 # -------------------------------------------------------------- runtime stage
 FROM postgres:17-alpine AS runtime
@@ -102,7 +103,7 @@ COPY --from=build /app /app
 COPY --from=build /tools /tools
 COPY LICENSE.md NOTICE /usr/share/formancy-data/
 COPY packages/data-fixtures/fixtures/postgres.sql deploy/demo/firm.sql deploy/demo/firm-triggers.sql deploy/demo/accounts.sql deploy/demo/password.sql deploy/demo/connections.json deploy/demo/build.sh deploy/demo/start.sh /demo/
-COPY --from=build /seed/demo-data.sql /seed/firm-data.sql /demo/
+COPY --from=build /seed/demo-data.sql /seed/firm-swiss.sql /seed/firm-german.sql /demo/
 
 # PGDATA outside the base's VOLUME, /var/lib/postgresql/data. There, Docker
 # makes an anonymous volume for every container, copied from the image at

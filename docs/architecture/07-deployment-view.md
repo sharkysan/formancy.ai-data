@@ -385,8 +385,9 @@ for ([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-
 The image is built from the repository root, so it is main's code: on
 `postgres:17-alpine` with the server image's Node, `deploy/demo/build.sh`
 loads the fixture's schema and the demo's generated rows, and beside them
-the building services firm's schema and rows
-([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)), and publishes
+the two building services firms' schemas and rows
+([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md),
+[0222](../decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)), and publishes
 the forms through the real administrator's plane under a build-only
 key; `deploy/demo/start.sh` gives the demo's account a new password and
 runs the server with the runtime plane alone, its lookup deadline the

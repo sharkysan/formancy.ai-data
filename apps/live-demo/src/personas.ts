@@ -22,7 +22,7 @@ export const DEMO_FORMS = [
   { id: 'order', records: 'orders' },
   { id: 'order-line', records: 'order lines' },
   { id: 'delivery', records: 'deliveries' },
-  // The building services firm's (0215), which has no tenants.
+  // The Swiss building services firm's (0215), which has no tenants.
   { id: 'firm-customer', records: 'customers' },
   { id: 'firm-installation', records: 'installations' },
   { id: 'firm-article', records: 'articles' },
@@ -38,31 +38,61 @@ export const DEMO_FORMS = [
   { id: 'firm-turnover-customer', records: 'turnover by customer' },
   { id: 'firm-turnover-group', records: 'turnover by article group' },
   { id: 'firm-contents', records: 'contents' },
+  // The German one's (0222), of the same tables.
+  { id: 'firm-de-customer', records: 'customers' },
+  { id: 'firm-de-installation', records: 'installations' },
+  { id: 'firm-de-article', records: 'articles' },
+  { id: 'firm-de-quotation', records: 'quotations' },
+  { id: 'firm-de-quotation-line', records: 'quotation lines' },
+  { id: 'firm-de-order', records: 'orders' },
+  { id: 'firm-de-order-line', records: 'order lines' },
+  { id: 'firm-de-work-report', records: 'work reports' },
+  { id: 'firm-de-invoice', records: 'invoices' },
+  { id: 'firm-de-payment', records: 'payments' },
+  { id: 'firm-de-reminder', records: 'reminders' },
+  { id: 'firm-de-turnover-month', records: 'turnover by month' },
+  { id: 'firm-de-turnover-customer', records: 'turnover by customer' },
+  { id: 'firm-de-turnover-group', records: 'turnover by article group' },
+  { id: 'firm-de-contents', records: 'contents' },
 ] as const
 
-/** Whether a form is the building services firm's. */
-export const ofTheFirm = (id: DemoFormId): boolean => id.startsWith('firm-')
-
 export type DemoFormId = (typeof DEMO_FORMS)[number]['id']
+
+/** The building services firms, by what their forms' ids begin with, and where each is. The German one's first, since its ids begin with the Swiss one's too. */
+export const FIRM_FORMS = [
+  { prefix: 'firm-de-', schema: 'firm_de', country: 'Germany' },
+  { prefix: 'firm-', schema: 'firm', country: 'Switzerland' },
+] as const
+export type FirmForms = (typeof FIRM_FORMS)[number]
+
+/** The firm a form is of, or undefined for one of the tenants'. */
+export const firmOf = (id: DemoFormId): FirmForms | undefined => FIRM_FORMS.find(({ prefix }) => id.startsWith(prefix))
 
 /** What one role may do on each form. */
 export type FormGrants = Readonly<Record<DemoFormId, readonly PolicyOperation[]>>
 
-export type DemoRole = 'clerk' | 'auditor' | 'bookkeeper'
+export type DemoRole = 'clerk' | 'auditor' | 'bookkeeper' | 'bookkeeper-de'
 
 /** What `given` grants, and nothing on every other form. */
 const only = (given: Partial<FormGrants>): FormGrants => Object.fromEntries(DEMO_FORMS.map(({ id }) => [id, given[id] ?? []])) as unknown as FormGrants
 
-/** What a role that reads the whole of the firm may do there, but what `more` grants. */
-const readingTheFirm = (more: Partial<FormGrants>): FormGrants =>
-  only({ ...Object.fromEntries(DEMO_FORMS.filter(({ id }) => ofTheFirm(id)).map(({ id }) => [id, ['read'] as const])), ...more })
+/** What the bookkeeper of the firm in `country` may do: read the whole of it, take an order on to its invoice, and right its lines before that. */
+const keepingBooks = (country: FirmForms['country']): FormGrants =>
+  only(
+    Object.fromEntries(
+      DEMO_FORMS.filter(({ id }) => firmOf(id)?.country === country).map(({ id }) => [
+        id,
+        /-order(-line)?$/.test(id) ? (['read', 'update'] as const) : (['read'] as const),
+      ]),
+    ),
+  )
 
 /**
  * Each role's title and grants. A clerk does what each form offers -- the
  * customer form offers no update or delete and the order-line form no
  * delete, as the generator notes for this database -- and an auditor reads.
- * The firm's bookkeeper reads all of the firm and none of the tenants',
- * takes an order on to its invoice, and rights its lines before that.
+ * A firm's bookkeeper reads all of that firm, and nothing of the other's or
+ * of the tenants'.
  */
 export const ROLE_GRANTS: Readonly<Record<DemoRole, { title: string; may: FormGrants }>> = {
   clerk: {
@@ -80,7 +110,11 @@ export const ROLE_GRANTS: Readonly<Record<DemoRole, { title: string; may: FormGr
   },
   bookkeeper: {
     title: 'Bookkeeper',
-    may: readingTheFirm({ 'firm-order': ['read', 'update'], 'firm-order-line': ['read', 'update'] }),
+    may: keepingBooks('Switzerland'),
+  },
+  'bookkeeper-de': {
+    title: 'Bookkeeper',
+    may: keepingBooks('Germany'),
   },
 }
 
@@ -114,16 +148,16 @@ export function describeGrants(title: string, may: FormGrants, tenant: Tenant): 
     const verbs = WRITES.filter((operation) => may[form.id].includes(operation)).map((operation) => VERBS[operation])
     if (verbs.length > 0) changes.set(listed(verbs), [...(changes.get(listed(verbs)) ?? []), form.records])
   }
-  // The firm's forms are said as what they are, a firm's books: named one by one, no sentence holds them.
-  const firm = DEMO_FORMS.filter((form) => ofTheFirm(form.id)).every((form) => may[form.id].includes('read'))
+  // A firm's forms are said as what they are, a firm's books: named one by one, no sentence holds them.
+  const firm = FIRM_FORMS.find((each) => DEMO_FORMS.filter(({ id }) => firmOf(id) === each).every(({ id }) => may[id].includes('read')))
   const clauses = [
-    firm
-      ? "reads all of the firm's records, and nothing of the tenants'"
+    firm !== undefined
+      ? "reads all of the firm's records, and nothing of anybody else's"
       : `reads tenant ${String(tenant)}'s ${listed(read)}, and nothing of ${listed(others)}`,
   ]
   for (const [verbs, records] of changes) clauses.push(`${verbs} ${listed(records)}`)
   if (changes.size === 0) clauses.push('changes nothing')
-  return `${title} of ${firm ? 'a building services firm' : `tenant ${String(tenant)}`}: ${clauses.join('; ')}.`
+  return `${title} of ${firm === undefined ? `tenant ${String(tenant)}` : `a building services firm in ${firm.country}`}: ${clauses.join('; ')}.`
 }
 
 function persona(id: string, name: string, role: DemoRole, tenant: Tenant): Persona {
@@ -132,12 +166,14 @@ function persona(id: string, name: string, role: DemoRole, tenant: Tenant): Pers
 
 /**
  * Two clerks, one per tenant, so isolation is something a visitor sees, an
- * auditor, so is a refused write, and the bookkeeper of a firm of its own,
- * whose orders and invoices Formancy Report prints on its page (0215).
+ * auditor, so is a refused write, and the bookkeepers of two firms of their
+ * own, one in Switzerland and one in Germany, whose orders and invoices
+ * Formancy Report prints on its page (0215, 0222).
  */
 export const PERSONAS: readonly Persona[] = [
   persona('clara', 'Clara', 'clerk', 1),
   persona('otto', 'Otto', 'clerk', 2),
   persona('vera', 'Vera', 'auditor', 1),
   persona('nora', 'Nora', 'bookkeeper', 1),
+  persona('jonas', 'Jonas', 'bookkeeper-de', 1),
 ]

@@ -48,11 +48,12 @@ echo "listen_addresses = '127.0.0.1'" >>"$PGDATA/postgresql.conf"
 gosu postgres pg_ctl -D "$PGDATA" -l "$PG_LOG" -w -s start
 
 # The fixture's schema and rows, byte for byte as every suite loads them,
-# replaced by the demo's rows, the demo's own firm beside them (0215), and
+# replaced by the demo's rows, the demo's own firms beside them (0215, 0222),
+# each of which includes the tables and the triggers they share, and
 # the demo's account, in one transaction: a load that fails leaves nothing
 # half made.
 sql -d postgres -c 'create database formancy_demo'
-sql -d formancy_demo -1 -f /demo/postgres.sql -f /demo/demo-data.sql -f /demo/firm.sql -f /demo/firm-data.sql -f /demo/firm-triggers.sql -f /demo/accounts.sql
+sql -d formancy_demo -1 -f /demo/postgres.sql -f /demo/demo-data.sql -f /demo/firm-swiss.sql -f /demo/firm-german.sql -f /demo/accounts.sql
 
 # This build's password and key: in this shell's environment, which the
 # server and the publish read and which ends with this RUN; never a file,
