@@ -15,6 +15,7 @@ import type { Opening } from './opening.js'
 import type { OpenHow, RecordGridHandle, RowAt } from './record-grid.js'
 import { useTabStart } from './record-tabs.js'
 import type { SaveSet } from './save-set.js'
+import { passOverSecondPress } from './second-press.js'
 import type { SaveResult, Session } from './session.js'
 
 /*
@@ -49,6 +50,8 @@ export interface MasterRecordOptions {
   both: boolean
   /** The form is in Drill down, where every open goes down a level: a click and Space too (0090). */
   drilling: boolean
+  /** The form is in Separate views, where the record is drawn in the records' place: a press on a row shows it, and Space opens it behind them (0216). */
+  turning: boolean
   grid: RefObject<RecordGridHandle | null>
   /** The form's way to act once the page has rendered (after-render.ts). */
   after: (action: () => void) => void
@@ -115,6 +118,7 @@ export function useMasterRecord({
   childForms,
   both,
   drilling,
+  turning,
   grid,
   after,
   demo,
@@ -158,8 +162,10 @@ export function useMasterRecord({
   }
 
   function openFrom(token: string, how: OpenHow, toRow: () => void, then?: () => void): void {
-    // In Drill down every open goes down a level: a click and Space too (0090).
-    const moves = how === 'enter' || drilling
+    // In Drill down every open goes down a level: a click and Space too (0090). In Separate views a press shows the record (0216).
+    const moves = how === 'enter' || drilling || (turning && how === 'click')
+    // The record comes in the row's place: the second press of a double press is on whatever is drawn there by then.
+    if (moves && how === 'click') passOverSecondPress()
     if (openRef.current?.kind === 'record' && openRef.current.token === token) {
       if (moves) toDetail()
       then?.()

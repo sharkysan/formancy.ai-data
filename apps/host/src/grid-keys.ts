@@ -69,6 +69,16 @@ export type OpenHow = 'click' | 'space' | 'enter'
 
 const SPACE_OR_ENTER = (key: string): boolean => key === ' ' || key === 'Enter'
 
+/**
+ * Whether Space or Enter on the cell of `colId` is a control's in it: on a
+ * row's Delete its button's, and Space on its box the box's -- the browser
+ * presses or ticks it (0166). A row pinned under the page has neither
+ * (0180), nor has a row whose record cannot be named a box: its keys are the
+ * row's.
+ */
+const isItsControls = (key: string, colId: string, row: GridRow | undefined, pinned: string | null | undefined): boolean =>
+  pinned == null && (colId === DELETE_COLUMN || (key === ' ' && colId === CHOOSE_COLUMN && row?.record != null && row.version != null))
+
 /** The keys AG Grid moves the keyboard by between a grid's cells. */
 const MOVES: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'])
 
@@ -174,6 +184,8 @@ export interface KeyCallbacks {
   asked(row: GridRow | undefined, how: OpenHow, at: RowPlace | null, colId: string): void
   /** Whether the grid is shown in Drill down, where Space and Enter both go down: read every time a row is said. */
   drilling(): boolean
+  /** Whether a press on a row shows its record in the grid's place (0216): a double press then edits nothing, whichever of the two the record's answer comes before. */
+  turning?(): boolean
   /** `=` on a cell: its value kept as its column's condition (0133), or said where the column offers none. */
   example(row: GridRow | undefined, colId: string, at: RowPlace | null): void
   /** Where the grid edits the open record's cells (0179): whether F2 edits `row`'s cell of `colId`, in its cell or in the record's form -- read every time a row is said. */
@@ -219,6 +231,10 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
       // Page Up and Page Down on a row pinned under the page are the page's too (`onCellKeyDown`, 0180).
       suppressKeyboardEvent: (params) => {
         if (!params.editing && params.event.type === 'keydown' && MOVES.has(params.event.key)) on.moving?.()
+        // Space on a row is the page's, and the browser's too: it scrolls the list by a page. Prevented here, while the key is
+        // pressed: AG Grid tells the page of a cell's key a moment after, when the list has gone (0216).
+        if (!params.editing && params.event.key === ' ' && !isItsControls(' ', params.column.getColId(), params.data, params.node.rowPinned))
+          params.event.preventDefault()
         return kept(params) || (!params.editing && params.node.rowPinned === 'bottom' && pageKey(params.event))
       },
     },
@@ -234,6 +250,7 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
       readOnlyEdit: true,
       stopEditingWhenCellsLoseFocus: true,
       onCellDoubleClicked: (event: CellDoubleClickedEvent<GridRow>) => {
+        if (on.turning?.() === true) return
         if (event.event?.target instanceof Element && event.event.target.closest('button, input, select') !== null) return
         on.edit?.(event.data, event.column.getColId(), placeOfEvent(event))
       },
@@ -290,13 +307,7 @@ export function keyOptions({ firstColumn, on }: { firstColumn: () => string; on:
           if (to !== null) focusAt(event.api, to, colId)
           return
         }
-        // Space and Enter on a row's Delete are its button's, and Space on its box the box's: the browser presses or ticks it (0166).
-        // A row pinned under the page has neither (0180): its keys are the row's.
-        const page = event.rowPinned == null
-        const boxed = page && event.data?.record != null && event.data.version != null
-        const own = (page && colId === DELETE_COLUMN) || (key === ' ' && colId === CHOOSE_COLUMN && boxed)
-        if (!SPACE_OR_ENTER(key) || own) return
-        event.event?.preventDefault()
+        if (!SPACE_OR_ENTER(key) || isItsControls(key, colId, event.data, event.rowPinned)) return
         on.asked(event.data, key === 'Enter' ? 'enter' : 'space', placeOfEvent(event), colId)
       },
     },

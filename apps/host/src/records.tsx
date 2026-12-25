@@ -73,6 +73,7 @@ export function Records({
   after,
   selection,
   drilling,
+  turning,
   tree,
   onTreeOpen,
   edit,
@@ -106,6 +107,8 @@ export function Records({
   selection: Selection
   /** Shown in Drill down: the grid's rows say so (0090). */
   drilling: boolean
+  /** Shown in Separate views, where a press on a row shows its record in the records' place (0216). */
+  turning: boolean
   /** The lookup field through which the form is its own child, which offers its records as a tree (0110); null for none. */
   tree: string | null
   /** A record opened from the tree; `back` gives the keyboard back to its item. */
@@ -286,6 +289,7 @@ export function Records({
                 ? { choose: selection.rows, aboveWell: <SelectionBar selection={selection} idBase="records-choice" foot={everyday} /> }
                 : {})}
               drilling={drilling}
+              turning={turning}
               {...(edit === undefined ? {} : { edit })}
               {...(onNewRow === undefined ? {} : { onNewRow })}
               onOpen={onOpen}
