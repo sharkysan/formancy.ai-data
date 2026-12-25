@@ -13,6 +13,7 @@ import {
   control,
   gridSection,
   gridStatus,
+  insist,
   lastSave,
   mount,
   notice,
@@ -425,7 +426,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
   })
 
   // A row asked for while the row's save is out waits for that save and no
-  // other: New record, with Discard and continue, replaces the form, so the
+  // other: New record, asked again and told to discard, replaces the form, so the
   // save answers as a replaced form's and the row asked for goes with the
   // draft. Kept waiting, it opened at the next Save another record's form
   // stored -- a row the person had chosen to leave, asked for by nobody.
@@ -440,9 +441,8 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
     cellOf(second, 'group').focus()
     await user.keyboard(' ')
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'New record' }))
-    await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
-    await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
+    const asking = await insist(() => user.click(within(gridSection('Records')).getByRole('button', { name: 'New record' })))
+    await user.click(within(asking).getByRole('button', { name: 'Discard and continue' }))
     await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES)
     holding.answer()
     await said('React', new RegExp(`^${REPLACED}`))
@@ -479,9 +479,8 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await user.keyboard('{Enter}')
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
     await waitFor(() => expect(markOf(first)).toBe('Saving…'), ARRIVES)
-    await chooseRenderer(user, 'Angular')
-    await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
-    await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
+    const asking = await insist(() => chooseRenderer(user, 'Angular'))
+    await user.click(within(asking).getByRole('button', { name: 'Discard and continue' }))
     await within(paper('Angular')).findByRole('combobox', { name: 'Customer' }, ARRIVES)
     holding.answer()
     await waitFor(() => expect(holding.held).toHaveLength(0), ARRIVES)
@@ -494,10 +493,9 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
   // The live demo's journey: Notes typed in the record's form, its Save
   // pressed, and New record. The open row draws the draft, so it shows the
   // note before Save is pressed and is no sign the save stored: New record
-  // pressed while the save is out is asked about, as a save out always is
-  // (0047) -- the gate that waited for the grid pressed it there and met
-  // the question. Once the form says Saved., nothing holds New: it empties
-  // the form at once. That is the page the gate's wait rests on -- one
+  // pressed while the save is out empties the form only once it is answered,
+  // and asks nothing (0223). Once the form says Saved., nothing holds New: it
+  // empties the form at once. That is the page the gate's wait rests on -- one
   // status of the record's region reading Saved., which its strict wait
   // needs -- and not the gate's wait itself, which only the live demo's
   // job runs (the case written in the gate's old order fails here, New
@@ -512,10 +510,6 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await waitFor(() => expect(cellOf(token, 'notes').textContent).toBe(changed), ARRIVES)
     await save(user, 'React')
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
-    const newRecord = (): HTMLElement => within(gridSection('Records')).getByRole('button', { name: 'New record' })
-    await user.click(newRecord())
-    await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
-    await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Keep editing' }))
     holding.answer()
     await waitFor(() => expect(statuses('React')).toContain('Saved.'), ARRIVES)
     const region = screen.getByRole('region', { name: `Order ${recordKey(token)}` })
@@ -524,10 +518,16 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
         .getAllByRole('status')
         .filter((status) => status.textContent === 'Saved.'),
     ).toHaveLength(1)
-    await user.click(newRecord())
+    // And once more, New pressed before the answer.
+    await answer(user, 'React', 'Notes', `${changed} again`)
+    await save(user, 'React')
+    await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'New record' }))
+    expect({ asked: unsavedNotice(), emptied: screen.queryByRole('heading', { level: 3, name: 'New record' }) }).toEqual({ asked: null, emptied: null })
+    holding.answer()
     await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES)
     expect(unsavedNotice()).toBeNull()
-    expect((await stored(formId, token))['notes']).toBe(changed)
+    expect((await stored(formId, token))['notes']).toBe(`${changed} again`)
   })
 
   // A cell typed in and given up with Escape leaves the row as the grid

@@ -127,6 +127,8 @@ export interface Guard {
    */
   askOnAnswer(request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel?: () => void): void
   pending: Pending | null
+  /** How many requests the person has made: another count is a later request than one made at this one (0223). */
+  asks(): number
   /** Whether a request is waiting now, for the person or for a save's answer: read when an answer arrives late, outside a render. */
   waiting(): boolean
   /**
@@ -160,6 +162,7 @@ export function useGuard(): Guard {
     return now
   }, [])
   const asked = useRef(0)
+  const made = useRef(0)
   /** What waits for the person's answer to the request waiting, in the order it came. */
   const queued = useRef<Array<() => void>>([])
   /** Once nothing waits, what waited for that runs. */
@@ -247,6 +250,7 @@ export function useGuard(): Guard {
       // which holds nothing: nothing is deleted, and the request goes on
       // through the guard (0053).
       for (const entry of registry.entries()) entry.close?.()
+      made.current += 1
       const now = performance.now()
       const before = unhold()
       const again = before !== null && sameRequest(before.request, request)
@@ -258,6 +262,8 @@ export function useGuard(): Guard {
     },
     [askOnAnswer, atRiskNow, hold, registry, unhold],
   )
+
+  const asks = useCallback(() => made.current, [])
 
   const waiting = useCallback(() => current.current !== null || held.current !== null, [])
 
@@ -295,7 +301,7 @@ export function useGuard(): Guard {
     settled()
   }, [atRiskNow, setPending, settled])
 
-  return { ask, askOnAnswer, pending, waiting, afterWaiting, keep, discard, registry }
+  return { ask, askOnAnswer, pending, asks, waiting, afterWaiting, keep, discard, registry }
 }
 
 export const GuardContext = createContext<Guard | null>(null)

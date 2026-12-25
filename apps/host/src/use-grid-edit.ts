@@ -131,8 +131,11 @@ function createGridEdit(
   let editing: string | null = null
   /** The open row's state as the editor open now began: what Escape, which gives that cell's typing up, gives back. */
   let began: (FormHere & { state: RowState }) | null = null
-  /** What waits for the open row's save to store: another row, opened -- from the form it was asked in, and only while that form is open. */
-  let pending: (FormHere & { go: () => void }) | null = null
+  /**
+   * What waits for the open row's save to store: another row, opened -- from the form it was asked in, only while that form is
+   * open, and only until the person asks for something else, which the guard holds for the same save (0223).
+   */
+  let pending: (FormHere & { go: () => void; asks: number }) | null = null
   /** The row last drawn from its engine, by its id: drawn as listed again once another is open. */
   let drawnId: string | null = null
   /** Each label a lookup's cell picked, by its field and token (0181): drawn where the row holds a token the page did not list. */
@@ -283,7 +286,7 @@ function createGridEdit(
   async function save(then?: () => void): Promise<void> {
     const open = opened()
     if (open === null) return
-    pending = then === undefined ? null : { ...formAt(open), go: then }
+    pending = then === undefined ? null : { ...formAt(open), go: then, asks: now().asks() }
     setState({ kind: 'saving' })
     tell(open.token === null ? ['Creating the new record…'] : [`Saving ${now().title} `, { record: open.token }, '…'], 'pending')
     const reach = reachOf(open.session)
@@ -307,7 +310,7 @@ function createGridEdit(
     state: () => (isHere(row, opened()) ? row : null),
     setState,
     waiting(open, take) {
-      if (!isHere(pending, open)) pending = null
+      if (!isHere(pending, open) || pending.asks !== now().asks()) pending = null
       if (!take) return undefined
       const go = pending?.go
       pending = null
@@ -374,7 +377,7 @@ function createGridEdit(
     }
     const decision = leaving(stateNow(), open.session.changed(), open.session.isSaving())
     if (decision === 'go') go()
-    else if (decision === 'wait') pending = { ...formAt(open), go }
+    else if (decision === 'wait') pending = { ...formAt(open), go, asks: now().asks() }
     else void save(go)
   }
 

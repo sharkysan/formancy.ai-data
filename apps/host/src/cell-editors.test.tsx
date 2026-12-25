@@ -139,6 +139,7 @@ function Grid({ told, session, page }: { told: Told; session: ReturnType<typeof 
     grid: handle,
     after,
     open: () => {},
+    asks: () => 0,
     toRecord: () => {
       told.shown += 1
     },

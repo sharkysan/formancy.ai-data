@@ -68,6 +68,8 @@ export interface GridEditOptions {
   after: (action: () => void) => void
   /** `token` opened as Space opens a row, through the guard, and `then` once it is open. */
   open: (token: string, at: RowAt, then: () => void) => void
+  /** How many requests the person has made of the guard: a row that waits for a save goes with a later one (0223). */
+  asks: () => number
   /** The record shown, as Enter shows it: in Separate views its view, in Drill down its level. */
   toRecord: () => void
   /** The grid draws a new record the detail holds as a row under its page (0180, grid-edit.ts's `offersNewRow`). */

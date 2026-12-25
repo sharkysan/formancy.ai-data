@@ -4,7 +4,6 @@ import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { recordKey } from '@formancy/data-client'
 import { SAVE_OUT } from './deletion.js'
 import { SAVE_WAITED } from './grid-edit.js'
-import { PATIENCE } from './guard.js'
 import { RUN_HELD, RUNNING } from './running.js'
 import { CLOSE_WORDS } from './test-actions.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
@@ -19,6 +18,7 @@ import {
   dataRows,
   gridSection,
   gridStatus,
+  insist,
   lastSave,
   load,
   mount,
@@ -232,12 +232,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     await save(user, renderer)
     await writesHeld(holding, 1)
 
-    await newRecord(user)
-    expect(unsavedNotice()).toBeNull()
-    await new Promise((resolve) => setTimeout(resolve, PATIENCE))
-    await newRecord(user)
-    await waitFor(() => expect(unsavedNotice()).not.toBeNull())
-    const asking = unsavedNotice() as HTMLElement
+    const asking = await insist(() => newRecord(user))
     expect(within(asking).getByRole('list').textContent).toContain(`New record, ${renderer}: a save the server has not answered yet.`)
     await user.click(within(asking).getByRole('button', { name: 'Discard and continue' }))
     await shows(renderer, 'Amount', '')

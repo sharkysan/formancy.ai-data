@@ -922,11 +922,17 @@ describe.each(['react', 'angular'] as const)('following the state under %s', (re
     await waitFor(() => expect(customer().value).toBe('Muster AG'), ARRIVES)
     // Agent's list, asked as the select is drawn, after the renderer's own pause.
     await waitFor(() => expect(asked).toContain('query'), ARRIVES)
-    const before = asked.length
+    // Longer than that pause, so that a list asked for again would have been.
+    const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 600))
+    // Everything the form asks as it is drawn, counted once nothing more has come: on a busy runner one came after the count, and was taken for the step's (CI, 2026-12-25).
+    let before: number
+    do {
+      before = asked.length
+      await pause()
+    } while (asked.length !== before)
     await user.click(await screen.findByRole('button', { name: 'Mark as placed' }))
     await waitFor(() => expect(offers()).toEqual(['placed', 'draft', 'shipped']))
-    // Longer than that pause, so that a list asked for again would have been.
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await pause()
     expect({ asked: asked.length, customer: customer().value, sent: sent.length }).toEqual({ asked: before, customer: 'Muster AG', sent: 1 })
   })
 })

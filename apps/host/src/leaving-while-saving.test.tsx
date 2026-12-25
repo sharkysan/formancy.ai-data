@@ -130,6 +130,35 @@ describe.each(['react', 'angular'] as const)('the next thing pressed while a sav
   })
 })
 
+describe('a row left in the grid, and New record pressed after it', () => {
+  // A row edited in the grid waits for its save by itself (0179), and so
+  // does New: the one asked for last is carried out, whichever waits where.
+  test.each([
+    ['New after the row', ['row', 'new'], 'New record'],
+    ['the row after New', ['new', 'row'], 'Order 2'],
+  ])('%s: the last asked for is carried out', async (_name, order, opens) => {
+    const data = memory()
+    const user = await order1(data, 'react')
+    ;(await cell('note 1')).focus()
+    await user.keyboard('{F2}')
+    const editor = await screen.findByRole('textbox', { name: 'Notes, Order 1' }, ARRIVES)
+    await user.clear(editor)
+    data.hold()
+    await user.type(editor, 'in the row{Enter}')
+    await waitFor(() => expect(data.sent).toHaveLength(1), ARRIVES)
+    for (const next of order) {
+      if (next === 'row') await user.click(await cell('note 2'))
+      else await user.click(screen.getByRole('button', { name: 'New record' }))
+    }
+    await moment()
+    expect({ asked: asked(), first: shown('Order 1') }).toEqual({ asked: null, first: true })
+    data.answer()
+    await waitFor(() => expect(shown(opens)).toBe(true), ARRIVES)
+    await moment()
+    expect({ asked: asked(), still: shown(opens), stored: data.stored('k1:1').answers['notes'] }).toEqual({ asked: null, still: true, stored: 'in the row' })
+  })
+})
+
 describe('another record asked for while a create is out', () => {
   // The pane that said "Created record 4." holds another record a moment
   // later: said there alone, the key would be gone before it was read.
