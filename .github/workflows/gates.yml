@@ -42,6 +42,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # The Node every job here runs but `install`: the active LTS, the
       # images' major, so a package's suite runs on the line the server's
@@ -183,6 +185,8 @@ jobs:
           - { package: '@formancy/data-host', shard: '2/2' }
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -301,6 +305,8 @@ jobs:
           - { package: '@formancy/data-sqlserver', image: 'mcr.microsoft.com/mssql/server:2025-latest' }
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -392,6 +398,8 @@ jobs:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -533,6 +541,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -593,6 +603,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # The lowest major the workspace's floor admits, where every other job
       # runs the active LTS: what a host installs is installed, typechecked
@@ -653,6 +665,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -1275,6 +1289,8 @@ jobs:
             sha256: f45e4cb687df8b48a57f656097ce7175fa8e8bef70be407b011e29ff663f475f
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -1343,6 +1359,8 @@ jobs:
             sha256: f45e4cb687df8b48a57f656097ce7175fa8e8bef70be407b011e29ff663f475f
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -1417,6 +1435,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -1489,6 +1509,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - uses: actions/setup-node@v7

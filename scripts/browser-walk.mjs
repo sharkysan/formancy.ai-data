@@ -8,7 +8,7 @@
 // (runs 51679643754 and 51720403235), and neither log could say whether the
 // request had left, had been answered, or what the page said meanwhile.
 
-/** What is said of a step that threw: `unanswered`, each request with how long ago it was sent, and `lines`, the page's status lines. */
+/** What is said of a step that threw: `unanswered`, each request with how long ago it was sent, and `lines`, the page's status lines and alerts. */
 export function stuck(state, { unanswered, lines }) {
   const requests =
     unanswered.length === 0
@@ -33,10 +33,12 @@ function hearRequests(page, now) {
   return () => [...open].map(([request, since]) => ({ method: request.method(), path: new URL(request.url()).pathname, ms: now() - since }))
 }
 
-/** What the page's status lines that are drawn say, or null where the page answers nothing any more. */
+/** What the page's status lines and alerts that are drawn say, in the order they stand, or null where the page answers nothing any more: a press that was refused says so in an alert. */
 const statusLines = (page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('[role="status"]')].filter((line) => line.getClientRects().length > 0).flatMap((line) => line.textContent?.trim() || []),
+    [...document.querySelectorAll('[role="status"], [role="alert"]')]
+      .filter((line) => line.getClientRects().length > 0)
+      .flatMap((line) => line.textContent?.trim() || []),
   )
 
 /**

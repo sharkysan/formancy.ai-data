@@ -43,11 +43,14 @@ export async function carryOn(page, button) {
 
 /**
  * `link` of the forms' navigation followed as `carryOn` presses it, and the
- * page on its form: the link is the current one from the render that takes
- * the form before it off the page, whose controls have the same names. Until
- * then a press or a token typed would go into the form that is leaving: in
- * one of CI's WebKit runs of 2026-12-25 a record asked for right after the
- * link was never opened.
+ * page on its form with its list answered. The link is the current one from
+ * the render that takes the form before it off the page, whose controls have
+ * the same names. And where the window is narrow the record stands under the
+ * list, whose rows move it as they arrive, from under a pointer on its way:
+ * in two of CI's WebKit runs of 2026-12-25, at 360 pixels and at 320, a
+ * record asked for right after the link was never opened, with nothing
+ * unanswered, the second time after the link was waited for. That it was the
+ * rows is read from the two and was not seen.
  */
 export async function toForm(page, link) {
   const form = String(await link.getAttribute('data-form'))
@@ -55,6 +58,11 @@ export async function toForm(page, link) {
   // By its attributes and not its role: on a phone the everyday page folds the list away as the form opens.
   const current = page.locator(`a[data-form="${form}"][aria-current="page"]`)
   await until(async () => (await current.count()) > 0, `the page never went to the form ${form}`)
+  // By what the grid says of itself, once its line says anything at all: which words, may be the record's by then.
+  await until(
+    async () => (await status(records(page)).textContent()) !== '' && (await grid(page, 'Records').getAttribute('aria-busy')) !== 'true',
+    `the list of the form ${form} never came`,
+  )
 }
 
 /**
