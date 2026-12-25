@@ -182,15 +182,17 @@ export function stepJourney(plane, { check }, run) {
       'An order held by Save, whose form follows it',
       async (page) => {
         // Opened again: under Both the Angular form is still at the version the React one's step moved on from.
-        await open(page, at.returning)
+        // Its paper is the old one for a moment more, offering the same states: what was chosen in it would go with it.
         const save = paper(page, 'Angular').getByRole('button', { name: 'Save', exact: true })
+        const old = await save.elementHandle()
+        await open(page, at.returning)
+        await until(async () => !(await old.evaluate((element) => element.isConnected)), 'the Angular form was never drawn for the order opened again')
         await until(
           async () => sameStates(await states(page, 'Angular'), ['open', 'closed', 'held']),
           'the Angular Status never offered an open order’s states',
         )
         await status(page, 'Angular').selectOption('held')
         await save.focus()
-        // The one pressed, and no sooner: until the order offers its states the paper is still the one before it was opened again.
         const pressed = await save.elementHandle()
         await paper(page, 'Angular').evaluate((sheet) => {
           window.heights = [sheet.offsetHeight]
