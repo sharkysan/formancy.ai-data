@@ -55,6 +55,11 @@ export function startFailed(): Response {
   return jsonAnswer(503, { code: 'unavailable', message: START_FAILED })
 }
 
+/** No place is free (0221), said at once and with a code of its own, which the page reads to look again: nothing was started. */
+export function demoFull(message: string): Response {
+  return jsonAnswer(503, { code: 'demo-full', message })
+}
+
 /** A forward that threw: it may have reached the server, so it says nothing data-client could read as "nothing was saved". */
 export function forwardFailed(): Response {
   return new Response(null, { status: 502, headers: WORKER_HEADERS })

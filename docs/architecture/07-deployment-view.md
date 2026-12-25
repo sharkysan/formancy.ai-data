@@ -375,8 +375,12 @@ running at once, and turns observability off. A sign-in from the page
 starts a container if the visitor's is not running; a request to the
 runtime plane for a container that is not running is the Worker's 503,
 `unavailable`, which data-client reads as nothing saved. The container
-stops ten minutes after its Durable Object is inactive, and with it the
-visitor's data, key and write ids.
+stops five minutes after its Durable Object is inactive, and with it the
+visitor's data, key and write ids. A second Durable Object, one for everybody,
+`DemoPlaces`, counts who holds one of the ten places: a sign-in takes one before
+anything starts, a server in use says so once a minute, and while none is free the
+list of people says when the next is, which the sign-in page shows and asks again
+for ([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).
 
 The image is built from the repository root, so it is main's code: on
 `postgres:17-alpine` with the server image's Node, `deploy/demo/build.sh`
@@ -409,7 +413,7 @@ to be left out (0177).
 
 **What it costs.** The Workers Paid plan, and money for each container
 while it runs, bounded by the cap; anybody can start one, and one visitor
-can take every place. A first sign-in waits for a start, measured only
+can take every place, for whom the count is no bound. A first sign-in waits for a start, measured only
 under Docker quotas on a workstation. Cloudflare runs code on formancy.ai's
 zone and decrypts and holds what a visitor types. The Durable Object's
 code is held by review, since `wrangler dev` runs no container here, and

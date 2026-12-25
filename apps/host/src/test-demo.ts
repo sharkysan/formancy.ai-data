@@ -1,5 +1,5 @@
 import { claimsFor, COOKIE_NAME, handle, mintToken, notRunning, personaById, PREFIX } from '@formancy/data-live-demo/worker'
-import type { DemoInstance } from '@formancy/data-live-demo/worker'
+import type { DemoInstance, Full } from '@formancy/data-live-demo/worker'
 import type { Sent } from './test-fetch.js'
 import type { Plane } from './test-plane.js'
 
@@ -38,8 +38,10 @@ export interface DemoDoor {
   sent: Sent[]
   /** Every token a sign-in gave out, in order. */
   tokens: string[]
-  /** The next sign-in starts nothing, as a start that fails, or finds no room under max_instances, does. */
+  /** The next sign-in starts nothing, as a start that fails does. */
   failNextStart(): void
+  /** Every place is held by others, the next free in `minutes` at the latest (0221); null, places are free again. */
+  fill(minutes: number | null): void
   /** The visitor's server stops, as it does once their idle time is out. */
   stop(): void
 }
@@ -62,6 +64,7 @@ export function demoDoor(plane: Pick<Plane, 'fetch' | 'demoKey'>): DemoDoor {
   const tokens: string[] = []
   const running = new Set<string>()
   let failing = false
+  let full: Full | null = null
   let cookie: string | undefined
 
   /** The forwarded request, as the plane's fetch takes one: at its path and query on the server, with the headers the Worker let through. */
@@ -78,6 +81,7 @@ export function demoDoor(plane: Pick<Plane, 'fetch' | 'demoKey'>): DemoDoor {
   const named = (name: string): DemoInstance => ({
     signIn: async (id) => {
       const persona = personaById(id)
+      if (full !== null && !running.has(name)) return { ok: false, full }
       if (failing || persona === undefined) {
         failing = false
         return { ok: false }
@@ -95,6 +99,9 @@ export function demoDoor(plane: Pick<Plane, 'fetch' | 'demoKey'>): DemoDoor {
     tokens,
     failNextStart: () => {
       failing = true
+    },
+    fill: (minutes) => {
+      full = minutes === null ? null : { freeInMinutes: minutes }
     },
     stop: () => running.clear(),
     fetch: async (input, init) => {
@@ -115,7 +122,9 @@ export function demoDoor(plane: Pick<Plane, 'fetch' | 'demoKey'>): DemoDoor {
       headers.set('sec-fetch-mode', 'cors')
       headers.set('sec-fetch-dest', 'empty')
       if (cookie !== undefined && url.origin === DEMO_ORIGIN && url.pathname.startsWith(`${PREFIX}/`)) headers.set('cookie', `${COOKIE_NAME}=${cookie}`)
-      const answer = await handle(new Request(url, { method, headers, ...(body === undefined ? {} : { body }) }), named)
+      const answer = await handle(new Request(url, { method, headers, ...(body === undefined ? {} : { body }) }), named, async (name) =>
+        name !== undefined && running.has(name) ? null : full,
+      )
       signal?.throwIfAborted()
       const set = answer.headers.get('set-cookie')
       if (set !== null) cookie = cookieValue(set) ?? cookie

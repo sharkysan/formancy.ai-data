@@ -37,6 +37,12 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The live demo says when it is full**
+  ([0221](docs/decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)):
+  while all ten servers are in use the sign-in page says so, and when the next is
+  free, and lets a visitor in as soon as one is, where a press waited a minute to
+  be refused. A server stops five minutes after its visitor's last use, where it
+  was ten.
 - **The host page calls a record what the list calls it**
   ([0218](docs/decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)):
   "Order 38" where every heading, question, line and button said "Order

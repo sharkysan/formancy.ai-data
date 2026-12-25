@@ -14,16 +14,29 @@ export const PREFIX = '/data/demo'
  * How long a visitor's container keeps running once their Durable Object
  * is inactive, which is what setInactivityTimeout sets: long enough to read
  * a record without losing one's changes, short enough to free one of
- * MAX_INSTANCES. How long after the visitor's last request that ends was
- * read in Cloudflare's documentation, not measured.
+ * MAX_INSTANCES: five minutes since 0221, ten before. How long after the
+ * visitor's last request that ends was read in Cloudflare's documentation,
+ * not measured.
  */
-export const IDLE_MINUTES = 10
+export const IDLE_MINUTES = 5
 
 /**
  * How many visitors' containers run at once at most: wrangler.json's
  * max_instances, a budget and not a measurement (0070 says what ten cost).
  */
 export const MAX_INSTANCES = 10
+
+/** How often a server in use says that it is: a visitor's requests within a minute of the last time told say nothing. */
+export const PLACE_TOLD_MS = 60_000
+
+/**
+ * How long a place counts as held after its server was last heard to be in
+ * use (0221): the idle time, the 140 s at most after a last request until
+ * Cloudflare calls a Durable Object inactive, which is when that time starts
+ * (read in its documentation, 0070), and what a use may have gone untold. A
+ * server that says it stopped frees its place then.
+ */
+export const PLACE_HELD_MS = IDLE_MINUTES * 60_000 + 140_000 + PLACE_TOLD_MS
 
 /**
  * How long a start may take before it counts as failed: from start() to the

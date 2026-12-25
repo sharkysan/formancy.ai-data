@@ -28,8 +28,12 @@ export interface DemoToken {
 
 /** The demo's session, as the page asks its Worker for it. Never rejects: every answer is an outcome. */
 export interface DemoSession {
-  /** `GET {base}/session`: who a visitor may sign in as, and how long their server outlives their last request. */
-  personas(): Promise<Outcome<SessionIndex>>
+  /**
+   * `GET {base}/session`: who a visitor may sign in as, how long their server
+   * outlives their last request, and what to read where no place is free
+   * (0221). Kept once it has answered; `again`, asked anew.
+   */
+  personas(again?: boolean): Promise<Outcome<SessionIndex>>
   /** `POST {base}/session` `{ persona }`: the visitor's own server started when none runs, and a token for that person. */
   signIn(persona: string): Promise<Outcome<DemoToken>>
 }
@@ -58,7 +62,13 @@ function isPersonaCard(value: unknown): value is PersonaCard {
 }
 
 function isSessionIndex(value: unknown): value is SessionIndex {
-  return isRecord(value) && Array.isArray(value['personas']) && value['personas'].every(isPersonaCard) && Number.isInteger(value['idleMinutes'])
+  return (
+    isRecord(value) &&
+    Array.isArray(value['personas']) &&
+    value['personas'].every(isPersonaCard) &&
+    Number.isInteger(value['idleMinutes']) &&
+    (value['full'] === null || typeof value['full'] === 'string')
+  )
 }
 
 function isDemoToken(value: unknown): value is DemoToken {
@@ -78,7 +88,8 @@ function refusal(status: number, body: unknown): Refusal {
  * Origin on the sign-in whatever the page's Referrer-Policy, which the
  * Worker requires, and the cookie naming the visitor's server, which it
  * routes by. The list of people is kept once it has answered -- they are
- * the Worker's constants -- and asked again after a failure.
+ * the Worker's constants -- and asked again after a failure, and while no
+ * place is free, for when one is (0221).
  */
 export function demoSession(fetch: typeof globalThis.fetch, base: string): DemoSession {
   async function ask<T>(init: RequestInit, read: (body: unknown) => body is T): Promise<Outcome<T>> {
@@ -99,8 +110,8 @@ export function demoSession(fetch: typeof globalThis.fetch, base: string): DemoS
 
   let people: SessionIndex | undefined
   return {
-    personas: async () => {
-      if (people !== undefined) return { ok: true, value: people }
+    personas: async (again = false) => {
+      if (people !== undefined && !again) return { ok: true, value: people }
       const answer = await ask({ method: 'GET', headers: { accept: 'application/json' } }, isSessionIndex)
       if (answer.ok) people = answer.value
       return answer

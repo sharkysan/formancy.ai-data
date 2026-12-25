@@ -21,7 +21,7 @@ export const AUDIENCE = 'formancy-data-demo'
 export const TENANT_CLAIM = 'tid'
 
 /**
- * How long a token is good for: an hour. Ten minutes is how long a
+ * How long a token is good for: an hour. IDLE_MINUTES is how long a
  * visitor's server outlives their last request, not how long a visit lasts:
  * every request keeps the server running, so a visit that goes on past the
  * hour has its token refused, 401, by a server that still runs. The page

@@ -21,9 +21,10 @@
 //
 // - the Durable Object namespace: one object per name, kept for the run,
 //   its RPC arguments and answers structured clones, as RPC sends them;
-// - its state: the synchronous `storage.kv`, `setAlarm`, `deleteAlarm` and
-//   `deleteAll`, and `blockConcurrencyWhile`, which here only runs its
-//   callback;
+// - its state: its `id`, the synchronous `storage.kv`, `setAlarm`,
+//   `deleteAlarm` and `deleteAll`, `waitUntil`, which here keeps what it is
+//   given for `settled()`, and `blockConcurrencyWhile`, which here only runs
+//   its callback;
 // - `ctx.container` (durable-object-container.mdx): `start()` returns before
 //   the server is ready and throws when already running; `running` is true
 //   from start() until the container stops; `getTcpPort(port).fetch()`
@@ -224,11 +225,18 @@ export class DockerContainer {
   }
 }
 
-/** A Durable Object's state as the demo's DemoServer reaches it. */
-function stateFor(container) {
+/** A Durable Object's state as the demo's DemoServer and DemoPlaces reach it. */
+function stateFor(name, container) {
   const kv = new Map()
+  const under = []
   const state = {
+    id: { toString: () => name },
     container,
+    waitUntil: (promise) => void under.push(promise),
+    /** Once everything the object went on with after its answers is done. */
+    settled: async () => {
+      while (under.length > 0) await under.shift()
+    },
     alarm: undefined,
     storage: {
       kv: { get: (key) => kv.get(key), put: (key, value) => void kv.set(key, value), delete: (key) => kv.delete(key) },
@@ -254,16 +262,18 @@ function stateFor(container) {
 
 /**
  * The Worker's environment: `DEMO`, the namespace of `DemoServer` objects,
- * each made on first use with a container from `containerFor(name)`. Also
- * returns the objects by name, for the gate to look at and to stop.
+ * each made on first use with a container from `containerFor(name)`, and
+ * `PLACES`, that of the one `DemoPlaces` (0221). Also returns the servers'
+ * objects by name, for the gate to look at and to stop, and the count's own
+ * state.
  */
-export function durableObjects(DemoServer, containerFor) {
+export function durableObjects(DemoServer, DemoPlaces, containerFor) {
   const env = {}
   const objects = new Map()
   const objectOf = (name) => {
     let found = objects.get(name)
     if (found === undefined) {
-      const state = stateFor(containerFor(name))
+      const state = stateFor(name, containerFor(name))
       found = { state, server: new DemoServer(state, env) }
       objects.set(name, found)
     }
@@ -279,5 +289,15 @@ export function durableObjects(DemoServer, containerFor) {
       }
     },
   }
-  return { env, objects }
+  const count = stateFor('places', undefined)
+  const places = new DemoPlaces(count, env)
+  const rpc =
+    (method) =>
+    async (...given) =>
+      structuredClone(await places[method](...structuredClone(given)))
+  env.PLACES = {
+    idFromName: (name) => ({ name, toString: () => name }),
+    get: () => ({ look: rpc('look'), take: rpc('take'), keep: rpc('keep'), release: rpc('release') }),
+  }
+  return { env, objects, count }
 }

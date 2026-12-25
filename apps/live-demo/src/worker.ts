@@ -1,9 +1,10 @@
 /*
  * The live demo's Worker on Cloudflare (0070): its fetch, which is
  * worker/handle.ts with each visitor's Durable Object as their instance,
- * and that Durable Object, DemoServer, which starts the visitor's container
+ * that Durable Object, DemoServer, which starts the visitor's container
  * with a key of its own, signs their tokens with it, forwards their
- * requests to it, and forgets the key a day after no container runs.
+ * requests to it, and forgets the key a day after no container runs; and the
+ * one DemoPlaces, which counts who holds a place (0221).
  *
  * The only file that imports `cloudflare:workers`, and the only one this
  * package's suite does not run: wrangler@4.146.0 refused to run a local
@@ -33,7 +34,9 @@ import { IDENTITY_SECRET_VARIABLE, SERVER_PORT } from './image/contract.js'
 import { mintToken } from './token.js'
 import { forwardFailed, notRunning } from './worker/answers.js'
 import { handle } from './worker/handle.js'
-import { IDLE_MINUTES, KEY_LIFETIME_MS } from './worker/limits.js'
+import { IDLE_MINUTES, KEY_LIFETIME_MS, PLACE_TOLD_MS } from './worker/limits.js'
+import { current, keep, look, release, take } from './worker/places.js'
+import type { Full, Held } from './worker/places.js'
 import { claimsFor, personaById } from './worker/session.js'
 import type { SignInResult } from './worker/session.js'
 import { failedStartLine, monitorRejected, newKey, noInstance, startedLine, untilStopped, waitUntilHealthy } from './worker/start.js'
@@ -41,12 +44,69 @@ import type { FailedStart } from './worker/start.js'
 
 interface Env {
   DEMO: DurableObjectNamespace<DemoServer>
+  PLACES: DurableObjectNamespace<DemoPlaces>
 }
+
+/** The one DemoPlaces there is. */
+const places = (env: Env): DurableObjectStub<DemoPlaces> => env.PLACES.get(env.PLACES.idFromName('places'))
 
 const IDLE_MS = IDLE_MINUTES * 60_000
 
 /** The one value a DemoServer stores: the key its container was last started with. */
 const KEY = 'key'
+
+/** The one value DemoPlaces stores: who holds a place, and until when. */
+const HELD = 'held'
+
+/**
+ * Who holds one of the demo's places (0221): one Durable Object for
+ * everybody, whose requests Cloudflare runs one at a time, so that two
+ * visitors never take the last place both. Every rule is worker/places.ts's;
+ * this keeps the record, and forgets it once the last place is free.
+ */
+export class DemoPlaces extends DurableObject<Env> {
+  #held(): Held {
+    return this.ctx.storage.kv.get<Held>(HELD) ?? {}
+  }
+
+  async #store(held: Held): Promise<void> {
+    const until = Object.values(held)
+    if (until.length === 0) {
+      await this.ctx.storage.deleteAlarm()
+      await this.ctx.storage.deleteAll()
+      return
+    }
+    this.ctx.storage.kv.put(HELD, held)
+    await this.ctx.storage.setAlarm(Math.max(...until))
+  }
+
+  /** RPC: whether `who` finds no place; undefined, a visitor with no server yet. */
+  look(who: string | undefined): Full | null {
+    return look(this.#held(), who, Date.now())
+  }
+
+  /** RPC: a place for `who`: null, it is held; else that none is free. */
+  async take(who: string): Promise<Full | null> {
+    const taken = take(this.#held(), who, Date.now())
+    await this.#store(taken.held)
+    return taken.full
+  }
+
+  /** RPC: `who`'s server is in use. */
+  async keep(who: string): Promise<void> {
+    await this.#store(keep(this.#held(), who, Date.now()))
+  }
+
+  /** RPC: `who`'s server runs no longer. */
+  async release(who: string): Promise<void> {
+    await this.#store(release(this.#held(), who, Date.now()))
+  }
+
+  /** Once the last place's time is up: whatever is over is forgotten. */
+  override async alarm(): Promise<void> {
+    await this.#store(current(this.#held(), Date.now()))
+  }
+}
 
 /**
  * One visitor's server: a Durable Object named by their cookie, with the
@@ -63,6 +123,9 @@ export class DemoServer extends DurableObject<Env> {
    * Durable Object (Cloudflare's DurableObjectState documentation).
    */
   #starting: Promise<string | undefined> | undefined
+
+  /** When this server last said that it is in use (0221), in milliseconds since the epoch; 0, not since this object woke. */
+  #told = 0
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -88,9 +151,61 @@ export class DemoServer extends DurableObject<Env> {
   async signIn(personaId: string): Promise<SignInResult> {
     const persona = personaById(personaId)
     if (persona === undefined) return { ok: false }
+    const full = this.#runs() ? null : await this.#takePlace()
+    if (full !== null) return { ok: false, full }
     const key = await this.#key()
-    if (key === undefined) return { ok: false }
+    if (key === undefined) {
+      this.#freePlace()
+      return { ok: false }
+    }
+    this.#keepPlace()
     return { ok: true, ...(await mintToken(key, claimsFor(persona))) }
+  }
+
+  /** Whether the visitor's server runs, with the key a token is signed with: it holds a place whatever the count says. */
+  #runs(): boolean {
+    return this.ctx.container?.running === true && this.ctx.storage.kv.get<string>(KEY) !== undefined
+  }
+
+  /**
+   * A place for this visitor's server to start in: said at once where there
+   * is none, rather than after a start that Cloudflare
+   * refuses until its deadline (0087). A count that cannot be asked turns
+   * nobody away: Cloudflare's own cap is behind it.
+   */
+  async #takePlace(): Promise<Full | null> {
+    try {
+      const full = await places(this.env).take(this.ctx.id.toString())
+      this.#told = Date.now()
+      return full
+    } catch {
+      return null
+    }
+  }
+
+  /** The server is in use, said at most once in PLACE_TOLD_MS. */
+  #keepPlace(): void {
+    if (Date.now() - this.#told < PLACE_TOLD_MS) return
+    this.#told = Date.now()
+    this.#tell((count, who) => count.keep(who))
+  }
+
+  /** The server runs no longer, or never did. */
+  #freePlace(): void {
+    this.#told = 0
+    this.#tell((count, who) => count.release(who))
+  }
+
+  /** Tells the count without keeping the visitor waiting; untold, a place is free once its time is up. */
+  #tell(what: (count: DurableObjectStub<DemoPlaces>, who: string) => Promise<void>): void {
+    const telling = async (): Promise<void> => {
+      try {
+        await what(places(this.env), this.ctx.id.toString())
+      } catch {
+        // The count cannot be reached.
+      }
+    }
+    this.ctx.waitUntil(telling())
   }
 
   /** The key the running server verifies with: the stored one while its container runs, or a new start's. */
@@ -148,7 +263,9 @@ export class DemoServer extends DurableObject<Env> {
       refused = undefined
       container.start({ env: { [IDENTITY_SECRET_VARIABLE]: key }, enableInternet: false })
       container.monitor().then(
-        () => {},
+        // It ended, its idle time out: its place is free. One destroyed for a
+        // new start says so too, and the sign-in that starts it takes it again.
+        () => this.#freePlace(),
         (error: unknown) => {
           refused = error
         },
@@ -222,7 +339,12 @@ export class DemoServer extends DurableObject<Env> {
   override async fetch(request: Request): Promise<Response> {
     if (this.#starting !== undefined) await this.#starting
     const container = this.ctx.container
-    if (container?.running !== true) return notRunning()
+    if (container?.running !== true) {
+      // Stopped while this object slept: a deploy, or its idle time.
+      if (this.ctx.storage.kv.get<string>(KEY) !== undefined) this.#freePlace()
+      return notRunning()
+    }
+    this.#keepPlace()
     try {
       return await container.getTcpPort(SERVER_PORT).fetch(request)
     } catch {
@@ -248,9 +370,13 @@ function failed(failure: FailedStart, key: string): undefined {
 
 export default {
   fetch(request, env) {
-    return handle(request, (name) => {
-      const stub = env.DEMO.get(env.DEMO.idFromName(name))
-      return { signIn: async (persona) => await stub.signIn(persona), fetch: (forwarded) => stub.fetch(forwarded) }
-    })
+    return handle(
+      request,
+      (name) => {
+        const stub = env.DEMO.get(env.DEMO.idFromName(name))
+        return { signIn: async (persona) => await stub.signIn(persona), fetch: (forwarded) => stub.fetch(forwarded) }
+      },
+      async (name) => await places(env).look(name === undefined ? undefined : env.DEMO.idFromName(name).toString()),
+    )
   },
 } satisfies ExportedHandler<Env>

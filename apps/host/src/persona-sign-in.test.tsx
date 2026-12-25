@@ -228,7 +228,7 @@ describe('signing in as a person', () => {
     expect(screen.queryByRole('navigation', { name: 'Forms' })).toBeNull()
   })
 
-  // A visitor's server stops ten minutes after their last request, and
+  // A visitor's server stops minutes after their last request, and
   // takes their changes with it. What they ask next is the Worker's
   // sentence saying so, where the answer would have been.
   test("a server that has stopped is the Worker's sentence, where the answer would have been", async () => {

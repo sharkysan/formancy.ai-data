@@ -836,12 +836,15 @@ sentences are both derived from; `src/token.ts` signs their tokens with
 WebCrypto; `src/image/` generates and publishes the forms during the
 image's build, through the real administrator's plane. `src/worker/` is
 everything the Worker decides with -- the routes, the cookie, the
-sign-in's refusals, the answers and the headers it forwards, the key and
-the wait for a start -- tested in Node; `src/worker.ts`, its `fetch` and
-the `DemoServer` Durable Object, is the one file that imports
+sign-in's refusals, the answers and the headers it forwards, the key, the
+wait for a start and who holds one of the demo's places
+([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md))
+-- tested in Node; `src/worker.ts`, its `fetch`, the `DemoServer` Durable Object
+and the one `DemoPlaces` that counts the places, is the one file that imports
 `cloudflare:workers`, which the package's own suite does not run:
 `scripts/live-demo-gate/worker.test.mjs` runs it over the gate's stand-in
-for Cloudflare's runtime with containers that fail to start, and `pnpm
+for Cloudflare's runtime with containers that fail to start and with every
+place taken, and `pnpm
 test:live-demo` in front of the image. The image it starts is
 `deploy/demo/Dockerfile`, beside `deploy/demo/build.sh`, which loads and
 publishes at build time, and `deploy/demo/start.sh`, which starts each

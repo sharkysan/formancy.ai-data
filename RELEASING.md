@@ -344,7 +344,7 @@ and the result recorded in 0070, as 0069's were:
    `text/plain; charset=utf-8`, the missing file the Worker's 404 with its
    own headers, and the path without its slash a 307 to it.
 3. What `max_instances` answers: eleven sign-ins with no cookie, one after
-   another within ten minutes, each starting a server of its own --
+   another within five minutes, each starting a server of its own --
    `curl -s -X POST https://formancy.ai/data/demo/session -H 'Origin: https://formancy.ai' -H 'Content-Type: application/json' -d '{"persona":"vera"}' -o /dev/null -w '%{http_code} %{time_total}\n'`
    -- and what the eleventh answered, and how long it took.
 4. How long a server outlives its visitor, one request a trial: every

@@ -4,6 +4,7 @@ import { NOT_RUNNING, START_FAILED } from './answers.js'
 import { COOKIE_NAME, instanceCookie, newInstanceName } from './cookie.js'
 import { handle } from './handle.js'
 import type { DemoInstance } from './handle.js'
+import { fullSaid } from './places.js'
 import { sessionIndex } from './session.js'
 import type { SignInResult } from './session.js'
 
@@ -45,6 +46,9 @@ function instances(options: { signIn?: () => Promise<SignInResult>; fetch?: (req
   return { asked, named }
 }
 
+/** A place is free for whoever asks. */
+const free = async (): Promise<null> => null
+
 const signIn = (persona: string, headers: Record<string, string> = {}): Request =>
   new Request(`${PAGE}/data/demo/session`, {
     method: 'POST',
@@ -60,16 +64,46 @@ describe('the Worker', () => {
   // no container started for a page view, a crawler or a prefetch.
   test('answers the session list from constants, reaching no instance', async () => {
     const { asked, named } = instances()
-    const answer = await handle(api('/session'), named)
+    const answer = await handle(api('/session'), named, free)
     expect([answer.status, await answer.json()]).toEqual([200, sessionIndex()])
     expect(asked.names).toEqual([])
+  })
+
+  // Whether a place is free is asked for the visitor the cookie names, whose
+  // own server is one of those running, and a count that cannot be asked
+  // shuts nobody out: Cloudflare's own cap is behind it (0221).
+  test('says with the list whether a place is free, for whom it is asked', async () => {
+    const { asked, named } = instances()
+    const visitor = newInstanceName()
+    const asking: Array<string | undefined> = []
+    const places = async (name: string | undefined) => {
+      asking.push(name)
+      return name === visitor ? null : { freeInMinutes: 4 }
+    }
+    const said = async (headers: Record<string, string> = {}): Promise<unknown> =>
+      ((await (await handle(api('/session', headers), named, places)).json()) as { full: unknown }).full
+    expect(await said()).toBe(fullSaid({ freeInMinutes: 4 }))
+    expect(await said({ cookie: `${COOKIE_NAME}=${visitor}` })).toBeNull()
+    expect(asking).toEqual([undefined, visitor])
+    const answer = await handle(api('/session'), named, () => Promise.reject(new Error('the count is gone')))
+    expect([answer.status, await answer.json()]).toEqual([200, sessionIndex()])
+    expect(asked.names).toEqual([])
+  })
+
+  // Refused at once and in words of its own: a visitor turned away for want
+  // of a place waited a minute to read that a start had failed.
+  test('refuses a sign-in no place is free for, and sets no cookie', async () => {
+    const { named } = instances({ signIn: async () => ({ ok: false, full: { freeInMinutes: 2 } }) })
+    const answer = await handle(signIn('clara'), named, free)
+    expect([answer.status, await answer.json()]).toEqual([503, { code: 'demo-full', message: fullSaid({ freeInMinutes: 2 }) }])
+    expect(answer.headers.get('set-cookie')).toBeNull()
   })
 
   // A first sign-in makes the visitor a name, reaches the instance of that
   // name, and sets the cookie that sends their next requests to it.
   test('signs a first visitor in on an instance of a new name, and sets the cookie naming it', async () => {
     const { asked, named } = instances()
-    const answer = await handle(signIn('clara'), named)
+    const answer = await handle(signIn('clara'), named, free)
     expect([answer.status, await answer.json()]).toEqual([200, { token: 'token-of-clara', expiresAt: 42 }])
     expect(asked.signIns).toEqual(['clara'])
     expect(asked.names).toHaveLength(1)
@@ -82,7 +116,7 @@ describe('the Worker', () => {
   test('signs a returning visitor in on the instance their cookie names, setting nothing', async () => {
     const { asked, named } = instances()
     const name = newInstanceName()
-    const answer = await handle(signIn('vera', { cookie: `${COOKIE_NAME}=${name}` }), named)
+    const answer = await handle(signIn('vera', { cookie: `${COOKIE_NAME}=${name}` }), named, free)
     expect(answer.status).toBe(200)
     expect(asked.names).toEqual([name])
     expect(answer.headers.get('set-cookie')).toBeNull()
@@ -92,8 +126,8 @@ describe('the Worker', () => {
   // reaches no instance, so it starts nothing and creates no Durable Object.
   test('reaches no instance for a refused sign-in', async () => {
     const { asked, named } = instances()
-    expect((await handle(signIn('clara', { origin: 'https://evil.example' }), named)).status).toBe(403)
-    expect((await handle(signIn('admin'), named)).status).toBe(400)
+    expect((await handle(signIn('clara', { origin: 'https://evil.example' }), named, free)).status).toBe(403)
+    expect((await handle(signIn('admin'), named, free)).status).toBe(400)
     expect(asked.names).toEqual([])
   })
 
@@ -106,7 +140,7 @@ describe('the Worker', () => {
       async (): Promise<SignInResult> => Promise.reject(new Error('Durable Object reset')),
     ]) {
       const { named } = instances({ signIn: signInOf })
-      const answer = await handle(signIn('otto'), named)
+      const answer = await handle(signIn('otto'), named, free)
       expect([answer.status, await answer.json()]).toEqual([503, { code: 'unavailable', message: START_FAILED }])
       expect(answer.headers.get('set-cookie')).toBeNull()
     }
@@ -131,6 +165,7 @@ describe('the Worker', () => {
         { method: 'POST', body: '{"values":{}}' },
       ),
       named,
+      free,
     )
     expect(asked.names).toEqual([name])
     const sent = asked.forwarded[0]
@@ -147,7 +182,7 @@ describe('the Worker', () => {
   test('answers a request with no cookie, or one of another shape, as no server running, reaching no instance', async () => {
     const { asked, named } = instances()
     for (const headers of [{}, { cookie: `${COOKIE_NAME}=everyone` }]) {
-      const answer = await handle(api('/v1/forms', { authorization: 'Bearer t', ...headers }), named)
+      const answer = await handle(api('/v1/forms', { authorization: 'Bearer t', ...headers }), named, free)
       expect([answer.status, await answer.json()]).toEqual([503, { code: 'unavailable', message: NOT_RUNNING }])
     }
     expect(asked.names).toEqual([])
@@ -157,7 +192,11 @@ describe('the Worker', () => {
   // data-client reads as an unknown outcome, never "nothing was saved".
   test('answers a forward that threw with a bare 502', async () => {
     const { named } = instances({ fetch: async () => Promise.reject(new Error('Network connection lost')) })
-    const answer = await handle(api('/v1/forms/order/records/delete', { cookie: `${COOKIE_NAME}=${newInstanceName()}` }, { method: 'POST', body: '{}' }), named)
+    const answer = await handle(
+      api('/v1/forms/order/records/delete', { cookie: `${COOKIE_NAME}=${newInstanceName()}` }, { method: 'POST', body: '{}' }),
+      named,
+      free,
+    )
     expect([answer.status, await answer.text()]).toEqual([502, ''])
   })
 
@@ -167,10 +206,10 @@ describe('the Worker', () => {
   test('answers other paths 404 and other methods 405, reaching no instance', async () => {
     const { asked, named } = instances()
     const cookie = { cookie: `${COOKIE_NAME}=${newInstanceName()}` }
-    expect((await handle(api('/nope.js', cookie), named)).status).toBe(404)
-    expect((await handle(api('/v1/connections', cookie), named)).status).toBe(404)
-    expect((await handle(api('/v1/forms/order', cookie, { method: 'DELETE' }), named)).status).toBe(405)
-    expect((await handle(api('/session', cookie, { method: 'PUT' }), named)).status).toBe(405)
+    expect((await handle(api('/nope.js', cookie), named, free)).status).toBe(404)
+    expect((await handle(api('/v1/connections', cookie), named, free)).status).toBe(404)
+    expect((await handle(api('/v1/forms/order', cookie, { method: 'DELETE' }), named, free)).status).toBe(405)
+    expect((await handle(api('/session', cookie, { method: 'PUT' }), named, free)).status).toBe(405)
     expect(asked.names).toEqual([])
   })
 })
