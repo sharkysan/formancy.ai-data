@@ -35,8 +35,8 @@ import { mintToken } from './token.js'
 import { forwardFailed, notRunning } from './worker/answers.js'
 import { handle } from './worker/handle.js'
 import { IDLE_MINUTES, KEY_LIFETIME_MS, PLACE_TOLD_MS } from './worker/limits.js'
-import { current, keep, look, release, take } from './worker/places.js'
-import type { Full, Held } from './worker/places.js'
+import { current, keep, release, stand, take } from './worker/places.js'
+import type { Full, Held, PlacesNow } from './worker/places.js'
 import { claimsFor, personaById } from './worker/session.js'
 import type { SignInResult } from './worker/session.js'
 import { failedStartLine, monitorRejected, newKey, noInstance, startedLine, untilStopped, waitUntilHealthy } from './worker/start.js'
@@ -80,9 +80,9 @@ export class DemoPlaces extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(Math.max(...until))
   }
 
-  /** RPC: whether `who` finds no place; undefined, a visitor with no server yet. */
-  look(who: string | undefined): Full | null {
-    return look(this.#held(), who, Date.now())
+  /** RPC: how the places stand for `who`; undefined, a visitor with no server yet. */
+  look(who: string | undefined): PlacesNow {
+    return stand(this.#held(), who, Date.now())
   }
 
   /** RPC: a place for `who`: null, it is held; else that none is free. */

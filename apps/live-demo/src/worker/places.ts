@@ -20,6 +20,12 @@ export interface Full {
   freeInMinutes: number
 }
 
+/** How the places stand for one visitor: how many are free, and, where that is none and they hold none, when the next is. */
+export interface PlacesNow {
+  free: number
+  full: Full | null
+}
+
 /** `held` without the places whose time is up. */
 export function current(held: Held, now: number): Held {
   return Object.fromEntries(Object.entries(held).filter(([, until]) => until > now))
@@ -35,6 +41,11 @@ export function look(held: Held, who: string | undefined, now: number): Full | n
   const until = Object.values(taken)
   if (until.length < MAX_INSTANCES || (who !== undefined && who in taken)) return null
   return { freeInMinutes: Math.max(1, Math.ceil((Math.min(...until) - now) / 60_000)) }
+}
+
+/** How the places stand for `who`: a running server uncounted for a while may make them one more than there are, and none is free then. */
+export function stand(held: Held, who: string | undefined, now: number): PlacesNow {
+  return { free: Math.max(0, MAX_INSTANCES - Object.keys(current(held, now)).length), full: look(held, who, now) }
 }
 
 /** `who`'s place, held from now: one already theirs, or a free one -- or none, and nothing is held for them. */

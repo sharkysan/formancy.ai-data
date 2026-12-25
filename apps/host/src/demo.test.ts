@@ -56,10 +56,10 @@ describe('the session', () => {
   test("lists the Worker's people, asked once with a GET that carries no token", async () => {
     const worker = door()
     const session = demoSession(worker.fetch, PREFIX)
-    expect(await session.personas()).toEqual({ ok: true, value: sessionIndex() })
+    expect(await session.personas()).toEqual({ ok: true, value: sessionIndex(null) })
     // Sign out shows the people again; they are not asked for again, since
     // the Worker answers constants.
-    expect(await session.personas()).toEqual({ ok: true, value: sessionIndex() })
+    expect(await session.personas()).toEqual({ ok: true, value: sessionIndex(null) })
     expect(worker.sent.map((sent) => [sent.method, sent.path, sent.headers['authorization'], sent.body])).toEqual([
       ['GET', `${PREFIX}/session`, undefined, undefined],
     ])
@@ -141,6 +141,6 @@ describe('the session', () => {
     }, PREFIX)
     expect((await session.personas()).ok).toBe(false)
     fail = false
-    expect(await session.personas()).toEqual({ ok: true, value: sessionIndex() })
+    expect(await session.personas()).toEqual({ ok: true, value: sessionIndex(null) })
   })
 })

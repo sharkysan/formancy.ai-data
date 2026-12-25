@@ -38,13 +38,14 @@ describe('the session', () => {
   // from personas.ts: the same sentences the policy is derived beside, and
   // the idle time the Durable Object sets, not a copy of either.
   test("lists the personas and the idle time, from personas.ts and the Worker's limits", () => {
-    expect(sessionIndex()).toEqual({
+    expect(sessionIndex(null)).toEqual({
       personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
       idleMinutes: IDLE_MINUTES,
+      free: null,
       full: null,
     })
-    expect(sessionIndex({ freeInMinutes: 3 }).full).toBe(fullSaid({ freeInMinutes: 3 }))
-    expect(sessionIndex().personas.map(({ id }) => id)).toEqual(['clara', 'otto', 'vera', 'nora'])
+    expect(sessionIndex({ free: 0, full: { freeInMinutes: 3 } })).toMatchObject({ free: 0, full: fullSaid({ freeInMinutes: 3 }) })
+    expect(sessionIndex(null).personas.map(({ id }) => id)).toEqual(['clara', 'otto', 'vera', 'nora'])
   })
 
   test('reads a sign-in naming a known persona, sent from the page', async () => {

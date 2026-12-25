@@ -268,10 +268,11 @@ describe('a start Cloudflare has no instance for is started again (0087)', () =>
 
 describe('the demo’s places are counted, and a visitor told at once when none is free (0221)', () => {
   const cookieOf = (answer) => answer.headers.get('set-cookie')?.split(';')[0]
+  /** The page's list, for whoever holds `cookie`. */
+  const list = async (stand, cookie) =>
+    (await worker.fetch(new Request(`https://formancy.ai${PREFIX}/session`, { headers: cookie === undefined ? {} : { cookie } }), stand.env)).json()
   /** What the page's list says of the places, for whoever holds `cookie`. */
-  const full = async (stand, cookie) =>
-    (await (await worker.fetch(new Request(`https://formancy.ai${PREFIX}/session`, { headers: cookie === undefined ? {} : { cookie } }), stand.env)).json())
-      .full
+  const full = async (stand, cookie) => (await list(stand, cookie)).full
   const settled = async (stand) => {
     for (const { state } of stand.objects.values()) await state.settled()
   }
@@ -290,6 +291,19 @@ describe('the demo’s places are counted, and a visitor told at once when none 
     }
     return { stand, containers, cookies }
   }
+
+  // The one sign, before all are taken, that the count counts at all: a
+  // binding that answers nothing would say null here, and let everybody in.
+  test('the list says how many are free, and that the count did not answer', async () => {
+    const stand = durableObjects(DemoServer, DemoPlaces, () => new Container())
+    expect((await list(stand)).free).toBe(MAX_INSTANCES)
+    await signIn(stand)
+    expect((await list(stand)).free).toBe(MAX_INSTANCES - 1)
+    stand.env.PLACES.get = () => {
+      throw new Error('the count is gone')
+    }
+    expect((await list(stand)).free).toBeNull()
+  })
 
   // Cloudflare refuses the eleventh start only by never giving it an
   // instance, which the Worker waits a minute for: the page now says so

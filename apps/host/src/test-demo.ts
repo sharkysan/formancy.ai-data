@@ -122,9 +122,10 @@ export function demoDoor(plane: Pick<Plane, 'fetch' | 'demoKey'>): DemoDoor {
       headers.set('sec-fetch-mode', 'cors')
       headers.set('sec-fetch-dest', 'empty')
       if (cookie !== undefined && url.origin === DEMO_ORIGIN && url.pathname.startsWith(`${PREFIX}/`)) headers.set('cookie', `${COOKIE_NAME}=${cookie}`)
-      const answer = await handle(new Request(url, { method, headers, ...(body === undefined ? {} : { body }) }), named, async (name) =>
-        name !== undefined && running.has(name) ? null : full,
-      )
+      const answer = await handle(new Request(url, { method, headers, ...(body === undefined ? {} : { body }) }), named, async (name) => ({
+        free: full === null ? 1 : 0,
+        full: name !== undefined && running.has(name) ? null : full,
+      }))
       signal?.throwIfAborted()
       const set = answer.headers.get('set-cookie')
       if (set !== null) cookie = cookieValue(set) ?? cookie

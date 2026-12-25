@@ -12,7 +12,7 @@ import { demoFull, jsonAnswer, startFailed } from './answers.js'
 import { instanceCookie } from './cookie.js'
 import { IDLE_MINUTES, SIGN_IN_BYTES } from './limits.js'
 import { fullSaid } from './places.js'
-import type { Full } from './places.js'
+import type { Full, PlacesNow } from './places.js'
 
 /** What the page lists: each persona with the sentence that says what their role grants. */
 export interface PersonaCard {
@@ -21,10 +21,11 @@ export interface PersonaCard {
   description: string
 }
 
-/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request, and what to read where no place is free for one (0221), null where one is. */
+/** `GET /data/demo/session`: who a visitor may be, how long their server outlives their last request, how many places are free (0221), null where the count did not say, and what to read where none is for this visitor. */
 export interface SessionIndex {
   personas: PersonaCard[]
   idleMinutes: number
+  free: number | null
   full: string | null
 }
 
@@ -33,10 +34,12 @@ export type SignInResult = { ok: true; token: string; expiresAt: number } | { ok
 
 export type SignInRequest = { ok: true; persona: Persona } | { ok: false; answer: Response }
 
-export function sessionIndex(full: Full | null = null): SessionIndex {
+export function sessionIndex(places: PlacesNow | null): SessionIndex {
+  const full = places?.full ?? null
   return {
     personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
     idleMinutes: IDLE_MINUTES,
+    free: places?.free ?? null,
     full: full === null ? null : fullSaid(full),
   }
 }
