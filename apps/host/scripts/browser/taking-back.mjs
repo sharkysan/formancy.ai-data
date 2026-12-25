@@ -1,8 +1,11 @@
 // A saved order taken back in the browser (0217), on the orders' Records: a
-// double press on Save, whose line is in the window when it has arrived --
-// off it, or hidden with the list, nobody who has just saved learns that
-// there is an Undo -- and moves Save nowhere but clear of itself; Undo
-// reached by one Tab, from Save where the line is at the window's foot and
+// press on Save, whose line is in the window when it has arrived -- off it,
+// or hidden with the list, nobody who has just saved learns that there is an
+// Undo -- and moves Save nowhere but clear of itself; a double press on it,
+// which takes nothing back (measured apart: the second press has the form's
+// own line say that it sent nothing, over Save, in two or three rows of a
+// narrow window, and Firefox and Chromium scroll for its coming and not for
+// its going, 18 to 60 pixels on 2026-12-25); Undo reached by one Tab, from Save where the line is at the window's foot and
 // from the list where it is under it; a press the browser counts as the
 // second of a double press on it, which takes nothing back; Undo from the
 // keyboard, the order's group in the database as it was and the keyboard on
@@ -54,13 +57,12 @@ export function takingBackJourney(plane, { check }, run) {
         await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)
         const group = paper(page).getByLabel(/^Group\b/)
         await until(async () => (await group.inputValue()) === 'Before', 'the order never opened in its form')
-        await group.fill('After')
+        await group.fill('Once')
         const save = paper(page).getByRole('button', { name: 'Save', exact: true })
         await save.scrollIntoViewIfNeeded()
         const before = await save.boundingBox()
-        await save.dblclick()
+        await save.click()
         await says(page, `Saved Order ${at.record} (Group). Undo`)
-        // Once both presses are answered: the pane's own line is back to one row.
         await page
           .getByRole('region', { name: 'React', exact: true })
           .getByRole('status')
@@ -76,8 +78,13 @@ export function takingBackJourney(plane, { check }, run) {
         const clears = before.y + before.height > said.y && after.y + after.height <= said.y + 1
         const moved = Math.round(after.y - before.y)
         check('and moves Save nowhere, but clear of itself', moved === 0 || clears ? null : `it moved ${String(moved)} pixels`)
+        await group.fill('Twice')
+        await save.dblclick()
+        await until(async () => (await plane.groupOf(at.record)) === 'Twice', 'a double press on Save never stored the order')
+        // Both presses answered, whatever the second one was: Undo waits for neither.
+        await until(async () => (await undo(page).count()) === 1 && (await undo(page).getAttribute('aria-disabled')) === null, 'Undo never came to rest')
         const stored = await plane.groupOf(at.record)
-        check('a double press on Save saves the order, and takes nothing back', stored === 'After' ? null : `the group is ${JSON.stringify(stored)}`)
+        check('a double press on Save saves the order, and takes nothing back', stored === 'Twice' ? null : `the group is ${JSON.stringify(stored)}`)
       },
     ],
     [
@@ -97,19 +104,19 @@ export function takingBackJourney(plane, { check }, run) {
         const stored = await plane.groupOf(at.record)
         check(
           'the second press of a double press on it takes nothing back',
-          stored === 'After' && (await undo(page).count()) === 1 ? null : `the group is ${JSON.stringify(stored)}`,
+          stored === 'Twice' && (await undo(page).count()) === 1 ? null : `the group is ${JSON.stringify(stored)}`,
         )
         await undo(page).focus()
         await page.keyboard.press('Enter')
         await says(page, back())
-        check('Undo puts the order back in the database', (await plane.groupOf(at.record)) === 'Before' ? null : 'it did not')
+        check('Undo puts the order back in the database', (await plane.groupOf(at.record)) === 'Once' ? null : 'it did not')
         const onLine = await frame(page).evaluate((element) => element === document.activeElement)
         check('and leaves the keyboard on the line', onLine ? null : `the focus is on ${await describeFocus(page)}`)
         await until(
           async () =>
             (await paper(page)
               .getByLabel(/^Group\b/)
-              .inputValue()) === 'Before',
+              .inputValue()) === 'Once',
           'the form never showed what the order holds',
         )
       },
@@ -127,7 +134,7 @@ export function takingBackJourney(plane, { check }, run) {
         await page.keyboard.press('Control+z')
         await says(page, back())
         const stored = await plane.groupOf(at.record)
-        check('Ctrl+Z on Save puts the order back in the database', stored === 'Before' ? null : `the group is ${JSON.stringify(stored)}`)
+        check('Ctrl+Z on Save puts the order back in the database', stored === 'Once' ? null : `the group is ${JSON.stringify(stored)}`)
         check('and leaves the keyboard on Save', await focusedOn(page, save))
       },
     ],

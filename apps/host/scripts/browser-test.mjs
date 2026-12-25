@@ -152,10 +152,11 @@
 //     row's first cell and on the line that its changes are kept, the
 //     keyboard still on the cell, axe passing the page with that mark
 //     drawn and its contrast decided;
-//   - a save taken back (0217): its line in the window after a double press
-//     on Save, which moves nothing under the pointer; Undo one Tab from Save
-//     or the list, a second press on it doing nothing; the order as it was in
-//     the database, the keyboard on the line; and Ctrl+Z on Save the same;
+//   - a save taken back (0217): its line in the window, moving nothing under
+//     the pointer on Save, and a double press on Save taking nothing back;
+//     Undo one Tab from Save or the list, a second press on it doing nothing;
+//     the order as it was in the database, the keyboard on the line; and
+//     Ctrl+Z on Save the same;
 //   - a lookup edited in its cell (0181): F2 on the open row's Customer,
 //     and on the new record's row's, puts the keyboard in a combobox inside
 //     the well, ArrowDown opens its list with the keyboard still in the
