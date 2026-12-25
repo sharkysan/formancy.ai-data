@@ -615,7 +615,7 @@ Held by `packages/data-core/src/records/plan-delete.test.ts` and
 `cascade.integration.test.ts`; `routes/runtime-deletes.test.ts`;
 `packages/data-client/src/deletes.integration.test.ts`; and
 `apps/host/src/delete.test.tsx` and `unknown-delete.test.tsx`. What it
-costs: one record at a time, no undo; two presses for every delete; a row's
+costs: one record at a time, no undo of a delete; two presses for every one; a row's
 Delete is as old as its page, stale for a record changed since (0053).
 
 ## 6.8 Searching a lookup
@@ -1616,7 +1616,8 @@ request over the choice at a time (§11).
    replaced form's.
 5. Stored, the row takes what is stored and its version in place
    (`rowNode.setData`) and no page is read again; a lookup it changed is
-   asked for its label. Not stored, the row's first cell says so, the line
+   asked for its label; and the line of the last save says that it was saved, with its Undo ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
+   Not stored, the row's first cell says so, the line
    why, and an invalid one puts the keyboard back in its first invalid
    cell's editor.
 
@@ -1864,3 +1865,50 @@ table an earlier line of the page creates found by no label; a lost answer read 
 answered it, for ten minutes; and a form with more lookup fields than
 `LINES_LOOKUP_FIELDS` allows for whose page's answer a proxy could cut
 (§11).
+
+## 6.23 Taking the last save back
+
+1. A pane whose save the server stored tells the open form's last save
+   (`apps/host/src/last-save.ts`), which asks the session what the save
+   changed (`change` in `session.ts`): the answers the form was opened or last
+   saved with, those the record holds now, the version it was left at, and the
+   rows saved with it. `take-back.ts` answers what would put it back, or why something of it cannot go: a field written and not read, a state with no move
+   back in the form's `moves`, a version that ended, a row added or deleted
+   ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
+   The line (`last-save-line.tsx`) names what was saved and what of it changed,
+   with Undo where there is something to send, and why there is none where there
+   is not. It is under the list where the list is beside the record or alone in
+   the window, and at the window's foot otherwise (`form-view.tsx`).
+2. Every part of the form writes through a client that tells of each write
+   (`hear-writes.ts`). Undo waits while one is out, and one that was done, or
+   may have been, ends the offer; a refusal does not, nor does a save of the
+   same record, over the version the last one left, that changed nothing.
+3. Undo pressed, by its button or by Ctrl+Z outside a text
+   field (`undo-key.ts`), sends
+   what goes back, and nothing typed since, at the version
+   the save left: `records/update`, or `records/save` where rows went with it.
+   Every form the guard knows that holds the record at that version is saving
+   while it is out. The server decides it as any save: the policy, the state's
+   move, each selection that differs from the record as read under its lookup's
+   condition, the version (§6.6).
+4. Stored, each form that holds the record takes it by the rule a save's own
+   answer has (`stored-answers.ts`), what was typed since staying, and its pane
+   tells its owner of a save, so that a grid, a crumb and a section's condition
+   follow; where no form drawn holds it, each list of the form's records is read
+   again. Refused, nothing changes and the line says why; a stale one in the page's
+   own words, the lists read again and the saved record offered to a form that
+   still holds the one before.
+5. Lost, it is sent no second time
+   ([0031](../decisions/0031-an-answer-lost-after-a-write-is-unknown.md)). Check
+   whether it was taken back is one read: still at the version sent, Undo is
+   there again; moved on, the line says so and the form offers the saved record.
+   The guard asks about one out, or lost and not checked, on another form and on
+   Sign out.
+
+Held without a database by `apps/host/src/take-back.test.ts`,
+`last-save.test.ts`, `hear-writes.test.ts` and `last-save-line.test.tsx`, on
+both engines by `take-back-page.test.tsx`, and in the browsers by
+`apps/host/scripts/browser/taking-back.mjs`; the last two were written without a
+database, and CI is their first run. What it costs: the last save alone, an Undo
+offered that the server may refuse, triggers run again and stamps made anew, and
+a line over the window's foot until the next thing is done (§11).

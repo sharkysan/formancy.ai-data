@@ -19,6 +19,8 @@ export interface PaneEntry {
   /** `master` for the record's panes, or a child section's key. */
   owner: string
   renderer: Renderer | null
+  /** The pane's session, whose form an Undo of its record's last save goes into (0217); none for what no pane draws. */
+  session?: Session
   /** How the notice names the pane's record: "Order k1:1003", "New Order line". */
   name: () => Said
   /** What leaving it would lose, now. */
@@ -31,7 +33,7 @@ export interface PaneEntry {
 
 /** A session's pane as the guard knows it. */
 export function paneEntry(owner: string, session: Session, name: () => Said): PaneEntry {
-  return { owner, renderer: session.renderer, name, work: () => session.work(), discard: () => session.discard() }
+  return { owner, renderer: session.renderer, session, name, work: () => session.work(), discard: () => session.discard() }
 }
 
 export interface Registry {

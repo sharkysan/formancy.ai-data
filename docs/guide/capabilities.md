@@ -149,6 +149,13 @@ get*](../../README.md#what-you-get) is the short version, and
   One or two moves are buttons under it too, "Mark as shipped", which ask
   first and save the record, with whatever is typed into it
   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+- **The host page takes the last save back**: a line under the list, or at
+  the window's foot where the list is not in sight, says what was saved,
+  which fields, and offers Undo until the next thing is done, never on a
+  timer; Ctrl+Z outside a text field is that Undo. It is a second save at the version the first left, under the same
+  policy, checks and audit, and only where everything the first changed can
+  go back, and says why where it cannot; a record changed since is left as it is
+  ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
 - **Keeps presentation as a patch over the generated form** -- labels,
   help text, order, full width, a field moved to another generated
   section, and a field's starting value -- carried through a regeneration
@@ -677,7 +684,7 @@ get*](../../README.md#what-you-get) is the short version, and
   other typed, and which cells are edited is the copy the form draws the
   record with. A row is saved when it is left -- another row, Tab past its
   last cell, Enter -- by the form's own Save, and stored in place with no
-  page read again; one not stored says so in its first cell and on the
+  page read again, said with its Undo; one not stored says so in its first cell and on the
   grid's line. One draft at a time, and a row saved keeps its place until
   the page is read again.
 - **A new record is a row under the page**, since

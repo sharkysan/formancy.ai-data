@@ -703,7 +703,16 @@ steps a record's state offers and every word of them, and
 for both renderers, through a portal into the element each keeps under the
 state's control -- the Angular half told where through `src/angular-step.ts`,
 and the second press of a double press passed over by `src/second-press.ts` -- while `src/pane.tsx` saves a step as its Save saves
-([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)); `src/download.tsx` is Download CSV in the head of the Records
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)); `src/take-back.ts` is what of a save can go
+back and every sentence said of it, `src/rows-back.ts` the same of the rows
+saved with a record, `src/last-save.ts` the open form's last save, held in
+memory, its Undo sent and its answer taken into every form that holds the
+record, by the rule `src/stored-answers.ts` holds for a save's own answer too,
+`src/hear-writes.ts` the client every part of the form writes through, which
+ends the offer with the next write, `src/last-save-line.tsx` the line on both
+pages, which `src/form-view.tsx` puts under the list or at the window's foot,
+and `src/undo-key.ts` Ctrl+Z over the page
+([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)); `src/download.tsx` is Download CSV in the head of the Records
 panel and of each child section, and `src/save-file.ts` hands the file to
 the browser through an object URL and a clicked `<a download>`
 ([0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md)); `src/guard.ts` and `src/leave.ts` are one guard over every way

@@ -192,7 +192,7 @@ describe.each(['react', 'angular'] as const)('a record’s next step under %s', 
     await user.click(await screen.findByRole('button', { name: 'Mark as shipped' }, ARRIVES))
     await waitFor(() => expect(document.activeElement).toBe(question()))
     expect(question().closest('[data-formancy-field-path="status"]')).not.toBeNull()
-    expect(paragraphs(question())).toContain('Status goes from Placed to Shipped, and the record is saved at once. There is no undo.')
+    expect(paragraphs(question())).toContain('Status goes from Placed to Shipped, and the record is saved at once. You cannot move it straight back.')
     expect(await audit()).toEqual([])
     expect(unnamed()).toEqual([])
     await user.tab()

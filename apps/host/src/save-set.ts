@@ -3,7 +3,6 @@ import type {
   DataClient,
   FormRecord,
   PublishedForm,
-  SaveBody,
   SaveChange,
   SaveOutcome,
   SavePart,
@@ -14,11 +13,12 @@ import type {
 import type { ChildForm } from './children.js'
 import { clearedSince } from './cleared.js'
 import { listed } from './grid-datasource.js'
+import { rowsBack, rowsRestored } from './rows-back.js'
 import { boundSaid, changesSaid, countsOf, markOf, mayOf } from './rows-said.js'
 import { createSession, NEWER } from './session.js'
 import type { SaveResult, Session } from './session.js'
 import { withoutField } from './widgets.js'
-import type { RowsHeld, WithRows } from './with-rows.js'
+import type { RowsHeld, TakenRows, WithRows } from './with-rows.js'
 
 /*
  * The rows of a record's together children (0155), as the page holds them
@@ -118,12 +118,6 @@ export interface ChildRows {
   /** What the tab's line adds after a refusal about the child as a whole, or a row. */
   note: string | null
   focus: FocusAsk | null
-}
-
-/** The rows' changes one save takes, as they were when Save was pressed. */
-export interface TakenRows {
-  body: SaveBody['rows']
-  sent: Array<{ child: string; changes: Array<{ row: string; kind: 'create' | 'update' | 'delete'; answers: Record<string, unknown> | null }> }>
 }
 
 /** Whether two answers are the same value: answers are JSON, so their JSON is. */
@@ -441,7 +435,7 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
           } else {
             const answers = answersOf(child, first, 'update')
             changesOf.push({ update: { record: row.key, version: row.version ?? '', answers } })
-            sent.push({ row: row.key, kind: 'update', answers })
+            sent.push({ row: row.key, kind: 'update', answers, was: row.stored })
           }
         }
         child.note = null
@@ -480,6 +474,11 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
         child.note = null
         void list(child)
       }
+    },
+    back: (taken, saved) => rowsBack(children, taken, saved),
+    restored(sent, saved) {
+      rowsRestored(children, sent, saved)
+      notify()
     },
     async keep(record) {
       await Promise.all(under(record).map((child) => list(child, true)))

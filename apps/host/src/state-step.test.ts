@@ -52,11 +52,22 @@ describe('the steps a state offers', () => {
       field: 'status',
       from: 'Placed',
       steps: [
-        { to: 'shipped', answer: 'shipped', label: 'Shipped' },
-        { to: 'cancelled', answer: 'cancelled', label: 'cancelled' },
+        { to: 'shipped', answer: 'shipped', label: 'Shipped', returns: false },
+        { to: 'cancelled', answer: 'cancelled', label: 'cancelled', returns: false },
       ],
     })
-    expect(at('draft')).toEqual({ field: 'status', from: 'draft', steps: [{ to: 'placed', answer: 'placed', label: 'Placed' }] })
+    expect(at('draft')).toEqual({ field: 'status', from: 'draft', steps: [{ to: 'placed', answer: 'placed', label: 'Placed', returns: false }] })
+  })
+
+  // Whether the person may move it straight back, which its question says
+  // where they may not: an Undo of that save is not offered either (0217).
+  test('know whether there is a move back', () => {
+    const back: Moves = { ...MOVES, moves: [...MOVES.moves, { from: 'placed', to: 'draft' }, { from: 'cancelled', to: 'placed' }] }
+    expect(at('draft', back)?.steps.map(({ to, returns }) => [to, returns])).toEqual([['placed', true]])
+    expect(at('placed', { ...back, moves: back.moves.filter(({ to }) => to !== 'draft') })?.steps.map(({ to, returns }) => [to, returns])).toEqual([
+      ['shipped', false],
+      ['cancelled', true],
+    ])
   })
 
   // Nothing to offer: no moves held by the policy, a state that goes
@@ -105,7 +116,7 @@ describe('the steps a state offers', () => {
     expect(stepsFrom(stages, withMoves(FORM, stages, '1'), { stage: 1 })).toEqual({
       field: 'stage',
       from: '1',
-      steps: [{ to: '2', answer: 2, label: 'Packed' }],
+      steps: [{ to: '2', answer: 2, label: 'Packed', returns: false }],
     })
   })
 })
@@ -141,11 +152,17 @@ describe('what a step says', () => {
   })
 
   // What is at stake, before it is done: from where to where, that it is
-  // saved at once, that nothing takes it back, and what else goes with it.
-  test('says from where to where it goes, and what is saved with it', () => {
-    expect(stepLead('Status', 'Placed', 'Shipped', false)).toBe('Status goes from Placed to Shipped, and the record is saved at once. There is no undo.')
-    expect(stepLead('Status', 'Placed', 'Shipped', true)).toBe(
-      'Status goes from Placed to Shipped, and the record is saved at once. There is no undo. Your other changes to the record are saved with it.',
+  // saved at once, that they cannot move it back where they cannot -- said
+  // of a move with a way back it would be untrue, since Undo takes that one
+  // back (0217) -- and what else goes with it.
+  test('says from where to where it goes, whether it can go back, and what is saved with it', () => {
+    const shipped = { label: 'Shipped', returns: false }
+    expect(stepLead('Status', 'Placed', shipped, false)).toBe(
+      'Status goes from Placed to Shipped, and the record is saved at once. You cannot move it straight back.',
+    )
+    expect(stepLead('Status', 'Draft', { label: 'Placed', returns: true }, false)).toBe('Status goes from Draft to Placed, and the record is saved at once.')
+    expect(stepLead('Status', 'Placed', shipped, true)).toBe(
+      'Status goes from Placed to Shipped, and the record is saved at once. You cannot move it straight back. Your other changes to the record are saved with it.',
     )
   })
 })

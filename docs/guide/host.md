@@ -22,11 +22,11 @@ The classic page has every tool in sight, each grid and the record in a
 panel, and is what a host application gets. The everyday page is for
 working through a list: one bar with the views, Search, As text, Display and
 New record; under it the list and the record side by side, filling the
-window; and at the list's foot its line, Previous and Next rows, Download and
-Import CSV, and, once records are chosen, what may be done with them. Everyday
-page, at the foot of Forms, goes there, and Page in Display goes back. What
-is open, typed, chosen and scrolled to stays, and the server is asked for
-nothing. Both are one workspace, so what follows holds on either; where it
+window; and at the list's foot what was saved last, its line, Previous and
+Next rows, Download and Import CSV, and, once records are chosen, what may be
+done with them. Everyday page, at the foot of Forms, goes there, and Page in
+Display goes back. What is open, typed, chosen and scrolled to stays, and the
+server is asked for nothing. Both are one workspace, so what follows holds on either; where it
 names a place, it is the classic page's. Display holds what the classic page
 keeps in three places: Density, Layout, and the grid's Columns.
 
@@ -167,13 +167,36 @@ Where the policy holds a record's state to its moves and you may move it to
 one or two others from where it is, a button for each stands under the
 state: "Mark as shipped". It asks first, under the button, with the keyboard
 on the question: Tab reaches Keep it, then the answer, and Escape is Keep
-it. With anything typed into the record, or a row saved with it changed, it
-is "Save and mark as shipped", and one save stores both. That save is
+it. The question says "You cannot move it straight back." where you may not.
+With anything typed into the record, or a row saved with it changed, it is
+"Save and mark as shipped", and one save stores both. That save is
 Save's, and so is what the page says of it; where nothing could be sent --
 a required field empty, say -- the state goes back to where it was. A new
 record has no step, nor has one that may go to three states or more, and
 the next step is there once you open the record again
 ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+Once you have saved a record, a line says so and names what you changed --
+"Saved Order `k1:63` (Order date)." -- with Undo beside it. It is under the
+list where the list is beside the record or alone in the window, one Tab from
+it, and at the window's foot everywhere else, on a phone too, one Tab from
+Save. It stays until you save, create, delete or run something else, open
+another form or sign out; opening another record, paging, sorting, filtering
+and changing the layout or the page leave it there. Undo saves once more: what
+your save changed goes back as it was, a row saved with the record too, and
+what you have typed since stays in the form, unsaved. The line then says what
+was taken back, and offers nothing further. Ctrl+Z, Cmd+Z on a Mac, is that
+Undo wherever the keyboard is but in a text field, unless you have typed
+something you have not saved: then, and in a text field, it takes back typing,
+as anywhere.
+
+A record somebody changed since is left as it is: "Not taken back: this record
+has changed since.", with Load the saved record beside it while the
+record is open, which drops what you have typed and not saved. Where any of a save cannot go back the line offers no Undo and says why:
+a field you write and may not read, a state you may not move back -- "You
+cannot move it back from shipped." -- a version that has ended, or a row added
+or deleted with the record. An Undo whose answer was lost is not sent again:
+Check whether it was taken back reads the record and says what it shows
+([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
 For each lookup of a record, the paper offers one Open per form you may
 read its record in -- "Open in Order (pg-order)" says the id where two
 forms share a title, and "Open Approved by in Employee" the lookup where
@@ -398,9 +421,9 @@ for its answer, as it does while you have pressed the form's Save
 yourself. A row whose typing in its cells you gave up with Escape is not
 saved by leaving it: what you typed in the form alone is asked about, as
 it always is. Saved, the row shows what is stored where it is, and the
-grid says "Saved Order `k1:9`." without reading the page again, so the
-row keeps its place until the page is read. Not saved, its first cell
-says so and the grid's line why: a stale save keeps its changes, which
+line of the last save says "Saved Order `k1:9` (Group)." with its Undo, the
+page not read again, so the row keeps its place until it is. Not saved, its
+first cell says so and the grid's line why: a stale save keeps its changes, which
 Load the saved record in the record's notice discards; an invalid one
 puts the keyboard back in the cell to fix and names the rest, which the
 form shows. Under Both the grid edits the React form; in Drill down every
@@ -684,8 +707,9 @@ A loaded record is drawn for its update: a field written on create only
 account -- is disabled there, and writable on a new record
 ([0122](../decisions/0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md)).
 
-What it does not do yet: no undo, no deletion of chosen records past the
-page shown, no file of a record
+What it does not do yet: no undo past the last save, nor of a create, a
+delete, an action or a change of chosen records, no deletion of chosen
+records past the page shown, no file of a record
 and all its children at once, no copy of a record with its children, no
 update of records from a file, and no file created all or nothing; and
 on a record just created in the form, a field written on create only stays
