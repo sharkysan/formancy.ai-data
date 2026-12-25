@@ -13,8 +13,7 @@
     the prefix cut off).
   - `apps/host/src/words.test.tsx` -- a sentence of the page's names a record by
     its key, as plain text (with the token drawn, and with the key set as code),
-    and text and codes that look like a token are left alone (with each read as
-    one).
+    and text that looks like a token is left alone (with it read as one).
   - Each name built outside a sentence, in the file that builds it (each with
     its token left in): a row's box (`chosen-rows.test.ts`) and its Delete
     (`choose-column.test.tsx`), a row created under the page
@@ -69,9 +68,9 @@ reads nothing of the codec itself. What does not decode -- a token of a later
 codec -- is returned as it is, since it is still the only name there is.
 
 **A record is told from text by the page, never by its look.** A sentence's
-parts are text, `{ record: token }` or `{ code }` (`apps/host/src/leave.ts`), and
-only the second is decoded. A product somebody named `k1:38` keeps its name. No
-sentence sets a code today; one that does will not be read as a record.
+parts are text or `{ record: token }` (`apps/host/src/leave.ts`), and only the
+second is decoded: a product somebody named `k1:38` keeps its name. No sentence
+sets anything as code any more, so the part that did is gone.
 
 **A lookup's record is named by its label, and by its key where there is no
 label**: not read yet, or of a record this person may not see. So it is in its

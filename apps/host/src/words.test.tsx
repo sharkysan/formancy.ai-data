@@ -28,7 +28,7 @@ describe('Words', () => {
 
   // Text a person typed, or an id, may start as a token does. Cut on its
   // looks, a product called k1:38 would be said to be called 38.
-  test('text and a code are said as they are, whatever they look like', () => {
-    expect(drawn(['Name: ', 'k1:38', ', in ', { code: 'k1:38' }])).toEqual({ text: 'Name: k1:38, in k1:38', code: ['k1:38'] })
+  test('text is said as it is, whatever it looks like', () => {
+    expect(drawn(['Name: ', 'k1:38', ', order ', { record: 'k1:38' }])).toEqual({ text: 'Name: k1:38, order 38', code: [] })
   })
 })

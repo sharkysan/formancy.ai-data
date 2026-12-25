@@ -74,11 +74,10 @@ export const WORK: Readonly<Record<Work, string>> = {
 export const RENDERER_NAMES: Readonly<Record<Renderer, string>> = { react: 'React', angular: 'Angular' }
 
 /**
- * A sentence of the page's: text; a record by its token, said as the key the
- * list shows it by (0218); and a code or id, said as it is -- one that merely
- * looks like a token is never read as one.
+ * A sentence of the page's: text, said as it is, though it look like a token;
+ * and a record by its token, said as the key the list shows it by (0218).
  */
-export type Said = ReadonlyArray<string | { record: string } | { code: string }>
+export type Said = ReadonlyArray<string | { record: string }>
 
 /** Every way a person can ask the workspace to leave what it shows. `owner` names a child section. */
 export type LeaveRequest =
