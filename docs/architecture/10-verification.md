@@ -621,6 +621,18 @@ No test holds the Drill down levels that hold a chosen record other than
 the open one: the fixture has no form that is its own child and may be
 deleted.
 
+A save taken back ([0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md))
+was written on 2026-12-25 without a database. What needs none ran and was
+watched failing, each rule broken on its own: what goes back and what cannot,
+and every sentence of the line (`apps/host/src/take-back.test.ts`); what is
+sent, what its answer does to the forms and the lists that hold the record,
+when the offer ends and when it waits, and a lost answer
+(`last-save.test.ts`, over real sessions); that every write of the client is
+heard (`hear-writes.test.ts`); and the page itself over records from memory,
+on both pages and under both renderers (`last-save-line.test.tsx`). What the
+engines store of an Undo (`take-back-page.test.tsx`) and the browser's walk
+over one had their first run in CI.
+
 The open record edited in its row of the Records grid
 ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)) was written on 2026-11-27 without a database. What needs none ran
 and was watched failing with its rule taken out: which cells are edited
@@ -1129,6 +1141,12 @@ Keep it, when a rule of `host.css` reaches a paper with a step on it, and
 when a step taken with a note typed does not leave both in the database and
 the keyboard on the state (`apps/host/scripts/browser/stepping.mjs`,
 [0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+It fails when the line that says what was saved moves Save as it arrives,
+when a double press on Save, or the second of one on Undo, takes the save
+back, when one Tab from the list does not reach Undo, and when Undo does not
+leave the order as it was in the database and the keyboard on the line
+(`apps/host/scripts/browser/taking-back.mjs`,
+[0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md)).
 The studio's fails when the Choose step is not measured clean at every
 width with a rowversion order's touch column chosen, an order's lines
 saved with it and a delivery's pin refused under the box; when a touch

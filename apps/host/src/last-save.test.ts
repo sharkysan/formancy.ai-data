@@ -157,10 +157,10 @@ describe('when nothing is offered', () => {
   // A person called away comes back to it: an offer that goes by itself is
   // one a slow reader never gets (WCAG 2.2.1).
   test('it does not go by itself', async () => {
+    vi.useFakeTimers()
     const data = memory()
     const { last, session } = page(data)
     await save(last, session, { notes: 'typed' })
-    vi.useFakeTimers()
     vi.advanceTimersByTime(24 * 60 * 60 * 1000)
     expect(last.now().offer).toBe('undo')
   })
@@ -392,6 +392,7 @@ describe('a save that carried the record’s rows (0155)', () => {
 
   /** Order 1 with two lines, saved together, through a client that stores both and says so. */
   async function withLines(): Promise<{
+    data: Memory
     last: LastSave
     session: Session
     set: ReturnType<typeof createSaveSet>
@@ -438,7 +439,7 @@ describe('a save that carried the record’s rows (0155)', () => {
     session.open(data.stored('k1:1'))
     const child = set.child(LINES, 'lines', 'k1:1')
     await set.list(child)
-    return { last, session, set, child, bodies, lines }
+    return { data, last, session, set, child, bodies, lines }
   }
 
   /** A line's quantity typed into its forms, as the person types it into one and the other follows. */
@@ -499,5 +500,36 @@ describe('a save that carried the record’s rows (0155)', () => {
     added.set.drafts(added.child, row)[0]?.opened().engine.setValue(['quantity'], 4)
     await save(added.last, added.session, { notes: 'typed' })
     expect(added.last.now().offer).toBeNull()
+  })
+
+  // Typed into while its save was out, a line is a draft of what it held
+  // before that save: an Undo could not tell the typing it must keep from
+  // the quantity it must put back.
+  test('offers nothing where a line was typed into while its save was out', async () => {
+    const { data, last, session, set, child } = await withLines()
+    type(set, child, 0, 5)
+    data.hold()
+    const saving = save(last, session)
+    await vi.waitFor(() => expect(data.sent).toHaveLength(1))
+    type(set, child, 0, 6)
+    data.answer()
+    await saving
+    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:1' }, '.'], offer: null })
+    expect(set.pending(child)).toBe(true)
+  })
+
+  // Listed again while the Undo was out, a line may be further on than its
+  // answer: taken in, the page would show what somebody has since changed.
+  test('leaves a line listed since at another version as it was listed', async () => {
+    const { set, child, lines } = await withLines()
+    Object.assign(lines[0] as FormRecord, { version: '9', answers: { order: 'k1:1', quantity: 90 } })
+    await set.list(child)
+    const back = { record: 'k1:1,1', version: '2', answers: { quantity: 1 } }
+    const stored = { ...back, version: '3', answers: { order: 'k1:1', quantity: 1 } }
+    set.rows.restored([{ form: 'line', field: 'order', changes: [{ update: back }] }], {
+      record: { record: 'k1:1', version: '3', answers: {} },
+      rows: [{ form: 'line', field: 'order', changes: [{ row: stored }] }],
+    })
+    expect(child.rows[0]).toMatchObject({ version: '9', stored: { answers: { quantity: 90 } } })
   })
 })

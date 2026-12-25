@@ -160,7 +160,8 @@ and [host page's](./docs/guide/host.md) pages picture them.
 
 ## What it does not do yet
 
-- No undo, and no file or copy of a record with its children.
+- No undo past the last save, and no file or copy of a record with its
+  children.
 - A lookup narrowed by another field is declared in a generation request;
   the studio has no control for it yet.
 - An action, or a change or a deletion of chosen records, covers at most

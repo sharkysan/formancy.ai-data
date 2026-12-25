@@ -1,12 +1,16 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
+import { createLastSave } from './last-save.js'
+import { LastSaveContext, LastSaveLine } from './last-save-line.js'
 import type { Page } from './page.js'
 import { PREFERENCES } from './prefs.js'
+import { createSession } from './session.js'
+import type { Session } from './session.js'
 import { MAY_HAVE_GONE, TYPED_SINCE, UNDO_WAITS } from './take-back.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
-import { MENU, memory } from './test-memory.js'
+import { MENU, memory, orderForm } from './test-memory.js'
 import type { Memory } from './test-memory.js'
 import { Workspace } from './workspace.js'
 
@@ -176,6 +180,34 @@ describe('Undo', () => {
     await waitFor(() => expect(undo().getAttribute('aria-disabled')).toBeNull(), ARRIVES)
     // The Undo of the second save is another button: the keyboard, on the first one's, is beside it and not on it.
     expect(focusedName()).toBe('Last save')
+  })
+
+  // The next save's line may be drawn in the one step that takes the last
+  // one's away: the same button would then stand for another save under a
+  // keyboard that came to it for the first.
+  test('is another button for another save, however soon it comes', async () => {
+    const data = memory()
+    const sessions: Session[] = []
+    const last = createLastSave({ client: data.client, sessions: () => sessions })
+    // Saved past the line's own client, so that nothing takes the first save's words away before the second's come.
+    const session = createSession({ client: data.client, formId: 'order', definition: orderForm(), renderer: 'react' })
+    sessions.push(session)
+    session.open(data.stored('k1:1'))
+    const saved = async (note: string): Promise<void> => {
+      const { engine } = session.opened()
+      engine.setValue(['notes'], note)
+      await session.save({ ok: engine.submit().ok, data: engine.value() })
+      last.saved(session)
+    }
+    render(
+      <LastSaveContext.Provider value={last}>
+        <LastSaveLine />
+      </LastSaveContext.Provider>,
+    )
+    await act(() => saved('typed'))
+    undo().focus()
+    await act(() => saved('typed again'))
+    expect({ offered: offered(), keyboard: focusedName() }).toEqual({ offered: true, keyboard: 'Last save' })
   })
 
   // What the person typed since stays in the form, and the line says that it

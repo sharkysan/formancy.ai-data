@@ -59,7 +59,8 @@ export type { OpenHow } from './grid-keys.js'
  * Given the open record's edit (use-grid-edit.ts, 0179) -- the Records
  * grid's alone -- the open row is drawn from the record's engine, its cells
  * edited there, and what F2, a double click and the keyboard leaving the
- * row do are the edit's; its line says what the row's save came to. Where
+ * row do are the edit's; its line says what a save of the row did not
+ * store, and what stands under the well (`under`) what it did (0217). Where
  * the detail holds a new record, the edit pins its row under the page, the
  * records created there above it until a page is drawn again (0180).
  *

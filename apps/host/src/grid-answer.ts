@@ -23,10 +23,11 @@ import { DECLINED_BY } from './words.js'
  * asked for its label; an invalid save's first invalid cell shown taking
  * the keyboard in its editor, the rest named on the line; and the line's
  * words for every other answer -- but for a row saved, which the line
- * under the list says with its Undo (last-save-line.tsx, 0217). A row asked for while the save was out
- * goes on only where it stored, and only from the form it was asked in.
- * Kept out of use-grid-edit.ts, which decides what a key or a press does
- * to the row, as what changes when what an answer does to it does.
+ * under the list says with its Undo (last-save-line.tsx, 0217). A row
+ * asked for while the save was out goes on only where it stored, and only
+ * from the form it was asked in. Kept out of use-grid-edit.ts, which
+ * decides what a key or a press does to the row, as what changes when what
+ * an answer does to it does.
  */
 
 /** The open record -- null for the new record the detail holds (0180) -- the session of the form the detail draws, and that form's engine and generation. */
