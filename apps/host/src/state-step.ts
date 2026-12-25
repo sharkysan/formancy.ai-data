@@ -24,6 +24,8 @@ export interface StateStep {
   answer: string | number
   /** What a person reads for it (`labelOf`). */
   label: string
+  /** Whether this person may move it straight back. */
+  returns: boolean
 }
 
 /** The steps a record offers: the state field, what a person reads for the state the record is stored in, and one or two moves from it. */
@@ -61,7 +63,7 @@ export function stepsFrom(moves: PublishedForm['moves'], drawn: FormSchema, stor
   }
   const steps = reached.flatMap((to) => {
     const answer = answerFor(to)
-    return answer === null ? [] : [{ to, answer, label: labelOf(moves, to) }]
+    return answer === null ? [] : [{ to, answer, label: labelOf(moves, to), returns: reachedFrom(moves, [to]).includes(from) }]
   })
   return steps.length === 0 ? null : { field: moves.field, from: labelOf(moves, from), steps }
 }
@@ -81,8 +83,8 @@ export const stepQuestion = (label: string, carries: boolean): string => `${step
 /** The answer that takes the step: worded apart from the button that asked, which stays on the page beside it. */
 export const stepAnswer = (label: string, carries: boolean): string => `${marks(carries)} it as ${inSentence(label)}`
 
-/** What is at stake, under the question: the field by its heading, from where to where, and what goes with it. */
-export function stepLead(field: string, from: string, to: string, carries: boolean): string {
-  const moved = `${field} goes from ${from} to ${to}, and the record is saved at once. There is no undo.`
+/** What is at stake, under the question: the field by its heading, from where to where, that there is no way back where there is none, and what goes with it. */
+export function stepLead(field: string, from: string, to: Pick<StateStep, 'label' | 'returns'>, carries: boolean): string {
+  const moved = `${field} goes from ${from} to ${to.label}, and the record is saved at once.${to.returns ? '' : ' You cannot move it straight back.'}`
   return carries ? `${moved} Your other changes to the record are saved with it.` : moved
 }

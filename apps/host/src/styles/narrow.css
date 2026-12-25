@@ -135,6 +135,16 @@
     max-height: clamp(14rem, 50dvh, 30rem);
   }
 
+  /* The record is under the list here too: the line under it keeps its place (records.css). */
+  .lanes[data-layout='side-by-side'] .last-save:not([data-said]) {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: var(--control-height);
+    overflow: visible;
+    clip-path: none;
+  }
+
   /* The records view alone: as tall as the window below the panel's top. */
   .lanes:is([data-layout='separate'], [data-layout='drill']) .grid-bench.master-bench {
     flex: none;

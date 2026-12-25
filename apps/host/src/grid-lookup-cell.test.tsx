@@ -12,6 +12,7 @@ import {
   control,
   gridSection,
   gridStatus,
+  lastSave,
   mount,
   newRecord,
   paper,
@@ -228,7 +229,7 @@ describe.each(ENGINES)('a lookup edited in its cell on $engine', (engine: Engine
     expect(document.activeElement).toBe(combobox(name))
     await shows(renderer, 'Customer', SECOND_CUSTOMER.name)
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toBe(`Saved Order ${record}.`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record}. Undo`), ARRIVES)
     expect(document.activeElement).toBe(cellOf(record, 'customer'))
     expect(cellOf(record, 'customer').textContent).toBe(SECOND_CUSTOMER.name)
     expect((await stored(formId, record))['customer']).toBe(second)

@@ -147,7 +147,7 @@
 //     for its field and record, which axe passes while it is open;
 //     Shift+Tab and Tab move it among the row's editable cells, past the
 //     one the record's form edits; Enter saves the row with the keyboard
-//     on its cell, the line saying so and the database holding it; Escape
+//     on its cell, the line under the list saying so and the database holding it; Escape
 //     gives the cell's edit up; and a stale save says Not saved in the
 //     row's first cell and on the line that its changes are kept, the
 //     keyboard still on the cell, axe passing the page with that mark

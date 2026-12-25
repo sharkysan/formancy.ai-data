@@ -186,7 +186,7 @@ export function StepRegion({
           <p id={`${idBase}-question`}>
             <strong>{stepQuestion(step.label, carries)}</strong>
           </p>
-          <p id={`${idBase}-lead`}>{stepLead(headingOf(session.definition, field), from, step.label, carries)}</p>
+          <p id={`${idBase}-lead`}>{stepLead(headingOf(session.definition, field), from, step, carries)}</p>
           {/* Said as it changes; the step's own save is said on the pane's line, so here it is only read. */}
           <p role="status" id={`${idBase}-status`}>
             {waits ? SAVE_OUT : ''}

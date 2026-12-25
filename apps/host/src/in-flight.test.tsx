@@ -17,6 +17,7 @@ import {
   dataRows,
   gridSection,
   gridStatus,
+  lastSave,
   load,
   mount,
   newRecord,
@@ -106,8 +107,8 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
   // A save the grid sent leaving the open row (0179) is the form's own:
   // while it is out the row says Saving…, the form's Save sends nothing and
   // says the previous save is not answered, F2 on the row says the save is
-  // waited for, and the page passes the floor; once answered, the row's
-  // line and the form both say it stored, and it is stored once. Two saves
+  // waited for, and the page passes the floor; once answered, the line
+  // under the list and the form both say it stored, and it is stored once. Two saves
   // of one draft at once would be two versions racing.
   test('a save the grid sent is the form’s: its Save is busy while it is out, F2 waits, and the floor holds', async () => {
     const notes = stamp('grid-held')
@@ -142,7 +143,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     expect(unnamed()).toEqual([])
     expect(holding.held).toHaveLength(1)
     holding.answer()
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Saved Order ${record}.`), { timeout: 15_000 })
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record}. Undo`), { timeout: 15_000 })
     await said('React', /^Saved\.$/)
     const stored = await plane.clerk.read(engine.formId, record)
     expect(stored.ok && stored.value.answers['group']).toBe('From the grid')

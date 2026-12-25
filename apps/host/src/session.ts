@@ -7,16 +7,18 @@ import type {
   LookupOperation,
   PublishedForm,
   Reconciliation,
+  SaveBody,
   SaveRecordChange,
   UnknownWrite,
   WriteOutcome,
 } from '@formancy/data-client'
 import type { Work } from './leave.js'
-import type { TakenRows } from './save-set.js'
+import type { SavedChange } from './take-back.js'
 import { recordOutcome } from './with-rows.js'
-import type { WithRows } from './with-rows.js'
+import type { Stored, TakenRows, WithRows } from './with-rows.js'
 import { clearedSince } from './cleared.js'
 import { drawnCopies } from './drawn-copies.js'
+import { storedInto } from './stored-answers.js'
 
 /*
  * One pane's session: the engine that holds a person's answers, the record
@@ -30,7 +32,10 @@ import { drawnCopies } from './drawn-copies.js'
  *   form stays editable while a save is in flight -- neither renderer holds
  *   input, at 0.3.0 to 0.17.0 -- so an answer the person changed since
  *   pressing Save is newer than the stored one: it is left as it is, and the
- *   result says that changes are not saved yet.
+ *   result says that changes are not saved yet. What a save changed is kept
+ *   (`change`) until the form is opened again, and an Undo of it (0217,
+ *   last-save.ts) is a save this form did not send: it is out as one
+ *   (`during`), and what it stored comes in by the same rule (`restored`).
  * - **stale** (409): nothing is touched. The person's draft stays in the
  *   form; `reload()` is the one way to the saved record, and it discards the
  *   draft. Nothing merges.
@@ -227,8 +232,10 @@ export function createSession({ client, formId, definition, renderer, namespace,
   let opened: Opened | undefined
   /** The answers as the form was opened or last saved: what "changed" is measured against. */
   let baseline: Record<string, unknown> = {}
+  /** What this form's last save changed (0217); null before one, and once the form is opened again. */
+  let lastChange: SavedChange | null = null
   /** The save in flight, and the generation of the form that sent it. */
-  let saving: { promise: Promise<SaveResult | null>; generation: number } | undefined
+  let saving: { promise: Promise<unknown>; generation: number } | undefined
   /** The last save of a form whose outcome is unknown, and whether it holds that form. */
   let lost: { write: UnknownWrite; generation: number; held: boolean } | undefined
   const lostHere = () => (lost !== undefined && lost.generation === opened?.generation ? lost : undefined)
@@ -263,6 +270,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
     })
     state = { record: token, version: record?.version ?? undefined, operation: operationFor(token), ...(follows === undefined ? {} : { follows }) }
     baseline = structuredClone(engine.value()) as Record<string, unknown>
+    lastChange = null
     opened = { engine, generation: (opened?.generation ?? 0) + 1 }
     notify()
     return engine
@@ -271,6 +279,16 @@ export function createSession({ client, formId, definition, renderer, namespace,
   function current(): Opened {
     if (opened === undefined) open()
     return opened as Opened
+  }
+
+  /** `stored`, the record as a save left it, taken into the form, which was sent as `sent` (stored-answers.ts): true where an answer changed since stays. */
+  function take(engine: FormEngine, sent: Record<string, unknown>, stored: FormRecord): boolean {
+    const { held, write, newer } = storedInto(engine.value() as Record<string, unknown>, sent, stored.answers, (key) => keys.has(key))
+    if (write !== null) engine.setValue([], write)
+    baseline = held
+    const record = stored.record ?? undefined
+    state = { record, version: stored.version ?? undefined, operation: operationFor(record) }
+    return newer
   }
 
   /**
@@ -315,26 +333,10 @@ export function createSession({ client, formId, definition, renderer, namespace,
       engine.applyServerErrors(problems)
       return { kind: 'invalid', message: outcome.message, ...(outcome.code === 'declined' ? { declined: true as const } : {}) }
     }
-    const now = engine.value() as Record<string, unknown>
-    let newer = false
-    // What the record now holds, as the form would show it: what was
-    // submitted, in the stored spelling where the server says one.
-    const held: Record<string, unknown> = { ...submitted }
-    const stored: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(outcome.value.answers)) {
-      if (!keys.has(key)) continue
-      held[key] = value
-      if (same(now[key], submitted[key])) stored[key] = value
-      else newer = true
-    }
-    // In one write, holding every answer: a write of an answer a lookup's
-    // list reads clears the choice it narrows unless the same write holds
-    // that choice too (formancy.ai 0253), so the region in its stored
-    // spelling written alone would clear the town the record holds (0193).
-    if (Object.entries(stored).some(([key, value]) => !same(now[key], value))) engine.setValue([], { ...now, ...stored })
-    baseline = held
-    const record = outcome.value.record ?? undefined
-    state = { record, version: outcome.value.version ?? undefined, operation: operationFor(record) }
+    const before = baseline
+    const newer = take(engine, submitted, outcome.value)
+    const { record, version } = outcome.value
+    lastChange = created || record === null || version === null ? null : { record, version, before, after: baseline, rows: [] }
     const message = said(outcome, created)
     return { kind: created ? 'created' : 'saved', message: newer ? `${message} ${NEWER}` : message }
   }
@@ -357,7 +359,9 @@ export function createSession({ client, formId, definition, renderer, namespace,
       const own = recordOutcome(outcome)
       if (current().generation !== generation) return { kind: 'replaced', message: `${REPLACED} ${said(own, record === undefined)}` }
       const result = settle(engine, generation, submitted, { record, version }, own, record === undefined)
-      return rows.settle(outcome, taken, result.kind === 'stale' && record !== undefined && !moved ? { ...result, keep: true } : result)
+      const withRows = rows.settle(outcome, taken, result.kind === 'stale' && record !== undefined && !moved ? { ...result, keep: true } : result)
+      if (lastChange !== null && outcome.ok) lastChange = { ...lastChange, rows: rows.back(taken, outcome.value) }
+      return withRows
     }
     // A next version ends the one it follows and is created in one write (0113).
     const outcome =
@@ -539,6 +543,28 @@ export function createSession({ client, formId, definition, renderer, namespace,
      * Save does (0179), and a new record's row is held with it (0180).
      */
     held: (): string | undefined => [...holds.values()][0] ?? (lostHere()?.held === true ? HELD : undefined),
+    /** What this form's last save changed, for an Undo of it (0217); null for a create, and where it has saved nothing since it was opened. */
+    change: (): SavedChange | null => lastChange,
+    /** A save of the record this form did not send -- an Undo (0217) -- is out until `sent` settles: a press of Save, a step and Delete wait for it as for the form's own. */
+    during(sent: Promise<unknown>): void {
+      const mine = { promise: sent, generation: current().generation }
+      saving = mine
+      const over = (): void => {
+        if (saving === mine) saving = undefined
+        notify()
+      }
+      sent.then(over, over)
+      notify()
+    },
+    /** What that save stored, taken into the form as a save's own answer is: true where something typed since stays in it. */
+    restored(stored: FormRecord): boolean {
+      const newer = take(current().engine, baseline, stored)
+      lastChange = null
+      notify()
+      return newer
+    },
+    /** The rows saved with the record, where that save put some back (0155). */
+    rowsRestored: (sent: SaveBody['rows'], stored: Stored): void => rows?.restored(sent, stored),
     /** This form's last save whose outcome is unknown, if any. */
     unknown: (): UnknownWrite | undefined => lostHere()?.write,
     /**

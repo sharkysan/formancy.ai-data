@@ -17,6 +17,7 @@ import { columnsOf } from './grid-datasource.js'
 import { offersNewRow } from './grid-edit.js'
 import type { GridRow } from './grid-datasource.js'
 import { useGuardContext } from './guard.js'
+import { LastSaveContext, useLastSave, useListed } from './last-save-line.js'
 import type { Layout, View } from './layout.js'
 import { levelOpens } from './lookup-opens.js'
 import { FrameContext } from './page.js'
@@ -57,10 +58,11 @@ import { DISCARDED, useMasterRecord } from './use-master-record.js'
  * detail holds, and every way it changes, is use-master-record.ts's. The open record's
  * row of the grid is its draft too, edited in its cells and saved when it is left
  * (use-grid-edit.ts, 0179): a row asked for leaves it first. A new record is a row
- * pinned under the page, where the grid offers one (0180).
+ * pinned under the page, where the grid offers one (0180). What was saved last is said
+ * under the list, with Undo until the next thing is done (last-save.ts, 0217).
  */
 export function FormView({
-  client,
+  client: given,
   entry,
   definition,
   childForms,
@@ -115,8 +117,12 @@ export function FormView({
 }): ReactElement {
   const formId = entry.id
   const { ask } = useGuardContext()
+  const lastSave = useLastSave(given)
+  /** What every part of the form writes through: whatever any of them does next ends the Undo offered (0217). */
+  const { client } = lastSave
   const after = useAfterRender()
   const grid = useRef<RecordGridHandle>(null)
+  useListed(lastSave, formId, () => grid.current?.reload())
   const lanes = useRef<HTMLDivElement>(null)
   const recordsHeading = useRef<HTMLHeadingElement>(null)
   const detailHeading = useRef<HTMLHeadingElement>(null)
@@ -337,7 +343,7 @@ export function FormView({
   const together = savedWith(definition, title)
 
   return (
-    <>
+    <LastSaveContext.Provider value={lastSave}>
       {everyday ? (
         <>
           {/* The Records panel draws it over the lanes while it is shown (records.tsx). */}
@@ -480,6 +486,6 @@ export function FormView({
           />
         ))}
       </div>
-    </>
+    </LastSaveContext.Provider>
   )
 }

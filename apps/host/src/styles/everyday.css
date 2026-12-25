@@ -253,6 +253,16 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   padding-block: 0.375rem;
 }
 
+/* The foot's first line, where something was saved last (records.css). */
+.workspace[data-page='everyday'] .last-save {
+  padding: 0 1rem;
+}
+
+.workspace[data-page='everyday'] .last-save[data-said] {
+  padding-block: 0.25rem;
+  border-top: 1px solid var(--edge);
+}
+
 .list-foot {
   display: flex;
   flex-wrap: wrap;
@@ -419,6 +429,7 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
 @media (max-width: 40rem) {
   .bar,
   .workspace[data-page='everyday'] .master .toolbar,
+  .workspace[data-page='everyday'] .last-save,
   .list-foot {
     padding-inline: 0.75rem;
   }

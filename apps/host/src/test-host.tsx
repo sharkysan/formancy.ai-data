@@ -103,6 +103,11 @@ export function gridStatus(heading: string): HTMLElement | undefined {
   return within(gridSection(heading)).getAllByRole('status', { name: '' })[0]
 }
 
+/** What the line under the Records grid says was saved last, its button with it (0217): "Saved Order k1:63. Undo". */
+export function lastSave(): string {
+  return screen.getByRole('status', { name: 'Last save' }).textContent ?? ''
+}
+
 /** Download CSV's line in the section `heading` names: the status its button names. */
 export function exportLine(heading: string): HTMLElement {
   return within(gridSection(heading)).getByRole('status', { name: 'Download CSV' })

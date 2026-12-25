@@ -162,6 +162,8 @@ export interface RecordGridProps {
   quiet?: boolean
   /** What the toolbar holds before the pager: the master's search. */
   toolbarStart?: ReactNode
+  /** What stands right under the well, in both frames: what was saved last, with its Undo (0217), one press of Tab from the grid. */
+  under?: ReactNode
   /**
    * The everyday page's frame (0210): the line, the pager and what
    * `aboveWell` holds under the well, with this after them. The well keeps
@@ -552,6 +554,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
           />
         </FunnelContext.Provider>
       </div>
+      {props.under}
       {below ? (
         <div className="list-foot">
           <div className="list-line">
