@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { IGetRowsParams } from 'ag-grid-community'
-import { answered, CANNOT_OPEN, columnsOf, createDatasource, listQuery, loading, rowsOf, sortOfModel } from './grid-datasource.js'
-import type { DatasourceHooks, GridRow, ListClient } from './grid-datasource.js'
+import { answered, CANNOT_OPEN, cellText, columnsOf, createDatasource, listQuery, loading, rowsOf, sortOfModel } from './grid-datasource.js'
+import type { DatasourceHooks, GridColumn, GridRow, ListClient } from './grid-datasource.js'
 import type { Outcome, PublishedForm, RecordList, RecordListQuery } from '@formancy/data-client'
 
 /*
@@ -10,6 +10,20 @@ import type { Outcome, PublishedForm, RecordList, RecordListQuery } from '@forma
  * starts, how many rows came, whether more follow -- never typed per state,
  * so "Rows 51-100" cannot say one thing while the grid shows another.
  */
+
+describe('what a cell shows', () => {
+  const row: GridRow = { id: 'k1:1', record: 'k1:1', version: '1', answers: { customer: 'k1:1,7', notes: 'k1:1,7' }, labels: {} }
+  const customer: GridColumn = { key: 'customer', label: 'Customer', sortable: false, source: 'order.customer' }
+
+  // Until its label is read, or where the person may not read it, a
+  // lookup's cell calls its record by the key, never by the token (0218);
+  // and text somebody typed is never read as one, whatever it looks like.
+  test("a lookup's label, or its record's key where there is none; text as it is", () => {
+    expect(cellText({ ...row, labels: { customer: 'Muster AG' } }, customer)).toBe('Muster AG')
+    expect(cellText(row, customer)).toBe('1, 7')
+    expect(cellText(row, { key: 'notes', label: 'Notes', sortable: true, source: null })).toBe('k1:1,7')
+  })
+})
 
 describe('the status line', () => {
   // A page, the last page, and a page some of whose rows have no token.

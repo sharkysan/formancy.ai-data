@@ -1,4 +1,4 @@
-import { fieldProblems, isUnknownWrite } from '@formancy/data-client'
+import { fieldProblems, isUnknownWrite, recordKey } from '@formancy/data-client'
 import type {
   DataClient,
   FormRecord,
@@ -353,7 +353,7 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
       else {
         child.rows = child.rows.filter((each) => each !== row)
         child.open = null
-        child.note = `${child.form.menu.title} ${key} was deleted by someone else: your change to it was discarded.`
+        child.note = `${child.form.menu.title} ${recordKey(key)} was deleted by someone else: your change to it was discarded.`
       }
       notify()
       return read.ok ? { kind: 'loaded' } : { kind: 'gone' }
@@ -529,7 +529,7 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
     const rows = said.length === 0 ? '' : listed(said)
     notify()
     if (result.kind === 'created') {
-      const made = saved.record.record === null ? 'Created' : `Created record ${saved.record.record}`
+      const made = saved.record.record === null ? 'Created' : `Created record ${recordKey(saved.record.record)}`
       return { kind: 'created', message: `${made}${rows === '' ? '' : ` with ${rows.replace(/ added/g, '')}`}.${tail}` }
     }
     return result.kind === 'saved' ? { kind: 'saved', message: `Saved the ${parentNoun}${rows === '' ? '' : `: ${rows}`}.${tail}` } : result

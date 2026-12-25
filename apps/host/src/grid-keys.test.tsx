@@ -72,7 +72,7 @@ async function inTheGrid(formId: string): Promise<User> {
   await signIn(user, TOKENS.clerk)
   await chooseForm(user, formId)
   await user.click(dataCell(records(), 1))
-  await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /^Order k1:/ })).toBeTruthy(), { timeout: 15_000 })
+  await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /^Order \d/ })).toBeTruthy(), { timeout: 15_000 })
   await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('gridcell'))
   await settled()
   return user
@@ -137,15 +137,15 @@ describe.each(ENGINES)('the record grid on $engine', (engine) => {
       within(row)
         .getAllByRole('gridcell')
         .find((each) => each.getAttribute('col-id') === colId) as HTMLElement
-    const token = /^Order (k1:.+)$/.exec(screen.getByRole('heading', { level: 3, name: /^Order k1:/ }).textContent ?? '')?.[1] ?? ''
+    const key = /^Order (\d+)$/.exec(screen.getByRole('heading', { level: 3, name: /^Order \d/ }).textContent ?? '')?.[1] ?? ''
     cell('id').focus()
     await user.keyboard('{F2}')
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Id is not written from this form.'), { timeout: 15_000 })
     cell('group').focus()
     await user.keyboard('x')
-    expect(screen.queryByRole('textbox', { name: `Group, Order ${token}` })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: `Group, Order ${key}` })).toBeNull()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${token}`), { timeout: 15_000 })
+    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${key}`), { timeout: 15_000 })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(document.activeElement).toBe(cell('group')))
     cell('notes').focus()
@@ -241,10 +241,10 @@ test('says nothing on the console, so every option it uses has its module', asyn
       .find((each) => each.getAttribute('col-id') === 'group') as HTMLElement
   ).focus()
   await user.keyboard('{F2}')
-  await waitFor(() => expect(focusedName()).toMatch(/^Group, Order k1:/), { timeout: 15_000 })
+  await waitFor(() => expect(focusedName()).toMatch(/^Group, Order \d/), { timeout: 15_000 })
   await user.keyboard('{Escape}')
   await user.keyboard('{ArrowDown}{Enter}')
-  await waitFor(() => expect(focusedName()).toMatch(/^Order k1:/), { timeout: 15_000 })
+  await waitFor(() => expect(focusedName()).toMatch(/^Order \d/), { timeout: 15_000 })
   const grid = said.flatMap((spy) => spy.mock.calls.map((call) => call.map(String).join(' '))).filter((text) => /AG Grid/.test(text))
   expect(grid).toEqual([])
 })

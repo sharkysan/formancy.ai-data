@@ -32,7 +32,7 @@ export function DeleteOutcome({ flow, level, idBase }: { flow: DeleteFlow; level
     return (
       <div {...region} className="notice" data-kind="gone">
         <RegionHeading level={level} id={headingId}>
-          <Words said={[`Cannot find ${now.target.noun} `, { code: now.target.record }]} />
+          <Words said={[`Cannot find ${now.target.noun} `, { record: now.target.record }]} />
         </RegionHeading>
         <p className="notice-text">{NOT_FOUND}</p>
         <div className="notice-actions">

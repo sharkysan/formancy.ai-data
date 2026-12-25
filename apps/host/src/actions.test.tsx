@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
-import { LIST_PAGE_SIZE } from '@formancy/data-client'
+import { LIST_PAGE_SIZE, recordKey } from '@formancy/data-client'
 import { clearedText, NONE_CHOSEN } from './chosen-rows.js'
 import { WORK } from './leave.js'
 import { checkedText, DONE, NONE_CHANGED, READ_AGAIN, READING_AGAIN, RUNS_ON, RUNS_OVER_CHOSEN } from './running.js'
@@ -127,7 +127,7 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
   // mcr.microsoft.com/mssql/server:2022-latest with that read dropped
   // while the question waited: the panes still showed the order "open";
   // and with the region taking the keyboard as close answered: "expected
-  // 'Close the order: Order k1:3' to be 'Unsaved changes'").
+  // 'Close the order: Order 3' to be 'Unsaved changes'").
   test.each(RENDERERS)(
     'in %s, close answered while another order is asked about: the read waits for the answer, and kept editing, the next Save is stored',
     async (renderer) => {
@@ -206,9 +206,9 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
   // version from before the run, and is stale (watched failing on
   // postgres:17-alpine and mcr.microsoft.com/mssql/server:2022-latest with
   // the confirmation not asked again: "expected 'It closes the order, and
-  // the database…' to contain 'Order k1:8, React: changes that are n…'";
-  // and with what it listed asked about again: "expected 'Order k1:8,
-  // React: changes that are n…' to be 'Order k1:8, Angular: changes that
+  // the database…' to contain 'Order 8, React: changes that are n…'";
+  // and with what it listed asked about again: "expected 'Order 8,
+  // React: changes that are n…' to be 'Order 8, Angular: changes that
   // are…'").
   test('under Both, the confirmation names what was typed since it asked, and the read after close asks only about what was typed while it ran', async () => {
     const record = await plane.db.insertActionOrder(engine.connection)
@@ -224,7 +224,7 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
     await answer(user, 'React', 'Amount', '30')
     const from = plane.sent.length
     await runIt(user, record)
-    const listed = `Order ${record}, React: ${WORK.changed}`
+    const listed = `Order ${recordKey(record)}, React: ${WORK.changed}`
     await waitFor(() => expect(computeAccessibleDescription(closeRegion(record, true))).toContain(listed))
     expect(computeAccessibleDescription(closeRegion(record, true))).toContain(READ_AGAIN)
     expect(runsSent(plane, from)).toBe(0)
@@ -236,7 +236,7 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
     holding.answer()
     await closed(record)
     const question = await asked()
-    expect(within(question).getByRole('list').textContent).toBe(`Order ${record}, Angular: ${WORK.changed}`)
+    expect(within(question).getByRole('list').textContent).toBe(`Order ${recordKey(record)}, Angular: ${WORK.changed}`)
     await user.click(within(question).getByRole('button', { name: 'Keep editing' }))
     await save(user, 'Angular')
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
@@ -264,11 +264,11 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
     await answer(user, 'React', 'Amount', '40')
     holding.answer()
     await closed(record)
-    expect(within(await asked()).getByRole('list').textContent).toBe(`Order ${record}, React: ${WORK.changed}`)
+    expect(within(await asked()).getByRole('list').textContent).toBe(`Order ${recordKey(record)}, React: ${WORK.changed}`)
     await load(user, other)
-    await waitFor(() => expect(computeAccessibleDescription(unsavedNotice() as HTMLElement)).toMatch(new RegExp(`^Loading ${other} `)), ARRIVES)
+    await waitFor(() => expect(computeAccessibleDescription(unsavedNotice() as HTMLElement)).toMatch(new RegExp(`^Loading ${recordKey(other)} `)), ARRIVES)
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
-    await screen.findByRole('heading', { level: 3, name: `Order ${other}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(other)}` }, ARRIVES)
     await answer(user, 'React', 'Amount', '41')
     await save(user, 'React')
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
@@ -288,17 +288,17 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
     const record = await plane.db.insertActionOrder(engine.connection)
     const user = await openActionOrder(plane.fetch, engine, record)
     await user.click(screen.getByRole('button', { name: STAMP_LABEL }))
-    const confirming = await region(`${STAMP_LABEL}: Order ${record}?`)
-    await waitFor(() => expect(focusedName()).toBe(`${STAMP_LABEL}: Order ${record}?`))
+    const confirming = await region(`${STAMP_LABEL}: Order ${recordKey(record)}?`)
+    await waitFor(() => expect(focusedName()).toBe(`${STAMP_LABEL}: Order ${recordKey(record)}?`))
     expect(computeAccessibleDescription(confirming)).toBe(RUNS_ON)
     expect(await audit()).toEqual([])
     await user.click(within(confirming).getByRole('button', { name: 'Run it' }))
     const done = await waitFor(() => {
-      const shown = screen.getByRole('region', { name: `${STAMP_LABEL}: Order ${record}` })
+      const shown = screen.getByRole('region', { name: `${STAMP_LABEL}: Order ${recordKey(record)}` })
       expect(within(shown).getByText(DONE)).toBeTruthy()
       return shown
     }, ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe(`${STAMP_LABEL}: Order ${record}`))
+    await waitFor(() => expect(focusedName()).toBe(`${STAMP_LABEL}: Order ${recordKey(record)}`))
     expect(computeAccessibleDescription(done)).toBe(DONE)
     expect(await audit()).toEqual([])
     await shows('React', 'Status', 'closed')
@@ -314,7 +314,7 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
   test('the open record’s header offers its actions over the open record, and none over a selection', async () => {
     const record = await plane.db.insertActionOrder(engine.connection)
     await openActionOrder(plane.fetch, engine, record)
-    const header = screen.getByRole('region', { name: `Order ${record}` })
+    const header = screen.getByRole('region', { name: `Order ${recordKey(record)}` })
     expect(within(header).getByRole('button', { name: CLOSE_WORDS.label })).toBeTruthy()
     expect(within(header).getByRole('button', { name: STAMP_LABEL })).toBeTruthy()
     expect(within(header).queryByRole('button', { name: CLOSE_ALL_LABEL })).toBeNull()
@@ -333,7 +333,7 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
   // the second run done; with the run not the guard's: "expected null not
   // to be null", no notice; and with the run again leaving the keyboard
   // where Run it again was: "expected 'the page itself' to be 'Close the
-  // order: Order k1:10?'").
+  // order: Order 10?'").
   test('a run whose answer was lost checks as not run, and once it commits, Run it again is stale and closes nothing twice', async () => {
     const record = await plane.db.insertActionOrder(engine.connection)
     const holding = holdingWrites(plane.fetch)
@@ -347,7 +347,7 @@ describe.each(ENGINES)('an action over the open record on $engine', (engine) => 
     await load(user, await plane.db.insertActionOrder(engine.connection))
     await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
     expect(within(unsavedNotice() as HTMLElement).getByRole('list').textContent).toBe(
-      `Close the order: Order ${record}: an action that may have run, not yet checked.`,
+      `Close the order: Order ${recordKey(record)}: an action that may have run, not yet checked.`,
     )
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Keep editing' }))
     await user.click(within(unknown).getByRole('button', { name: 'Check whether it ran' }))
@@ -496,7 +496,7 @@ describe.each(ENGINES)('an action over the records chosen on $engine', (engine) 
     await waitFor(() => expect(focusedName()).toBe('Not run'))
     const [sentence, about, none] = paragraphs(refused)
     expect(sentence).toMatch(/^The record changed since it was read\./)
-    expect([about, none]).toEqual([`It is about Order ${moved}.`, NONE_CHANGED])
+    expect([about, none]).toEqual([`It is about Order ${recordKey(moved)}.`, NONE_CHANGED])
     expect(computeAccessibleDescription(refused)).toBe([sentence, about, none].join(' '))
     expect(within(refused).queryByRole('button', { name: /^Run it/ })).toBeNull()
     expect(within(refused).getByRole('button', { name: 'Close' })).toBeTruthy()
@@ -594,7 +594,7 @@ describe.each(ENGINES)('an action over the records chosen on $engine', (engine) 
     await chooseForm(user, actionForm(engine))
     await searchFor(user, note)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
-    const firstPage = orders.filter((record) => within(gridSection('Records')).queryByRole('checkbox', { name: `Choose Order ${record}` }) !== null)
+    const firstPage = orders.filter((record) => within(gridSection('Records')).queryByRole('checkbox', { name: `Choose Order ${recordKey(record)}` }) !== null)
     await choose(user, firstPage.slice(0, 2))
     await barSays('2 chosen.')
     const from = plane.sent.length

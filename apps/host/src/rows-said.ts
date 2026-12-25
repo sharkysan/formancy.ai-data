@@ -59,7 +59,7 @@ export function changesSaid(title: string, { added, changed, deleted }: ReturnTy
   return listed(words)
 }
 
-/** What the guard calls the record while its rows hold changes: "Order k1:7 with 2 Order line rows added and 1 to be deleted" (0047). */
+/** What the guard calls the record while its rows hold changes: "Order 7 with 2 Order line rows added and 1 to be deleted" (0047). */
 export function pendingName(heading: Said, child: ChildRows): Said {
   const said = changesSaid(child.form.menu.title, countsOf(child))
   return said === null ? heading : [...heading, ` with ${said}`]

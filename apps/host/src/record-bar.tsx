@@ -8,8 +8,10 @@ import type { FormEvent, ReactElement, RefObject } from 'react'
  * such record." step needs it, and so does a person handed a token by
  * somebody else.
  *
- * Records are addressed by token only (0012, 0029). Load goes through the
- * unsaved-changes guard: it replaces the forms on screen.
+ * Records are addressed by token only (0012, 0029), and the page names them
+ * by their keys (0218), so the field says how the one is typed from the
+ * other. Load goes through the unsaved-changes guard: it replaces the forms
+ * on screen.
  */
 export function RecordBar({
   refusal,
@@ -32,10 +34,21 @@ export function RecordBar({
     <div className="token-open">
       <form className="record-bar" onSubmit={load}>
         <label htmlFor="record-token">Record token</label>
-        <input id="record-token" type="text" autoComplete="off" spellCheck={false} value={record} onChange={(event) => setRecord(event.target.value)} />
+        <input
+          id="record-token"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby="record-token-example"
+          value={record}
+          onChange={(event) => setRecord(event.target.value)}
+        />
         <button type="submit" className="button" ref={loadRef}>
           Load
         </button>
+        <p id="record-token-example" className="hint">
+          For example <code>k1:38</code> for the record called 38, or <code>k1:1,2</code> for the one called 1, 2.
+        </p>
       </form>
       {refusal === null ? null : (
         <p role="alert" className="problem-box">

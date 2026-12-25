@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleName } from 'dom-accessibility-api'
-import { createDataClient } from '@formancy/data-client'
+import { createDataClient, recordKey } from '@formancy/data-client'
 import type { DataClient } from '@formancy/data-client'
 import { audit, focusedName, paragraphs, unnamed } from './test-accessible.js'
 import {
@@ -18,6 +18,7 @@ import {
   showTab,
   signIn,
   stamp,
+  tokenOf,
 } from './test-host.js'
 import type { RendererName, User } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
@@ -135,7 +136,7 @@ describe.each(ENGINES)("an order's lines on $engine", (engine) => {
         .getAllByRole('columnheader')
         .map((header) => header.textContent?.trim()),
     ).not.toContain('Order')
-    expect(paragraphs(gridSection('Order line'))).toContain(`For Order ${mine.order}`)
+    expect(paragraphs(gridSection('Order line'))).toContain(`For Order ${recordKey(mine.order)}`)
   })
 
   // A new line is preset with the open order, whose field the page draws
@@ -179,13 +180,13 @@ describe.each(ENGINES)("an order's lines on $engine", (engine) => {
       expect(text, 'the line was created').toBeDefined()
       return String(text)
     }, ARRIVES)
-    const token = created.slice('Created record '.length, -1)
+    const token = tokenOf(created.slice('Created record '.length, -1))
     await waitFor(() => expect(rows('Order line').map((cells) => cells[0])).toEqual(['1', '7']), ARRIVES)
     const stored = await plane.clerk.read(engine.lines, token)
     expect(stored.ok && stored.value.answers['order']).toBe(mine.order)
 
     await openRow(user, 'Order line', '1')
-    const opened = await waitFor(() => childPane(`Order line ${mine.lines[0] ?? ''}`, renderer), ARRIVES)
+    const opened = await waitFor(() => childPane(`Order line ${recordKey(mine.lines[0] ?? '')}`, renderer), ARRIVES)
     const quantity = await waitFor(() => within(opened).getByLabelText<HTMLInputElement>(/^Quantity\b/), ARRIVES)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.clear(quantity)
@@ -236,10 +237,10 @@ describe.each(ENGINES)('an employee and the forms under it on $engine', (engine)
     const user = await workspace(engine.employees)
     await openRow(user, 'Records', '1')
     // The record's own tab first, then a tab per child, each named as its section is (record-tabs.test.tsx holds their order).
-    const [own, ...children] = within(await screen.findByRole('tablist', { name: 'Employee k1:1' }, ARRIVES))
+    const [own, ...children] = within(await screen.findByRole('tablist', { name: 'Employee 1' }, ARRIVES))
       .getAllByRole('tab')
       .map((tab) => tab.textContent)
-    expect({ own, children: children.sort() }).toEqual({ own: 'Employee k1:1', children: ['Employee', 'Order, Approved by', 'Order, Created by'] })
+    expect({ own, children: children.sort() }).toEqual({ own: 'Employee 1', children: ['Employee', 'Order, Approved by', 'Order, Created by'] })
     await showChild(user, 'Employee')
     await answeredOnce('Employee')
     await openRow(user, 'Employee', '2')
@@ -250,9 +251,9 @@ describe.each(ENGINES)('an employee and the forms under it on $engine', (engine)
     await answeredOnce('Order, Approved by')
     await openRow(user, 'Order, Approved by', approved.slice(3))
     const opened: ReadonlyArray<readonly [tab: string, row: string, field: RegExp]> = [
-      ['Employee', 'Employee k1:2', /^Name\b/],
-      ['Order, Created by', `Order ${EDGES.seededOrder}`, /^Amount\b/],
-      ['Order, Approved by', `Order ${approved}`, /^Amount\b/],
+      ['Employee', 'Employee 2', /^Name\b/],
+      ['Order, Created by', `Order ${recordKey(EDGES.seededOrder)}`, /^Amount\b/],
+      ['Order, Approved by', `Order ${recordKey(approved)}`, /^Amount\b/],
     ]
     for (const [tab, row, field] of opened) {
       await showChild(user, tab)
@@ -261,12 +262,12 @@ describe.each(ENGINES)('an employee and the forms under it on $engine', (engine)
     }
     // The order form is one this clerk may only read: its record's fields are drawn disabled.
     await showChild(user, 'Order, Created by')
-    expect(within(childPane(`Order ${EDGES.seededOrder}`, 'React')).getByLabelText<HTMLInputElement>(/^Amount\b/).disabled).toBe(true)
+    expect(within(childPane(`Order ${recordKey(EDGES.seededOrder)}`, 'React')).getByLabelText<HTMLInputElement>(/^Amount\b/).disabled).toBe(true)
 
     // Read from the DOM: an id has no role and no name.
     const ids = [...document.querySelectorAll('[id]')].map((element) => element.id)
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([])
-    await showTab(user, 'Employee k1:1')
-    expect({ tab: 'Employee k1:1', axe: await audit(), unnamed: unnamed() }).toEqual({ tab: 'Employee k1:1', axe: [], unnamed: [] })
+    await showTab(user, 'Employee 1')
+    expect({ tab: 'Employee 1', axe: await audit(), unnamed: unnamed() }).toEqual({ tab: 'Employee 1', axe: [], unnamed: [] })
   })
 })

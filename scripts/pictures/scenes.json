@@ -5,7 +5,7 @@
     "placement": "hero",
     "title": "The workspace",
     "caption": "The host page, standing in for your application's own, as a clerk sees it: the orders on “Online orders”, a view an administrator named, and the open order's deliveries in a tab beside it, each row one the form's policy lets the clerk read ([0047](./docs/decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)). The orders and customers are sample data.",
-    "alt": "The host page's workspace: Forms listing Delivery and Order under Sales, and Delivery linked to Order; the Records grid of Order on the view “Online orders”, filtered by group Online, saying “Rows 1–6.” and listing orders 10418 to 10423 for “Café Entwurf GmbH”, “Beispiel Logistik KG”, “Muster AG” and “Vorlage & Partner GmbH”, draft, placed and shipped, with amounts from “157.3500” to “12800.0000”; below it order k1:10422 open on its Delivery tab, saying “Delivery rows 1–2.”: “Express”, shipped on 18 November, and “Freight”, not yet shipped.",
+    "alt": "The host page's workspace: Forms listing Delivery and Order under Sales, and Delivery linked to Order; the Records grid of Order on the view “Online orders”, filtered by group Online, saying “Rows 1–6.” and listing orders 10418 to 10423 for “Café Entwurf GmbH”, “Beispiel Logistik KG”, “Muster AG” and “Vorlage & Partner GmbH”, draft, placed and shipped, with amounts from “157.3500” to “12800.0000”; below it order 10422 open on its Delivery tab, saying “Delivery rows 1–2.”: “Express”, shipped on 18 November, and “Freight”, not yet shipped.",
     "quotes": {
       "Online orders": ["Workspace"],
       "Rows 1–6.": ["Workspace"],
@@ -80,7 +80,7 @@
     "title": "Run",
     "step": "5. Run",
     "caption": "The order from the top of this page, drawn by React for its update: the fields written on create only are disabled, and its deliveries are the tab beside it ([0122](./docs/decisions/0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md)).",
-    "alt": "The open order k1:10422, on its own tab before a tab “Delivery”: the React form on white paper with Customer Muster AG, Order date, Amount 1240.5000 and Created by disabled, Status placed, Notes Goods entrance, Group Online, an empty Approved by, Id 10422, and Save.",
+    "alt": "The open order 10422, on its own tab before a tab “Delivery”: the React form on white paper with Customer Muster AG, Order date, Amount 1240.5000 and Created by disabled, Status placed, Notes Goods entrance, Group Online, an empty Approved by, Id 10422, and Save.",
     "quotes": {
       "Delivery": ["Record"]
     }
@@ -284,7 +284,7 @@
     "placement": "inline",
     "title": "The everyday page",
     "caption": "The same workspace as the everyday page, which each person may choose, and which the live demo opens on: one bar with the form's views, Search, As text, Display and New record; under it the orders on “Online orders” and the open order beside them, filling the window; and at the list's foot its line, “Rows 1–6.”, the pager and Download CSV. What is open and typed is the classic page's too, and stays when the page is changed ([0210](./docs/decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).",
-    "alt": "The everyday page: Forms at the left with Order open under Sales; one bar with the title Order, the views All records, Online orders, which is shown, and her own Placed orders, Search, As text, Display and New record; under it the chip Group is Online with Clear filter, and the grid of the six online orders, newest first, order 10422 of Muster AG marked as open, with Rows 1–6, Previous rows, Next rows and Download CSV at its foot; and beside it order k1:10422, its form on white paper.",
+    "alt": "The everyday page: Forms at the left with Order open under Sales; one bar with the title Order, the views All records, Online orders, which is shown, and her own Placed orders, Search, As text, Display and New record; under it the chip Group is Online with Clear filter, and the grid of the six online orders, newest first, order 10422 of Muster AG marked as open, with Rows 1–6, Previous rows, Next rows and Download CSV at its foot; and beside it order 10422, its form on white paper.",
     "quotes": { "Online orders": ["Page"], "Rows 1–6.": ["Page"] }
   },
   {
@@ -356,7 +356,7 @@
     "placement": "more",
     "title": "Leaving unsaved work",
     "caption": "The save whose answer was lost, above, is work a person could lose: New record would drop the form that holds it, so the workspace asks first. It names what was asked for and what each form holds, and waits: “Keep editing” changes nothing and gives the keyboard back, “Discard and continue” carries the request out. Every way of leaving a form asks the same -- another row, Load, another form, Back, Sign out, a child row and hiding a renderer ([0047](./docs/decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).",
-    "alt": "A notice “Unsaved changes”: starting a new record closes the React form of order k1:9007199254740993, which holds “a save that may have been stored, not yet checked.”, with the buttons Keep editing and Discard and continue.",
+    "alt": "A notice “Unsaved changes”: starting a new record closes the React form of order 9007199254740993, which holds “a save that may have been stored, not yet checked.”, with the buttons Keep editing and Discard and continue.",
     "quotes": {
       "Unsaved changes": ["Notice"],
       "a save that may have been stored, not yet checked.": ["Notice"],
@@ -370,11 +370,11 @@
     "placement": "more",
     "title": "Deleting a record",
     "caption": "`pg-order-delete`, the getting-started job's second order form, which the capture script publishes as the job does: it grants clerks delete and names each foreign key a delete of an order acts through ([0051](./docs/decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)). Each row of its grid has a Delete, a real button named for its record and reached by the arrow keys. Pressed, it asks in place, under the grid, with no overlay: the question names the record, and what the delete also does is said in the server's terms -- “Other records that refer to it are deleted with it.” -- never which tables or how many. “Keep it” comes first, so the keyboard is never put on the button that deletes ([0053](./docs/decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md)).",
-    "alt": "A Records grid scrolled to its last column, Delete, with one order of Muster AG and its Delete button, and under the grid a confirmation “Delete Order k1:9007199254740993?” saying that it is removed from the database for everyone who can see it, that other records that refer to it are deleted with it, and the buttons Keep it and Delete it.",
+    "alt": "A Records grid scrolled to its last column, Delete, with one order of Muster AG and its Delete button, and under the grid a confirmation “Delete Order 9007199254740993?” saying that it is removed from the database for everyone who can see it, that other records that refer to it are deleted with it, and the buttons Keep it and Delete it.",
     "quotes": {
       "Other records that refer to it are deleted with it.": ["Records"],
       "Keep it": ["Records"],
-      "Delete Order k1:9007199254740993?": ["Records"]
+      "Delete Order 9007199254740993?": ["Records"]
     }
   },
   {
@@ -406,12 +406,12 @@
     "app": "host",
     "placement": "inline",
     "title": "Drill down",
-    "caption": "Drill down, one level at a time: from the orders, clara opened order 10422, then its Express delivery from the order's Delivery tab, then that delivery's first parcel from its Parcel tab. The trail above says where she is, each level above a button back to it, and names a record by its first required text -- “Delivery Express” by its carrier, “Parcel Carton 1 of 2” by its label -- or else by its token, as “Order k1:10422” ([0090](./docs/decisions/0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md), [0142](./docs/decisions/0142-a-records-child-forms-are-tabs-beside-it.md)). The heading above the trail, with its Read, Create and Update, stays the order form's, where the trail starts. `pg-parcel`, the parcels' form, keeps a parcel to the tenant of its delivery and grants no write, so its fields are drawn disabled ([0043](./docs/decisions/0043-a-child-forms-rows-are-reached-only-through-a-parent-its-policy-admits.md), [0117](./docs/decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)); the paper still draws Save under them, and Label still counts the characters left, both [filed](./docs/images/README.md). The parcels are invented, and the capture script inserts them through the database's owner, as it does the orders.",
-    "alt": "The host page in Drill down: under the order form's heading and Layout, the trail Records, Order k1:10422, Delivery Express, then Parcel Carton 1 of 2, the level shown; below it Parcel k1:101, opened, its form drawn by React with Delivery Express, Label Carton 1 of 2 and Id 101, each disabled.",
+    "caption": "Drill down, one level at a time: from the orders, clara opened order 10422, then its Express delivery from the order's Delivery tab, then that delivery's first parcel from its Parcel tab. The trail above says where she is, each level above a button back to it, and names a record by its first required text -- “Delivery Express” by its carrier, “Parcel Carton 1 of 2” by its label -- or else by its key, as “Order 10422” ([0090](./docs/decisions/0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md), [0142](./docs/decisions/0142-a-records-child-forms-are-tabs-beside-it.md)). The heading above the trail, with its Read, Create and Update, stays the order form's, where the trail starts. `pg-parcel`, the parcels' form, keeps a parcel to the tenant of its delivery and grants no write, so its fields are drawn disabled ([0043](./docs/decisions/0043-a-child-forms-rows-are-reached-only-through-a-parent-its-policy-admits.md), [0117](./docs/decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)); the paper still draws Save under them, and Label still counts the characters left, both [filed](./docs/images/README.md). The parcels are invented, and the capture script inserts them through the database's owner, as it does the orders.",
+    "alt": "The host page in Drill down: under the order form's heading and Layout, the trail Records, Order 10422, Delivery Express, then Parcel Carton 1 of 2, the level shown; below it Parcel 101, opened, its form drawn by React with Delivery Express, Label Carton 1 of 2 and Id 101, each disabled.",
     "quotes": {
       "Delivery Express": ["Workspace"],
       "Parcel Carton 1 of 2": ["Workspace"],
-      "Order k1:10422": ["Workspace"]
+      "Order 10422": ["Workspace"]
     }
   },
   {

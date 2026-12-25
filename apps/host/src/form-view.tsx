@@ -257,7 +257,7 @@ export function FormView({
       const now = openRef.current
       if (now?.kind === 'record' && grid.current?.focusRecord(now.token) === true) return
       recordsHeading.current?.focus()
-      if (now?.kind === 'record') grid.current?.say(['Record ', { code: now.token }, ' is not on this page.'])
+      if (now?.kind === 'record') grid.current?.say(['Record ', { record: now.token }, ' is not on this page.'])
     })
   }
 

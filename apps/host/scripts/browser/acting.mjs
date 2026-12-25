@@ -15,6 +15,7 @@
 // run", before and after its check -- are the jsdom suites', on both
 // (page.test.tsx, in-flight.test.tsx, actions.test.tsx), not measured here.
 
+import { recordKey } from '@formancy/data-client'
 import { frame, landsOn, stacked } from './deleting.mjs'
 import { focusedOn, WITHIN } from './measure.mjs'
 import { ACTION_ORDER, CLOSE_WORDS, FORM } from './plane.mjs'
@@ -24,7 +25,7 @@ import { carryOn, demo } from './workspace.mjs'
 const formLink = (page, id) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${id}`, exact: true })
 const regionNamed = (page, name) => page.getByRole('region', { name, exact: true })
 /** The action's region by its name: the action and the record, and a question mark while it confirms. */
-const closing = (page, record, confirming = false) => regionNamed(page, `${CLOSE_WORDS.label}: Order ${record}${confirming ? '?' : ''}`)
+const closing = (page, record, confirming = false) => regionNamed(page, `${CLOSE_WORDS.label}: Order ${recordKey(record)}${confirming ? '?' : ''}`)
 const action = (page) => page.getByRole('button', { name: CLOSE_WORDS.label, exact: true })
 /** The dialog's paper, drawn by whichever renderer the page shows it with: React where both are shown. */
 const dialog = (page, record) => closing(page, record).getByRole('form', { name: new RegExp(`^${CLOSE_WORDS.label}, (React|Angular)$`) })
@@ -36,7 +37,7 @@ export async function open(page, record) {
   await demo(page, true)
   await page.getByRole('textbox', { name: 'Record token', exact: true }).fill(record)
   await page.getByRole('button', { name: 'Load', exact: true }).click()
-  await page.getByRole('heading', { level: 3, name: `Order ${record}`, exact: true }).waitFor(WITHIN)
+  await page.getByRole('heading', { level: 3, name: `Order ${recordKey(record)}`, exact: true }).waitFor(WITHIN)
   await demo(page, shown)
 }
 

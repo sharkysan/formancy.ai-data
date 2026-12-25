@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import { createDataClient } from '@formancy/data-client'
+import { createDataClient, recordKey } from '@formancy/data-client'
 import type { DataClient } from '@formancy/data-client'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { answeredOnce, chooseForm, dataCell, dataRows, gridSection, mount, searchRecords, showChild, signIn, stamp, unsavedNotice } from './test-host.js'
@@ -159,22 +159,25 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await searchRecords(user, words, [order.slice(3)])
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=records`)
     await pressOn(user, 'Records', order.slice(3), '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order ${order}`])
-    expect(current()).toBe(`Order ${order}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`])
+    expect(current()).toBe(`Order ${recordKey(order)}`)
     expect(screen.queryByRole('region', { name: 'Records' })).toBeNull()
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=1`)
 
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await pressOn(user, 'Order line', '1', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${lines[0] ?? ''}`), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order ${order}`, `Order line ${lines[0] ?? ''}`])
-    expect(screen.queryByRole('heading', { level: 3, name: `Order ${order}` })).toBeNull()
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(lines[0] ?? '')}`), ARRIVES)
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Order line ${recordKey(lines[0] ?? '')}`])
+    expect(screen.queryByRole('heading', { level: 3, name: `Order ${recordKey(order)}` })).toBeNull()
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=2`)
-    const quantity = await waitFor(() => within(pane(`Order line ${lines[0] ?? ''}`, 'React')).getByLabelText<HTMLInputElement>(/^Quantity\b/), ARRIVES)
+    const quantity = await waitFor(
+      () => within(pane(`Order line ${recordKey(lines[0] ?? '')}`, 'React')).getByLabelText<HTMLInputElement>(/^Quantity\b/),
+      ARRIVES,
+    )
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
-    const parent = within(pane(`Order line ${lines[0] ?? ''}`, 'React')).getByRole<HTMLSelectElement>('combobox', { name: /^Order\*?$/ })
+    const parent = within(pane(`Order line ${recordKey(lines[0] ?? '')}`, 'React')).getByRole<HTMLSelectElement>('combobox', { name: /^Order\*?$/ })
     expect({ disabled: parent.disabled, value: parent.value }).toEqual({ disabled: true, value: order })
 
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
@@ -193,11 +196,11 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
   test('Duplicate record at level 1 asks about the levels below, and drops them', async () => {
     const words = stamp('drill-copy')
     const { order, lines } = await orderWithLines(engine, words, [1])
-    const line = `Order line ${lines[0] ?? ''}`
+    const line = `Order line ${recordKey(lines[0] ?? '')}`
     const user = await drilling(engine.formId)
     await searchRecords(user, words, [order.slice(3)])
     await pressOn(user, 'Records', order.slice(3), '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await pressOn(user, 'Order line', '1', '{Enter}')
@@ -206,7 +209,7 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.type(quantity, '7')
 
-    await crumb(user, `Order ${order}`)
+    await crumb(user, `Order ${recordKey(order)}`)
     await user.click(screen.getByRole('button', { name: 'Duplicate record' }))
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
     expect(listed(notice)).toEqual([`${line}, React: changes that are not saved.`])
@@ -233,11 +236,11 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     const user = await drilling(engine.formId)
     await searchRecords(user, words, [order.slice(3)])
     await pressOn(user, 'Records', order.slice(3), ' ')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await user.click(within(await rowOf('Order line', '1')).getAllByRole('gridcell')[0] as HTMLElement)
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${lines[0] ?? ''}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(lines[0] ?? '')}`), ARRIVES)
   })
 
   // Back while a row's read is out is going up too: the answer is dropped,
@@ -259,7 +262,7 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await held.pass()
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=records`)
-    expect(screen.queryByRole('heading', { name: /^Order line k1:/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /^Order line \d/ })).toBeNull()
   })
 
   // A read refused after the guard's question was answered with Discard:
@@ -278,12 +281,15 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await pressOn(user, 'Order line', '1', '{Enter}')
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await held.pass()
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${lines[0] ?? ''}`), ARRIVES)
-    const quantity = await waitFor(() => within(pane(`Order line ${lines[0] ?? ''}`, 'React')).getByLabelText<HTMLInputElement>(/^Quantity\b/), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(lines[0] ?? '')}`), ARRIVES)
+    const quantity = await waitFor(
+      () => within(pane(`Order line ${recordKey(lines[0] ?? '')}`, 'React')).getByLabelText<HTMLInputElement>(/^Quantity\b/),
+      ARRIVES,
+    )
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.type(quantity, '5')
-    await user.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', { name: `Order ${order}` }))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await user.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', { name: `Order ${recordKey(order)}` }))
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await pressOn(user, 'Order line', '2', '{Enter}')
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
     await user.click(within(notice).getByRole('button', { name: 'Discard and continue' }))
@@ -305,16 +311,18 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     const user = await drilling(engine.formId, held.fetch)
     await searchRecords(user, words, [order.slice(3)])
     await pressOn(user, 'Records', order.slice(3), '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await user.click(screen.getByRole('button', { name: 'Delete record' }))
     await user.click(
-      within(await waitFor(() => screen.getByRole('region', { name: `Delete Order ${order}?` }), ARRIVES)).getByRole('button', { name: 'Delete it' }),
+      within(await waitFor(() => screen.getByRole('region', { name: `Delete Order ${recordKey(order)}?` }), ARRIVES)).getByRole('button', {
+        name: 'Delete it',
+      }),
     )
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await pressOn(user, 'Order line', '1', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${lines[0] ?? ''}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(lines[0] ?? '')}`), ARRIVES)
     // The order changed beside the page: the delete, sent at the version read, is refused as stale.
     const clerk = client(TOKENS.clerk)
     const read = await clerk.read(engine.formId, order)
@@ -323,9 +331,9 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
       ok: true,
     })
     await held.pass()
-    const detail = await waitFor(() => screen.getByRole('region', { name: `Order ${order}` }), ARRIVES)
+    const detail = await waitFor(() => screen.getByRole('region', { name: `Order ${recordKey(order)}` }), ARRIVES)
     await waitFor(() => expect(detail.contains(document.activeElement)).toBe(true), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order ${order}`])
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`])
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=1`)
   })
 
@@ -373,15 +381,15 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await pressOn(user, 'Records', order.slice(3), '{Enter}')
     await showChild(user, 'Delivery')
     await enterRowWith(user, 'Delivery', `${words} Post`)
-    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${order}`, `Delivery ${words} Post`]), ARRIVES)
+    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Delivery ${words} Post`]), ARRIVES)
 
-    const carrier = (): Promise<HTMLInputElement> => field(`Delivery ${delivery}`, /^Carrier\b/)
+    const carrier = (): Promise<HTMLInputElement> => field(`Delivery ${recordKey(delivery)}`, /^Carrier\b/)
     await user.clear(await carrier())
     await user.type(await carrier(), `${words} Bahn`)
-    expect(trail()).toEqual(['Records', `Order ${order}`, `Delivery ${words} Post`])
-    const sheet = pane(`Delivery ${delivery}`, 'React')
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Delivery ${words} Post`])
+    const sheet = pane(`Delivery ${recordKey(delivery)}`, 'React')
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${order}`, `Delivery ${words} Bahn`]), ARRIVES)
+    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Delivery ${words} Bahn`]), ARRIVES)
 
     // Moved on elsewhere, so the next save here is stale.
     const read = await clerk.read(engine.deliveries, delivery)
@@ -392,10 +400,10 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await user.clear(await carrier())
     await user.type(await carrier(), `${words} Ship`)
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
-    const refused = await waitFor(() => within(sheet).getByRole('region', { name: `Delivery ${delivery} React Not saved` }), ARRIVES)
+    const refused = await waitFor(() => within(sheet).getByRole('region', { name: `Delivery ${recordKey(delivery)} React Not saved` }), ARRIVES)
     await user.click(within(refused).getByRole('button', { name: 'Load the saved record' }))
-    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${order}`, `Delivery ${words} Rail`]), ARRIVES)
-    await crumb(user, `Order ${order}`)
+    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Delivery ${words} Rail`]), ARRIVES)
+    await crumb(user, `Order ${recordKey(order)}`)
     await waitFor(() => expect(rows('Delivery').flat()).toContain(`${words} Rail`), ARRIVES)
   })
 
@@ -445,9 +453,9 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await pressOn(user, 'Order line', '2', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${lines[1] ?? ''}`), ARRIVES)
-    await user.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', { name: `Order ${order}` }))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(lines[1] ?? '')}`), ARRIVES)
+    await user.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', { name: `Order ${recordKey(order)}` }))
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     expect((await rowOf('Order line', '2')).getAttribute('aria-selected')).toBe('true')
     expect((await rowOf('Order line', '1')).getAttribute('aria-selected')).not.toBe('true')
     expect(screen.queryByRole('heading', { level: 5 })).toBeNull()
@@ -482,8 +490,8 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
         ).toContain(refused.message),
       ARRIVES,
     )
-    expect(trail()).toEqual(['Records', `Order ${order}`])
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${order}` })).toBeTruthy()
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`])
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(order)}` })).toBeTruthy()
   })
 
   // A read answered after the person went up is not the level they asked
@@ -507,7 +515,7 @@ describe.each(ENGINES)('Drill down on $engine', (engine) => {
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=records`)
     expect(focusedName()).toBe('Records')
-    expect(screen.queryByRole('heading', { name: /^Order( line)? k1:/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /^Order( line)? \d/ })).toBeNull()
   })
 })
 
@@ -558,11 +566,11 @@ async function toLine(user: User, order: string, line: string): Promise<void> {
   await showChild(user, 'Order, Approved by')
   await answeredOnce('Order, Approved by')
   await pressOn(user, 'Order, Approved by', order.slice(3), '{Enter}')
-  await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+  await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
   await showChild(user, 'Order line')
   await answeredOnce('Order line')
   await pressOn(user, 'Order line', '1', '{Enter}')
-  await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+  await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
 }
 
 /** Back one entry, once the browser has said so: the address alone cannot tell a Back the page answered from none. */
@@ -590,7 +598,7 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
   // Three levels below the records: employee 1, an order it approved, and
   // that order's line, the trail naming each. A crumb names a record by its
   // first required plain text field -- an employee by its name -- and by
-  // its token otherwise: an order's status has a default, so the form does
+  // its key otherwise: an order's status has a default, so the form does
   // not require it, and its customer is a lookup (watched failing: the
   // levels stopped at one).
   test('goes three levels below an employee, and the trail names each', async () => {
@@ -598,10 +606,10 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
     const name = await firstEmployee(engine)
     const user = await drilling(engine.employees)
     await toLine(user, order, line)
-    expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${order}`, `Order line ${line}`])
-    expect(current()).toBe(`Order line ${line}`)
+    expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${recordKey(order)}`, `Order line ${recordKey(line)}`])
+    expect(current()).toBe(`Order line ${recordKey(line)}`)
     expect(window.location.hash).toBe(`#form=${engine.employees}&layout=drill&view=record&level=3`)
-    await waitFor(async () => expect((await field(`Order line ${line}`, /^Quantity\b/)).value).toBe('1'), ARRIVES)
+    await waitFor(async () => expect((await field(`Order line ${recordKey(line)}`, /^Quantity\b/)).value).toBe('1'), ARRIVES)
   })
 
   // A form that is its own child, three times over: each level's sessions
@@ -644,18 +652,18 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
     const name = await firstEmployee(engine)
     const user = await drilling(engine.employees)
     await toLine(user, order, line)
-    const quantity = await field(`Order line ${line}`, /^Quantity\b/)
+    const quantity = await field(`Order line ${recordKey(line)}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.clear(quantity)
     await user.type(quantity, '42')
     await crumb(user, `Employee ${name}`)
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
     expect(unsavedNotice()).toBeNull()
     await pressOn(user, 'Order, Approved by', order.slice(3), '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await pressOn(user, 'Order line', '1', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
-    expect((await field(`Order line ${line}`, /^Quantity\b/)).value).toBe('42')
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
+    expect((await field(`Order line ${recordKey(line)}`, /^Quantity\b/)).value).toBe('42')
   })
 
   // Going down into another row replaces the levels below, and asks first
@@ -668,12 +676,12 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
     const name = await firstEmployee(engine)
     const user = await drilling(engine.employees)
     await toLine(user, first.order, first.line)
-    const quantity = await field(`Order line ${first.line}`, /^Quantity\b/)
+    const quantity = await field(`Order line ${recordKey(first.line)}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.clear(quantity)
     await user.type(quantity, '42')
     await crumb(user, `Employee ${name}`)
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
 
     await pressOn(user, 'Order, Approved by', second.order.slice(3), '{Enter}')
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
@@ -681,8 +689,8 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
       within(notice)
         .getAllByRole('paragraph')
         .map((text) => text.textContent),
-    ).toContain(`Opening ${second.order} closes these forms:`)
-    expect(listed(notice)).toEqual([`Order line ${first.line}, React: changes that are not saved.`])
+    ).toContain(`Opening ${recordKey(second.order)} closes these forms:`)
+    expect(listed(notice)).toEqual([`Order line ${recordKey(first.line)}, React: changes that are not saved.`])
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
     expect(unsavedNotice()).toBeNull()
     expect(trail()).toEqual(['Records', `Employee ${name}`])
@@ -690,8 +698,8 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
 
     await pressOn(user, 'Order, Approved by', second.order.slice(3), '{Enter}')
     await user.click(within(await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)).getByRole('button', { name: 'Discard and continue' }))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${second.order}`), ARRIVES)
-    expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${second.order}`])
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(second.order)}`), ARRIVES)
+    expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${recordKey(second.order)}`])
   })
 
   // What replaces the record at level 1 replaces every level under it, as
@@ -702,15 +710,15 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
     const { order, line } = await approvedOrder(engine)
     const user = await drilling(engine.employees)
     await toLine(user, order, line)
-    const quantity = await field(`Order line ${line}`, /^Quantity\b/)
+    const quantity = await field(`Order line ${recordKey(line)}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.type(quantity, '7')
     await crumb(user, 'Records')
     await pressOn(user, 'Records', '2', '{Enter}')
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
-    expect(listed(notice)).toEqual([`Order line ${line}, React: changes that are not saved.`])
+    expect(listed(notice)).toEqual([`Order line ${recordKey(line)}, React: changes that are not saved.`])
     await user.click(within(notice).getByRole('button', { name: 'Discard and continue' }))
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:2'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 2'), ARRIVES)
     expect(trail()).toHaveLength(2)
   })
 
@@ -742,10 +750,10 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
       await user.type(input, value)
     }
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(current()).toMatch(/^Order line k1:/), ARRIVES)
-    const token = current().slice('Order line '.length)
-    expect(screen.getByRole('heading', { level: 3, name: `Order line ${token}` })).toBeTruthy()
-    await crumb(user, `Order ${order}`)
+    await waitFor(() => expect(current()).toMatch(/^Order line \d/), ARRIVES)
+    const made = current()
+    expect(screen.getByRole('heading', { level: 3, name: made })).toBeTruthy()
+    await crumb(user, `Order ${recordKey(order)}`)
     await waitFor(() => expect(rows('Order line').map((cells) => cells[0])).toEqual(['1', '5']), ARRIVES)
   })
 
@@ -779,21 +787,21 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
     const { order, line } = await approvedOrder(engine)
     const user = await drilling(engine.employees)
     await toLine(user, order, line)
-    const quantity = await field(`Order line ${line}`, /^Quantity\b/)
+    const quantity = await field(`Order line ${recordKey(line)}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.type(quantity, '9')
     await user.click(screen.getByRole('radio', { name: 'Side by side' }))
-    expect(screen.getByRole('heading', { level: 3, name: 'Employee k1:1' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: 'Employee 1' })).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: `Order line ${line}` })).toBeNull()
+    expect(screen.queryByRole('heading', { name: `Order line ${recordKey(line)}` })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
-    expect(listed(notice)).toEqual([`Order line ${line}, React: changes that are not saved.`])
+    expect(listed(notice)).toEqual([`Order line ${recordKey(line)}, React: changes that are not saved.`])
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
     await user.click(screen.getByRole('radio', { name: 'Drill down' }))
-    expect(current()).toBe(`Order line ${line}`)
+    expect(current()).toBe(`Order line ${recordKey(line)}`)
     expect(window.location.hash).toBe(`#form=${engine.employees}&layout=drill&view=record&level=3`)
-    expect((await field(`Order line ${line}`, /^Quantity\b/)).value).toBe('19')
+    expect((await field(`Order line ${recordKey(line)}`, /^Quantity\b/)).value).toBe('19')
   })
 
   // Back onto an entry whose level is gone -- replaced by going down
@@ -807,31 +815,31 @@ describe.each(ENGINES)('Drill down, deep, on $engine', (engine) => {
     const user = await drilling(engine.employees)
     await toLine(user, first.order, first.line)
     await crumb(user, `Employee ${name}`)
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
     await pressOn(user, 'Order, Approved by', second.order.slice(3), '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${second.order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(second.order)}`), ARRIVES)
     const at = (level: number): string => `#form=${engine.employees}&layout=drill&view=record&level=${String(level)}`
     expect(window.location.hash).toBe(at(2))
 
     await back()
     await waitFor(() => expect(window.location.hash).toBe(at(1)), ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
     await back()
     // The line's entry: level 3 is gone, so level 2 is shown and the entry says so.
     await waitFor(() => expect(window.location.hash).toBe(at(2)), ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe(`Order ${second.order}`), ARRIVES)
-    expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${second.order}`])
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(second.order)}`), ARRIVES)
+    expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${recordKey(second.order)}`])
     await back()
     await waitFor(() => expect(window.location.hash).toBe(at(2)), ARRIVES)
     await back()
     await waitFor(() => expect(window.location.hash).toBe(at(1)), ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
   })
 })
 
 /** The confirmation a Delete opened, by its question. */
 function confirmation(noun: string, record: string): HTMLElement {
-  return screen.getByRole('region', { name: `Delete ${noun} ${record}?` })
+  return screen.getByRole('region', { name: `Delete ${noun} ${recordKey(record)}?` })
 }
 
 /** Down from an order to its line `no`: level 2, the order found by `words`. */
@@ -841,7 +849,7 @@ async function toOrderLine(user: User, words: string, order: string, line: strin
   await showChild(user, 'Order line')
   await answeredOnce('Order line')
   await pressOn(user, 'Order line', no, '{Enter}')
-  await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+  await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
 }
 
 // On SQL Server alone: there an order line's rowversion proves a delete,
@@ -860,14 +868,14 @@ describe.each(ENGINES.filter((engine) => engine.connection === 'ms'))('Drill dow
     await user.click(screen.getByRole('button', { name: 'Delete Order line' }))
     await user.click(within(await waitFor(() => confirmation('Order line', lines[0] ?? ''), ARRIVES)).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(focusedName()).toBe('Order line'), ARRIVES)
-    expect(trail()).toEqual(['Records', `Order ${order}`])
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`])
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=1`)
     await waitFor(
       () =>
         expect(
           within(gridSection('Order line'))
             .getAllByRole('status')
-            .some((status) => status.textContent?.startsWith(`Deleted Order line ${lines[0] ?? ''}. `)),
+            .some((status) => status.textContent?.startsWith(`Deleted Order line ${recordKey(lines[0] ?? '')}. `)),
         ).toBe(true),
       ARRIVES,
     )
@@ -887,29 +895,29 @@ describe.each(ENGINES.filter((engine) => engine.connection === 'ms'))('Drill dow
     const line = lines[0] ?? ''
     const user = await drilling(engine.formId)
     await toOrderLine(user, words, order, line)
-    const quantity = await field(`Order line ${line}`, /^Quantity\b/)
+    const quantity = await field(`Order line ${recordKey(line)}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.type(quantity, '5')
-    await crumb(user, `Order ${order}`)
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-    const rowDelete = (): HTMLElement => within(gridSection('Order line')).getByRole('button', { name: `Delete Order line ${line}` })
+    await crumb(user, `Order ${recordKey(order)}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+    const rowDelete = (): HTMLElement => within(gridSection('Order line')).getByRole('button', { name: `Delete Order line ${recordKey(line)}` })
     await user.click(rowDelete())
     const asked = await waitFor(() => confirmation('Order line', line), ARRIVES)
     expect(unsavedNotice()).toBeNull()
-    expect(listed(asked)).toEqual([`Order line ${line}, React: changes that are not saved.`])
+    expect(listed(asked)).toEqual([`Order line ${recordKey(line)}, React: changes that are not saved.`])
     await user.click(within(asked).getByRole('button', { name: 'Keep it' }))
     await pressOn(user, 'Order line', '1', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
-    expect((await field(`Order line ${line}`, /^Quantity\b/)).value).toBe('15')
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
+    expect((await field(`Order line ${recordKey(line)}`, /^Quantity\b/)).value).toBe('15')
 
-    await crumb(user, `Order ${order}`)
+    await crumb(user, `Order ${recordKey(order)}`)
     await user.click(rowDelete())
     await user.click(within(await waitFor(() => confirmation('Order line', line), ARRIVES)).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(rows('Order line').map((cells) => cells[0])).toEqual(['2']), ARRIVES)
-    expect(screen.queryByRole('heading', { name: `Order line ${line}` })).toBeNull()
+    expect(screen.queryByRole('heading', { name: `Order line ${recordKey(line)}` })).toBeNull()
     // The level below is gone: going down into the other line reads it, and the trail has nothing past it.
     await pressOn(user, 'Order line', '2', '{Enter}')
-    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${order}`, `Order line ${lines[1] ?? ''}`]), ARRIVES)
+    await waitFor(() => expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Order line ${recordKey(lines[1] ?? '')}`]), ARRIVES)
   })
 
   // A delete answered once the person has gone up: the levels below the
@@ -950,19 +958,19 @@ describe.each(ENGINES.filter((engine) => engine.connection === 'ms'))('Drill dow
     await user.click(screen.getByRole('button', { name: 'Delete Order line' }))
     await user.click(within(await waitFor(() => confirmation('Order line', lines[0] ?? ''), ARRIVES)).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
-    await crumb(user, `Order ${order}`)
+    await crumb(user, `Order ${recordKey(order)}`)
     await pressOn(user, 'Order line', '2', '{Enter}')
     await user.click(within(await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)).getByRole('button', { name: 'Discard and continue' }))
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${lines[1] ?? ''}`), ARRIVES)
-    const quantity = await field(`Order line ${lines[1] ?? ''}`, /^Quantity\b/)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(lines[1] ?? '')}`), ARRIVES)
+    const quantity = await field(`Order line ${recordKey(lines[1] ?? '')}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('2'), ARRIVES)
     await user.type(quantity, '4')
     await held.pass()
     await waitFor(async () => expect(await client(TOKENS.clerk).read(engine.lines, lines[0] ?? '')).toMatchObject({ ok: false, status: 404 }), ARRIVES)
     await new Promise((resolve) => setTimeout(resolve, 200))
-    expect(trail()).toEqual(['Records', `Order ${order}`, `Order line ${lines[1] ?? ''}`])
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`, `Order line ${recordKey(lines[1] ?? '')}`])
     expect(window.location.hash).toBe(`#form=${engine.formId}&layout=drill&view=record&level=2`)
-    expect((await field(`Order line ${lines[1] ?? ''}`, /^Quantity\b/)).value).toBe('24')
+    expect((await field(`Order line ${recordKey(lines[1] ?? '')}`, /^Quantity\b/)).value).toBe('24')
   })
 
   // The row a level holds, deleted from its grid in another layout: its
@@ -976,21 +984,21 @@ describe.each(ENGINES.filter((engine) => engine.connection === 'ms'))('Drill dow
     const line = lines[0] ?? ''
     const user = await drilling(engine.formId)
     await toOrderLine(user, words, order, line)
-    const quantity = await field(`Order line ${line}`, /^Quantity\b/)
+    const quantity = await field(`Order line ${recordKey(line)}`, /^Quantity\b/)
     await waitFor(() => expect(quantity.value).toBe('1'), ARRIVES)
     await user.type(quantity, '6')
     await user.click(screen.getByRole('radio', { name: 'Side by side' }))
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
-    await user.click(within(gridSection('Order line')).getByRole('button', { name: `Delete Order line ${line}` }))
+    await user.click(within(gridSection('Order line')).getByRole('button', { name: `Delete Order line ${recordKey(line)}` }))
     const asked = await waitFor(() => confirmation('Order line', line), ARRIVES)
     expect(unsavedNotice()).toBeNull()
-    expect(listed(asked)).toEqual([`Order line ${line}, React: changes that are not saved.`])
+    expect(listed(asked)).toEqual([`Order line ${recordKey(line)}, React: changes that are not saved.`])
     await user.click(within(asked).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(rows('Order line').map((cells) => cells[0])).toEqual(['2']), ARRIVES)
     await user.click(screen.getByRole('radio', { name: 'Drill down' }))
-    expect(trail()).toEqual(['Records', `Order ${order}`])
-    expect(screen.queryByRole('heading', { name: `Order line ${line}` })).toBeNull()
+    expect(trail()).toEqual(['Records', `Order ${recordKey(order)}`])
+    expect(screen.queryByRole('heading', { name: `Order line ${recordKey(line)}` })).toBeNull()
   })
 
   // The record itself deleted at level 1 takes every level below with it,
@@ -1001,13 +1009,13 @@ describe.each(ENGINES.filter((engine) => engine.connection === 'ms'))('Drill dow
     const { order, lines } = await orderWithLines(engine, words, [1])
     const user = await drilling(engine.formId)
     await toOrderLine(user, words, order, lines[0] ?? '')
-    await crumb(user, `Order ${order}`)
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await crumb(user, `Order ${recordKey(order)}`)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     await user.click(screen.getByRole('button', { name: 'Delete record' }))
     await user.click(within(await waitFor(() => confirmation('Order', order), ARRIVES)).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(focusedName()).toBe('Records'), ARRIVES)
     expect(trail()).toEqual(['Records'])
-    expect(screen.queryByRole('heading', { name: `Order line ${lines[0] ?? ''}` })).toBeNull()
+    expect(screen.queryByRole('heading', { name: `Order line ${recordKey(lines[0] ?? '')}` })).toBeNull()
     // Read from the DOM: a level not shown is still mounted while it is held, and none is.
     expect(document.querySelectorAll('.drill-level')).toHaveLength(0)
   })
@@ -1029,23 +1037,23 @@ describe.each(ENGINES)('Drill down on a phone, and the floor, on $engine', (engi
     const user = await drilling(engine.employees)
     await floor(0)
     await pressOn(user, 'Records', '1', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
-    await floor(1, 'Employee k1:1')
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
+    await floor(1, 'Employee 1')
     for (const section of ['Employee', 'Order, Created by', 'Order, Approved by']) {
       await showChild(user, section)
       await answeredOnce(section)
       await floor(1, section)
     }
     await pressOn(user, 'Order, Approved by', order.slice(3), '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     // A level's tabs are drawn once its form's children are known, a moment after the level.
-    await screen.findByRole('tablist', { name: `Order ${order}` }, ARRIVES)
-    await floor(2, `Order ${order}`)
+    await screen.findByRole('tablist', { name: `Order ${recordKey(order)}` }, ARRIVES)
+    await floor(2, `Order ${recordKey(order)}`)
     await showChild(user, 'Order line')
     await answeredOnce('Order line')
     await floor(2, 'Order line')
     await pressOn(user, 'Order line', '1', '{Enter}')
-    await waitFor(() => expect(focusedName()).toBe(`Order line ${line}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${recordKey(line)}`), ARRIVES)
     await floor(3)
   })
 
@@ -1066,12 +1074,12 @@ describe.each(ENGINES)('Drill down on a phone, and the floor, on $engine', (engi
     try {
       const user = await drilling(engine.employees)
       await toLine(user, order, line)
-      expect(trail()).toEqual(['Records', '…', `Order ${order}`, `Order line ${line}`])
+      expect(trail()).toEqual(['Records', '…', `Order ${recordKey(order)}`, `Order line ${recordKey(line)}`])
       const more = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', { name: 'Show all 4 levels' })
       expect(more.getAttribute('aria-expanded')).toBe('false')
       expect({ axe: await audit(), unnamed: unnamed() }).toEqual({ axe: [], unnamed: [] })
       await user.click(more)
-      expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${order}`, `Order line ${line}`])
+      expect(trail()).toEqual(['Records', `Employee ${name}`, `Order ${recordKey(order)}`, `Order line ${recordKey(line)}`])
       await waitFor(() => expect(focusedName()).toBe(`Employee ${name}`), ARRIVES)
     } finally {
       if (media === undefined) Reflect.deleteProperty(window, 'matchMedia')

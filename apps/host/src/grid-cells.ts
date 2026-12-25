@@ -75,7 +75,7 @@ export function createGridCells(reading: CellReading, copies: Copies): GridCells
     const open = opened()
     if (gridRow === undefined || open === null || !isOpenRow(gridRow, open)) return gridRow
     const answers = (open.engine.value() ?? {}) as Record<string, unknown>
-    // A lookup's label is the page's where its answer is the one listed, or one its cell picked (0181); else the cell shows its token until it is asked for.
+    // A lookup's label is the page's where its answer is the one listed, or one its cell picked (0181); else the cell shows its key until it is asked for.
     const labels: Record<string, string> = {}
     for (const key of new Set([...Object.keys(gridRow.labels), ...Object.keys(answers)])) {
       const label = same(answers[key], gridRow.answers[key]) ? gridRow.labels[key] : pickedLabel(key, answers[key])

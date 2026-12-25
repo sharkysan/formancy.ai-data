@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { PublishedForm } from '@formancy/data-client'
 import { answersBack, changedIn, checkedSaid, refusedSaid, savedSaid, takenBackSaid, takesBack } from './take-back.js'
+import { saidText } from './test-said.js'
 
 /*
  * What a save can take back, and every sentence the line says of it (0217):
@@ -143,26 +144,23 @@ describe('whether there is anything to offer', () => {
 
 describe('what the line says', () => {
   // The record is named as everywhere else on the page: the form's title
-  // and the token, set as code. And what of it changed: two saves of one
+  // and its key, as the list shows it (0218). And what of it changed: two saves of one
   // order in a row read the same without it, and nobody knows which of them
   // Undo is about.
   test('names what was saved, and what of it changed', () => {
-    const saved = (...what: string[]): string =>
-      savedSaid({ noun: 'Order', record: 'k1:63', what }, null)
-        .map((part) => (typeof part === 'string' ? part : part.code))
-        .join('')
-    expect(savedSaid({ noun: 'Order', record: 'k1:63', what: ['Notes'] }, null)).toEqual(['Saved ', 'Order ', { code: 'k1:63' }, ' (Notes)', '.'])
-    expect(saved()).toBe('Saved Order k1:63.')
-    expect(saved('Order date', 'Notes')).toBe('Saved Order k1:63 (Order date, Notes).')
+    const saved = (...what: string[]): string => saidText(savedSaid({ noun: 'Order', record: 'k1:63', what }, null))
+    expect(savedSaid({ noun: 'Order', record: 'k1:63', what: ['Notes'] }, null)).toEqual(['Saved ', 'Order ', { record: 'k1:63' }, ' (Notes)', '.'])
+    expect(saved()).toBe('Saved Order 63.')
+    expect(saved('Order date', 'Notes')).toBe('Saved Order 63 (Order date, Notes).')
     // A line, however much was changed.
-    expect(saved('Order date', 'Notes', 'Amount', 'Group')).toBe('Saved Order k1:63 (Order date, Notes and 2 more).')
+    expect(saved('Order date', 'Notes', 'Amount', 'Group')).toBe('Saved Order 63 (Order date, Notes and 2 more).')
   })
 
   // Another order may be open by the time of the press: "Taken back." alone
   // would be read as said of that one.
   test('names what was taken back, and what was typed since', () => {
     const named = { noun: 'Order', record: 'k1:63', what: ['Notes'] }
-    expect(takenBackSaid(named, false)).toEqual(['Taken back: ', 'Order ', { code: 'k1:63' }, ' (Notes)', '.'])
+    expect(takenBackSaid(named, false)).toEqual(['Taken back: ', 'Order ', { record: 'k1:63' }, ' (Notes)', '.'])
     expect(takenBackSaid(named, true).at(-1)).toBe('. What was typed since is still in the form, not saved.')
   })
 

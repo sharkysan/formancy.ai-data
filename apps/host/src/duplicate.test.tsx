@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { audit, focusedName, unnamed } from './test-accessible.js'
-import { answer, chooseForm, control, load, loaded, mount, openForm, RENDERERS, said, save, shows, signIn, stamp, unsavedNotice } from './test-host.js'
+import { answer, chooseForm, control, createdBy, load, loaded, mount, openForm, RENDERERS, save, shows, signIn, stamp, unsavedNotice } from './test-host.js'
 import { EDGES, ENGINES, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
 
@@ -69,7 +70,7 @@ describe.each(ENGINES)('Duplicate record on $engine', (engine) => {
 
     await user.click(screen.getByRole('button', { name: 'Duplicate record' }))
     await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES_WITHIN)
-    await waitFor(() => expect(detailLine('New record')).toBe(`Copied ${record} into both forms, for a new record. Not copied: Id.`), ARRIVES_WITHIN)
+    await waitFor(() => expect(detailLine('New record')).toBe(`Copied ${recordKey(record)} into both forms, for a new record. Not copied: Id.`), ARRIVES_WITHIN)
     for (const renderer of RENDERERS) {
       await shows(renderer, 'Customer', 'Muster AG')
       await shows(renderer, 'Amount', '7.2500')
@@ -82,13 +83,13 @@ describe.each(ENGINES)('Duplicate record on $engine', (engine) => {
     expect(unnamed()).toEqual([])
 
     await save(user, 'Angular')
-    const created = /^Created record (.+)\.$/.exec(await said('Angular', /^Created record /))?.[1] ?? ''
+    const created = await createdBy('Angular')
     expect(created).not.toBe(record)
     const copy = await plane.clerk.read(engine.formId, created)
     expect(copy.ok && copy.value.answers).toMatchObject({ amount: '7.2500', notes, status: 'placed', order_date: EDGES.orderDate })
     const first = await plane.clerk.read(engine.formId, record)
     expect(first.ok && first.value.answers).toMatchObject({ amount: '7.2500', notes })
-    await screen.findByRole('heading', { level: 3, name: `Order ${created}` }, ARRIVES_WITHIN)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(created)}` }, ARRIVES_WITHIN)
   })
 
   // A copy replaces the detail's forms, so typed work is asked about first,
@@ -112,7 +113,7 @@ describe.each(ENGINES)('Duplicate record on $engine', (engine) => {
     await user.click(duplicate)
     await waitFor(() => expect(unsavedNotice()).not.toBeNull())
     const notice = unsavedNotice() as HTMLElement
-    expect(within(notice).getByText(/^Copying /).textContent).toBe(`Copying ${record} into a new record closes these forms:`)
+    expect(within(notice).getByText(/^Copying /).textContent).toBe(`Copying ${recordKey(record)} into a new record closes these forms:`)
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
     expect(unsavedNotice()).toBeNull()
     await shows('React', 'Amount', '77')
@@ -124,7 +125,7 @@ describe.each(ENGINES)('Duplicate record on $engine', (engine) => {
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
     await screen.findByRole('heading', { level: 3, name: 'New record' }, ARRIVES_WITHIN)
     for (const renderer of RENDERERS) await shows(renderer, 'Amount', '7.2500')
-    expect(detailLine('New record')).toBe(`Discarded the unsaved changes. Copied ${record} into both forms, for a new record. Not copied: Id.`)
+    expect(detailLine('New record')).toBe(`Discarded the unsaved changes. Copied ${recordKey(record)} into both forms, for a new record. Not copied: Id.`)
   })
 
   // A read the server refuses opens nothing: the record stays in both forms
@@ -137,7 +138,7 @@ describe.each(ENGINES)('Duplicate record on $engine', (engine) => {
     plane.unreachable.add(engine.connection)
     try {
       await user.click(screen.getByRole('button', { name: 'Duplicate record' }))
-      await waitFor(() => expect(detailLine(`Order ${record}`)).toBe('The database cannot be reached. Nothing was saved.'), ARRIVES_WITHIN)
+      await waitFor(() => expect(detailLine(`Order ${recordKey(record)}`)).toBe('The database cannot be reached. Nothing was saved.'), ARRIVES_WITHIN)
     } finally {
       plane.unreachable.delete(engine.connection)
     }

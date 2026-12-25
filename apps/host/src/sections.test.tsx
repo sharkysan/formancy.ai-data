@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { chooseForm, chooseRenderer, load, loaded, mount, signIn, stamp } from './test-host.js'
 import type { User } from './test-host.js'
@@ -90,7 +91,7 @@ describe.each(ENGINES)('a section on $engine', (engine) => {
           within(shown)
             .getAllByRole('status')
             .map((line) => line.textContent),
-        ).toContain(`Created ${record}.`),
+        ).toContain(`Created ${recordKey(record)}.`),
       ARRIVES_WITHIN,
     )
     const rows = await plane.clerk.list(engine.company, { parent: { field: 'party', record } })
@@ -99,7 +100,7 @@ describe.each(ENGINES)('a section on $engine', (engine) => {
     cleanup()
     await partyOpen(engine, record)
     const again = await screen.findByRole('region', { name: SECTION }, ARRIVES_WITHIN)
-    await within(again).findByRole('heading', { level: 5, name: `${SECTION} ${record}` }, ARRIVES_WITHIN)
+    await within(again).findByRole('heading', { level: 5, name: `${SECTION} ${recordKey(record)}` }, ARRIVES_WITHIN)
     await waitFor(() => expect(sectionControl('Vat no').value).toBe('CHE-109.000.001'), ARRIVES_WITHIN)
     expect(within(again).queryByRole('button', { name: `Add ${SECTION}` })).toBeNull()
   })

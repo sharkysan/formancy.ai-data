@@ -1568,7 +1568,7 @@
       ]
     },
     "0053": {
-      "reviewed": "sha256:5d4ab52cad1965518d9c71109bd48742fdcf7972ffdf931062f51b6e68f47478",
+      "reviewed": "sha256:e5d14c947332e01dd9dc3a3ae2c303be22bc7a0d7fe2b19e1e8327c86e3ebeb7",
       "limitations": [
         {
           "area": "host",
@@ -2829,7 +2829,7 @@
       "none": "A grant of the live demo's own account: nothing a user, integrator or operator of a release meets. The generator is unchanged, so a deployment's own column with a default is still offered wherever its account may INSERT it, as 0027 says."
     },
     "0090": {
-      "reviewed": "sha256:fd1b879b6b72ab5da028692e291243554487b88a3c48890d54fba26f901d383f",
+      "reviewed": "sha256:b15bd7c79d565a1ca77a8ba1ef172f51df67fe55168e6bcd70acf43d8029ca68",
       "limitations": [
         {
           "area": "host",
@@ -2846,7 +2846,7 @@
         },
         {
           "area": "host",
-          "says": "Drill down's trail names a record by the first required plain text field of its form, which can be a field a person would not have chosen, and by its token when no field qualifies.",
+          "says": "Drill down's trail names a record by the first required plain text field of its form, which can be a field a person would not have chosen, and by its key when no field qualifies.",
           "heldBy": "apps/host/src/crumbs.test.ts"
         },
         {
@@ -3201,7 +3201,7 @@
       ]
     },
     "0107": {
-      "reviewed": "sha256:fc7c9b1c7091870a34836a9eda1a8a1f03ab5efb88365ec4f5fdb8d3889d292d",
+      "reviewed": "sha256:5cf1861778fd865b377d0f46f8ee913bbb04d74582a2b3409d47b6a4a02128ab",
       "limitations": [
         {
           "area": "host",
@@ -3283,7 +3283,7 @@
       ]
     },
     "0110": {
-      "reviewed": "sha256:ef030453b27c8d5a84d00a4758ad3fb0dcd11a5c802b7ff80d646f20074b8237",
+      "reviewed": "sha256:f6394a039050436a92b6894f72c3d5c8ba9f652320fba3b93b2f79b45a0a5464",
       "limitations": [
         {
           "area": "host",
@@ -3776,7 +3776,7 @@
       ]
     },
     "0135": {
-      "reviewed": "sha256:bc531c1a033e1cf8350e4a64f8bc381a74ad1f7ea949b27f140f048495aefed2",
+      "reviewed": "sha256:f52e6df9bd4477db00fed17964a0c90a94ff56379f504d4c4f78c88c6738af45",
       "limitations": [
         {
           "area": "forms",
@@ -3906,7 +3906,7 @@
       ]
     },
     "0141": {
-      "reviewed": "sha256:e90a0c43e6db86612735f2cf3f131c70a7639c816b2248e0b497f930bd43985f",
+      "reviewed": "sha256:ec2272665e6a0415fdb625db26261b3292e04664c160cb362e96851e8d6969f8",
       "limitations": [
         {
           "area": "host",
@@ -3944,7 +3944,7 @@
       ]
     },
     "0142": {
-      "reviewed": "sha256:e8360af9bb47d525d7a7af865551f63455d380119083c431b952557285659b2f",
+      "reviewed": "sha256:650d34f8cf3bd0a40c55cf97ce98c69d3ff7c802ea69b6fc80d5c0c6bf4eb205",
       "limitations": [
         {
           "area": "host",
@@ -5077,7 +5077,7 @@
       ]
     },
     "0166": {
-      "reviewed": "sha256:f381a49651625aeff172aaebe53ca3eea02748b469977ca6afce7d942a2d4e9a",
+      "reviewed": "sha256:ae741eef591464b6190df6551034ca39b4d05ed7ad7f1287fb07b96372f57785",
       "limitations": [
         {
           "area": "host",
@@ -5496,7 +5496,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:e565d181a346a7a5f515650b61d39341bc7e1e9c26ae58c295c6cb2e1c8f9c6e",
+      "reviewed": "sha256:05f121a024ecf2fe48248794847ab5d82e51a0564ce0501af80e82344996184c",
       "limitations": [
         {
           "area": "host",
@@ -5529,7 +5529,7 @@
         },
         {
           "area": "host",
-          "says": "A lookup changed in the record's form shows its token in the row until a save of the row asks for its label.",
+          "says": "A lookup changed in the record's form shows its record's key in the row until a save of the row asks for its label.",
           "heldBy": "apps/host/src/grid-editing.test.tsx"
         },
         {
@@ -5553,7 +5553,7 @@
       ]
     },
     "0180": {
-      "reviewed": "sha256:bd42433cfd9ab1973cf290d2584fc7d2fdc3c9ffe68d760f31148e8d83123e6c",
+      "reviewed": "sha256:56017c1476aa76c67bfa307e1fece24b9c8832e335cda49180a7822c2912a65f",
       "limitations": [
         {
           "area": "host",
@@ -6324,7 +6324,7 @@
       ]
     },
     "0217": {
-      "reviewed": "sha256:2b6112fae4afa773b0d1dc6fb4380fdbc66400a2ce161458e5bb78a84aef73e4",
+      "reviewed": "sha256:4f0a8cb29ac739e40658976c3d9333e68c43bd4d9de7e692a8889c792b518ccd",
       "limitations": [
         {
           "area": "host",
@@ -6366,6 +6366,29 @@
         {
           "area": "host",
           "says": "A save answered after its form was replaced offers no Undo, and neither does a record saved while an Undo is unanswered."
+        }
+      ]
+    },
+    "0218": {
+      "reviewed": "sha256:dacd48921efd72f7e92223004f22e86ff8d1f529e8d9319df57ac27fc26ded1c",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A record's token cannot be read off the host page. Whoever needs one types `k1:` and the key the page shows, a composite key's values joined by commas with no space; for a key that holds anything but letters, digits, `-`, `.` and `_` the page does not say how.",
+          "heldBy": "apps/host/src/demo-tools.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Two records whose composite keys hold commas can be called the same on the host page, and an empty key, or a character that cannot be seen, is not shown in a record's name; what is pressed is still the record meant.",
+          "heldBy": "packages/data-client/src/record-key.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A filter written as text names a lookup's record the page has no label for by its token, `k1:38`, and a CSV file holds every lookup's, where the rest of the host page says 38."
+        },
+        {
+          "area": "host",
+          "says": "The names of the host page's headings, buttons, boxes and editors hold a record's key where they held its token, so a test or script that finds them by name finds them by the new one."
         }
       ]
     },

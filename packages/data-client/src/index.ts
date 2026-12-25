@@ -10,7 +10,8 @@
  * on its own (0183), with the export's own writer for a file of the lines
  * a page could not create (0185), and lookups, the option sources both
  * formancy renderers take, and a refusal's field problems as a renderer
- * applies them -- and,
+ * applies them -- a record's token as the key a page says to a person
+ * (0218) -- and,
  * for a write whose answer was lost, the unknown outcome and its
  * reconciliation (0031).
  */
@@ -42,6 +43,7 @@ export type { Reconciliation } from './reconcile.js'
 export { lookupSources, sourceNames } from './lookups.js'
 export type { LookupOperation, LookupRequest, LookupSource } from './lookups.js'
 export { fieldProblems } from './problems.js'
+export { recordKey } from './record-key.js'
 export type {
   ActionDone,
   ActionRefresh,

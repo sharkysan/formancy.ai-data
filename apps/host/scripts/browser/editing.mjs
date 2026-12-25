@@ -52,6 +52,7 @@
 // scripts/browsers.mjs's FACTS and held by one check in every browser
 // (0058).
 
+import { recordKey } from '@formancy/data-client'
 import { audit, decide, describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { FORM } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
@@ -189,7 +190,7 @@ const CUSTOMERS_LISTED = 5
 export function editingJourney(plane, gate, run) {
   const { check } = gate
   const at = { record: '', notes: `edited in its row at width ${String(run.customer)}` }
-  const editor = (label, noun) => `${label}, ${noun ?? `Order ${at.record}`}`
+  const editor = (label, noun) => `${label}, ${noun ?? `Order ${recordKey(at.record)}`}`
   const keyIn = async (page, label, problem, noun) => {
     await until(() => inEditor(page, editor(label, noun)), problem).catch(() => null)
     return (await inEditor(page, editor(label, noun))) ? null : `${problem}: the focus is on ${await describeFocus(page)}`
@@ -244,7 +245,7 @@ export function editingJourney(plane, gate, run) {
         await searchFor(page, at.notes)
         await until(async () => (await status(page).textContent()) === 'Rows 1–1.', 'the search never listed the order')
         await cellOf(page, at.record, 'id').click()
-        await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(at.record)}`, exact: true }).waitFor(WITHIN)
         await cellOf(page, at.record, 'group').focus()
         await page.keyboard.press('F2')
         check('F2 on the open row’s cell puts the keyboard in its editor, named for its field and record', await keyIn(page, 'Group', 'no editor'))
@@ -269,7 +270,7 @@ export function editingJourney(plane, gate, run) {
         await page.keyboard.press('Enter')
         // Under the list, with its Undo, which the grid's own line does not repeat (0217).
         await until(
-          async () => (await lastSave(page).textContent()) === `Saved Order ${at.record} (Group). Undo`,
+          async () => (await lastSave(page).textContent()) === `Saved Order ${recordKey(at.record)} (Group). Undo`,
           'the line of the last save never said the row was saved',
         )
         check('Enter saves the row and leaves the keyboard on its cell', await focusedOn(page, cellOf(page, at.record, 'group')))
@@ -434,7 +435,7 @@ export function editingJourney(plane, gate, run) {
         ]
         check('and the contrast of its text decided, on the pixels at 4.5:1 or more', faint.length === 0 ? null : faint.join('; '))
         await cellOf(page, at.record, 'id').click()
-        await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(at.record)}`, exact: true }).waitFor(WITHIN)
         await pinnedCell(page, 'group').waitFor({ state: 'detached', ...WITHIN })
       },
     ],

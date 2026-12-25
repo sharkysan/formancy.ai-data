@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
+import { recordKey } from '@formancy/data-client'
 import { CASCADES_CHOSEN, DISCARDED_WITH_THEM, EACH_ON_ITS_OWN, NONE_DELETED, REMOVED_CHOSEN, RESTRICTED_CHOSEN, STILL_OPEN } from './chosen-deletion.js'
 import { NONE_CHOSEN } from './chosen-rows.js'
 import { HELD, NOT_FOUND, REMOVED, RESTRICTED, SAVE_OUT } from './deletion.js'
@@ -77,7 +78,7 @@ const deleting = (count: number, noun: string, asking = false): string =>
 
 /** A removable record's box in the Records grid. */
 const removableBox = (record: string): HTMLInputElement =>
-  within(gridSection('Records')).getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${record}` })
+  within(gridSection('Records')).getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${recordKey(record)}` })
 
 /** How many deletions of chosen records the page sent, of the requests `plane` saw since `from`. */
 const deletesSent = (from: number): number =>
@@ -198,7 +199,7 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
 
     const answered = await outcome(5, 'Removable')
     expect(within(answered).getByRole('heading', { level: 4 }).textContent).toBe(deleting(5, 'Removable'))
-    const each = [`Removable ${moved}: ${STALE}`, `Removable ${gone}: ${NOT_FOUND}`, `Removable ${referred}: ${REFERENCED}`]
+    const each = [`Removable ${recordKey(moved)}: ${STALE}`, `Removable ${recordKey(gone)}: ${NOT_FOUND}`, `Removable ${recordKey(referred)}: ${REFERENCED}`]
     expect(paragraphs(answered)[0]).toBe('Deleted 2 of 5 records.')
     expect(
       within(answered)
@@ -209,8 +210,8 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
     expect(deletesSent(from)).toBe(1)
     expect([await stored(engine.removable, first), await stored(engine.removable, last)]).toEqual([false, false])
     expect([await stored(engine.removable, moved), await stored(engine.removable, referred)]).toEqual([true, true])
-    await barSays(`2 chosen. Still chosen after the deletion: Removable ${moved} and Removable ${referred}.`)
-    await waitFor(() => expect(within(gridSection('Records')).queryByRole('checkbox', { name: `Choose Removable ${first}` })).toBeNull(), ARRIVES)
+    await barSays(`2 chosen. Still chosen after the deletion: Removable ${recordKey(moved)} and Removable ${recordKey(referred)}.`)
+    await waitFor(() => expect(within(gridSection('Records')).queryByRole('checkbox', { name: `Choose Removable ${recordKey(first)}` })).toBeNull(), ARRIVES)
     expect([removableBox(moved).checked, removableBox(referred).checked]).toEqual([true, true])
     expect(computeAccessibleDescription(removableBox(moved))).toBe(`Not deleted. ${STALE}`)
     expect(computeAccessibleDescription(removableBox(referred))).toBe(`Not deleted. ${REFERENCED}`)
@@ -249,7 +250,7 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
     await user.click(box(other))
     const confirming = await askDelete(user, 2, 'Order')
     expect(paragraphs(confirming)).toEqual([EACH_ON_ITS_OWN, REMOVED_CHOSEN, CASCADES_CHOSEN, DISCARDED_WITH_THEM])
-    expect(within(confirming).getByRole('listitem').textContent).toBe(`Order ${order}, React: ${WORK.changed}`)
+    expect(within(confirming).getByRole('listitem').textContent).toBe(`Order ${recordKey(order)}, React: ${WORK.changed}`)
     expect([...(await audit()), ...unnamed()]).toEqual([])
     const from = plane.sent.length
     await answer(user, 'Angular', 'Notes', `${notes} typed while it asked`)
@@ -259,7 +260,7 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
       within(confirming)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual([`Order ${order}, React: ${WORK.changed}`, `Order ${order}, Angular: ${WORK.changed}`])
+    ).toEqual([`Order ${recordKey(order)}, React: ${WORK.changed}`, `Order ${recordKey(order)}, Angular: ${WORK.changed}`])
     await waitFor(() => expect(focusedName()).toBe(deleting(2, 'Order', true)))
     expect(deletesSent(from)).toBe(0)
     await user.click(within(confirming).getByRole('button', { name: 'Delete them' }))
@@ -324,8 +325,11 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
         within(checked)
           .getAllByRole('listitem')
           .map((item) => item.textContent),
-      ).toEqual([`Removable ${first}: It is still stored, at the version you saw.`, `Removable ${second}: It is still stored, at the version you saw.`])
-      await barSays(`2 chosen. Still chosen after the deletion: Removable ${first} and Removable ${second}.`)
+      ).toEqual([
+        `Removable ${recordKey(first)}: It is still stored, at the version you saw.`,
+        `Removable ${recordKey(second)}: It is still stored, at the version you saw.`,
+      ])
+      await barSays(`2 chosen. Still chosen after the deletion: Removable ${recordKey(first)} and Removable ${recordKey(second)}.`)
     }
     expect([...(await audit()), ...unnamed()]).toEqual([])
   })
@@ -355,11 +359,11 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
 
     const checked = screen.getByRole('region', { name: deleting(2, 'Order') })
     const closes = await within(checked).findByRole('button', { name: 'Close the record' }, ARRIVES)
-    const open = `Order ${order} ${STILL_OPEN}`
+    const open = `Order ${recordKey(order)} ${STILL_OPEN}`
     expect(paragraphs(checked)).toEqual(['2 of 2 records are not there any more: this deletion, or somebody else’s, deleted them.', open])
     expect(computeAccessibleDescription(checked)).toBe(paragraphs(checked).join(' '))
     expect(control('React', 'Notes').value).toBe(`${notes} typed after`)
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${order}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(order)}` })).toBeTruthy()
     expect([await stored(engine.formId, order), await stored(engine.formId, other)]).toEqual([false, false])
     expect([...(await audit()), ...unnamed()]).toEqual([])
 
@@ -390,11 +394,11 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
     if (!read.ok || read.value.version === null) throw new Error('the order did not read')
     if (!(await plane.clerk.delete(engine.formId, { record: order, version: read.value.version })).ok) throw new Error('it was not deleted beside the page')
     const confirming = await askDelete(user, 2, 'Order')
-    expect(within(confirming).getByRole('listitem').textContent).toBe(`Order ${order}, React: ${WORK.changed}`)
+    expect(within(confirming).getByRole('listitem').textContent).toBe(`Order ${recordKey(order)}, React: ${WORK.changed}`)
     await user.click(within(confirming).getByRole('button', { name: 'Delete them' }))
 
     const answered = await outcome(2, 'Order')
-    expect(computeAccessibleDescription(answered)).toBe(['Deleted 1 of 2 records.', `Order ${order}: ${NOT_FOUND}`].join(' '))
+    expect(computeAccessibleDescription(answered)).toBe(['Deleted 1 of 2 records.', `Order ${recordKey(order)}: ${NOT_FOUND}`].join(' '))
     expect(await stored(engine.formId, other)).toBe(false)
     expect(screen.getByRole('heading', { level: 3, name: 'No record open' })).toBeTruthy()
     await barSays(NONE_CHOSEN)
@@ -510,8 +514,8 @@ describe.each(ENGINES)('deleting the chosen records on $engine', (engine) => {
     // Loaded after the typing was discarded, which its status line says first.
     await waitFor(
       () =>
-        expect(within(screen.getByRole('region', { name: `Order ${third}` })).getAllByRole('status')[0]?.textContent).toMatch(
-          new RegExp(`^Discarded the unsaved changes\\. Loaded record ${third.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} into `),
+        expect(within(screen.getByRole('region', { name: `Order ${recordKey(third)}` })).getAllByRole('status')[0]?.textContent).toMatch(
+          new RegExp(`^Discarded the unsaved changes\\. Loaded record ${recordKey(third).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} into `),
         ),
       ARRIVES,
     )

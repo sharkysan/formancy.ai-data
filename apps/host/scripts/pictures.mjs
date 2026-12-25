@@ -226,9 +226,9 @@ function actsOver(plane) {
     await demo(page, true)
     await page.getByRole('textbox', { name: HOST.record, exact: true }).fill(RECORD)
     await carryOn(page, page.getByRole('button', { name: HOST.load, exact: true }))
-    await detail(page, `Order ${RECORD}`)
+    await detail(page, `Order ${ID}`)
       .getByRole('status')
-      .filter({ hasText: `Loaded record ${RECORD} into both forms.` })
+      .filter({ hasText: `Loaded record ${ID} into both forms.` })
       .waitFor()
     // Each pane names the loaded customer after asking the runtime plane, so after the detail's status;
     // disabled where the account may not UPDATE it (0122), which the snapshot says between name and value.
@@ -427,9 +427,9 @@ function actsOver(plane) {
       await carryOn(page, page.getByRole('button', { name: HOST.signOut, exact: true }))
       await signIn(page, TOKENS.clara, formId)
       // The order's own row: its Delete is a button named for it, which asks under the grid.
-      const question = `Delete Order ${RECORD}?`
+      const question = `Delete Order ${ID}?`
       await records(page)
-        .getByRole('button', { name: `Delete Order ${RECORD}`, exact: true })
+        .getByRole('button', { name: `Delete Order ${ID}`, exact: true })
         .click()
       const confirmation = records(page).getByRole('region', { name: question, exact: true })
       await confirmation.waitFor()

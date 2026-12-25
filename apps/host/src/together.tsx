@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactElement } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { DataClient } from '@formancy/data-client'
 import type { ChildForm } from './children.js'
 import { useAfterRender } from './after-render.js'
@@ -216,11 +217,7 @@ export function TogetherSection({
 
   const open = rows.open === null ? undefined : rows.rows.find((row) => row.key === rows.open)
   /** A row by its key, for its name; a new one by its ref's number, never another row's. */
-  const nameOf = (row: HeldRow): Said => (row.ref === null ? [`${title} `, { code: row.key }] : [`New ${title} ${row.ref.slice(1)}`])
-  const named = (row: HeldRow): string =>
-    nameOf(row)
-      .map((part) => (typeof part === 'string' ? part : part.code))
-      .join('')
+  const nameOf = (row: HeldRow): string => (row.ref === null ? `${title} ${recordKey(row.key)}` : `New ${title} ${row.ref.slice(1)}`)
 
   function openRow(key: string, how: OpenHow): void {
     if (!rows.rows.some((row) => row.key === key)) return
@@ -231,7 +228,7 @@ export function TogetherSection({
 
   function add(): void {
     const row = saveSet.add(rows)
-    setRailLine([`Added ${named(row)}: it is saved with the ${parentNoun}.`])
+    setRailLine([`Added ${nameOf(row)}: it is saved with the ${parentNoun}.`])
     after(() => focusFirstField(rail.current))
   }
 
@@ -264,7 +261,7 @@ export function TogetherSection({
       after(() => sectionHeading.current?.focus())
       return
     }
-    setRailLine(loaded.kind === 'loaded' ? [`Loaded `, ...name, ' as stored. Your changes to it were discarded.'] : [loaded.message])
+    setRailLine(loaded.kind === 'loaded' ? [`Loaded ${name} as stored. Your changes to it were discarded.`] : [loaded.message])
     after(() => railHeading.current?.focus())
   }
 
@@ -272,7 +269,7 @@ export function TogetherSection({
   const said = (gridRow: GridRow): { text: string; name: string } | null => {
     const row = rows.rows.find((each) => each.key === gridRow.record)
     if (row === undefined || !removes(row)) return null
-    return row.removed ? { text: 'Undo remove', name: `Undo remove ${named(row)}` } : { text: 'Remove', name: `Remove ${named(row)}` }
+    return row.removed ? { text: 'Undo remove', name: `Undo remove ${nameOf(row)}` } : { text: 'Remove', name: `Remove ${nameOf(row)}` }
   }
 
   return (
@@ -288,7 +285,7 @@ export function TogetherSection({
         ) : null}
       </div>
       <p className="child-sub">
-        <Words said={parent.kind === 'record' ? [`For ${parentNoun} `, { code: parent.token }] : [`For the new ${parentNoun}`]} />
+        <Words said={parent.kind === 'record' ? [`For ${parentNoun} `, { record: parent.token }] : [`For the new ${parentNoun}`]} />
       </p>
       <RecordGrid
         ref={grid}
@@ -340,7 +337,7 @@ export function TogetherSection({
         <div className="child-detail" ref={rail}>
           <div className="title-row">
             <h5 id={`${headingId}-detail`} className="child-detail-heading" tabIndex={-1} ref={railHeading}>
-              <Words said={nameOf(open)} />
+              {nameOf(open)}
             </h5>
             {open.moved !== null && open.ref === null ? (
               <button type="button" className="button" onClick={() => void loadLine(open)}>
@@ -359,7 +356,7 @@ export function TogetherSection({
                 <RowPane
                   key={`${String(open.slot)} ${session.renderer}`}
                   session={session}
-                  title={named(open)}
+                  title={nameOf(open)}
                   idBase={`${owner}~${String(open.slot)}`}
                   namedBy={`${headingId}-detail`}
                   onDone={() => done(open)}

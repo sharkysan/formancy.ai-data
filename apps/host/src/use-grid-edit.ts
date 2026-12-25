@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { GridApi, IRowNode } from 'ag-grid-community'
 import { parsePath } from '@formancy/core'
-import { fieldHeading } from '@formancy/data-client'
+import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { EditKey } from './cell-editors.js'
 import { drawnCopies } from './drawn-copies.js'
 import { answered } from './grid-answer.js'
@@ -285,7 +285,7 @@ function createGridEdit(
     if (open === null) return
     pending = then === undefined ? null : { ...formAt(open), go: then }
     setState({ kind: 'saving' })
-    tell(open.token === null ? ['Creating the new record…'] : [`Saving ${now().title} `, { code: open.token }, '…'], 'pending')
+    tell(open.token === null ? ['Creating the new record…'] : [`Saving ${now().title} `, { record: open.token }, '…'], 'pending')
     const reach = reachOf(open.session)
     if (reach !== undefined) {
       // The pane tells `heard` its answer, as it tells every save it answers.
@@ -398,7 +398,7 @@ function createGridEdit(
           if (node?.data === undefined) return
           const read = opened()
           if (read !== null && read.session.state().version !== listed)
-            tell([`Opened ${now().title} `, { code: token }, ' as it is stored now: it changed since this page listed it.'], 'pending')
+            tell([`Opened ${now().title} `, { record: token }, ' as it is stored now: it changed since this page listed it.'], 'pending')
           start(node.data, colId, placeOf(node))
         }),
       )
@@ -516,7 +516,7 @@ function createGridEdit(
     },
     nameOf(field) {
       const token = opened()?.token ?? null
-      return `${labelOf(field)}, ${token === null ? 'new record' : `${now().title} ${token}`}`
+      return `${labelOf(field)}, ${token === null ? 'new record' : `${now().title} ${recordKey(token)}`}`
     },
     put,
     closed(field) {

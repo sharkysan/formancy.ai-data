@@ -7,6 +7,7 @@
 // going down again, and on a phone the trail's ends and a button that
 // draws the rest, which then leaves the keyboard on the crumb it drew.
 
+import { recordKey } from '@formancy/data-client'
 import { CUSTOMERS, FORM } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
 import { dataRows, describeFocus, focusedOn, until, WITHIN } from './measure.mjs'
@@ -85,10 +86,10 @@ async function aCustomer(page, at) {
   await page.getByRole('radio', { name: 'Drill down', exact: true }).check()
   check("Drill down: its records are sized as Separate views' records", same(await settledSize(page), separate))
   await enterOn(page, row(page, 'Records', at.name))
-  await heading(page, `Customer k1:1,${String(at.no)}`).waitFor(WITHIN)
+  await heading(page, `Customer 1, ${String(at.no)}`).waitFor(WITHIN)
   check('Drill down: a customer is named in the trail by its name', same(await crumbs(page), ['Records', `Customer ${at.name}`]))
-  await until(async () => (await focusedOn(page, heading(page, `Customer k1:1,${String(at.no)}`))) === null, 'never').catch(() => null)
-  check("Drill down: Enter on a row puts the keyboard on its level's heading", await focusedOn(page, heading(page, `Customer k1:1,${String(at.no)}`)))
+  await until(async () => (await focusedOn(page, heading(page, `Customer 1, ${String(at.no)}`))) === null, 'never').catch(() => null)
+  check("Drill down: Enter on a row puts the keyboard on its level's heading", await focusedOn(page, heading(page, `Customer 1, ${String(at.no)}`)))
 }
 
 /** The texts of the cells of `grid` that are cut short: wider than the cell that shows them. */
@@ -154,7 +155,7 @@ async function ordersLoadedHidden(page, at) {
   try {
     await page.getByRole('tab', { name: 'Order', exact: true }).click(WITHIN)
     await askedFor
-    await page.getByRole('tab', { name: `Customer k1:1,${String(at.no)}`, exact: true }).click(WITHIN)
+    await page.getByRole('tab', { name: `Customer 1, ${String(at.no)}`, exact: true }).click(WITHIN)
     const answered = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(`/v1/forms/${FORM}/records/list`), WITHIN)
     release()
     await answered
@@ -188,15 +189,15 @@ async function anOrderLine(page, at) {
   // Each level's child forms are tabs beside its record (0142), a section drawn once its tab is shown.
   await ordersLoadedHidden(page, at)
   await enterOn(page, row(page, 'Order', at.order.slice(3)))
-  await heading(page, `Order ${at.order}`).waitFor(WITHIN)
+  await heading(page, `Order ${recordKey(at.order)}`).waitFor(WITHIN)
   await page.getByRole('tab', { name: 'Order line', exact: true }).click(WITHIN)
   await enterOn(page, row(page, 'Order line', '1'))
-  await heading(page, `Order line ${at.line}`).waitFor(WITHIN)
-  const all = ['Records', `Customer ${at.name}`, `Order ${at.order}`, `Order line ${at.line}`]
+  await heading(page, `Order line ${recordKey(at.line)}`).waitFor(WITHIN)
+  const all = ['Records', `Customer ${at.name}`, `Order ${recordKey(at.order)}`, `Order line ${recordKey(at.line)}`]
   at.compact = await phone(page)
   check(
     'Drill down: three levels down, the trail names every level, or on a phone its ends',
-    same(await crumbs(page), at.compact ? ['Records', '…', `Order ${at.order}`, `Order line ${at.line}`] : all),
+    same(await crumbs(page), at.compact ? ['Records', '…', `Order ${recordKey(at.order)}`, `Order line ${recordKey(at.line)}`] : all),
   )
   // The separator between crumbs is drawn, never read: Playwright's
   // accessibility tree takes a pseudo-element's `content`, and its
@@ -218,7 +219,10 @@ async function anOrderLine(page, at) {
   }
   check(
     'Drill down: Tab reaches each crumb above the level shown, in order',
-    same(reached, at.compact ? ['Records', 'Show all 4 levels', `Order ${at.order}`] : ['Records', `Customer ${at.name}`, `Order ${at.order}`]),
+    same(
+      reached,
+      at.compact ? ['Records', 'Show all 4 levels', `Order ${recordKey(at.order)}`] : ['Records', `Customer ${at.name}`, `Order ${recordKey(at.order)}`],
+    ),
   )
 }
 
@@ -236,25 +240,25 @@ async function upByTheTrail(page, at) {
     await customer.waitFor(WITHIN)
     check(
       'Drill down, on a phone: drawn, the trail names every level',
-      same(await crumbs(page), ['Records', `Customer ${at.name}`, `Order ${at.order}`, `Order line ${at.line}`]),
+      same(await crumbs(page), ['Records', `Customer ${at.name}`, `Order ${recordKey(at.order)}`, `Order line ${recordKey(at.line)}`]),
     )
     check('Drill down, on a phone: the keyboard is on the first crumb it drew', await focusedOn(page, customer))
   }
   await customer.focus()
   await page.keyboard.press('Enter')
-  const shown = heading(page, `Customer k1:1,${String(at.no)}`)
+  const shown = heading(page, `Customer 1, ${String(at.no)}`)
   await shown.waitFor(WITHIN)
   await until(async () => (await focusedOn(page, shown)) === null, `Enter on a crumb left the keyboard on ${await describeFocus(page)}`)
   check(
     'Drill down: a level above shown by its crumb keeps the levels below',
-    (await page.getByRole('heading', { name: `Order line ${at.line}`, exact: true }).count()) === 0 ? null : 'the line is still shown',
+    (await page.getByRole('heading', { name: `Order line ${recordKey(at.line)}`, exact: true }).count()) === 0 ? null : 'the line is still shown',
   )
 }
 
 async function back(page, at) {
   const { check } = at
   await page.goBack()
-  const line = heading(page, `Order line ${at.line}`)
+  const line = heading(page, `Order line ${recordKey(at.line)}`)
   await line.waitFor(WITHIN)
   await until(async () => (await focusedOn(page, line)) === null, 'never').catch(() => null)
   check("Drill down: the browser's Back goes down to the level the crumb left, keyboard on its heading", await focusedOn(page, line))

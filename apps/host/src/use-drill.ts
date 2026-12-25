@@ -72,7 +72,7 @@ export type Through =
       field: string
       from: string
       parent: string
-      /** The form of the level above, as its sections name it: "For Order k1:4711". */
+      /** The form of the level above, as its sections name it: "For Order 4711". */
       parentNoun: string
     }
   | { kind: 'lookup'; field: string; from: string }
@@ -307,7 +307,7 @@ export function useDrill({
         asked.current += 1
         const mine = asked.current
         if (wanted.kind === 'new') {
-          placeRow(from, null, [...(discarded ? DISCARDED : []), `A new ${title}, for ${from.parentNoun} `, { code: from.parent }, '.'])
+          placeRow(from, null, [...(discarded ? DISCARDED : []), `A new ${title}, for ${from.parentNoun} `, { record: from.parent }, '.'])
           show(from.level + 1, false)
           return
         }
@@ -326,7 +326,7 @@ export function useDrill({
           guard.askOnAnswer(
             request,
             (again) => {
-              placeRow(from, record, [...(discarded || again ? DISCARDED : []), 'Opened ', { code: record.record ?? wanted.token }, '.'])
+              placeRow(from, record, [...(discarded || again ? DISCARDED : []), 'Opened ', { record: record.record ?? wanted.token }, '.'])
               show(from.level + 1, false)
             },
             back.toRow,
@@ -381,7 +381,7 @@ export function useDrill({
               place(level, form.form, { kind: 'lookup', field, from: from.owner }, record, [
                 ...(discarded || again ? DISCARDED : []),
                 'Opened ',
-                { code: record.record ?? token },
+                { record: record.record ?? token },
                 '.',
               ])
               showBelow(level)

@@ -12,6 +12,7 @@
 // delete there (0050), so a child row's confirmation is drawn in jsdom
 // alone, on SQL Server (page.test.tsx).
 
+import { recordKey } from '@formancy/data-client'
 import { carryOn } from './workspace.mjs'
 import { contrast, describeFocus, focusedOn, paintedWhere, parseColor, searchFor, until, WITHIN } from './measure.mjs'
 
@@ -19,7 +20,7 @@ const records = (page) => page.getByRole('region', { name: 'Records', exact: tru
 const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
 /** The Records grid's line: the first status with no name -- Download CSV's, before it, is named by its button (0080). */
 const status = (page) => records(page).getByRole('status', { name: /^$/ }).first()
-const question = (page, record) => page.getByRole('region', { name: `Delete Order ${record}?`, exact: true })
+const question = (page, record) => page.getByRole('region', { name: `Delete Order ${recordKey(record)}?`, exact: true })
 
 /** The row of the Records grid whose first cell says `first`. */
 const row = (page, first) =>
@@ -88,7 +89,7 @@ async function rowConfirming(page, { plane, check, run, notes }) {
   await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders')
   // The arrow keys along the row, to its last cell: the row's Delete, a real button named for the record.
   await row(page, run.gone.slice(3)).getByRole('gridcell').first().focus()
-  const name = `Delete Order ${run.gone}`
+  const name = `Delete Order ${recordKey(run.gone)}`
   for (let step = 0; step < 20; step += 1) {
     if (await page.evaluate((wanted) => document.activeElement?.getAttribute('aria-label') === wanted, name)) break
     await page.keyboard.press('ArrowRight')
@@ -117,11 +118,11 @@ async function recordConfirming(page, { check, run }) {
   await page.keyboard.press('Escape')
   check(
     "Escape gives the keyboard back to the row's Delete",
-    await focusedOn(page, row(page, run.gone.slice(3)).getByRole('button', { name: `Delete Order ${run.gone}`, exact: true })),
+    await focusedOn(page, row(page, run.gone.slice(3)).getByRole('button', { name: `Delete Order ${recordKey(run.gone)}`, exact: true })),
   )
   await row(page, run.kept.slice(3)).getByRole('gridcell').first().focus()
   await page.keyboard.press('Enter')
-  await page.getByRole('heading', { level: 3, name: `Order ${run.kept}` }).waitFor(WITHIN)
+  await page.getByRole('heading', { level: 3, name: `Order ${recordKey(run.kept)}` }).waitFor(WITHIN)
   await page.getByRole('button', { name: 'Delete record', exact: true }).click()
   const region = question(page, run.kept)
   await region.waitFor(WITHIN)
@@ -166,7 +167,7 @@ async function cannotFind(page, { plane, check, run }) {
   const listed = page.waitForResponse((response) => response.request().method() === 'POST' && /\/records\/list$/.test(new URL(response.url()).pathname))
   await page.getByRole('region', { name: 'Not deleted', exact: true }).getByRole('button', { name: 'Load the saved record', exact: true }).click()
   await page
-    .getByRole('region', { name: `Order ${run.kept}`, exact: true })
+    .getByRole('region', { name: `Order ${recordKey(run.kept)}`, exact: true })
     .getByRole('status')
     .filter({ hasText: 'Loaded record' })
     .waitFor(WITHIN)
@@ -175,10 +176,10 @@ async function cannotFind(page, { plane, check, run }) {
   await plane.remove(run.gone)
   await until(async () => (await row(page, run.gone.slice(3)).count()) === 1, 'the deleted row was no longer listed, so its Delete cannot be pressed')
   await row(page, run.gone.slice(3))
-    .getByRole('button', { name: `Delete Order ${run.gone}`, exact: true })
+    .getByRole('button', { name: `Delete Order ${recordKey(run.gone)}`, exact: true })
     .click()
   await question(page, run.gone).getByRole('button', { name: 'Delete it', exact: true }).click()
-  const notFound = page.getByRole('region', { name: `Cannot find Order ${run.gone}`, exact: true })
+  const notFound = page.getByRole('region', { name: `Cannot find Order ${recordKey(run.gone)}`, exact: true })
   await notFound.waitFor(WITHIN)
   check('a delete that finds nothing: the keyboard is on its notice', await landsOn(page, notFound))
 }
@@ -222,7 +223,7 @@ async function deleted(page, { plane, check, run, notes }) {
   await page.getByRole('button', { name: 'Delete it again', exact: true }).click()
   await question(page, run.kept).getByRole('button', { name: 'Delete it', exact: true }).click()
   await until(
-    async () => (await status(page).textContent()) === `Deleted Order ${run.kept}. No records match “${notes}”.`,
+    async () => (await status(page).textContent()) === `Deleted Order ${recordKey(run.kept)}. No records match “${notes}”.`,
     'the grid never said what was deleted',
   )
   check('after a delete, the keyboard is on the Records heading', await focusedOn(page, page.getByRole('heading', { level: 3, name: 'Records', exact: true })))

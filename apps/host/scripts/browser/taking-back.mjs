@@ -20,6 +20,7 @@
 // Read off the page, since the tree has nothing to say of it: where Save
 // and the line stand, from their boxes.
 
+import { recordKey } from '@formancy/data-client'
 import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { FORM } from './plane.mjs'
 import { carryOn } from './workspace.mjs'
@@ -43,7 +44,7 @@ const paper = (page) => page.getByRole('region', { name: 'React', exact: true })
 export function takingBackJourney(plane, { check }, run) {
   const at = { record: '', notes: `taken back at width ${String(run.customer)}` }
   const says = (page, words) => until(async () => (await line(page).textContent()) === words, `the line of the last save never said "${words}"`)
-  const back = () => `Taken back: Order ${at.record} (Group).`
+  const back = () => `Taken back: Order ${recordKey(at.record)} (Group).`
   return [
     [
       'A save said in the window',
@@ -54,7 +55,7 @@ export function takingBackJourney(plane, { check }, run) {
         await searchFor(page, at.notes)
         await until(async () => (await gridLine(page).textContent()) === 'Rows 1–1.', 'the search never listed the order')
         await cell(page, at.record).click()
-        await page.getByRole('heading', { level: 3, name: `Order ${at.record}`, exact: true }).waitFor(WITHIN)
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(at.record)}`, exact: true }).waitFor(WITHIN)
         const group = paper(page).getByLabel(/^Group\b/)
         await until(async () => (await group.inputValue()) === 'Before', 'the order never opened in its form')
         await group.fill('Once')
@@ -62,7 +63,7 @@ export function takingBackJourney(plane, { check }, run) {
         await save.scrollIntoViewIfNeeded()
         const before = await save.boundingBox()
         await save.click()
-        await says(page, `Saved Order ${at.record} (Group). Undo`)
+        await says(page, `Saved Order ${recordKey(at.record)} (Group). Undo`)
         await page
           .getByRole('region', { name: 'React', exact: true })
           .getByRole('status')
@@ -129,7 +130,7 @@ export function takingBackJourney(plane, { check }, run) {
           .fill('Again')
         const save = paper(page).getByRole('button', { name: 'Save', exact: true })
         await save.click()
-        await says(page, `Saved Order ${at.record} (Group). Undo`)
+        await says(page, `Saved Order ${recordKey(at.record)} (Group). Undo`)
         await save.focus()
         await page.keyboard.press('Control+z')
         await says(page, back())

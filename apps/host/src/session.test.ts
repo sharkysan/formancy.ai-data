@@ -1,4 +1,4 @@
-import { createDataClient } from '@formancy/data-client'
+import { createDataClient, recordKey } from '@formancy/data-client'
 import type { DataClient, FormRecord, PublishedForm } from '@formancy/data-client'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { CHANGED_SINCE_UNKNOWN, createSession, HELD } from './session.js'
@@ -145,7 +145,7 @@ describe.each(ENGINES)('a pane session on $engine', ({ formId, connection }) => 
     }
     const result = await session.save(submitted(session, answers))
     const { record, version } = session.state()
-    expect(result).toEqual({ kind: 'created', message: `Created record ${String(record)}.` })
+    expect(result).toEqual({ kind: 'created', message: `Created record ${recordKey(String(record))}.` })
     expect(record).toMatch(/^k1:/)
     expect(version).toEqual(expect.any(String))
     expect(session.state().operation).toBe('update')
@@ -345,7 +345,10 @@ describe.each(ENGINES)('a pane session on $engine', ({ formId, connection }) => 
     holding.answer()
     const result = await first
     const record = String(session.state().record)
-    expect(result).toEqual({ kind: 'created', message: `Created record ${record}. Changes made while it was saving are still in the form, not saved.` })
+    expect(result).toEqual({
+      kind: 'created',
+      message: `Created record ${recordKey(record)}. Changes made while it was saving are still in the form, not saved.`,
+    })
     expect(engine.value()).toMatchObject({ amount: '7.0000', notes: 'typed while saving' })
     // What another pane opens once this one created the record (0047): the
     // record as stored, never the words typed since, which are this form's
@@ -403,9 +406,9 @@ describe.each(ENGINES)('a pane session on $engine', ({ formId, connection }) => 
 
     holding.answer()
     const result = await first
-    const made = /^The save sent before this form was replaced: Created record (k1:\S+)\.$/.exec(result?.message ?? '')
+    const made = /^The save sent before this form was replaced: Created record (\d+)\.$/.exec(result?.message ?? '')
     expect({ kind: result?.kind, made: made !== null }).toEqual({ kind: 'replaced', made: true })
-    expect((await stored(formId, String(made?.[1]))).answers['amount']).toBe('8.0000')
+    expect((await stored(formId, `k1:${String(made?.[1])}`)).answers['amount']).toBe('8.0000')
     expect(session.state()).toEqual({ record: undefined, version: undefined, operation: 'create' })
     expect(session.opened().engine).toBe(fresh)
     expect(fresh.value()).not.toMatchObject({ amount: '8.0000' })

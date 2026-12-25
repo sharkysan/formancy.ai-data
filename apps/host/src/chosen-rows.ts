@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { GridRow } from './grid-datasource.js'
 import { listed } from './grid-datasource.js'
 import { counted } from './running.js'
@@ -52,7 +53,7 @@ export interface ChoiceNow {
 export interface ChosenRows {
   subscribe: (listener: () => void) => () => void
   now: () => ChoiceNow
-  /** How a chosen record is named, in the words a row's Delete names it with: "Order k1:7". */
+  /** How a chosen record is named, in the words a row's Delete names it with: "Order 7". */
   name: (token: string) => string
   /** A page the grid drew: of `list`, from row `start`. */
   page: (list: ListIdentity, start: number, rows: readonly GridRow[]) => void
@@ -97,7 +98,7 @@ export function createChosenRows(noun: string): ChosenRows {
   let shown: { list: ListIdentity; start: number; rows: Array<{ record: string; version: string; answers: GridRow['answers'] }> } | null = null
   let chosen = new Set<string>()
   let state: ChoiceNow = { chosen, said: NONE_CHOSEN, count: 0, marks: new Map() }
-  const name = (token: string): string => `${noun} ${token}`
+  const name = (token: string): string => `${noun} ${recordKey(token)}`
 
   /** The choice changed: every change but a request's answer drops the marks, which say why the records it left were not done. */
   function set(next: Set<string>, said = chosenText(next.size), marks: ReadonlyMap<string, string> = new Map()): void {

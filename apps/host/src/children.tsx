@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
+import { recordKey } from '@formancy/data-client'
 import type { DataClient, FormMenuChild, FormMenuEntry, PublishedForm } from '@formancy/data-client'
 import { ColumnsPanel } from './columns-panel.js'
 import { lineFields, panelFields, panelShown, viewName, withRecords } from './filter-terms.js'
@@ -170,7 +171,7 @@ export function ChildSection({
       sessions.map((session) =>
         paneEntry(owner, session, (): Said => {
           const now = openRef.current
-          return now?.kind === 'record' ? [`${title} `, { code: now.token }] : [`New ${title}`]
+          return now?.kind === 'record' ? [`${title} `, { record: now.token }] : [`New ${title}`]
         }),
       ),
     [sessions, owner, title],
@@ -267,7 +268,7 @@ export function ChildSection({
         opening.read(request, token, discarded, {
           opened: (now) => {
             setOpen({ kind: 'record', token })
-            setLine([...prefix(now.discarded), 'Opened ', { code: token }, '.'])
+            setLine([...prefix(now.discarded), 'Opened ', { record: token }, '.'])
             if (how === 'enter') onTab?.()
             after(() => {
               if (how === 'enter') detailHeading.current?.focus()
@@ -336,7 +337,7 @@ export function ChildSection({
         opening.replaced()
         for (const session of sessions) session.start({ [child.field]: parentToken })
         setOpen({ kind: 'new' })
-        setLine([...prefix(discarded), `A new ${title}, for ${parentNoun} `, { code: parentToken }, '.'])
+        setLine([...prefix(discarded), `A new ${title}, for ${parentNoun} `, { record: parentToken }, '.'])
         onTab?.()
         after(() => detailHeading.current?.focus())
       },
@@ -349,7 +350,7 @@ export function ChildSection({
     grid.current?.reload()
     opening.answered(result, from, (now) => {
       setOpen({ kind: 'record', token: now.token })
-      if (now.discarded) setLine([...prefix(true), 'Opened ', { code: now.token }, '.'])
+      if (now.discarded) setLine([...prefix(true), 'Opened ', { record: now.token }, '.'])
     })
   }
 
@@ -387,7 +388,7 @@ export function ChildSection({
       ) : (
         <>
           <p className="child-sub">
-            <Words said={[`For ${parentNoun} `, { code: parent.token }]} />
+            <Words said={[`For ${parentNoun} `, { record: parent.token }]} />
           </p>
           <HeaderFilterContext.Provider value={headerFilters}>
             <RecordGrid
@@ -463,7 +464,7 @@ export function ChildSection({
         <div className="child-detail" hidden={drill !== undefined}>
           <div className="title-row">
             <h5 id={`${headingId}-detail`} className="child-detail-heading" tabIndex={-1} ref={detailHeading}>
-              <Words said={open.kind === 'record' ? [`${title} `, { code: open.token }] : [`New ${title}`]} />
+              <Words said={open.kind === 'record' ? [`${title} `, { record: open.token }] : [`New ${title}`]} />
             </h5>
             {canDelete && open.kind === 'record' ? (
               <button
@@ -498,7 +499,7 @@ export function ChildSection({
                   key={session.renderer}
                   session={session}
                   owner={owner}
-                  title={open.kind === 'record' ? `${title} ${open.token}` : `New ${title}`}
+                  title={open.kind === 'record' ? `${title} ${recordKey(open.token)}` : `New ${title}`}
                   level={6}
                   idBase={owner}
                   namedBy={`${headingId}-detail`}

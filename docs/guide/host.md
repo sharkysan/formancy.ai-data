@@ -146,8 +146,16 @@ nothing and leaves the page where it is, a cell you are typing in too. The
 record's own form does not change
 ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)). For the
 demo, one closed button at the end of the record's header, holds the
-renderer switch and Record token, which loads a record by its token; it
-stays as you left it in this browser (0146).
+renderer switch and Record token, which loads a record by its token and
+says how one is typed; it stays as you left it in this browser (0146).
+
+Everywhere on the page a record is called what the list calls it: the
+form's title and the record's key, "Order 38", or "Order line 1, 2" where
+the key is of two columns. The same key as a program sends it is the
+record's token, `k1:38` or `k1:1,2`. Record token is where you type one, and
+two more places show one, since they read it back: a filter written as
+text, where the page has no label for a lookup's record, and a CSV file
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
 
 Drill down, the fourth layout, shows one level at a time: the records, the
 record, a child row of it with its own children in tabs beside it, and so
@@ -155,7 +163,7 @@ on as deep as the forms go -- an employee, an order it approved, that order's li
 row goes down a level, and a trail above says where you are, each level
 above a button back to it; Back and Forward move between the levels too.
 A record is named in the trail by its first required plain text field, a
-customer by its name, or else by its token. Going up keeps the levels
+customer by its name, or else by its key. Going up keeps the levels
 below as they were, typing included; going down elsewhere asks first when a
 level below holds unsaved work, and deleting a row a level below holds
 names that work in the delete's own confirmation, dropping nothing unless
@@ -176,7 +184,7 @@ record has no step, nor has one that may go to three states or more, and
 the next step is there once you open the record again
 ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
 Once you have saved a record, a line says so and names what you changed --
-"Saved Order `k1:63` (Order date)." -- with Undo beside it. It is under the
+"Saved Order 63 (Order date)." -- with Undo beside it. It is under the
 list where the list is beside the record or alone in the window, one Tab from
 it, and at the window's foot everywhere else, on a phone too, one Tab from
 Save. It stays until you save, create, delete or run something else, open
@@ -400,7 +408,7 @@ and forgets the file, as a reload does.
 The open record's row of the Records grid is its form's draft too
 ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)). F2 or a double click on one of its cells edits it there, in an
 input, a checkbox or a select named for the field and the record --
-"Group, Order `k1:9`" -- and as the keyboard reaches a cell the grid says
+"Group, Order 9" -- and as the keyboard reaches a cell the grid says
 "F2 edits it", or "F2 edits it in the record's form" on a textarea, a
 time, a timestamp or a lookup chosen from a list, where F2 takes the
 keyboard to that field of the form -- and, on the lookup, the grid's line
@@ -421,7 +429,7 @@ for its answer, as it does while you have pressed the form's Save
 yourself. A row whose typing in its cells you gave up with Escape is not
 saved by leaving it: what you typed in the form alone is asked about, as
 it always is. Saved, the row shows what is stored where it is, and the
-line of the last save says "Saved Order `k1:9` (Group)." with its Undo, the
+line of the last save says "Saved Order 9 (Group)." with its Undo, the
 page not read again, so the row keeps its place until it is. Not saved, its
 first cell says so and the grid's line why: a stale save keeps its changes, which
 Load the saved record in the record's notice discards; an invalid one
@@ -437,8 +445,8 @@ saying New record and its cells what the form starts with -- a default, a
 copy's answers -- edited as the open row's are, its editors named
 "Status, new record". The arrows reach it from the page's last row, and the
 grid's line says what it is and what its keys do. Tab past its last cell
-creates it: the row stays where it was, saying Created and its token, the
-line says "Created Order `k1:51`.", and a new record opens under it with
+creates it: the row stays where it was, saying Created and its key, the
+line says "Created Order 51.", and a new record opens under it with
 the keyboard in its first cell, so you can type one record after another.
 Enter creates it and ends the edit. Both create it even where you typed
 its answers in the record's form rather than in its cells. In Drill down
@@ -479,7 +487,7 @@ nor the region keeps a pair that already disagrees
 A lookup the record's form searches is edited in its cell, in the open
 record's row and in the new record's
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md)). F2 or a double click opens a combobox named for the field and
-the record -- "Customer, Order `k1:9`" -- on the name the cell shows.
+the record -- "Customer, Order 9" -- on the name the cell shows.
 Typing searches as the form's Customer does, a quarter of a second after
 you stop, and its list says what the form's would: that it is searching,
 that there are more than it shows, that nothing matches. The arrows move
@@ -549,7 +557,7 @@ first ran after all, the second is refused as changed
 
 Where the form offers you an action over the records you choose, the
 Records grid's first column, Choose, holds a box on each row you could
-run it over -- "Choose Order `k1:7`", named as the row's Delete names its
+run it over -- "Choose Order 7", named as the row's Delete names its
 record -- and a bar above the grid holds a button for each such action,
 a line that says how many are chosen, Choose every record on this page
 and Clear the choice. The arrow keys reach a row's box as they reach any
@@ -673,7 +681,7 @@ Anything on the page that would drop a form holding unsaved changes, a save
 still out or a save that may have been stored -- another row, New record,
 Load, Duplicate record, another form, Back, Sign out, a child row, hiding a renderer, or a
 record created in one renderer, which the other then opens -- asks first,
-naming a record whose rows hold changes with them -- "Order k1:7 with 2
+naming a record whose rows hold changes with them -- "Order 7 with 2
 Order line rows added and 1 to be deleted" --
 and names what was typed while it waited before discarding it; a record
 whose read answers after you have moved on is not opened over what you
@@ -740,7 +748,7 @@ the one table that is its own child, and a picture draws a select closed
 
 <!-- generated by scripts/pictures/readme.mjs from scripts/pictures/scenes.json: host; do not edit -->
 
-<img src="../images/readme/host-everyday.webp" width="1440" alt="The everyday page: Forms at the left with Order open under Sales; one bar with the title Order, the views All records, Online orders, which is shown, and her own Placed orders, Search, As text, Display and New record; under it the chip Group is Online with Clear filter, and the grid of the six online orders, newest first, order 10422 of Muster AG marked as open, with Rows 1–6, Previous rows, Next rows and Download CSV at its foot; and beside it order k1:10422, its form on white paper.">
+<img src="../images/readme/host-everyday.webp" width="1440" alt="The everyday page: Forms at the left with Order open under Sales; one bar with the title Order, the views All records, Online orders, which is shown, and her own Placed orders, Search, As text, Display and New record; under it the chip Group is Online with Clear filter, and the grid of the six online orders, newest first, order 10422 of Muster AG marked as open, with Rows 1–6, Previous rows, Next rows and Download CSV at its foot; and beside it order 10422, its form on white paper.">
 
 *The same workspace as the everyday page, which each person may choose, and which the live demo opens on: one bar with the form's views, Search, As text, Display and New record; under it the orders on “Online orders” and the open order beside them, filling the window; and at the list's foot its line, “Rows 1–6.”, the pager and Download CSV. What is open and typed is the classic page's too, and stays when the page is changed ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).*
 
@@ -767,11 +775,11 @@ the one table that is its own child, and a picture draws a select closed
 
 *A save whose answer was lost after the server stored it: the capture script lets the server store it and then tells the page the connection was reset. The page cannot know whether it was saved, so it says so, offers to check, and holds the save; the page sends nothing again ([0031](../decisions/0031-an-answer-lost-after-a-write-is-unknown.md)).*
 
-<img src="../images/readme/host-unsaved.webp" width="1165" alt="A notice “Unsaved changes”: starting a new record closes the React form of order k1:9007199254740993, which holds “a save that may have been stored, not yet checked.”, with the buttons Keep editing and Discard and continue.">
+<img src="../images/readme/host-unsaved.webp" width="1165" alt="A notice “Unsaved changes”: starting a new record closes the React form of order 9007199254740993, which holds “a save that may have been stored, not yet checked.”, with the buttons Keep editing and Discard and continue.">
 
 *The save whose answer was lost, above, is work a person could lose: New record would drop the form that holds it, so the workspace asks first. It names what was asked for and what each form holds, and waits: “Keep editing” changes nothing and gives the keyboard back, “Discard and continue” carries the request out. Every way of leaving a form asks the same -- another row, Load, another form, Back, Sign out, a child row and hiding a renderer ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).*
 
-<img src="../images/readme/host-delete.webp" width="1165" alt="A Records grid scrolled to its last column, Delete, with one order of Muster AG and its Delete button, and under the grid a confirmation “Delete Order k1:9007199254740993?” saying that it is removed from the database for everyone who can see it, that other records that refer to it are deleted with it, and the buttons Keep it and Delete it.">
+<img src="../images/readme/host-delete.webp" width="1165" alt="A Records grid scrolled to its last column, Delete, with one order of Muster AG and its Delete button, and under the grid a confirmation “Delete Order 9007199254740993?” saying that it is removed from the database for everyone who can see it, that other records that refer to it are deleted with it, and the buttons Keep it and Delete it.">
 
 *`pg-order-delete`, the getting-started job's second order form, which the capture script publishes as the job does: it grants clerks delete and names each foreign key a delete of an order acts through ([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)). Each row of its grid has a Delete, a real button named for its record and reached by the arrow keys. Pressed, it asks in place, under the grid, with no overlay: the question names the record, and what the delete also does is said in the server's terms -- “Other records that refer to it are deleted with it.” -- never which tables or how many. “Keep it” comes first, so the keyboard is never put on the button that deletes ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md)).*
 
@@ -785,9 +793,9 @@ the one table that is its own child, and a picture draws a select closed
 
 </details>
 
-<img src="../images/readme/host-drill-down.webp" width="1165" alt="The host page in Drill down: under the order form's heading and Layout, the trail Records, Order k1:10422, Delivery Express, then Parcel Carton 1 of 2, the level shown; below it Parcel k1:101, opened, its form drawn by React with Delivery Express, Label Carton 1 of 2 and Id 101, each disabled.">
+<img src="../images/readme/host-drill-down.webp" width="1165" alt="The host page in Drill down: under the order form's heading and Layout, the trail Records, Order 10422, Delivery Express, then Parcel Carton 1 of 2, the level shown; below it Parcel 101, opened, its form drawn by React with Delivery Express, Label Carton 1 of 2 and Id 101, each disabled.">
 
-*Drill down, one level at a time: from the orders, clara opened order 10422, then its Express delivery from the order's Delivery tab, then that delivery's first parcel from its Parcel tab. The trail above says where she is, each level above a button back to it, and names a record by its first required text -- “Delivery Express” by its carrier, “Parcel Carton 1 of 2” by its label -- or else by its token, as “Order k1:10422” ([0090](../decisions/0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md), [0142](../decisions/0142-a-records-child-forms-are-tabs-beside-it.md)). The heading above the trail, with its Read, Create and Update, stays the order form's, where the trail starts. `pg-parcel`, the parcels' form, keeps a parcel to the tenant of its delivery and grants no write, so its fields are drawn disabled ([0043](../decisions/0043-a-child-forms-rows-are-reached-only-through-a-parent-its-policy-admits.md), [0117](../decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)); the paper still draws Save under them, and Label still counts the characters left, both [filed](../images/README.md). The parcels are invented, and the capture script inserts them through the database's owner, as it does the orders.*
+*Drill down, one level at a time: from the orders, clara opened order 10422, then its Express delivery from the order's Delivery tab, then that delivery's first parcel from its Parcel tab. The trail above says where she is, each level above a button back to it, and names a record by its first required text -- “Delivery Express” by its carrier, “Parcel Carton 1 of 2” by its label -- or else by its key, as “Order 10422” ([0090](../decisions/0090-a-hosts-workspace-can-drill-down-one-level-at-a-time-with-a-trail-back.md), [0142](../decisions/0142-a-records-child-forms-are-tabs-beside-it.md)). The heading above the trail, with its Read, Create and Update, stays the order form's, where the trail starts. `pg-parcel`, the parcels' form, keeps a parcel to the tenant of its delivery and grants no write, so its fields are drawn disabled ([0043](../decisions/0043-a-child-forms-rows-are-reached-only-through-a-parent-its-policy-admits.md), [0117](../decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)); the paper still draws Save under them, and Label still counts the characters left, both [filed](../images/README.md). The parcels are invented, and the capture script inserts them through the database's owner, as it does the orders.*
 
 <details>
 <summary>More: Your own view, Columns</summary>

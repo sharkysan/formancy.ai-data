@@ -1,6 +1,6 @@
 # 0110 — A form that is its own child is shown as a tree of its records: its roots, and under each record those naming it
 
-- **Status:** accepted; extends [0044](0044-a-forms-records-are-listed-a-page-at-a-time-under-its-read-policy.md): a list's `parent` may name no record, which narrows it to the rows whose field references none; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): the Records panel of a form that is its own child shows its records as a grid or as a tree
+- **Status:** accepted; extends [0044](0044-a-forms-records-are-listed-a-page-at-a-time-under-its-read-policy.md): a list's `parent` may name no record, which narrows it to the rows whose field references none; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): the Records panel of a form that is its own child shows its records as a grid or as a tree; amended by [0218](0218-the-host-page-calls-a-record-what-the-list-calls-it.md): a record with no name of its own is its key in the tree
 - **Date:** 2026-10-30
 - **Deciders:** Daniel Bacher
 - **Verified by:**

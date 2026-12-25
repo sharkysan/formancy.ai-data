@@ -4,7 +4,23 @@ import { computeAccessibleName } from 'dom-accessibility-api'
 import { createFormText } from '@formancy/core/words'
 import { DEFAULT_MAX_PAGE_SIZE } from '@formancy/data-core'
 import { focusedName } from './test-accessible.js'
-import { answer, chooseForm, chooseRenderer, load, loaded, mount, newRecord, pane, paper, RENDERERS, said, save, shows, signIn, statuses } from './test-host.js'
+import {
+  answer,
+  chooseForm,
+  chooseRenderer,
+  createdBy,
+  load,
+  loaded,
+  mount,
+  newRecord,
+  pane,
+  paper,
+  RENDERERS,
+  save,
+  shows,
+  signIn,
+  statuses,
+} from './test-host.js'
 import type { RendererName, User } from './test-host.js'
 import { ENGINES, PAGED, startPlane, TOKENS } from './test-plane.js'
 import type { Engine, Plane } from './test-plane.js'
@@ -195,7 +211,7 @@ describe.each(ENGINES)('a lookup whose list goes on, on $engine', (engine) => {
     await answer(user, renderer, 'Order date', '2026-03-02')
     await answer(user, renderer, 'Amount', '7')
     await save(user, renderer)
-    const created = (await said(renderer, /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
+    const created = await createdBy(renderer)
     const stored = await plane.thirdClerk.read(engine.formId, created)
     expect(stored.ok && stored.value.answers['customer']).toBe(await tokenOf(engine, 'Later 07'))
   })

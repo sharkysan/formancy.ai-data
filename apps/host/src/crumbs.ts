@@ -3,7 +3,7 @@ import type { Said } from './leave.js'
 
 /*
  * What Drill down's trail calls each level (0090). Crumb 0 is the records;
- * a record's crumb is its form's title and its name, or its token when it
+ * a record's crumb is its form's title and its name, or its key when it
  * has none; a new record's is "New <title>". The name is read from what is
  * stored -- the record as it was opened or last saved -- never from typing.
  */
@@ -34,10 +34,10 @@ export function recordName(fields: readonly FieldDef[], answers: Readonly<Record
   return null
 }
 
-/** The crumb of a record at `level`: by its name when it has one, else by its token as code; `null` for a new record. */
+/** The crumb of a record at `level`: by its name when it has one, else by its key (0218); `null` for a new record. */
 export function crumbOf(level: number, title: string, open: { token: string; name: string | null } | null): Crumb {
   if (open === null) return { level, said: [`New ${title}`] }
-  return { level, said: open.name === null ? [`${title} `, { code: open.token }] : [`${title} ${open.name}`] }
+  return { level, said: open.name === null ? [`${title} `, { record: open.token }] : [`${title} ${open.name}`] }
 }
 
 /**

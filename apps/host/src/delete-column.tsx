@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
+import { recordKey } from '@formancy/data-client'
 import type { GridRow } from './grid-datasource.js'
 import { CONTROL_CELL } from './grid-theme.js'
 import { headerFloor } from './widths.js'
@@ -92,7 +93,7 @@ function DeleteCell(params: ICellRendererParams<GridRow> & { remove: RowDelete }
   const row = params.data
   if (row === undefined || row.record === null || params.node.rowPinned != null) return null
   const { remove } = params
-  const said = remove.said === undefined ? { text: 'Delete', name: `Delete ${remove.noun} ${row.record}` } : remove.said(row)
+  const said = remove.said === undefined ? { text: 'Delete', name: `Delete ${remove.noun} ${recordKey(row.record)}` } : remove.said(row)
   if (said === null) return null
   return (
     <span style={CONTROL_CELL}>

@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { CLOSE_ALL_LABEL } from './test-actions.js'
 import { gridSection } from './test-host.js'
 import type { RendererName, User } from './test-host.js'
@@ -27,7 +28,7 @@ export function choiceSaid(): string {
 
 /** A record's box in the Records grid, by the words a row's Delete names its record with. */
 export function box(record: string): HTMLInputElement {
-  return within(gridSection('Records')).getByRole<HTMLInputElement>('checkbox', { name: `Choose Order ${record}` })
+  return within(gridSection('Records')).getByRole<HTMLInputElement>('checkbox', { name: `Choose Order ${recordKey(record)}` })
 }
 
 /** Tick each record's box, by a click. */

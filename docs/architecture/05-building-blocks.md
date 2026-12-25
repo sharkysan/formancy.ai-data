@@ -361,7 +361,9 @@ else, a search sending the answers its list is told and a label request none
 0012), each answering a search with a page that says whether its list goes
 on and stating the server's page as its `maxRows`
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)). `problems.ts` gives a refusal's field problems as sentences a
-renderer prints; `shapes.ts` tells the server's answer from a proxy's page.
+renderer prints; `record-key.ts` says a record's token as the key a page
+calls the record by, through data-core's decoder
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `shapes.ts` tells the server's answer from a proxy's page.
 Nothing is cached and nothing is retried (0022). Its integration suites run
 over real HTTP into the real server on both engines.
 
@@ -716,7 +718,9 @@ and `src/undo-key.ts` Ctrl+Z over the page
 panel and of each child section, and `src/save-file.ts` hands the file to
 the browser through an object URL and a clicked `<a download>`
 ([0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md)); `src/guard.ts` and `src/leave.ts` are one guard over every way
-of leaving a form; `src/delete-flow.ts` and `src/deletion.ts` a delete
+of leaving a form, and `src/words.tsx` draws every sentence of the page's,
+a record in it by its key
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `src/delete-flow.ts` and `src/deletion.ts` a delete
 confirmed in place, asked for by the detail's Delete record or by a
 row's Delete in the grid (`src/delete-column.tsx`)
 ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md));

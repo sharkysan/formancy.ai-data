@@ -86,7 +86,7 @@ describe('a run of an action over the open record', () => {
   // 'sending', …(1) }"). A press of Run it again once the run is out is
   // nothing: no second run, which action-flow.ts sends only from the check.
   test('the run out carries what its confirmation listed, a run again none, and Run it again on a run out is nothing', () => {
-    const listed: PaneWork[] = [{ owner: 'master', renderer: 'react', name: ['Order ', { code: 'k1:7' }], work: 'changed' }]
+    const listed: PaneWork[] = [{ owner: 'master', renderer: 'react', name: ['Order ', { record: 'k1:7' }], work: 'changed' }]
     const confirming = answered(ask(IDLE, TARGET, engine(), listed), { note: 'closed' }, listed)
     expect(send(confirming, [{ record: 'k1:7', version: '3' }])).toMatchObject({ state: 'sending', discards: listed })
     const unknown = answer(send(confirming, [{ record: 'k1:7', version: '3' }]), LOST, 'Done.').next

@@ -201,7 +201,7 @@ function useDeletionEntry(owner: string, flow: FlowState): PaneEntry {
       renderer: null,
       name: () => {
         const now = flow.current.current
-        return now.state === 'idle' ? [] : [`${now.target.noun} `, { code: now.target.record }]
+        return now.state === 'idle' ? [] : [`${now.target.noun} `, { record: now.target.record }]
       },
       work: () => deletionWork(flow.current.current),
       discard: () => {

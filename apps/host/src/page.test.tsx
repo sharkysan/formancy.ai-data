@@ -54,7 +54,7 @@ import { PREFERENCES } from './prefs.js'
 import { CHANGED_SINCE_UNKNOWN } from './session.js'
 import { DECLINING } from './test-values.js'
 import { DECLINED_BY } from './words.js'
-import { fieldHeading } from '@formancy/data-client'
+import { fieldHeading, recordKey } from '@formancy/data-client'
 import { chooseFile, linesButton, linesRegion, musterKey, spokenLine, STEPS } from './test-lines-page.js'
 
 /*
@@ -192,7 +192,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await searchRecords(user, notes, [record.slice(record.indexOf(':') + 1)])
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
-    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, { timeout: 15_000 })
     // The row's Group cell, by the `col-id` AG Grid writes on it: the tree names a cell by its value alone.
     const group = (): HTMLElement =>
       within(dataRows(grid)[0] as HTMLElement)
@@ -201,7 +201,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     const edit = async (text: string): Promise<void> => {
       group().focus()
       await user.keyboard('{F2}')
-      await waitFor(() => expect(focusedName()).toBe(`Group, Order ${record}`), { timeout: 15_000 })
+      await waitFor(() => expect(focusedName()).toBe(`Group, Order ${recordKey(record)}`), { timeout: 15_000 })
       await user.keyboard(`{Control>}a{/Control}{Backspace}${text}`)
     }
     await edit('Floor')
@@ -210,7 +210,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await waitFor(() => expect(holding.held).toHaveLength(1), { timeout: 15_000 })
     expect(await floor('its row saving')).toEqual(CLEAN('its row saving'))
     holding.answer()
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record} (Group). Undo`), { timeout: 15_000 })
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(record)} (Group). Undo`), { timeout: 15_000 })
 
     // Changed beside the page, then edited again: the save is stale, and the row says so.
     const read = await plane.clerk.read(formId, record)
@@ -241,14 +241,14 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await searchRecords(user, notes, [record.slice(record.indexOf(':') + 1)])
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
-    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, { timeout: 15_000 })
     // The row's Customer cell, by the `col-id` AG Grid writes on it: the tree names a cell by its value alone.
     const customer = within(dataRows(grid)[0] as HTMLElement)
       .getAllByRole('gridcell')
       .find((cell) => cell.getAttribute('col-id') === 'customer') as HTMLElement
     customer.focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe(`Customer, Order ${record}`), { timeout: 15_000 })
+    await waitFor(() => expect(focusedName()).toBe(`Customer, Order ${recordKey(record)}`), { timeout: 15_000 })
     expect(await floor('a lookup’s combobox, its list closed')).toEqual(CLEAN('a lookup’s combobox, its list closed'))
     await user.keyboard('{ArrowDown}')
     const list = await within(gridSection('Records')).findByRole('listbox', { name: 'Customer suggestions' }, { timeout: 15_000 })
@@ -292,7 +292,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await waitFor(() => expect(holding.held).toHaveLength(1), { timeout: 15_000 })
     expect(await floor('the new row creating')).toEqual(CLEAN('the new row creating'))
     holding.answer()
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Created Removable k\d+:\S+\.$/), { timeout: 15_000 })
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Created Removable \d+\.$/), { timeout: 15_000 })
     await waitFor(() => expect(pinnedRows(grid)).toHaveLength(2), { timeout: 15_000 })
     expect(await floor('a row created, the next under it')).toEqual(CLEAN('a row created, the next under it'))
 
@@ -336,7 +336,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
     await shows('Angular', 'Notes', DECLINING.deleted.notes)
     await user.click(screen.getByRole('button', { name: 'Delete record' }))
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${kept}?` })).getByRole('button', { name: 'Delete it' }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(kept)}?` })).getByRole('button', { name: 'Delete it' }))
     const refused = await screen.findByRole('region', { name: 'Not deleted' }, { timeout: 15_000 })
     expect(paragraphs(refused)).toEqual([DECLINING.deleted.reason, DECLINED_BY])
     expect(await floor('declined delete')).toEqual(CLEAN('declined delete'))
@@ -378,15 +378,17 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
 
     const lines = within(gridSection('Order line')).getByRole('grid', { name: 'Order line' })
     await user.click(dataCell(lines))
-    await waitFor(() => expect(screen.getByRole('region', { name: `Order line ${EDGES.seededOrder},1 Angular` })).toBeTruthy(), { timeout: 15_000 })
-    await within(screen.getByRole('region', { name: `Order line ${EDGES.seededOrder},1 Angular` })).findByRole(
+    await waitFor(() => expect(screen.getByRole('region', { name: `Order line ${recordKey(`${EDGES.seededOrder},1`)} Angular` })).toBeTruthy(), {
+      timeout: 15_000,
+    })
+    await within(screen.getByRole('region', { name: `Order line ${recordKey(`${EDGES.seededOrder},1`)} Angular` })).findByRole(
       'spinbutton',
       { name: /^Quantity/ },
       { timeout: 15_000 },
     )
     expect(await floor('a line open')).toEqual(CLEAN('a line open'))
 
-    await showTab(user, `Order ${EDGES.seededOrder}`)
+    await showTab(user, `Order ${recordKey(EDGES.seededOrder)}`)
     await answer(user, 'React', 'Notes', 'a draft on the floor')
     await newRecord(user)
     await waitFor(() => expect(unsavedNotice()).not.toBeNull())
@@ -428,7 +430,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–2.'), { timeout: 15_000 })
     const grid = within(gridSection('Records')).getByRole('grid', { name: 'Records' })
     await user.click(dataCell(grid))
-    await screen.findByRole('heading', { level: 3, name: `Order ${kept}` }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(kept)}` }, { timeout: 15_000 })
     await shows('Angular', 'Customer', 'Muster AG')
     const keep = async (question: string): Promise<void> =>
       user.click(within(screen.getByRole('region', { name: question })).getByRole('button', { name: 'Keep it' }))
@@ -441,7 +443,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await waitFor(() => expect(holding.held).toHaveLength(1), { timeout: 15_000 })
     await waitFor(() =>
       expect(
-        within(screen.getByRole('region', { name: `Delete Order ${kept}?` }))
+        within(screen.getByRole('region', { name: `Delete Order ${recordKey(kept)}?` }))
           .getByRole('button', { name: 'Delete it' })
           .getAttribute('aria-disabled'),
       ).toBe('true'),
@@ -450,11 +452,11 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     holding.answer()
     hold = false
     await said('React', /^Saved\./)
-    await keep(`Delete Order ${kept}?`)
+    await keep(`Delete Order ${recordKey(kept)}?`)
     // The save's answer lists the page again: its rows are drawn anew.
-    await user.click(await within(grid).findByRole('button', { name: `Delete Order ${other}` }, { timeout: 15_000 }))
+    await user.click(await within(grid).findByRole('button', { name: `Delete Order ${recordKey(other)}` }, { timeout: 15_000 }))
     expect(await floor('a row, confirming')).toEqual(CLEAN('a row, confirming'))
-    await keep(`Delete Order ${other}?`)
+    await keep(`Delete Order ${recordKey(other)}?`)
 
     if (connection === 'ms') {
       // The lines' grid is drawn as its tab is first shown (0142), its loading
@@ -465,21 +467,21 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
       const line = within(gridSection('Order line')).getByRole('grid', { name: 'Order line' })
       await waitFor(() => expect(dataRows(line).length).toBeGreaterThan(0), { timeout: 15_000 })
       await user.click(dataCell(line))
-      await screen.findByRole('heading', { level: 5, name: `Order line ${kept},1` }, { timeout: 15_000 })
+      await screen.findByRole('heading', { level: 5, name: `Order line ${recordKey(`${kept},1`)}` }, { timeout: 15_000 })
       await user.click(screen.getByRole('button', { name: 'Delete Order line' }))
       expect(await floor('a line, confirming')).toEqual(CLEAN('a line, confirming'))
-      await keep(`Delete Order line ${kept},1?`)
-      await user.click(within(line).getByRole('button', { name: `Delete Order line ${kept},1` }))
+      await keep(`Delete Order line ${recordKey(`${kept},1`)}?`)
+      await user.click(within(line).getByRole('button', { name: `Delete Order line ${recordKey(`${kept},1`)}` }))
       expect(await floor("a line's row, confirming")).toEqual(CLEAN("a line's row, confirming"))
-      await keep(`Delete Order line ${kept},1?`)
+      await keep(`Delete Order line ${recordKey(`${kept},1`)}?`)
     }
 
     const theirs = await plane.clerk.read(formId, other)
     if (!theirs.ok || theirs.value.version === null) throw new Error('the other order did not read')
     await plane.clerk.delete(formId, { record: other, version: theirs.value.version })
-    await user.click(within(grid).getByRole('button', { name: `Delete Order ${other}` }))
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${other}?` })).getByRole('button', { name: 'Delete it' }))
-    await screen.findByRole('region', { name: `Cannot find Order ${other}` }, { timeout: 15_000 })
+    await user.click(within(grid).getByRole('button', { name: `Delete Order ${recordKey(other)}` }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(other)}?` })).getByRole('button', { name: 'Delete it' }))
+    await screen.findByRole('region', { name: `Cannot find Order ${recordKey(other)}` }, { timeout: 15_000 })
     expect(await floor('cannot find it')).toEqual(CLEAN('cannot find it'))
     await user.click(screen.getByRole('button', { name: 'Close the record' }))
     await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Closed Order /), { timeout: 15_000 })
@@ -489,17 +491,17 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     if (!read.ok || read.value.version === null) throw new Error('the order did not read')
     await plane.clerk.update(formId, { record: kept, version: read.value.version, answers: { notes: `${notes} moved` } })
     await user.click(screen.getByRole('button', { name: 'Delete record' }))
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${kept}?` })).getByRole('button', { name: 'Delete it' }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(kept)}?` })).getByRole('button', { name: 'Delete it' }))
     await screen.findByRole('region', { name: 'Not deleted' }, { timeout: 15_000 })
     expect(await floor('not deleted')).toEqual(CLEAN('not deleted'))
     await user.click(within(screen.getByRole('region', { name: 'Not deleted' })).getByRole('button', { name: 'Load the saved record' }))
     // On SQL Server the lines' tab was shown last: the record read again is another record, which opens on its own tab (0142).
-    await waitFor(() => expect(screen.getByRole('tab', { name: `Order ${kept}` }).getAttribute('aria-selected')).toBe('true'), { timeout: 15_000 })
+    await waitFor(() => expect(screen.getByRole('tab', { name: `Order ${recordKey(kept)}` }).getAttribute('aria-selected')).toBe('true'), { timeout: 15_000 })
     await shows('Angular', 'Notes', `${notes} moved`)
 
     lose = true
     await user.click(screen.getByRole('button', { name: 'Delete record' }))
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${kept}?` })).getByRole('button', { name: 'Delete it' }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(kept)}?` })).getByRole('button', { name: 'Delete it' }))
     await screen.findByRole('region', { name: 'It may have been deleted' }, { timeout: 15_000 })
     expect(await floor('may have been deleted')).toEqual(CLEAN('may have been deleted'))
     lose = false
@@ -507,7 +509,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await screen.findByRole('button', { name: 'Delete it again' }, { timeout: 15_000 })
     expect(await floor('may have been deleted, checked')).toEqual(CLEAN('may have been deleted, checked'))
     await user.click(screen.getByRole('button', { name: 'Delete it again' }))
-    await user.click(within(screen.getByRole('region', { name: `Delete Order ${kept}?` })).getByRole('button', { name: 'Delete it' }))
+    await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(kept)}?` })).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Deleted Order /), { timeout: 15_000 })
     expect(await floor('deleted')).toEqual(CLEAN('deleted'))
   })
@@ -655,7 +657,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await searchFor(user, note)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–3.'), { timeout: 15_000 })
     const records = within(gridSection('Records'))
-    const boxOf = (record: string): HTMLInputElement => records.getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${record}` })
+    const boxOf = (record: string): HTMLInputElement => records.getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${recordKey(record)}` })
     await user.click(await waitFor(() => boxOf(deleted), { timeout: 15_000 }))
     await user.click(boxOf(referred))
     expect(await floor('chosen records')).toEqual(CLEAN('chosen records'))
@@ -726,7 +728,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await searchFor(user, note)
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–3.'), { timeout: 15_000 })
     const records = within(gridSection('Records'))
-    const boxOf = (record: string): HTMLInputElement => records.getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${record}` })
+    const boxOf = (record: string): HTMLInputElement => records.getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${recordKey(record)}` })
     await user.click(await waitFor(() => boxOf(changed), { timeout: 15_000 }))
     await user.click(boxOf(moved))
     const read = await plane.clerk.read(removable, moved)
@@ -892,7 +894,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await answer(user, 'Angular', 'Order date', EDGES.orderDate)
     await answer(user, 'Angular', 'Amount', '2')
     await save(user, 'Angular')
-    await said('Angular', /^Created record k1:\S+\.$/)
+    await said('Angular', /^Created record \d+\.$/)
   })
 
   // A save whose answer was lost is not "Not saved" (0031): it may have been,
@@ -939,7 +941,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await user.click(within(confirm).getByRole('button', { name: 'Allow saving it again' }))
     await said('React', /^Press Save to enter it again\.$/)
     await save(user, 'React')
-    await said('React', /^Created record k1:\S+\.$/)
+    await said('React', /^Created record \d+\.$/)
     expect(await plane.db.countOrders(connection, notes)).toBe(2)
   })
 
@@ -1092,16 +1094,16 @@ describe.each(ENGINES)('an order’s lines saved with it on $engine (0155)', (en
     const user = await openRows(plane, engine, record, TOKENS.remover)
     const states = [await floor('lines listed')]
     const [first, second] = rowTexts().map((row) => String(row[0]))
-    const line = `Order line k1:${String(first)}`
+    const line = `Order line ${String(first)}`
     await user.click(rowCell(String(first)))
     await waitFor(() => rowControl('Angular', line, 'Quantity'), { timeout: 15_000 })
     states.push(await floor('a line open on the rail'))
     await rowAnswer(user, 'React', line, 'Quantity', '4')
     await done(user, 'React', line)
-    await user.click(within(rowsTab()).getByRole('button', { name: `Remove Order line k1:${String(second)}` }))
-    await within(rowsTab()).findByRole('button', { name: `Undo remove Order line k1:${String(second)}` }, { timeout: 15_000 })
+    await user.click(within(rowsTab()).getByRole('button', { name: `Remove Order line ${String(second)}` }))
+    await within(rowsTab()).findByRole('button', { name: `Undo remove Order line ${String(second)}` }, { timeout: 15_000 })
     states.push(await floor('a line to be deleted'))
-    await user.click(within(rowsTab()).getByRole('button', { name: `Undo remove Order line k1:${String(second)}` }))
+    await user.click(within(rowsTab()).getByRole('button', { name: `Undo remove Order line ${String(second)}` }))
     await savedBeside(plane, engine, record, 1, 7)
     await user.click(within(rowsTab()).getByRole('button', { name: 'Go to Save' }))
     await save(user, 'React')

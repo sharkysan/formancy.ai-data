@@ -180,7 +180,7 @@ export function chosenLookups(form: FormSchema, answers: Readonly<Record<string,
 
 /**
  * A field's value as the confirmation says it: cleared, where it is none;
- * a lookup's by the label its record is named by (`named`), or its token
+ * a lookup's by the label its record is named by (`named`), or its key
  * where none was read; an option by its label; a yes or a no; and anything
  * else as the renderer gave it, which is the spelling it is sent in.
  */
@@ -188,7 +188,7 @@ function valueSaid(form: FormSchema, field: FieldDef, value: unknown, named: Rea
   if (empty(value)) return [CLEARED]
   if (field.optionsSource !== undefined) {
     const label = named.get(field.key)
-    return label === undefined ? [{ code: String(value) }] : [label]
+    return label === undefined ? [{ record: String(value) }] : [label]
   }
   const { options } = field
   if (options !== undefined) {

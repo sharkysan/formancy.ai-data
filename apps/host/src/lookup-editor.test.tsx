@@ -33,7 +33,7 @@ import { lookupCell, mountLookupGrid } from './test-lookup-grid.js'
 afterEach(cleanup)
 
 const text = createFormText({ locale: '' })
-const NAME = 'Customer, Order k1:1'
+const NAME = 'Customer, Order 1'
 const box = (): HTMLInputElement => screen.getByRole('combobox', { name: NAME })
 const customerOf = (session: ReturnType<typeof mountLookupGrid>['session']): unknown => (session.opened().engine.value() as Record<string, unknown>)['customer']
 
@@ -211,8 +211,25 @@ describe('a lookup’s cell in edit, without a server (0181)', () => {
     await user.keyboard('{ArrowDown}')
     await waitFor(() => expect(offered().length).toBe(50))
     await user.keyboard('{ArrowDown}{Tab}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     expect(customerOf(session)).toBe('c2')
+  })
+
+  // An answer the page has no label for -- not read yet, or of a record this
+  // person may not see -- is called by its record's key, at rest and in the
+  // box, as the list calls a record (0218); and what is called 1, 7 stays the
+  // token it was, since nothing was typed.
+  test('an answer with no label is said by its key, and leaving it writes nothing', async () => {
+    const { session } = mountLookupGrid()
+    act(() => session.opened().engine.setValue(['customer'], 'k1:1,7'))
+    await waitFor(async () => expect((await lookupCell('1', 'customer')).textContent).toBe('1, 7'))
+    const user = await opened()
+    expect(box().value).toBe('1, 7')
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(offered()[0]).toBe('1, 7'))
+    await user.keyboard('{Escape}{Tab}')
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
+    expect(customerOf(session)).toBe('k1:1,7')
   })
 
   // Text that names no option is never written: the answer is kept, and
@@ -223,7 +240,7 @@ describe('a lookup’s cell in edit, without a server (0181)', () => {
     const user = await opened()
     await user.keyboard('{Control>}a{/Control}Nobody')
     await user.keyboard('{Tab}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     expect(customerOf(session)).toBe('c1')
     expect(told.line.at(-1)).toBe(refusedSaid('Customer', text))
   })

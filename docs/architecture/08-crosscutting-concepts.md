@@ -860,6 +860,14 @@ user interface is the rule, and this is what each part of it rests on.
   ([0072](../decisions/0072-the-apps-serve-their-own-fonts-and-no-page-asks-another-host-for-anything.md)):
   `scripts/no-other-host.test.mjs` and the browser gates; review holds the
   pins to upstream's.
+- **A record is called what the list calls it**, "Order 38": every sentence
+  of the host page's and every name a screen reader hears says a record's key
+  through one function, `recordKey` of `@formancy/data-client`, over
+  data-core's own decoder. The page marks a record in a sentence as one, so
+  no text is read as a token for looking like it. What is sent, compared and
+  kept is the token; so is what a line of text or a file reads back, and what
+  the server says and audits
+  ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
 - **Forms on white paper, in a shipped theme**, through `@formancy/react` or
   `@formancy/angular`: side by side on the examples page
   ([0021](../decisions/0021-generated-forms-preview-in-both-frameworks.md)),
@@ -953,7 +961,7 @@ user interface is the rule, and this is what each part of it rests on.
   as the line of the last save says that it did (0217)
   ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
   A new record is a row pinned under the page, its first cell naming it --
-  New record, or Created and its token -- since the tree names a row by its
+  New record, or Created and its key -- since the tree names a row by its
   cells' text and that region says nothing of a pinned row; the
   grid's line says what it is and what its keys do when the person's
   keyboard comes to it, and never when the page put the keyboard there;

@@ -63,7 +63,7 @@ describe('the records chosen of a page', () => {
     ])
     choice.page(LIST, 0, [row('k1:1', '2'), row('k1:3', '4')])
     expect(choice.records().map((each) => each.record)).toEqual(['k1:1', 'k1:3'])
-    expect(choice.now().said).toBe('Order k1:2 is no longer on this page, so not chosen. 2 chosen.')
+    expect(choice.now().said).toBe('Order 2 is no longer on this page, so not chosen. 2 chosen.')
   })
 
   // A row whose key fits no token, or that has no version, is no record a
@@ -81,7 +81,7 @@ describe('the records chosen of a page', () => {
     expect(choice.now().said).toBe('3 chosen.')
     choice.clear()
     expect(choice.now()).toMatchObject({ chosen: new Set(), said: NONE_CHOSEN })
-    expect(choice.name('k1:1')).toBe('Order k1:1')
+    expect(choice.name('k1:1')).toBe('Order 1')
   })
 
   // Each saying is a new one, even of the same sentence: the bar draws
@@ -156,10 +156,10 @@ describe('the records chosen of a page', () => {
       ['k1:2', 'Not deleted. It changed.'],
       ['k1:3', 'Not sent, so not deleted.'],
     ])
-    choice.settle(new Set(['k1:1']), marks, '1 chosen. Still chosen after the deletion: Order k1:2.')
+    choice.settle(new Set(['k1:1']), marks, '1 chosen. Still chosen after the deletion: Order 2.')
     expect([...choice.now().chosen]).toEqual(['k1:2'])
     expect(Object.fromEntries(choice.now().marks)).toEqual({ 'k1:2': 'Not deleted. It changed.' })
-    expect(choice.now().said).toBe('1 chosen. Still chosen after the deletion: Order k1:2.')
+    expect(choice.now().said).toBe('1 chosen. Still chosen after the deletion: Order 2.')
     choice.page(LIST, 0, [row('k1:2'), row('k1:3')])
     expect(choice.now().marks.get('k1:2')).toBe('Not deleted. It changed.')
     choice.toggle(row('k1:3'))

@@ -13,6 +13,7 @@ import {
   stuck,
   TICK_FIELDS,
 } from './chosen-change.js'
+import { recordKey } from '@formancy/data-client'
 import { NONE_CHOSEN } from './chosen-rows.js'
 import { WORK } from './leave.js'
 import { CHOOSE_FIRST } from './selection-bar.js'
@@ -92,7 +93,7 @@ const changing = (count: number, noun: string, asking = false): string =>
 
 /** A removable record's box in the Records grid. */
 const removableBox = (record: string): HTMLInputElement =>
-  within(gridSection('Records')).getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${record}` })
+  within(gridSection('Records')).getByRole<HTMLInputElement>('checkbox', { name: `Choose Removable ${recordKey(record)}` })
 
 /** How many changes of chosen records the page sent, of the requests `plane` saw since `from`. */
 const changesSent = (from: number): number =>
@@ -247,7 +248,7 @@ describe.each(ENGINES)('changing the chosen records on $engine', (engine) => {
     await user.keyboard('{Enter}')
 
     const answered = await outcome(3, 'Order')
-    const each = [`Order ${moved}: ${STALE}`, `Order ${shipped}: ${MOVE}`]
+    const each = [`Order ${recordKey(moved)}: ${STALE}`, `Order ${recordKey(shipped)}: ${MOVE}`]
     expect(paragraphs(answered)[0]).toBe('Changed 1 of 3 records.')
     expect(items(answered)).toEqual(each)
     expect(computeAccessibleDescription(answered)).toBe(['Changed 1 of 3 records.', ...each].join(' '))
@@ -255,7 +256,7 @@ describe.each(ENGINES)('changing the chosen records on $engine', (engine) => {
     expect(await storedAnswers(engine.formId, draft)).toMatchObject({ status: 'placed', notes: `${notes} together` })
     expect(await storedAnswers(engine.formId, moved)).toMatchObject({ status: 'draft', notes: `${notes} moved` })
     expect(await storedAnswers(engine.formId, shipped)).toMatchObject({ status: 'shipped', notes })
-    await barSays(`2 chosen. Still chosen after the change: Order ${moved} and Order ${shipped}.`)
+    await barSays(`2 chosen. Still chosen after the change: Order ${recordKey(moved)} and Order ${recordKey(shipped)}.`)
     expect([box(draft).checked, box(moved).checked, box(shipped).checked]).toEqual([false, true, true])
     expect(computeAccessibleDescription(box(moved))).toBe(`Not changed. ${STALE}`)
     expect(computeAccessibleDescription(box(shipped))).toBe(`Not changed. ${MOVE}`)
@@ -334,7 +335,7 @@ describe.each(ENGINES)('changing the chosen records on $engine', (engine) => {
     await user.type(within(await valuesPaper(asking)).getByLabelText('Notes', { exact: true }), `${notes} together`)
     const confirming = await continueChange(user, asking, 2, 'Order')
     expect(paragraphs(confirming)).toEqual([EACH_CHANGED, READ_AGAIN_CHANGED])
-    expect(within(confirming).getAllByRole('listitem').at(-1)?.textContent).toBe(`Order ${open}, React: ${WORK.changed}`)
+    expect(within(confirming).getAllByRole('listitem').at(-1)?.textContent).toBe(`Order ${recordKey(open)}, React: ${WORK.changed}`)
     await user.click(within(confirming).getByRole('button', { name: 'Change them' }))
     await outcome(2, 'Order')
     await waitFor(() => expect(control('React', 'Notes').value).toBe(`${notes} together`), ARRIVES)
@@ -375,7 +376,7 @@ describe.each(ENGINES)('changing the chosen records on $engine', (engine) => {
     await reads.fail()
     const answered = await outcome(2, 'Order')
     const unread = await waitFor(() => {
-      const said = paragraphs(answered).find((text) => text.startsWith(`Order ${open} ${READ_AGAIN_REFUSED} `))
+      const said = paragraphs(answered).find((text) => text.startsWith(`Order ${recordKey(open)} ${READ_AGAIN_REFUSED} `))
       expect(said).toBeDefined()
       return said ?? ''
     }, ARRIVES)
@@ -455,8 +456,11 @@ describe.each(ENGINES)('changing the chosen records on $engine', (engine) => {
       await barSays(NONE_CHOSEN)
     } else {
       expect(paragraphs(checked)[0]).toBe(NONE_CHANGED)
-      expect(items(checked)).toEqual([`Removable ${first}: It is still at the version you saw.`, `Removable ${second}: It is still at the version you saw.`])
-      await barSays(`2 chosen. Still chosen after the change: Removable ${first} and Removable ${second}.`)
+      expect(items(checked)).toEqual([
+        `Removable ${recordKey(first)}: It is still at the version you saw.`,
+        `Removable ${recordKey(second)}: It is still at the version you saw.`,
+      ])
+      await barSays(`2 chosen. Still chosen after the change: Removable ${recordKey(first)} and Removable ${recordKey(second)}.`)
     }
     expect([...(await audit()), ...unnamed()]).toEqual([])
   })
@@ -545,7 +549,7 @@ describe.each(ENGINES)('changing the chosen records on $engine', (engine) => {
       expect(shown).not.toBeNull()
       return shown as HTMLElement
     }, ARRIVES)
-    expect(asked.textContent).toContain(`Reading ${open} again, since it was changed with the chosen records, closes these forms:`)
+    expect(asked.textContent).toContain(`Reading ${recordKey(open)} again, since it was changed with the chosen records, closes these forms:`)
     await user.click(within(asked).getByRole('button', { name: 'Discard and continue' }))
     await waitFor(() => expect(control('React', 'Notes').value).toBe(`${notes} together`), ARRIVES)
     expect(paragraphs(screen.getByRole('region', { name: changing(2, 'Order') }))[0]).toBe('Changed 2 of 2 records.')

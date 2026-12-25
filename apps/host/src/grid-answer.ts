@@ -77,7 +77,7 @@ function put(edit: Answering, node: IRowNode<GridRow>, data: GridRow): void {
   edit.syncPinned()
 }
 
-/** Each lookup the row `id` shows by its token asked for its label, drawn once it answers where the row still holds that version. */
+/** Each lookup the row `id` shows by its key asked for its label, drawn once it answers where the row still holds that version. */
 function labelled(edit: Answering, id: string): void {
   const grid = edit.live()
   const data = grid === null ? undefined : rowNode(grid, id)?.data

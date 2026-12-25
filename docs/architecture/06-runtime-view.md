@@ -1650,7 +1650,7 @@ the form searches edited in its cell since 0181 (§6.21).
    made at once, and an editor gives the keyboard back from its own cell.
 3. Tab past its last editable cell, and Enter, send the pane's own Save --
    `records/create`, with the outcomes every create has. Stored,
-   `grid-answer.ts` keeps the row where it was, Created and its token, by
+   `grid-answer.ts` keeps the row where it was, Created and its key, by
    the new row's own id, so AG Grid draws it in place with the keyboard
    where it was, before the row's state moves on; on Tab, once the created
    record is every pane's, `use-master-record.ts` opens a new record

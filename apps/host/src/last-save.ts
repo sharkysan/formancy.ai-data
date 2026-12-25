@@ -263,7 +263,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     entry: {
       owner: gridOwner('master'),
       renderer: null,
-      name: () => (held === null ? [] : [`${held.noun} `, { code: held.record }]),
+      name: () => (held === null ? [] : [`${held.noun} `, { record: held.record }]),
       // Out, it is the save of a form that holds the record, which the guard asks already.
       work: () => (state === 'lost' ? 'unknown' : state === 'sending' && held !== null && holding(held).length === 0 ? 'saving' : null),
       discard() {

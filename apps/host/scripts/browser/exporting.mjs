@@ -16,6 +16,7 @@
 // needed the anchor elsewhere or the URL longer, its download would fail
 // here, by these checks' names, and the difference would become one.
 
+import { recordKey } from '@formancy/data-client'
 import { FORM, LINES, TOKENS } from './plane.mjs'
 import { focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 
@@ -169,7 +170,7 @@ export function exportJourney(plane, { check }, run) {
           .first()
         await row.getByRole('gridcell').first().focus()
         await page.keyboard.press('Enter')
-        await page.getByRole('heading', { level: 3, name: `Order ${run.record}` }).waitFor(WITHIN)
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(run.record)}` }).waitFor(WITHIN)
         // Its lines are a tab beside it (0142), listed once the tab is shown.
         await page.getByRole('tab', { name: 'Order line', exact: true }).click()
         // Two of its lines are plane.order's; 'An order line alone, created' may have added one.

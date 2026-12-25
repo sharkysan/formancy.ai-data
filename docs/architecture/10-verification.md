@@ -633,6 +633,17 @@ on both pages and under both renderers (`last-save-line.test.tsx`). What the
 engines store of an Undo (`take-back-page.test.tsx`) and the browser's walk
 over one had their first run in CI.
 
+What the page calls a record
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md))
+was changed on 2026-12-25 without a database. What needs none ran and was
+watched failing, each rule broken on its own: the key read out of a token
+(`packages/data-client/src/record-key.test.ts`), a sentence that names a
+record, and text that only looks like a token (`apps/host/src/words.test.tsx`),
+each name built outside a sentence, and a lookup's record with no label, in
+the files that build them. The suites over both engines and the browser gate
+find every record by such a name; they were rewritten for it and first run
+in CI.
+
 The open record edited in its row of the Records grid
 ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)) was written on 2026-11-27 without a database. What needs none ran
 and was watched failing with its rule taken out: which cells are edited

@@ -112,8 +112,8 @@ export async function createWithLine(user: User, formId: string, note: string): 
   await done(user, 'React', 'New Order line 1')
   await user.click(within(rowsTab()).getByRole('button', { name: 'Go to Save' }))
   await user.click(recordSave('React'))
-  const created = await said('React', /^Created record k1:\d+ with 1 Order line row\.$/)
-  return /(k1:\d+)/.exec(created)?.[1] ?? ''
+  const created = await said('React', /^Created record \d+ with 1 Order line row\.$/)
+  return `k1:${/\d+/.exec(created)?.[0] ?? ''}`
 }
 
 /** The order's line numbered `no` saved to `quantity` beside the page, through the client, in one save of the order. */

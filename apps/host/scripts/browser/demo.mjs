@@ -75,7 +75,7 @@ const focusedName = (page) =>
   page.evaluate(() => `${document.activeElement?.tagName.toLowerCase() ?? 'nothing'} "${(document.activeElement?.textContent ?? '').trim().slice(0, 40)}"`)
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
 const grid = (scope, name) => scope.getByRole('grid', { name, exact: true })
-/** The open record's region, named by its heading: `Order k1:1`, `New record`, or a pattern for a token not known yet. */
+/** The open record's region, named by its heading: `Order 1`, `New record`, or a pattern for a key not known yet. */
 const detail = (page, name) => page.getByRole('region', { name, exact: typeof name === 'string' })
 const paper = (scope, form) => scope.getByRole('form', { name: `${form}, React`, exact: true })
 /** A tab beside the open record (0142): the record's own, named as its heading, or a child form's, named as its section. */
@@ -119,7 +119,7 @@ async function openOrders(page, { again = false, onThoseToShip = async () => {} 
 /** The order that has waited longest, opened: the next step of its status asks before it is taken (0213), and is kept as it is. Null, or what it said. */
 async function asksBeforeShipping(page) {
   await grid(records(page), 'Records').getByRole('gridcell').first().click()
-  const order = paper(detail(page, /^Order k1:\d+$/), 'Order')
+  const order = paper(detail(page, /^Order \d+$/), 'Order')
   await order.getByRole('button', { name: 'Mark as shipped', exact: true }).click()
   const question = order.getByRole('region', { name: /Mark as shipped\?$/ })
   await question.getByRole('button', { name: 'Keep it', exact: true }).click(WITHIN)
@@ -201,8 +201,8 @@ export async function demoPass({ origin, prefix, check, timed }) {
 
     // An order, its lines and deliveries in the linked grids, and a change saved.
     await grid(records(page), 'Records').getByRole('gridcell', { name: '1', exact: true }).first().click()
-    const first = detail(page, 'Order k1:1')
-    await first.getByRole('heading', { level: 3, name: 'Order k1:1' }).waitFor(WITHIN)
+    const first = detail(page, 'Order 1')
+    await first.getByRole('heading', { level: 3, name: 'Order 1' }).waitFor(WITHIN)
     // Its lines and deliveries are tabs beside it, each section drawn once its
     // tab is shown (0142): axe reads only the panel shown, so each tab is read,
     // the order's own form first.
@@ -220,7 +220,7 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await says(first.getByRole('region', { name: 'Delivery', exact: true }), /^Delivery rows 1–\d+\.$/)
     const onDeliveries = await audit(page)
     check("axe finds no violation on an open order's deliveries", onDeliveries.violations.length === 0 ? null : onDeliveries.violations.join('; '))
-    await tab(first, 'Order k1:1').click()
+    await tab(first, 'Order 1').click()
     const note = `Changed in the browser at ${new Date().toISOString()}`
     await paper(first, 'Order').getByRole('textbox', { name: 'Notes' }).fill(note)
     await paper(first, 'Order').getByRole('button', { name: 'Save' }).click()
@@ -257,11 +257,11 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await paper(fresh, 'Order').getByRole('combobox', { name: 'Status' }).selectOption('placed')
     await paper(fresh, 'Order').getByRole('textbox', { name: 'Amount*' }).fill('13')
     await paper(fresh, 'Order').getByRole('button', { name: 'Save' }).click()
-    const made = detail(page, /^Order k1:\d+$/)
-    const created = made.getByRole('heading', { level: 3, name: /^Order k1:\d+$/ })
+    const made = detail(page, /^Order \d+$/)
+    const created = made.getByRole('heading', { level: 3, name: /^Order \d+$/ })
     await created.waitFor(WITHIN)
-    const token = ((await created.textContent()) ?? '').replace(/^Order\s*/, '').trim()
-    check('the new order is created', /^k1:\d+$/.test(token) && token !== 'k1:1' ? null : `the detail says ${token}`)
+    const key = ((await created.textContent()) ?? '').replace(/^Order\s*/, '').trim()
+    check('the new order is created', /^\d+$/.test(key) && key !== '1' ? null : `the detail says ${key}`)
     // Created, it is another record, which opens on its own tab.
     await tab(made, 'Order line').click()
     const madeLines = made.getByRole('region', { name: 'Order line', exact: true })
@@ -277,7 +277,7 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await made.getByRole('button', { name: 'Delete record' }).click()
     await page.getByRole('button', { name: 'Delete it' }).click()
     await grid(records(page), 'Records')
-      .getByRole('button', { name: `Delete Order ${token}` })
+      .getByRole('button', { name: `Delete Order ${key}` })
       .waitFor({ state: 'detached', ...WITHIN })
     // That its line went with it is the API journey's to show, which reads
     // the line after the delete (scripts/live-demo-gate/journey.mjs): a

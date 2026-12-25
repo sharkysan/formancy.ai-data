@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import {
   answeredOnce,
@@ -149,9 +150,12 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
     await searchRecords(user, words, [order.slice(3)])
     const from = plane.sent.length
     await openRow(user, 'Records', order.slice(3))
-    await screen.findByRole('tablist', { name: `Order ${order}` }, ARRIVES)
-    expect(tabsOf(`Order ${order}`)).toEqual({ tabs: [`Order ${order}`, ...(await childTitles(engine.formId))], selected: [`Order ${order}`] })
-    await within(screen.getByRole('tabpanel', { name: `Order ${order}` })).findByRole('form', { name: 'Order, React' }, ARRIVES)
+    await screen.findByRole('tablist', { name: `Order ${recordKey(order)}` }, ARRIVES)
+    expect(tabsOf(`Order ${recordKey(order)}`)).toEqual({
+      tabs: [`Order ${recordKey(order)}`, ...(await childTitles(engine.formId))],
+      selected: [`Order ${recordKey(order)}`],
+    })
+    await within(screen.getByRole('tabpanel', { name: `Order ${recordKey(order)}` })).findByRole('form', { name: 'Order, React' }, ARRIVES)
     expect(screen.queryByRole('grid', { name: 'Order line', hidden: true })).toBeNull()
     expect(plane.sent.slice(from).filter((request) => request.path === `/v1/forms/${engine.lines}/records/list`)).toEqual([])
 
@@ -173,15 +177,15 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
   test('moves between the tabs from the keyboard, and a tab left keeps its section, asking nothing', async () => {
     const words = stamp('tabs-kept')
     const { order, lines } = await orderWith(engine, words, [1, 2], [`${words} Post`])
-    const line = `Order line ${lines[0] ?? ''}`
+    const line = `Order line ${recordKey(lines[0] ?? '')}`
     const user = await workspace(engine.formId)
     await searchRecords(user, words, [order.slice(3)])
     await openRow(user, 'Records', order.slice(3))
     // Right as many times as the lines' tab is from the order's, in the menu's order.
     const steps = (await childTitles(engine.formId)).indexOf('Order line') + 1
-    ;(await screen.findByRole('tab', { name: `Order ${order}` }, ARRIVES)).focus()
+    ;(await screen.findByRole('tab', { name: `Order ${recordKey(order)}` }, ARRIVES)).focus()
     for (let step = 0; step < steps; step += 1) await user.keyboard('{ArrowRight}')
-    expect({ focused: focusedName(), selected: tabsOf(`Order ${order}`).selected }).toEqual({ focused: 'Order line', selected: ['Order line'] })
+    expect({ focused: focusedName(), selected: tabsOf(`Order ${recordKey(order)}`).selected }).toEqual({ focused: 'Order line', selected: ['Order line'] })
     await user.tab()
     expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'Order line' }))
 
@@ -194,10 +198,13 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
 
     screen.getByRole('tab', { name: 'Order line' }).focus()
     await user.keyboard('{Home}')
-    expect({ focused: focusedName(), selected: tabsOf(`Order ${order}`).selected }).toEqual({ focused: `Order ${order}`, selected: [`Order ${order}`] })
+    expect({ focused: focusedName(), selected: tabsOf(`Order ${recordKey(order)}`).selected }).toEqual({
+      focused: `Order ${recordKey(order)}`,
+      selected: [`Order ${recordKey(order)}`],
+    })
     expect(unsavedNotice()).toBeNull()
     expect(screen.queryByRole('region', { name: `${line} React` })).toBeNull()
-    expect(within(screen.getByRole('tabpanel', { name: `Order ${order}` })).getByRole('form', { name: 'Order, React' })).toBeTruthy()
+    expect(within(screen.getByRole('tabpanel', { name: `Order ${recordKey(order)}` })).getByRole('form', { name: 'Order, React' })).toBeTruthy()
 
     await showChild(user, 'Order line')
     expect(within(rowPane(line)).getByLabelText<HTMLInputElement>(/^Quantity\b/).value).toBe('9')
@@ -217,13 +224,13 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
     const user = await workspace(engine.formId)
     await searchRecords(user, words, [first.order.slice(3), second.order.slice(3)])
     await openRow(user, 'Records', first.order.slice(3))
-    await screen.findByRole('tablist', { name: `Order ${first.order}` }, ARRIVES)
+    await screen.findByRole('tablist', { name: `Order ${recordKey(first.order)}` }, ARRIVES)
     await showChild(user, 'Order line')
     expect(await answeredOnce('Order line')).toBe('Order line rows 1–1.')
 
     await openRow(user, 'Records', second.order.slice(3))
-    await screen.findByRole('tablist', { name: `Order ${second.order}` }, ARRIVES)
-    expect(tabsOf(`Order ${second.order}`).selected).toEqual([`Order ${second.order}`])
+    await screen.findByRole('tablist', { name: `Order ${recordKey(second.order)}` }, ARRIVES)
+    expect(tabsOf(`Order ${recordKey(second.order)}`).selected).toEqual([`Order ${recordKey(second.order)}`])
     await showChild(user, 'Order line')
     expect(await answeredOnce('Order line')).toBe('Order line rows 1–2.')
   })
@@ -241,7 +248,7 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
     await load(user, record)
     await loaded(record, 'Party')
     const section = await screen.findByRole('region', { name: 'Company details' }, ARRIVES)
-    expect(within(screen.getByRole('region', { name: `Party ${record}` })).getByRole('region', { name: 'Company details' })).toBe(section)
+    expect(within(screen.getByRole('region', { name: `Party ${recordKey(record)}` })).getByRole('region', { name: 'Company details' })).toBe(section)
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(screen.queryByRole('tab')).toBeNull()
   })
@@ -265,24 +272,27 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
       await user.keyboard('{Enter}')
     }
     await enter('Records', '1')
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
     await showChild(user, 'Order, Approved by')
     await enter('Order, Approved by', order.slice(3))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
     // A level's tabs are drawn once its form's children are known, a moment after the level.
-    await screen.findByRole('tablist', { name: `Order ${order}` }, ARRIVES)
-    expect(tabsOf(`Order ${order}`)).toEqual({ tabs: [`Order ${order}`, ...(await childTitles(engine.staff))], selected: [`Order ${order}`] })
+    await screen.findByRole('tablist', { name: `Order ${recordKey(order)}` }, ARRIVES)
+    expect(tabsOf(`Order ${recordKey(order)}`)).toEqual({
+      tabs: [`Order ${recordKey(order)}`, ...(await childTitles(engine.staff))],
+      selected: [`Order ${recordKey(order)}`],
+    })
     await showChild(user, 'Order line')
     expect(await answeredOnce('Order line')).toBe('Order line rows 1–1.')
 
     await user.click(
       within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', { name: `Employee ${String(employee.value.answers['name'])}` }),
     )
-    await waitFor(() => expect(focusedName()).toBe('Employee k1:1'), ARRIVES)
-    expect(tabsOf('Employee k1:1').selected).toEqual(['Order, Approved by'])
+    await waitFor(() => expect(focusedName()).toBe('Employee 1'), ARRIVES)
+    expect(tabsOf('Employee 1').selected).toEqual(['Order, Approved by'])
     await enter('Order, Approved by', order.slice(3))
-    await waitFor(() => expect(focusedName()).toBe(`Order ${order}`), ARRIVES)
-    expect(tabsOf(`Order ${order}`).selected).toEqual(['Order line'])
+    await waitFor(() => expect(focusedName()).toBe(`Order ${recordKey(order)}`), ARRIVES)
+    expect(tabsOf(`Order ${recordKey(order)}`).selected).toEqual(['Order line'])
     expect({ axe: await audit(), unnamed: unnamed() }).toEqual({ axe: [], unnamed: [] })
   })
 
@@ -295,7 +305,7 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
   test("a line's refused save, answered in another tab, shows the lines' tab and its notice", async () => {
     const words = stamp('tabs-refused')
     const { order, lines } = await orderWith(engine, words, [1])
-    const line = `Order line ${lines[0] ?? ''}`
+    const line = `Order line ${recordKey(lines[0] ?? '')}`
     const held = holdingRequests(plane.fetch, ({ path }) => path === `/v1/forms/${engine.lines}/records/update`)
     const user = await workspace(engine.formId, held.fetch)
     await searchRecords(user, words, [order.slice(3)])
@@ -315,11 +325,11 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
     if (!(await plane.clerk.update(engine.lines, { record: lines[0] ?? '', version: stored.value.version, answers: { quantity: '4' } })).ok)
       throw new Error('the line did not move on')
 
-    await showTab(user, `Order ${order}`)
+    await showTab(user, `Order ${recordKey(order)}`)
     expect(screen.queryByRole('region', { name: `${line} React` })).toBeNull()
     await held.pass()
     await waitFor(() => expect(focusedName()).toBe(`${line} React Not saved`), ARRIVES)
-    expect(tabsOf(`Order ${order}`).selected).toEqual(['Order line'])
+    expect(tabsOf(`Order ${recordKey(order)}`).selected).toEqual(['Order line'])
   })
 
   // Typing in a line on the lines' tab stays the guard's while the order's
@@ -331,7 +341,7 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
     const words = stamp('tabs-guard')
     const first = await orderWith(engine, words, [1])
     const second = await orderWith(engine, words, [1])
-    const line = `Order line ${first.lines[0] ?? ''}`
+    const line = `Order line ${recordKey(first.lines[0] ?? '')}`
     const user = await workspace(engine.formId)
     await searchRecords(user, words, [first.order.slice(3), second.order.slice(3)])
     await openRow(user, 'Records', first.order.slice(3))
@@ -343,12 +353,12 @@ describe.each(ENGINES)("a record's child forms on $engine", (engine) => {
     await user.clear(quantity)
     await user.type(quantity, '5')
 
-    await showTab(user, `Order ${first.order}`)
+    await showTab(user, `Order ${recordKey(first.order)}`)
     await openRow(user, 'Records', second.order.slice(3))
     const notice = await waitFor(() => unsavedNotice() as HTMLElement, ARRIVES)
     expect(within(notice).getByRole('list').textContent).toBe(`${line}, React: changes that are not saved.`)
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${first.order}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(first.order)}` })).toBeTruthy()
     await showChild(user, 'Order line')
     expect(within(rowPane(line)).getByLabelText<HTMLInputElement>(/^Quantity\b/).value).toBe('5')
   })
@@ -373,18 +383,18 @@ test("a line's delete that asks something, answered in another tab, shows the li
   await showChild(user, 'Order line')
   await answeredOnce('Order line')
   await openRow(user, 'Order line', '1')
-  await waitFor(() => within(rowPane(`Order line ${line}`)).getByLabelText(/^Quantity\b/), ARRIVES)
+  await waitFor(() => within(rowPane(`Order line ${recordKey(line)}`)).getByLabelText(/^Quantity\b/), ARRIVES)
   const stored = await plane.clerk.read(engine.lines, line)
   if (!stored.ok || stored.value.version === null) throw new Error('the line was not read')
   if (!(await plane.clerk.update(engine.lines, { record: line, version: stored.value.version, answers: { quantity: '4' } })).ok)
     throw new Error('the line did not move on')
 
   await user.click(screen.getByRole('button', { name: 'Delete Order line' }))
-  await user.click(within(screen.getByRole('region', { name: `Delete Order line ${line}?` })).getByRole('button', { name: 'Delete it' }))
+  await user.click(within(screen.getByRole('region', { name: `Delete Order line ${recordKey(line)}?` })).getByRole('button', { name: 'Delete it' }))
   await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
-  await showTab(user, `Order ${order}`)
+  await showTab(user, `Order ${recordKey(order)}`)
   expect(screen.queryByRole('region', { name: 'Order line' })).toBeNull()
   await held.pass()
   await waitFor(() => expect(focusedName()).toBe('Not deleted'), ARRIVES)
-  expect(tabsOf(`Order ${order}`).selected).toEqual(['Order line'])
+  expect(tabsOf(`Order ${recordKey(order)}`).selected).toEqual(['Order line'])
 })

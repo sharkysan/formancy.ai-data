@@ -23,6 +23,7 @@ import { RowVoice } from './row-voice.js'
 import type { RowVoiceHandle } from './row-voice.js'
 import { createSession } from './session.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
+import { saidText } from './test-said.js'
 import { useGridEdit } from './use-grid-edit.js'
 
 /*
@@ -103,8 +104,6 @@ const RECORDS: FormRecord[] = [
 ]
 const ROWS: GridRow[] = RECORDS.map((each) => ({ id: each.record ?? '', record: each.record, version: each.version, answers: each.answers, labels: {} }))
 
-const words = (said: Said): string => said.map((part) => (typeof part === 'string' ? part : part.code)).join('')
-
 /** What the page around the grid was told: each sentence on the grid's line, each time the record was shown, and each row a Delete was pressed on. */
 interface Told {
   line: string[]
@@ -122,7 +121,7 @@ interface Page {
 /** The grid of the two rows, the first record open in a real session, the page's edit over it. */
 function Grid({ told, session, page }: { told: Told; session: ReturnType<typeof createSession>; page: Page }): ReactElement {
   const openRef = useRef<MasterOpen>({ kind: 'record', token: 'k1:1' })
-  const handle = useRef<RecordGridHandle | null>({ tell: (said: Said) => void told.line.push(words(said)) } as unknown as RecordGridHandle)
+  const handle = useRef<RecordGridHandle | null>({ tell: (said: Said) => void told.line.push(saidText(said)) } as unknown as RecordGridHandle)
   const voice = useRef<RowVoiceHandle>(null)
   const after = useAfterRender()
   const edit = useGridEdit({
@@ -253,7 +252,7 @@ describe('an editor in the open row, without a server (0179)', () => {
     const user = userEvent.setup()
     ;(await cellOf('1', 'group')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     expect(await audit()).toEqual([])
     expect(unnamed()).toEqual([])
     await user.keyboard('{Control>}a{/Control}Shop')
@@ -268,16 +267,16 @@ describe('an editor in the open row, without a server (0179)', () => {
     const user = userEvent.setup()
     ;(await cellOf('1', 'group')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     await user.keyboard('{Control>}a{/Control}Shop')
     await user.keyboard('{Shift>}{Tab}{/Shift}')
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     await user.keyboard('{Shift>}{Tab}{/Shift}')
-    await waitFor(() => expect(focusedName()).toBe('Status, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Status, Order 1'))
     await user.keyboard('{Tab}')
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     await user.keyboard('{Tab}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     expect((document.activeElement as HTMLInputElement).value).toBe('Shop')
     await user.keyboard('{Escape}')
     const groupCell = await cellOf('1', 'group')
@@ -293,14 +292,14 @@ describe('an editor in the open row, without a server (0179)', () => {
     const user = userEvent.setup()
     ;(await cellOf('1', 'amount')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     await user.keyboard('{Control>}a{/Control}99')
     expect(answersOf(session)['amount']).toBe('99')
     await user.keyboard('{Escape}')
     const amountCell = await cellOf('1', 'amount')
     await waitFor(() => expect(document.activeElement).toBe(amountCell))
     expect(answersOf(session)['amount']).toBe('12.5000')
-    expect(screen.queryByRole('textbox', { name: 'Amount, Order k1:1' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Amount, Order 1' })).toBeNull()
   })
 
   // Typing a character starts nothing -- `=` is the filter's (0133), and a
@@ -312,7 +311,7 @@ describe('an editor in the open row, without a server (0179)', () => {
     const cell = await cellOf('1', 'group')
     cell.focus()
     await user.keyboard('x{Delete}{Backspace}')
-    expect(screen.queryByRole('textbox', { name: 'Group, Order k1:1' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Group, Order 1' })).toBeNull()
     expect(cell.textContent).toBe('Online')
     expect(answersOf(session)['group']).toBe('Online')
   })
@@ -351,9 +350,9 @@ describe('an editor in the open row, without a server (0179)', () => {
     await waitFor(() => expect(rowSays()).toBe('This record is open.'))
     // While a cell is edited its keys are its editor's, and nothing says otherwise (watched failing with the row said all the same).
     await user.keyboard('{ArrowRight}{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Status, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Status, Order 1'))
     await user.keyboard('{Tab}')
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     await waitFor(() => expect(rowSays()).toBe(''))
   })
 
@@ -365,10 +364,10 @@ describe('an editor in the open row, without a server (0179)', () => {
     const user = userEvent.setup()
     ;(await cellOf('1', 'group')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     await user.keyboard('{Control>}a{/Control}Shop{Enter}')
     await waitFor(() => expect((told.line.at(-1) ?? '').endsWith(CHECK_IT)).toBe(true))
-    expect(told.line).toContain('Saving Order k1:1…')
+    expect(told.line).toContain('Saving Order 1…')
     await waitFor(async () => expect((await cellOf('1', 'id')).textContent).toBe('1May have been saved'))
     expect(document.activeElement).toBe(await cellOf('1', 'group'))
   })
@@ -381,10 +380,10 @@ describe('an editor in the open row, without a server (0179)', () => {
     const user = userEvent.setup()
     ;(await cellOf('1', 'amount')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     await user.keyboard('{Control>}a{/Control}abc{Enter}')
     await waitFor(() => expect(told.line).toContain('Not saved: Amount is to fix.'))
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     const editor = document.activeElement as HTMLElement
     expect(editor.getAttribute('aria-invalid')).toBe('true')
     expect(computeAccessibleDescription(editor)).not.toBe('')
@@ -403,10 +402,10 @@ describe('an editor in the open row, without a server (0179)', () => {
     expect(session.opened().engine.submit().ok).toBe(true)
     ;(await cellOf('1', 'amount')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     await user.keyboard('x')
     await screen.findByRole('heading', { name: 'There is 1 problem to fix' })
-    await waitFor(() => expect(focusedName()).toBe('Amount, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Amount, Order 1'))
     const editor = document.activeElement as HTMLInputElement
     expect(editor.value).toBe('12.5000x')
     expect(editor.getAttribute('aria-invalid')).toBe('true')
@@ -426,22 +425,22 @@ describe('an editor in the open row, without a server (0179)', () => {
     session.opened().engine.setValue(parsePath('notes'), 'typed in the form')
     ;(await cellOf('1', 'group')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     await user.keyboard('x{Escape}')
     await waitFor(async () => expect(document.activeElement).toBe(await cellOf('1', 'group')))
     await user.keyboard('{ArrowDown}')
     await waitFor(async () => expect(document.activeElement).toBe(await cellOf('2', 'group')))
-    expect(told.line).not.toContain('Saving Order k1:1…')
+    expect(told.line).not.toContain('Saving Order 1…')
     expect(answersOf(session)['notes']).toBe('typed in the form')
 
     // Saved -- lost by the network -- it may have been saved; a cell typed in and given up leaves it saying so.
     ;(await cellOf('1', 'group')).focus()
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     await user.keyboard('y{Enter}')
     await waitFor(async () => expect((await cellOf('1', 'id')).textContent).toBe('1May have been saved'))
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     await user.keyboard('z{Escape}')
     await waitFor(async () => expect(document.activeElement).toBe(await cellOf('1', 'group')))
     expect((await cellOf('1', 'id')).textContent).toBe('1May have been saved')
@@ -455,14 +454,14 @@ describe('an editor in the open row, without a server (0179)', () => {
     const { told } = mount({ remove: true })
     const user = userEvent.setup()
     await user.dblClick(await cellOf('1', 'group'))
-    await waitFor(() => expect(focusedName()).toBe('Group, Order k1:1'))
+    await waitFor(() => expect(focusedName()).toBe('Group, Order 1'))
     await user.keyboard('{Escape}')
     await user.dblClick(await cellOf('1', 'id'))
     await waitFor(() => expect(told.line).toContain('Id is not written from this form.'))
     const said = told.line.length
-    await user.dblClick(within(await cellOf('1', DELETE_COLUMN)).getByRole('button', { name: 'Delete Order k1:1' }))
+    await user.dblClick(within(await cellOf('1', DELETE_COLUMN)).getByRole('button', { name: 'Delete Order 1' }))
     expect(told.deletes).toEqual(['k1:1', 'k1:1'])
-    expect(screen.queryByRole('textbox', { name: /, Order k1:1$/ })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: /, Order 1$/ })).toBeNull()
     expect(told.line).toHaveLength(said)
   })
 
@@ -475,6 +474,6 @@ describe('an editor in the open row, without a server (0179)', () => {
     ;(await cellOf('1', 'group')).focus()
     await user.keyboard('{F2}')
     await waitFor(() => expect(told.shown).toBe(1))
-    expect(screen.queryByRole('textbox', { name: 'Group, Order k1:1' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Group, Order 1' })).toBeNull()
   })
 })

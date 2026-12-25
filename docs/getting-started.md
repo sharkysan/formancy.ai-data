@@ -227,14 +227,15 @@ side by side; use either. Fill in:
 | **Status** | `placed` |
 | **Amount** | `5` |
 
-Then **Save**. The form says **Created record**, and the record token after it is the order's. **Amount** now shows `5.0000`, as the database stores it. Set **Status** to `shipped` and **Save** again: the form says **Saved.**
+Then **Save**. The form says **Created record**, and the number after it is the order's. **Amount** now shows `5.0000`, as the database stores it. Set **Status** to `shipped` and **Save** again: the form says **Saved.**
 
 <!-- end generated -->
 
 Now press **Sign out**, sign in with otto's token and choose the same form:
 clara's order is not in otto's grid. Open **For the demo** if it is closed,
-paste the record token into **Record token** and press **Load**: the page says
-*No such record.*, because it is tenant 1's. The **Customer** list offers otto nothing at
+type `k1:` and the order's number into **Record token**, as `k1:5` for order
+5, and press **Load**: the page says *No such record.*, because it is tenant
+1's. The **Customer** list offers otto nothing at
 all: the database's row-level security shows the order form's account tenant
 1's customers only, whoever the clerk is.
 

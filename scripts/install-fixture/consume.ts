@@ -21,6 +21,7 @@ import {
   parseFilterLine,
   printFilterLine,
   readLinesFile,
+  recordKey,
   REQUEST_BODY_MAX_BYTES,
   sourceNames,
 } from '@formancy/data-client'
@@ -244,6 +245,9 @@ if (!notCreated.ok || notCreated.lines[0]?.ok !== true || notCreated.lines[0].ce
 
 if (fieldHeading({ key: 'order', label: { $t: 'order.label' } }) !== 'order')
   throw new Error('fieldHeading() named a message reference by anything but its key')
+
+// A record's token as a page says it, through data-core's decoder.
+if (recordKey('k1:1,2') !== '1, 2') throw new Error('recordKey() did not say the key its token names')
 
 // The filter line a host page types a grid's filter in, read in the
 // browser, written back from its terms and completed at the caret.

@@ -29,9 +29,20 @@ which are kept unchanged under a heading of their own below it (0171).
   a line in sight of Save says what was saved last and offers Undo, Ctrl+Z
   too, until the next thing is done, for a record, a row edited in the grid
   and the lines saved with an order. A record changed since is left as it is.
+- **`recordKey(token)` in `@formancy/data-client`**
+  ([0218](docs/decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)):
+  the key a record's token names, as a list shows it, `38` for `k1:38` and
+  `1, 2` for `k1:1,2`, for a host page to say to a person. The token is still
+  what it sends.
 
 ### Changed
 
+- **The host page calls a record what the list calls it**
+  ([0218](docs/decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)):
+  "Order 38" where every heading, question, line and button said "Order
+  `k1:38`", which nobody at a desk can read. A test or script that finds the
+  page's controls by name needs the new ones, and Record token, which still
+  takes `k1:38`, says how one is typed.
 - **A row saved in the grid is said on that line**, no longer on the grid's
   own ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),
   a step of a record's state says that it cannot be moved straight back

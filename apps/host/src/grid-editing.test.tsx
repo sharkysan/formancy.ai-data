@@ -1,7 +1,7 @@
-import { encodeKeyToken } from '@formancy/data-core'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
+import { recordKey } from '@formancy/data-client'
 import { CHECK_IT, SAVE_WAITED, STALE_KEPT } from './grid-edit.js'
 import { REPLACED } from './session.js'
 import { focusedName, paragraphs } from './test-accessible.js'
@@ -138,7 +138,7 @@ async function openedIn(renderer: RendererName | 'Both', formId: string, notes: 
   await chooseRenderer(user, renderer)
   await searchRecords(user, notes, tokens.map(keyOf))
   await user.click(cellOf(tokens[0] as string, 'id'))
-  await screen.findByRole('heading', { level: 3, name: `Order ${tokens[0] as string}` }, ARRIVES)
+  await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(tokens[0] as string)}` }, ARRIVES)
   for (const each of renderer === 'Both' ? RENDERERS : [renderer]) await within(paper(each)).findByRole('combobox', { name: 'Customer' }, ARRIVES)
   return user
 }
@@ -147,7 +147,7 @@ async function openedIn(renderer: RendererName | 'Both', formId: string, notes: 
 async function edit(user: User, token: string, colId: string, label: string): Promise<void> {
   cellOf(token, colId).focus()
   await user.keyboard('{F2}')
-  await waitFor(() => expect(focusedName()).toBe(`${label}, Order ${token}`), ARRIVES)
+  await waitFor(() => expect(focusedName()).toBe(`${label}, Order ${recordKey(token)}`), ARRIVES)
 }
 
 /** What the editor with the keyboard holds, replaced by `text`, typed. */
@@ -179,19 +179,19 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     // The draft is the form's too: what the cell typed is in the record's form.
     await waitFor(() => expect(control(renderer, 'Group').value).toBe('Shop'), ARRIVES)
     await user.keyboard('{Shift>}{Tab}{/Shift}')
-    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(token)}`), ARRIVES)
     await retype(user, '7')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(document.activeElement).toBe(cellOf(token, 'amount')), ARRIVES)
     expect(cellOf(token, 'amount').textContent).toBe('1.0000')
     await user.keyboard('{F2}')
-    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(token)}`), ARRIVES)
     await user.keyboard('{Tab}')
-    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${recordKey(token)}`), ARRIVES)
 
     const before = plane.sent.length
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Group). Undo`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(token)} (Group). Undo`), ARRIVES)
     expect(document.activeElement).toBe(cellOf(token, 'group'))
     expect(markOf(token)).toBe('')
     expect((await stored(formId, token))['group']).toBe('Shop')
@@ -208,18 +208,18 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     const [first, second] = (await freshOrders(formId, notes, 2)) as [string, string]
     const user = await openedIn('React', formId, notes, [first, second])
     await edit(user, second, 'group', 'Group')
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
 
     await edit(user, first, 'group', 'Group')
     await retype(user, 'North')
     // Tab on from Group, editor by editor, to the row's last editable cell and past it: a cell's name is its value, an editor's ends with its record.
-    for (let step = 0; step < 6 && focusedName().endsWith(`, Order ${first}`); step += 1) {
+    for (let step = 0; step < 6 && focusedName().endsWith(`, Order ${recordKey(first)}`); step += 1) {
       const at = focusedName()
       await user.keyboard('{Tab}')
       await waitFor(() => expect(focusedName()).not.toBe(at), ARRIVES)
     }
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
-    await waitFor(() => expect(focusedName()).toMatch(new RegExp(`, Order ${second}$`)), ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
+    await waitFor(() => expect(focusedName()).toMatch(new RegExp(`, Order ${recordKey(second)}$`)), ARRIVES)
     expect((await stored(formId, first))['group']).toBe('North')
   })
 
@@ -260,7 +260,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     const before = plane.sent.length
     await user.keyboard('{Enter}')
     await waitFor(() => expect(line()).toBe('Not saved: Amount is to fix.'), ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(token)}`), ARRIVES)
     const editor = document.activeElement as HTMLElement
     expect(editor.getAttribute('aria-invalid')).toBe('true')
     expect(computeAccessibleDescription(editor)).not.toBe('')
@@ -341,12 +341,12 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     cellOf(first, 'amount').focus()
     await user.keyboard('{F2}')
     await waitFor(() => expect(line()).toBe(SAVE_WAITED), ARRIVES)
-    expect(screen.queryByRole('textbox', { name: `Amount, Order ${first}` })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: `Amount, Order ${recordKey(first)}` })).toBeNull()
     cellOf(second, 'group').focus()
     await user.keyboard(' ')
-    expect(screen.queryByRole('heading', { level: 3, name: `Order ${second}` })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 3, name: `Order ${recordKey(second)}` })).toBeNull()
     holding.answer()
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
     expect((await stored(formId, first))['group']).toBe('Held')
   })
 
@@ -361,13 +361,13 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await retype(user, 'Spaced')
     // Back to Amount, whose edit is given up: the row holds the grid's change to Group, not saved.
     await user.keyboard('{Shift>}{Tab}{/Shift}')
-    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${first}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(first)}`), ARRIVES)
     await user.keyboard('{Escape}')
     expect(markOf(first)).toBe('')
     const before = plane.sent.length
     cellOf(second, 'group').focus()
     await user.keyboard(' ')
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
     expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull()
     const sent = plane.sent.slice(before)
     const update = sent.findIndex((request) => request.path.endsWith('/records/update'))
@@ -390,11 +390,11 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await edit(user, token, 'group', 'Group')
     await retype(user, 'Saved once')
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Group). Undo`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(token)} (Group). Undo`), ARRIVES)
     await edit(user, token, 'amount', 'Amount')
     await retype(user, 'abc')
     await within(paper(renderer)).findByRole('heading', { name: 'There is 1 problem to fix' }, ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${token}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(token)}`), ARRIVES)
     const editor = document.activeElement as HTMLInputElement
     expect(editor.value).toBe('abc')
     expect(editor.getAttribute('aria-invalid')).toBe('true')
@@ -416,11 +416,11 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
     cellOf(second, 'group').focus()
     await user.keyboard(' ')
-    expect(screen.queryByRole('heading', { level: 3, name: `Order ${second}` })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 3, name: `Order ${recordKey(second)}` })).toBeNull()
     expect(markOf(first)).not.toBe('Not saved')
     expect(holding.held).toHaveLength(1)
     holding.answer()
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
     expect((await stored(formId, first))['group']).toBe('Held by the form')
   })
 
@@ -448,7 +448,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await said('React', new RegExp(`^${REPLACED}`))
 
     await user.click(cellOf(third, 'id'))
-    await screen.findByRole('heading', { level: 3, name: `Order ${third}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(third)}` }, ARRIVES)
     await answer(user, 'React', 'Notes', `${notes} saved in the form`)
     const before = plane.sent.length
     await save(user, 'React')
@@ -459,7 +459,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await waitFor(() => expect(listed(before)).toBeGreaterThan(0), ARRIVES)
     const reads = plane.sent.slice(before).filter((request) => request.path.endsWith('/records/read') && (request.body ?? '').includes(second))
     expect(reads).toEqual([])
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${third}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(third)}` })).toBeTruthy()
   })
 
   // The row is the draft of the form the detail shows. React's save out,
@@ -488,7 +488,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await waitFor(() => expect(markOf(first)).toBe(''), ARRIVES)
     cellOf(second, 'group').focus()
     await user.keyboard(' ')
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
   })
 
   // The live demo's journey: Notes typed in the record's form, its Save
@@ -518,7 +518,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Keep editing' }))
     holding.answer()
     await waitFor(() => expect(statuses('React')).toContain('Saved.'), ARRIVES)
-    const region = screen.getByRole('region', { name: `Order ${token}` })
+    const region = screen.getByRole('region', { name: `Order ${recordKey(token)}` })
     expect(
       within(region)
         .getAllByRole('status')
@@ -546,7 +546,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await user.keyboard(' ')
     await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
     expect(updates(before)).toBe(0)
-    expect(screen.queryByRole('heading', { level: 3, name: `Order ${second}` })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 3, name: `Order ${recordKey(second)}` })).toBeNull()
   })
 
   // Only the open row holds a draft: a row whose save did not store is
@@ -569,7 +569,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
     expect(updates(before)).toBe(0)
     await user.click(within(unsavedNotice() as HTMLElement).getByRole('button', { name: 'Discard and continue' }))
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
     expect(updates(before)).toBe(0)
     expect((await stored(formId, first))['group']).not.toBe('Kept')
   })
@@ -582,11 +582,11 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     const [first, second] = (await freshOrders(formId, notes, 2)) as [string, string]
     const user = await openedIn('React', formId, notes, [first, second])
     await user.dblClick(cellOf(second, 'group'))
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
-    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${second}`), ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Group, Order ${recordKey(second)}`), ARRIVES)
     await user.keyboard('{Escape}')
     await user.dblClick(cellOf(second, 'amount'))
-    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${second}`), ARRIVES)
+    await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(second)}`), ARRIVES)
   })
 
   // Under Both the row is the React form's draft: what a cell types is in
@@ -600,27 +600,25 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await retype(user, 'Both')
     await waitFor(() => expect(control('React', 'Group').value).toBe('Both'), ARRIVES)
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Group). Undo`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(token)} (Group). Undo`), ARRIVES)
     expect((await stored(formId, token))['group']).toBe('Both')
     expect(control('Angular', 'Group').value).toBe('')
   })
 
   // A lookup changed in the record's form is the row's answer at once,
-  // shown by its token: its label is the page's, of the answer listed.
+  // shown by its key (0218): its label is the page's, of the answer listed.
   // Once the row's save stored, the label is asked for and drawn.
-  test('a lookup changed in the form shows its token in the row, and its label once the row’s save stored', async () => {
+  test('a lookup changed in the form shows its key in the row, and its label once the row’s save stored', async () => {
     const notes = stamp('label')
     const [token] = (await freshOrders(formId, notes)) as [string]
     const user = await openedIn('React', formId, notes, [token])
     expect(cellOf(token, 'customer').textContent).toBe('Muster AG')
     await chooseCustomer(user, 'React', 'Zweite', SECOND_CUSTOMER.name)
-    const chosen = encodeKeyToken(['1', String(SECOND_CUSTOMER.no)])
-    if (!chosen.ok) throw new Error(chosen.message)
-    await waitFor(() => expect(cellOf(token, 'customer').textContent).toBe(chosen.token), ARRIVES)
+    await waitFor(() => expect(cellOf(token, 'customer').textContent).toBe(`1, ${String(SECOND_CUSTOMER.no)}`), ARRIVES)
     await edit(user, token, 'group', 'Group')
     await retype(user, 'Relabelled')
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Customer, Group). Undo`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(token)} (Customer, Group). Undo`), ARRIVES)
     await waitFor(() => expect(cellOf(token, 'customer').textContent).toBe(SECOND_CUSTOMER.name), ARRIVES)
   })
 })

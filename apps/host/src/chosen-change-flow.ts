@@ -70,7 +70,7 @@ export function continueChange(flow: FlowState, submitted: Submitted): void {
     client
       .resolve(entry.id, source, { operation: 'update', tokens: [token] })
       .then((found) => (found.ok ? found.value.find((row) => row.token === token)?.label : undefined))
-      // A label that cannot be read is said by its token: the change sends the token either way.
+      // A label that cannot be read is said by its key: the change sends the token either way.
       .catch(() => undefined)
       .then((label) => ({ field, label })),
   )

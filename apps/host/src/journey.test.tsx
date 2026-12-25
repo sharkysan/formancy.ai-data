@@ -1,7 +1,7 @@
 import { encodeKeyToken } from '@formancy/data-core'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, waitFor } from '@testing-library/react'
-import { answer, chooseCustomer, control, load, loaded, openForm, said, save, shows } from './test-host.js'
+import { answer, chooseCustomer, control, createdBy, load, loaded, openForm, said, save, shows } from './test-host.js'
 import type { RendererName } from './test-host.js'
 import { SECOND_CUSTOMER } from './test-values.js'
 import { EDGES, ENGINES, startPlane } from './test-plane.js'
@@ -54,8 +54,7 @@ describe.each(ENGINES)('the journey on $engine', ({ formId }) => {
     await answer(user, creator, 'Status', 'placed')
     await answer(user, creator, 'Amount', EDGES.largestAmount)
     await save(user, creator)
-    const created = await said(creator, /^Created record k1:\S+\.$/)
-    const record = created.slice('Created record '.length, -1)
+    const record = await createdBy(creator)
 
     // Loaded into both: every answer as stored, and the customer shown by its
     // label, which only the resolve route can supply -- the record holds a

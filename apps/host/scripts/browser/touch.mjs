@@ -19,7 +19,7 @@ export const FINGER = { label: 'under a finger, 390x844', width: 390, height: 84
 
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
 const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
-const record = (page) => page.getByRole('heading', { level: 3, name: /^Order k1:/ })
+const record = (page) => page.getByRole('heading', { level: 3, name: /^Order \d/ })
 const firstCell = (page) => grid(page).getByRole('gridcell').first()
 
 /** How far the list has scrolled, and how far it can, off the nearest element around `cell` that scrolls up and down. */

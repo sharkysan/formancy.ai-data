@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { recordKey } from '@formancy/data-client'
 import { focusedName, paragraphs } from './test-accessible.js'
 import {
   answer,
@@ -7,13 +8,13 @@ import {
   chooseCustomer,
   chooseForm,
   control,
+  createdBy,
   formLink,
   gridSection,
   mount,
   newRecord,
   openForm,
   pane,
-  said,
   save,
   searchRecords,
   showChild,
@@ -118,7 +119,7 @@ describe.each(ENGINES)('answers that arrive late on $engine', (engine) => {
   // A row's read answered after the person pressed New record and typed:
   // opened then, it put the row's record over the draft with no question,
   // and the form the person was typing into edited another record (watched
-  // failing: the heading became "Order k1:…" and the 41 was gone).
+  // failing: the heading became "Order …" and the 41 was gone).
   test('a row read answered after New record and typing opens nothing over the draft', async () => {
     const words = stamp('late')
     const { order } = await freshOrder(engine, words)
@@ -153,7 +154,7 @@ describe.each(ENGINES)('answers that arrive late on $engine', (engine) => {
     const user = await workspace(holding.fetch, engine.formId)
     await searchRecords(user, words, [first.order.slice(3), second.order.slice(3)])
     await clickRow(user, 'Records', first.order.slice(3))
-    await screen.findByRole('heading', { level: 3, name: `Order ${first.order}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(first.order)}` }, ARRIVES)
     await shows('React', 'Amount', '1.0000')
     await clickRow(user, 'Records', second.order.slice(3))
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
@@ -162,10 +163,10 @@ describe.each(ENGINES)('answers that arrive late on $engine', (engine) => {
     await holding.pass()
     await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
     const notice = unsavedNotice() as HTMLElement
-    expect(within(notice).getAllByRole('paragraph')[0]?.textContent).toBe(`Opening ${second.order} closes these forms:`)
-    expect(within(notice).getByRole('list').textContent).toBe(`Order ${first.order}, React: changes that are not saved.`)
+    expect(within(notice).getAllByRole('paragraph')[0]?.textContent).toBe(`Opening ${recordKey(second.order)} closes these forms:`)
+    expect(within(notice).getByRole('list').textContent).toBe(`Order ${recordKey(first.order)}, React: changes that are not saved.`)
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
-    expect(screen.getByRole('heading', { level: 3, name: `Order ${first.order}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: `Order ${recordKey(first.order)}` })).toBeTruthy()
     expect(control('React', 'Amount').value).toBe('7')
   })
 
@@ -254,10 +255,10 @@ describe.each(ENGINES)('a record created in one of two panes on $engine', (engin
     await answer(user, 'React', 'Amount', '3')
     await answer(user, 'Angular', 'Amount', '4')
     await save(user, 'React')
-    const first = (await said('React', /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
+    const first = await createdBy('React')
     await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
     let notice = unsavedNotice() as HTMLElement
-    expect(within(notice).getAllByRole('paragraph')[0]?.textContent).toBe(`Opening ${first}, just created in React, closes these forms:`)
+    expect(within(notice).getAllByRole('paragraph')[0]?.textContent).toBe(`Opening ${recordKey(first)}, just created in React, closes these forms:`)
     expect(within(notice).getByRole('list').textContent).toBe('New record, Angular: changes that are not saved.')
     await user.click(within(notice).getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByRole('heading', { level: 3, name: 'New record' })).toBeTruthy()
@@ -268,13 +269,13 @@ describe.each(ENGINES)('a record created in one of two panes on $engine', (engin
     await chooseCustomer(user, 'Angular', 'Muster', 'Muster AG')
     await answer(user, 'Angular', 'Order date', EDGES.orderDate)
     await save(user, 'Angular')
-    const second = (await said('Angular', /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
-    await screen.findByRole('heading', { level: 3, name: `Order ${second}` }, ARRIVES)
+    const second = await createdBy('Angular')
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(second)}` }, ARRIVES)
     expect(unsavedNotice()).toBeNull()
     await shows('React', 'Amount', '4.0000')
     await showChild(user, 'Order line')
     expect(await answeredOnce('Order line')).toBe('No Order line rows.')
-    expect(paragraphs(gridSection('Order line'))).toContain(`For Order ${second}`)
+    expect(paragraphs(gridSection('Order line'))).toContain(`For Order ${recordKey(second)}`)
 
     // Two drafts again, and a create in Angular: told to discard, React opens the created record.
     await newRecord(user)
@@ -284,12 +285,12 @@ describe.each(ENGINES)('a record created in one of two panes on $engine', (engin
     await answer(user, 'Angular', 'Amount', '5')
     await answer(user, 'React', 'Amount', '6')
     await save(user, 'Angular')
-    const third = (await said('Angular', /^Created record k1:\S+\.$/)).slice('Created record '.length, -1)
+    const third = await createdBy('Angular')
     await waitFor(() => expect(unsavedNotice()).not.toBeNull(), ARRIVES)
     notice = unsavedNotice() as HTMLElement
     expect(within(notice).getByRole('list').textContent).toBe('New record, React: changes that are not saved.')
     await user.click(within(notice).getByRole('button', { name: 'Discard and continue' }))
-    await screen.findByRole('heading', { level: 3, name: `Order ${third}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(third)}` }, ARRIVES)
     await shows('React', 'Amount', '5.0000')
   })
 })

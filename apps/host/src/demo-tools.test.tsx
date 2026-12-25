@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { DemoTools, useDemo } from './demo-tools.js'
@@ -111,6 +112,21 @@ describe("the demo's controls", () => {
     unmount()
     render(<Header />)
     expect(disclosure().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  // The page calls a record 38 everywhere, and Load takes `k1:38` (0218): a
+  // field that did not say how the one is typed from the other would refuse
+  // whoever copies what they read. Its description, so that it is heard with
+  // the field too.
+  test('the token field says how the keys the page shows are typed', async () => {
+    const user = userEvent.setup()
+    render(<Header />)
+    await user.click(disclosure())
+    expect(computeAccessibleDescription(screen.getByRole('textbox', { name: 'Record token' }))).toBe(
+      'For example k1:38 for the record called 38, or k1:1,2 for the one called 1, 2.',
+    )
+    expect(await audit()).toEqual([])
+    expect(unnamed()).toEqual([])
   })
 
   // Load sends the token as typed, trimmed, and a refusal is said in an

@@ -5,6 +5,7 @@ import { expect } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { computeAccessibleName, getRole, isInaccessible } from 'dom-accessibility-api'
+import { recordKey } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
 import { Host } from './host.js'
 import type { Page } from './page.js'
@@ -103,7 +104,7 @@ export function gridStatus(heading: string): HTMLElement | undefined {
   return within(gridSection(heading)).getAllByRole('status', { name: '' })[0]
 }
 
-/** What the line under the Records grid says was saved last, its button with it (0217): "Saved Order k1:63. Undo". */
+/** What the line under the Records grid says was saved last, its button with it (0217): "Saved Order 63. Undo". */
 export function lastSave(): string {
   return screen.getByRole('status', { name: 'Last save' }).textContent ?? ''
 }
@@ -264,6 +265,14 @@ export async function said(renderer: RendererName, pattern: RegExp): Promise<str
   return found
 }
 
+/** The token of a record the page names by `key` (0218): what a test sends, loads or reads beside the page. For the fixtures' keys, which hold nothing a token escapes. */
+export const tokenOf = (key: string): string => `k1:${key.replaceAll(', ', ',')}`
+
+/** The token of the record `renderer`'s pane says it created. */
+export async function createdBy(renderer: RendererName): Promise<string> {
+  return tokenOf((await said(renderer, /^Created record [^.]+\.$/)).slice('Created record '.length, -1))
+}
+
 /** The notice a refused save opens in a pane, named by the pane and the notice's heading; null when there is none. */
 export function notice(renderer: RendererName): HTMLElement | null {
   return within(pane(renderer)).queryByRole('region', { name: `${renderer} Not saved` })
@@ -292,8 +301,8 @@ export async function load(user: User, record: string): Promise<void> {
 export async function loaded(record: string, title = 'Order'): Promise<void> {
   await waitFor(
     () =>
-      expect(within(screen.getByRole('region', { name: `${title} ${record}` })).getAllByRole('status')[0]?.textContent).toMatch(
-        new RegExp(`^Loaded record ${escaped(record)} into `),
+      expect(within(screen.getByRole('region', { name: `${title} ${recordKey(record)}` })).getAllByRole('status')[0]?.textContent).toMatch(
+        new RegExp(`^Loaded record ${escaped(recordKey(record))} into `),
       ),
     ARRIVES_WITHIN,
   )

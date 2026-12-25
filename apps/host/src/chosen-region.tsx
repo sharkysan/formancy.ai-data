@@ -88,7 +88,7 @@ function Lead({ flow, now }: { flow: ChosenFlow; now: ChosenRequest & { state: '
     <>
       <ul className="notice-list">
         {now.change.said.map((said) => (
-          <li key={said.map((part) => (typeof part === 'string' ? part : part.code)).join('')}>
+          <li key={JSON.stringify(said)}>
             <Words said={said} />
           </li>
         ))}

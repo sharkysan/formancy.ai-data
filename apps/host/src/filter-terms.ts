@@ -1,5 +1,5 @@
 import type { FilterDays, FilterInput, FilterableField, LineField, ListFilterTerm, PublishedForm, StateMoves } from '@formancy/data-client'
-import { fieldHeading } from '@formancy/data-client'
+import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { Known } from './known-records.js'
 
 /*
@@ -151,9 +151,9 @@ const either = (values: readonly string[]): string => (values.length < 2 ? (valu
 export function summaryOf(term: ListFilterTerm, field: (Pick<PanelField, 'label' | 'input' | 'records'> & { days?: FilterDays | null }) | undefined): string {
   const label = field?.label ?? term.field
   const input = field?.input ?? null
-  // A lookup's record by the label the grid heard for it, or its token where it heard none (0135).
+  // A lookup's record by the label the grid heard for it, or its key where it heard none (0135, 0218).
   const said = (value: string): string =>
-    input === 'lookup' ? `“${field?.records?.find((record) => record.value === value)?.label ?? value}”` : quoted(value, input)
+    input === 'lookup' ? `“${field?.records?.find((record) => record.value === value)?.label ?? recordKey(value)}”` : quoted(value, input)
   switch (term.op) {
     case 'equals':
       return `${label} is ${said(term.value)}`

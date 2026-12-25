@@ -52,7 +52,7 @@ const ORDERS = [
 
 /** The order the scenes open: Muster AG's, which one delivery has left and another waits for. */
 const OPEN = ORDERS.find((order) => order.customer === 1001)
-const RECORD = `Order k1:${OPEN.id}`
+const RECORD = `Order ${OPEN.id}`
 
 /** Its deliveries, their keys given: the database's default would draw new ones on every walk. */
 const DELIVERIES = [

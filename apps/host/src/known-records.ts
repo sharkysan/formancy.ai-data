@@ -8,8 +8,9 @@ import type { GridColumn, GridRow } from './grid-datasource.js'
  * from a cell, and those its filter names, which a view or a person's own
  * view brings without a label and which are resolved here, as a page's
  * rows are. The filter line reads and writes a lookup's condition by these
- * labels, a chip says them, and a token the page has heard no label for is
- * said as itself. A lookup's box searches the lookup through `records`.
+ * labels, a chip says them, and a record the page has heard no label for is
+ * said by its key (0218) -- but in the line, which writes its token, since it
+ * reads that back. A lookup's box searches the lookup through `records`.
  */
 
 /** Each lookup field's records the grid has heard of: by field, each record's token and the label it is shown by. */
@@ -65,7 +66,7 @@ export function useKnownRecords(client: DataClient, formId: string, definition: 
     for (const [field, tokens] of byField) {
       client.resolve(formId, sources.get(field) as string, { operation: 'read', tokens }, controller.signal).then(
         (named) => {
-          // A label the server does not give leaves the token said as itself.
+          // A record the server gives no label for is said by its key.
           if (named.ok) heard(field, named.value)
         },
         // Abandoned as the filter changed: the one asked after it answers.

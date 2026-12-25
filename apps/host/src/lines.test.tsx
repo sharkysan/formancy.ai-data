@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
-import { readLinesFile } from '@formancy/data-client'
+import { readLinesFile, recordKey } from '@formancy/data-client'
 import type { LinesBody } from '@formancy/data-client'
 import { focusedName, paragraphs } from './test-accessible.js'
 import {
@@ -540,7 +540,7 @@ describe.each(ENGINES)('records from a CSV file on $engine', (engine) => {
     const record = await freshOrder(engine, notes)
     await searchRecords(user, notes, [record.slice(3)])
     await user.click(dataCell(within(gridSection('Records')).getByRole('grid', { name: 'Records' })))
-    await screen.findByRole('heading', { level: 3, name: `Order ${record}` }, STEPS)
+    await screen.findByRole('heading', { level: 3, name: `Order ${recordKey(record)}` }, STEPS)
     const lines = await showChild(user, 'Order line')
     within(lines).getByRole('button', { name: 'Download CSV' })
     expect(within(lines).queryByRole('button', { name: 'Import CSV' })).toBeNull()

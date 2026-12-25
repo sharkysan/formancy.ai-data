@@ -31,6 +31,7 @@ csvHeader(headers), csvRecord(headers, cells) // → the export's own CSV writin
 lookupSources(client, formId, form, operation | () => operation) // → { [source]: { resolve, maxRows } }
 sourceNames(form)       // → every optionsSource the document names, once each, in document order
 fieldProblems(refusal)  // → { [field]: [sentence, …] }, for engine.applyServerErrors
+recordKey(token)        // → the key a record's token names, as a list shows it: 'k1:38' → '38', 'k1:1,2' → '1, 2' (0218)
 ```
 
 Every client function resolves to an `Outcome`: `{ ok: true, value }` or a
@@ -347,6 +348,13 @@ neither text nor `null`: upgrade the server before the client.
   document decides which names exist, and never a URL, a header, a token, a
   tenant or an operation (formancy.ai 0077,
   [0012](../../docs/decisions/0012-a-lookup-token-is-a-reference-not-a-permission.md)).
+- **A token is sent, and its key is said.** `recordKey(token)` is the key a
+  record's token names, as a list shows it -- `38` for `k1:38`, `1, 2` for a
+  composite key -- for a heading, a button's name or a sentence. It is read by
+  data-core's own decoder, and what does not decode is returned as it is. Two
+  keys may read the same, `['1, 2']` and `['1', '2']`, so a page keeps,
+  compares and sends the token
+  ([0218](../../docs/decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
 - **Refusals are the server's, verbatim.** The client adds words only when
   the server said none: `unreachable` (status 0) when nothing answered,
   `unexpected` when what answered was not the data server's shape — a proxy's

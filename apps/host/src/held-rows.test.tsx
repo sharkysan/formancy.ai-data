@@ -244,7 +244,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await lineSays('The data server could not be reached.')
     holding.on = false
     await user.click(dataCell(records()))
-    await screen.findByRole('heading', { level: 3, name: /^Order k1:/ }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: /^Order \d/ }, ARRIVES)
     await shows('React', 'Notes', `${notes} 1`)
     await answer(user, 'React', 'Notes', `${notes} changed`)
     await save(user, 'React')
@@ -277,7 +277,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const user = await searched(held.fetch, engine.formId, notes)
     await lineSays('Rows 1–2.')
     await user.click(dataCell(records()))
-    await screen.findByRole('heading', { level: 3, name: /^Order k1:/ }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: /^Order \d/ }, ARRIVES)
     await shows('React', 'Notes', `${notes} 1`)
     holding.on = true
     // Id ascending, from the keyboard: from the cell clicked, up to its header.
@@ -317,7 +317,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     // The search answered while the pointer is down: a few ticks for the page to hold it back.
     await new Promise((resolve) => setTimeout(resolve, 50))
     await user.pointer({ keys: '[/MouseLeft]', target: cell })
-    await screen.findByRole('heading', { level: 3, name: `Order k1:${key}` }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: `Order ${key}` }, ARRIVES)
     await lineSays('Rows 1–1.')
   })
 
@@ -333,13 +333,13 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await lineSays('Rows 1–2.')
     expect(teal(gridStatus('Records'))?.textContent).toBe('Rows 1–2.')
     await user.click(dataCell(records()))
-    const heading = await screen.findByRole('heading', { level: 3, name: /^Order k1:/ }, ARRIVES)
-    const record = (heading.textContent ?? '').slice('Order '.length)
+    const heading = await screen.findByRole('heading', { level: 3, name: /^Order \d/ }, ARRIVES)
+    const key = (heading.textContent ?? '').slice('Order '.length)
     await searchFor(user, ' none')
     await lineSays(`No records match “${notes} none”.`)
     expect(teal(gridStatus('Records'))?.textContent).toBe(`No records match “${notes} none”.`)
     await user.click(screen.getByRole('button', { name: 'Go to its row' }))
-    await lineSays(`Record ${record} is not on this page.`)
+    await lineSays(`Record ${key} is not on this page.`)
     expect(teal(gridStatus('Records'))).toBeNull()
   })
 
@@ -354,7 +354,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const user = await searched(holding.fetch, engine.formId, notes)
     await lineSays('Rows 1–1.')
     await user.click(dataCell(records()))
-    await screen.findByRole('heading', { level: 3, name: /^Order k1:/ }, ARRIVES)
+    await screen.findByRole('heading', { level: 3, name: /^Order \d/ }, ARRIVES)
     const line = (): HTMLElement | undefined => within(pane('React')).getAllByRole('status')[0]
     await shows('React', 'Notes', `${notes} 1`)
     await answer(user, 'React', 'Notes', `${notes} changed`)

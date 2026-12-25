@@ -73,8 +73,11 @@ export const WORK: Readonly<Record<Work, string>> = {
 /** How a renderer is written for a person. */
 export const RENDERER_NAMES: Readonly<Record<Renderer, string>> = { react: 'React', angular: 'Angular' }
 
-/** Text, and a token or id set as code. */
-export type Said = ReadonlyArray<string | { code: string }>
+/**
+ * A sentence of the page's: text, said as it is, though it look like a token;
+ * and a record by its token, said as the key the list shows it by (0218).
+ */
+export type Said = ReadonlyArray<string | { record: string }>
 
 /** Every way a person can ask the workspace to leave what it shows. `owner` names a child section. */
 export type LeaveRequest =
@@ -274,27 +277,27 @@ export function lead(request: LeaveRequest): Said {
   switch (request.kind) {
     case 'row':
     case 'child-row':
-      return ['Opening ', { code: request.record }, closes]
+      return ['Opening ', { record: request.record }, closes]
     case 'drill':
-      return request.record === null ? [`Starting a new ${request.title}${closes}`] : ['Opening ', { code: request.record }, closes]
+      return request.record === null ? [`Starting a new ${request.title}${closes}`] : ['Opening ', { record: request.record }, closes]
     case 'drill-delete':
-      return ['Deleting ', { code: request.record }, closes]
+      return ['Deleting ', { record: request.record }, closes]
     case 'load':
-      return ['Loading ', { code: request.record }, closes]
+      return ['Loading ', { record: request.record }, closes]
     case 'duplicate':
-      return ['Copying ', { code: request.record }, ` into a new record${closes}`]
+      return ['Copying ', { record: request.record }, ` into a new record${closes}`]
     case 'change':
-      return ['Starting the next version of ', { code: request.record }, closes]
+      return ['Starting the next version of ', { record: request.record }, closes]
     case 'created':
-      return ['Opening ', { code: request.record }, `, just created in ${RENDERER_NAMES[request.by]},${closes}`]
+      return ['Opening ', { record: request.record }, `, just created in ${RENDERER_NAMES[request.by]},${closes}`]
     case 'keep-rows':
-      return ['Reading ', { code: request.record }, ` again in ${RENDERER_NAMES[request.by]}, to keep its rows' changes,${closes}`]
+      return ['Reading ', { record: request.record }, ` again in ${RENDERER_NAMES[request.by]}, to keep its rows' changes,${closes}`]
     case 'reload-rows':
-      return ['Loading ', { code: request.record }, ` as saved, with its rows,${closes}`]
+      return ['Loading ', { record: request.record }, ` as saved, with its rows,${closes}`]
     case 'ran':
-      return ['Reading ', { code: request.record }, ` again, since ${request.label} ran on it,${closes}`]
+      return ['Reading ', { record: request.record }, ` again, since ${request.label} ran on it,${closes}`]
     case 'changed-chosen':
-      return ['Reading ', { code: request.record }, ` again, since it was changed with the chosen records,${closes}`]
+      return ['Reading ', { record: request.record }, ` again, since it was changed with the chosen records,${closes}`]
     case 'new':
       return [`Starting a new record${closes}`]
     case 'child-new':
