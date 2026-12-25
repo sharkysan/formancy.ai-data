@@ -15,9 +15,9 @@ import type { Memory } from './test-memory.js'
 import { Workspace } from './workspace.js'
 
 /*
- * The line under the list that says what was saved last, with its Undo
- * (0217), on the page itself over records from memory: where it stands on
- * both pages, what is heard, what a press sends under each renderer, where
+ * The line that says what was saved last, with its Undo (0217), on the page
+ * itself over records from memory: where it stands on both pages and in
+ * each layout, what is heard, what a press sends under each renderer, where
  * the keyboard is after it, and what leaves the offer standing. What an Undo
  * sends in every case is last-save.test.ts's; what the engines store of one
  * is take-back-page.test.tsx's, on both.
@@ -72,13 +72,17 @@ const undo = (): HTMLElement => screen.getByRole('button', { name: 'Undo' })
 const offered = (): boolean => screen.queryByRole('button', { name: 'Undo' }) !== null
 const pane = (renderer: Shown): HTMLElement => screen.getByRole('region', { name: NAMES[renderer] })
 const notes = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Notes' })
-/** The first control of the page that stands after the grid's well, which holds whatever AG Grid draws of its own and has no role. */
-function afterGrid(): Element | undefined {
-  const well = grid().closest('.grid-bench')
+/** The first control of the page that stands after `at`: after the grid's well, which holds whatever AG Grid draws of its own and has no role, or after Save. */
+function after(at: Element | null): Element | undefined {
   return [...document.querySelectorAll('button, input, select, textarea, a[href]')].find(
-    (control) => well !== null && !well.contains(control) && (well.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    (control) => at !== null && !at.contains(control) && (at.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
   )
 }
+const afterGrid = (): Element | undefined => after(grid().closest('.grid-bench'))
+const afterSave = (): Element | undefined => after(screen.getByRole('button', { name: 'Save' }))
+/** The line of order 1's saved note, and of its Undo. */
+const SAVED = 'Saved Order k1:1 (Notes). Undo'
+const BACK = 'Taken back: Order k1:1 (Notes).'
 /** What the pane's own line says: the first status in it. */
 const paneSays = (renderer: Shown): string => within(pane(renderer)).getAllByRole('status')[0]?.textContent ?? ''
 
@@ -102,28 +106,29 @@ describe.each([
   { page: 'everyday', renderer: 'angular' },
 ] as const)('the last save on the $page page, under $renderer', ({ page, renderer }) => {
   // From Save to Undo and back, by the keyboard: the line was there before
-  // it spoke, so that it is heard; Undo is the first thing after the list;
-  // and the keyboard, whose button goes with the answer, is on the line, not
-  // at the top of the page.
-  test('is said under the list, and taken back from the keyboard', async () => {
+  // it spoke, so that it is heard; Undo is the first thing after what was
+  // saved from -- the list, beside the record on the everyday page, and Save
+  // itself on the classic one, whose record is under the list; and the
+  // keyboard, whose button goes with the answer, is on the line, not at the
+  // top of the page.
+  test('is said where the person saves, and taken back from the keyboard', async () => {
     const data = memory()
     const user = await orders(data, { page, renderer })
     const before = line()
     expect({ said: before.textContent, offered: offered() }).toEqual({ said: '', offered: false })
     await open(user, 'note 1')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
     expect(line()).toBe(before)
-    expect(grid().compareDocumentPosition(line()) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
-    expect(computeAccessibleDescription(undo())).toBe('Saved Order k1:1.')
+    expect(computeAccessibleDescription(undo())).toBe('Saved Order k1:1 (Notes).')
     expect(await audit()).toEqual([])
     expect(unnamed()).toEqual([])
 
-    // The next control after the grid, which a browser's Tab leaves in one stop (scripts/browser/taking-back.mjs) and jsdom's does not.
-    expect(afterGrid()).toBe(undo())
+    // The next control in the page: a browser's Tab leaves the grid in one stop (scripts/browser/taking-back.mjs), and jsdom's does not.
+    expect(page === 'everyday' ? afterGrid() : afterSave()).toBe(undo())
     undo().focus()
     await user.keyboard('{Enter}')
-    await says('Taken back.')
+    await says(BACK)
     expect(focusedName()).toBe('Last save')
     expect(document.activeElement?.contains(line())).toBe(true)
     expect(data.sent.map(({ version, answers }) => ({ version, notes: answers['notes'] }))).toEqual([
@@ -149,13 +154,13 @@ describe('Undo', () => {
     const user = await orders(data)
     await open(user, 'note 1')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
     // fireEvent answers false where the press was told not to move the focus.
     expect(fireEvent.mouseDown(undo(), { detail: 2 })).toBe(false)
     fireEvent.click(undo(), { detail: 2 })
     expect(data.sent).toHaveLength(1)
     await user.dblClick(undo())
-    await says('Taken back.')
+    await says(BACK)
     expect(data.sent).toHaveLength(2)
   })
 
@@ -166,13 +171,13 @@ describe('Undo', () => {
     const user = await orders(data)
     await open(user, 'note 1')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
     data.hold()
     await saveNote(user, 'typed again')
     undo().focus()
     expect({ disabled: undo().getAttribute('aria-disabled'), description: computeAccessibleDescription(undo()) }).toEqual({
       disabled: 'true',
-      description: `Saved Order k1:1. ${UNDO_WAITS}`,
+      description: `Saved Order k1:1 (Notes). ${UNDO_WAITS}`,
     })
     await user.keyboard('{Enter}')
     expect(data.sent).toHaveLength(2)
@@ -220,10 +225,10 @@ describe('Undo', () => {
     await user.clear(amount)
     await user.type(amount, '5.00')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
+    await says('Saved Order k1:1 (Amount, Notes). Undo')
     await user.type(notes(), ' since')
     await user.click(undo())
-    await says(`Taken back. ${TYPED_SINCE}`)
+    await says(`Taken back: Order k1:1 (Amount, Notes). ${TYPED_SINCE}`)
     await waitFor(() => expect((amount as HTMLInputElement).value).toBe('1.00'), ARRIVES)
     expect(notes().value).toBe('typed since')
   })
@@ -240,10 +245,10 @@ describe('Undo', () => {
     const editor = await screen.findByRole('textbox', { name: 'Notes, Order k1:1' }, ARRIVES)
     await user.clear(editor)
     await user.type(editor, 'in the row{Enter}')
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
     expect(screen.getAllByRole('status').filter((status) => status.textContent?.startsWith('Saved Order'))).toHaveLength(1)
     await user.click(undo())
-    await says('Taken back.')
+    await says(BACK)
     await cell('note 1')
     expect(data.stored('k1:1').answers['notes']).toBe('note 1')
   })
@@ -256,8 +261,7 @@ describe('Undo', () => {
     const user = await orders(data)
     await open(user, 'note 1')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
-    const before = line()
+    await says(SAVED)
     await open(user, 'note 2')
     await user.click(screen.getByRole('button', { name: 'Next rows' }))
     await cell('note 51')
@@ -266,36 +270,72 @@ describe('Undo', () => {
     await user.click(within(grid()).getByRole('columnheader', { name: /^Notes/ }))
     await waitFor(() => expect(screen.getAllByRole('status').some((status) => status.textContent === 'Rows 1–50; more follow.')).toBe(true), ARRIVES)
     await user.click(screen.getByRole('radio', { name: 'Side by side' }))
+    const before = line()
     await user.click(screen.getByRole('button', { name: 'Everyday page' }))
     await screen.findByRole('button', { name: 'Display' }, ARRIVES)
-    expect({ said: line().textContent, same: line() === before }).toEqual({ said: 'Saved Order k1:1. Undo', same: true })
+    expect({ said: line().textContent, same: line() === before }).toEqual({ said: SAVED, same: true })
     expect(await audit()).toEqual([])
     const listed = data.listed.length
     await user.click(undo())
-    await says('Taken back.')
+    await says(BACK)
     await waitFor(() => expect(data.listed.length).toBeGreaterThan(listed), ARRIVES)
     expect(data.stored('k1:1').answers['notes']).toBe('note 1')
     // The record open since is as it was.
     expect(notes().value).toBe('note 2')
   })
 
-  // One view at a time: the line goes out of sight with the list while the
-  // record is shown in its place, and is there, with its Undo, when the
-  // person comes back to the records.
-  test('is under the records when the person comes back to them in Separate views', async () => {
+  // One view at a time: under the list the line would be out of sight with
+  // it while the record is shown in its place, and who saves there would
+  // never learn that there is an Undo. It is with the record, and with the
+  // records when the person comes back to them.
+  test.each(['Separate views', 'Drill down'])('is with the record in %s, and with the records after', async (layout) => {
     const data = memory()
     const user = await orders(data)
-    await user.click(screen.getByRole('radio', { name: 'Separate views' }))
+    await user.click(screen.getByRole('radio', { name: layout }))
     await user.click(await cell('note 1'))
     await waitFor(() => expect(notes().value).toBe('note 1'), ARRIVES)
     await saveNote(user, 'typed')
-    await waitFor(() => expect(paneSays('react')).toBe('Saved.'), ARRIVES)
-    expect(offered()).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Back to the records' }))
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
+    expect(afterSave()).toBe(undo())
+    expect(await audit()).toEqual([])
+    await user.click(screen.getByRole('button', { name: /^(Back to the records|Records)$/ }))
+    await cell('typed')
+    expect({ said: line().textContent, next: afterGrid() === undo() }).toEqual({ said: SAVED, next: true })
     await user.click(undo())
-    await says('Taken back.')
+    await says(BACK)
     await cell('note 1')
+  })
+
+  // Somebody else's change since: the form would go on showing the person's
+  // own value, and its next Save be refused too. The way out is where the
+  // refusal is said, and leads to the record as it is now.
+  test('refused as stale, offers the record as it is now', async () => {
+    const data = memory()
+    const user = await orders(data)
+    await open(user, 'note 1')
+    await saveNote(user, 'typed')
+    await says(SAVED)
+    data.change('k1:1', { notes: 'by somebody else' })
+    await user.click(undo())
+    await says('Not taken back: this record has changed since. Load the saved record')
+    expect(focusedName()).toBe('Last save')
+    await user.click(within(line()).getByRole('button', { name: 'Load the saved record' }))
+    await waitFor(() => expect(notes().value).toBe('by somebody else'), ARRIVES)
+    // Nothing had been typed since, and nothing is said to have been lost.
+    expect({ said: line().textContent, pane: paneSays('react') }).toEqual({ said: '', pane: 'Loaded the saved record.' })
+  })
+
+  // A state with no way back: every other save offers a button, so this one
+  // says why it does not.
+  test('is not offered for an order shipped, and says why', async () => {
+    const data = memory()
+    data.change('k1:1', { status: 'placed' })
+    const user = await orders(data)
+    await open(user, 'note 1')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'shipped')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await says('Saved Order k1:1 (Status). You cannot move it back from shipped.')
+    expect(offered()).toBe(false)
   })
 
   // A line of the order is a record like any other, saved in a form of its
@@ -317,19 +357,19 @@ describe('Undo', () => {
       await user.click(within(lines()).getByRole('button', { name: 'Save' }))
     }
     await change('1', '7')
-    await says('Saved Order line k1:1,1. Undo')
+    await says('Saved Order line k1:1,1 (Quantity). Undo')
     await line('7')
     await user.click(undo())
-    await says('Taken back.')
+    await says('Taken back: Order line k1:1,1 (Quantity).')
     await line('1')
     await waitFor(() => expect(quantity().value).toBe('1'), ARRIVES)
 
     await change('1', '8')
-    await says('Saved Order line k1:1,1. Undo')
+    await says('Saved Order line k1:1,1 (Quantity). Undo')
     await user.click(await line('2'))
     await waitFor(() => expect(quantity().value).toBe('2'), ARRIVES)
     await user.click(undo())
-    await says('Taken back.')
+    await says('Taken back: Order line k1:1,1 (Quantity).')
     await line('1')
     expect({ stored: data.stored('k1:1,1').answers['quantity'], open: quantity().value }).toEqual({ stored: '1', open: '2' })
   })
@@ -341,7 +381,7 @@ describe('Undo', () => {
     const user = await orders(data)
     await open(user, 'note 1')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
     await user.click(screen.getByRole('button', { name: 'New record' }))
     const amount = await screen.findByRole('textbox', { name: /^Amount/ }, ARRIVES)
     await user.type(amount, '9.00')
@@ -351,11 +391,56 @@ describe('Undo', () => {
 
     await waitFor(() => expect(notes()).toBeTruthy())
     await saveNote(user, 'the new one')
-    await says('Saved Order k1:4. Undo')
+    await says('Saved Order k1:4 (Notes). Undo')
     await user.click(screen.getByRole('link', { name: /other$/ }))
     await screen.findByRole('heading', { level: 2, name: /Other order/ }, ARRIVES)
     await cell('note 2')
     expect({ said: line().textContent, offered: offered() }).toEqual({ said: '', offered: false })
+  })
+})
+
+describe('Ctrl+Z', () => {
+  // On Save, or on a cell, the browser's own Ctrl+Z puts back the text last
+  // typed into a field and leaves the record saved: the page would say the
+  // opposite of what the press asked for. It is the line's Undo there, and
+  // the keyboard stays where it is.
+  test('takes the save back from Save and from a cell, and leaves the keyboard there', async () => {
+    const data = memory()
+    const user = await orders(data)
+    await open(user, 'note 1')
+    await saveNote(user, 'typed')
+    await says(SAVED)
+    expect(undo().getAttribute('aria-keyshortcuts')).toBe('Control+Z Meta+Z')
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(document.activeElement).toBe(save)
+    // fireEvent answers false where the browser's own was kept from it.
+    expect(fireEvent.keyDown(save, { key: 'z', ctrlKey: true })).toBe(false)
+    await says(BACK)
+    expect(document.activeElement).toBe(save)
+    await saveNote(user, 'again')
+    await says(SAVED)
+    ;(await cell('again')).focus()
+    await user.keyboard('{Meta>}z{/Meta}')
+    await says(BACK)
+    expect(data.stored('k1:1').answers['notes']).toBe('note 1')
+  })
+
+  // In a field it is for the typing there; typed and not saved, that typing
+  // is the last thing done wherever the keyboard is; and with nothing to take
+  // back, or with Shift, which does again, it is nobody's here.
+  test('is the browser’s in a field, over typing not saved, and with nothing to take back', async () => {
+    const data = memory()
+    const user = await orders(data)
+    await open(user, 'note 1')
+    const save = screen.getByRole('button', { name: 'Save' })
+    const left = (at: Element, more: object = {}): boolean => fireEvent.keyDown(at, { key: 'z', ctrlKey: true, ...more })
+    expect(left(save)).toBe(true)
+    await saveNote(user, 'typed')
+    await says(SAVED)
+    expect([left(notes()), left(save, { shiftKey: true }), left(save, { ctrlKey: false })]).toEqual([true, true, true])
+    await user.type(notes(), ' since')
+    expect(left(save)).toBe(true)
+    expect(data.sent).toHaveLength(1)
   })
 })
 
@@ -368,7 +453,7 @@ describe('an Undo whose answer was lost', () => {
     const user = await orders(data)
     await open(user, 'note 1')
     await saveNote(user, 'typed')
-    await says('Saved Order k1:1. Undo')
+    await says(SAVED)
     data.lose(true)
     await user.click(undo())
     await says(`${MAY_HAVE_GONE} Check whether it was taken back`)
@@ -389,6 +474,6 @@ describe('an Undo whose answer was lost', () => {
     expect(data.sent).toHaveLength(2)
     await user.click(within(line()).getByRole('button', { name: 'Load the saved record' }))
     await waitFor(() => expect(notes().value).toBe('note 1'), ARRIVES)
-    expect({ said: line().textContent, pane: paneSays('react') }).toEqual({ said: '', pane: 'Loaded the saved record. Your changes were discarded.' })
+    expect({ said: line().textContent, pane: paneSays('react') }).toEqual({ said: '', pane: 'Loaded the saved record.' })
   })
 })

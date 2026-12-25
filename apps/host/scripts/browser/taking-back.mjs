@@ -1,18 +1,21 @@
 // A saved order taken back in the browser (0217), on the orders' Records: a
-// double press on Save, whose line arrives under the list and, where the
-// order is drawn under it, moves nothing under the pointer; Undo reached by
-// one Tab from the list; a press the browser counts as the second of a
-// double press on it, which takes nothing back; and Undo from the keyboard,
-// the order's group in the database as it was and the keyboard on the line --
-// each state measured by the gate's `measured` on the way, colour contrast
-// and target size among it.
+// double press on Save, whose line is in the window when it has arrived --
+// off it, or hidden with the list, nobody who has just saved learns that
+// there is an Undo -- and moves Save nowhere but clear of itself; Undo
+// reached by one Tab, from Save where the line is at the window's foot and
+// from the list where it is under it; a press the browser counts as the
+// second of a double press on it, which takes nothing back; Undo from the
+// keyboard, the order's group in the database as it was and the keyboard on
+// the line; and Ctrl+Z on Save, which the browser would keep for the text
+// last typed -- each state measured by the gate's `measured` on the way,
+// colour contrast and target size among it.
 //
 // PostgreSQL only, as the gate is. What the engines store of an Undo is
 // src/take-back-page.test.tsx's, on both; what each answer does to the page
 // is src/last-save.test.ts's and src/last-save-line.test.tsx's.
 //
 // Read off the page, since the tree has nothing to say of it: where Save
-// stands, from its box.
+// and the line stand, from their boxes.
 
 import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { FORM } from './plane.mjs'
@@ -27,17 +30,20 @@ const cell = (page, record) =>
     .getByRole('gridcell', { name: record.slice('k1:'.length), exact: true })
     .first()
 const gridLine = (page) => records(page).getByRole('status', { name: /^$/ }).first()
-const line = (page) => records(page).getByRole('status', { name: 'Last save', exact: true })
+const line = (page) => page.getByRole('status', { name: 'Last save', exact: true })
+/** The line with its button and its edges, which has a role only while it says something. */
+const frame = (page) => page.getByRole('group', { name: 'Last save', exact: true })
 const undo = (page) => line(page).getByRole('button', { name: 'Undo', exact: true })
 const paper = (page) => page.getByRole('region', { name: 'React', exact: true }).getByRole('form', { name: 'Order, React', exact: true })
 
 /** The states, in order; `run` holds this width's pass. */
 export function takingBackJourney(plane, { check }, run) {
   const at = { record: '', notes: `taken back at width ${String(run.customer)}` }
-  const says = (page, words) => until(async () => (await line(page).textContent()) === words, `the line under the list never said "${words}"`)
+  const says = (page, words) => until(async () => (await line(page).textContent()) === words, `the line of the last save never said "${words}"`)
+  const back = () => `Taken back: Order ${at.record} (Group).`
   return [
     [
-      'A save said under the list',
+      'A save said in the window',
       async (page) => {
         at.record = await plane.order(0, at.notes)
         await plane.setGroup(at.record, 'Before')
@@ -53,16 +59,23 @@ export function takingBackJourney(plane, { check }, run) {
         await save.scrollIntoViewIfNeeded()
         const before = await save.boundingBox()
         await save.dblclick()
-        await says(page, `Saved Order ${at.record}. Undo`)
+        await says(page, `Saved Order ${at.record} (Group). Undo`)
         // Once both presses are answered: the pane's own line is back to one row.
         await page
           .getByRole('region', { name: 'React', exact: true })
           .getByRole('status')
           .filter({ hasText: /^Saved\.$/ })
           .waitFor(WITHIN)
-        const after = await save.boundingBox()
-        const moved = before === null || after === null ? null : Math.round(after.y - before.y)
-        check('the line arriving under the list moves Save nowhere under the pointer', moved === 0 ? null : `it moved ${String(moved)} pixels`)
+        const [after, said, window] = [await save.boundingBox(), await frame(page).boundingBox(), page.viewportSize()]
+        const over = said.y < 0 || said.y + said.height > window.height + 1
+        check(
+          'the line that says so is in the window',
+          over ? `it stands from ${String(Math.round(said.y))} to ${String(Math.round(said.y + said.height))}` : null,
+        )
+        // Clear of the line, where it would have come to lie over Save.
+        const clears = before.y + before.height > said.y && after.y + after.height <= said.y + 1
+        const moved = Math.round(after.y - before.y)
+        check('and moves Save nowhere, but clear of itself', moved === 0 || clears ? null : `it moved ${String(moved)} pixels`)
         const stored = await plane.groupOf(at.record)
         check('a double press on Save saves the order, and takes nothing back', stored === 'After' ? null : `the group is ${JSON.stringify(stored)}`)
       },
@@ -70,9 +83,10 @@ export function takingBackJourney(plane, { check }, run) {
     [
       'A save taken back',
       async (page) => {
-        await cell(page, at.record).focus()
+        const underList = (await records(page).getByRole('status', { name: 'Last save', exact: true }).count()) > 0
+        await (underList ? cell(page, at.record) : paper(page).getByRole('button', { name: 'Save', exact: true })).focus()
         await page.keyboard.press('Tab')
-        check('Tab from the list reaches Undo', await focusedOn(page, undo(page)))
+        check('one Tab reaches Undo, from Save or from the list', await focusedOn(page, undo(page)))
         await undo(page).scrollIntoViewIfNeeded()
         const box = await undo(page).boundingBox()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -85,11 +99,9 @@ export function takingBackJourney(plane, { check }, run) {
         )
         await undo(page).focus()
         await page.keyboard.press('Enter')
-        await says(page, 'Taken back.')
+        await says(page, back())
         check('Undo puts the order back in the database', (await plane.groupOf(at.record)) === 'Before' ? null : 'it did not')
-        const onLine = await records(page)
-          .getByRole('group', { name: 'Last save', exact: true })
-          .evaluate((element) => element === document.activeElement)
+        const onLine = await frame(page).evaluate((element) => element === document.activeElement)
         check('and leaves the keyboard on the line', onLine ? null : `the focus is on ${await describeFocus(page)}`)
         await until(
           async () =>
@@ -98,6 +110,23 @@ export function takingBackJourney(plane, { check }, run) {
               .inputValue()) === 'Before',
           'the form never showed what the order holds',
         )
+      },
+    ],
+    [
+      'A save taken back by Ctrl+Z',
+      async (page) => {
+        await paper(page)
+          .getByLabel(/^Group\b/)
+          .fill('Again')
+        const save = paper(page).getByRole('button', { name: 'Save', exact: true })
+        await save.click()
+        await says(page, `Saved Order ${at.record} (Group). Undo`)
+        await save.focus()
+        await page.keyboard.press('Control+z')
+        await says(page, back())
+        const stored = await plane.groupOf(at.record)
+        check('Ctrl+Z on Save puts the order back in the database', stored === 'Before' ? null : `the group is ${JSON.stringify(stored)}`)
+        check('and leaves the keyboard on Save', await focusedOn(page, save))
       },
     ],
   ]

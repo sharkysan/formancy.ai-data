@@ -709,9 +709,10 @@ saved with a record, `src/last-save.ts` the open form's last save, held in
 memory, its Undo sent and its answer taken into every form that holds the
 record, by the rule `src/stored-answers.ts` holds for a save's own answer too,
 `src/hear-writes.ts` the client every part of the form writes through, which
-ends the offer with the next write, and `src/last-save-line.tsx` the line under
-the list on both pages
-([0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md)); `src/download.tsx` is Download CSV in the head of the Records
+ends the offer with the next write, `src/last-save-line.tsx` the line on both
+pages, which `src/form-view.tsx` puts under the list or at the window's foot,
+and `src/undo-key.ts` Ctrl+Z over the page
+([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)); `src/download.tsx` is Download CSV in the head of the Records
 panel and of each child section, and `src/save-file.ts` hands the file to
 the browser through an object URL and a clicked `<a download>`
 ([0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md)); `src/guard.ts` and `src/leave.ts` are one guard over every way

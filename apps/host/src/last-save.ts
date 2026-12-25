@@ -6,8 +6,8 @@ import { gridOwner } from './leave.js'
 import type { Said } from './leave.js'
 import { reachOf } from './pane-reach.js'
 import type { Session } from './session.js'
-import { checkedSaid, MAY_HAVE_GONE, refusedSaid, savedSaid, TAKEN_BACK, takesBack, TAKING_BACK, TYPED_SINCE } from './take-back.js'
-import type { TakesBack } from './take-back.js'
+import { changedIn, checkedSaid, MAY_HAVE_GONE, refusedSaid, savedSaid, takenBackSaid, takesBack, TAKING_BACK } from './take-back.js'
+import type { Named, TakesBack } from './take-back.js'
 import type { Stored } from './with-rows.js'
 
 /*
@@ -52,14 +52,13 @@ export interface LastSaveNow {
   waits: boolean
 }
 
-/** What was saved, and what puts it back: null where something of it cannot go. */
-interface Held {
+/** What was saved, and what puts it back: null where something of it cannot go, which `stays` says. */
+interface Held extends Named {
   formId: string
   definition: PublishedForm
-  noun: string
-  record: string
   version: string
   back: TakesBack | null
+  stays: string | null
 }
 
 /** A list of `formId`'s records on the page, read again where an Undo changed one no form holds. */
@@ -77,6 +76,8 @@ export interface LastSave {
   saved(session: Session): void
   /** The line's button pressed. */
   press(offer: Offer): void
+  /** Whether something typed into a form of the page's is not saved: Ctrl+Z is that typing's then, not the save's (undo-key.ts). */
+  typed(): boolean
   /** A list of the form's records while it is on the page; returns how to take it off. */
   lists(listing: Listing): () => void
   /** An Undo out or lost, as the guard asks about it: the records grid's, which stays when a record is opened or a layout changed. */
@@ -135,6 +136,8 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
   /** Every form on the page that holds `at`'s record at the version it was saved at, drawn or not. */
   const holding = (at: Held): Session[] =>
     sessions().filter((session) => session.formId === at.formId && session.state().record === at.record && session.state().version === at.version)
+  /** Whether a pane on the page draws one of them, whose own way to the record as it is now can be offered. */
+  const isDrawn = (at: Held): boolean => holding(at).some((session) => reachOf(session) !== undefined)
   const reread = (formId: string): void => {
     for (const listing of listings) if (listing.formId === formId) listing.reload()
   }
@@ -173,15 +176,18 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     state = 'rest'
     if (outcome.ok) {
       held = null
-      const typed = restored(at, back, outcome.value)
-      say([typed ? `${TAKEN_BACK} ${TYPED_SINCE}` : TAKEN_BACK], 'stored')
+      say(takenBackSaid(at, restored(at, back, outcome.value)), 'stored')
     } else if (isUnknownWrite(outcome)) {
       state = 'lost'
       lost = outcome
       say([MAY_HAVE_GONE], 'refused', 'check')
     } else {
-      held = null
-      say([refusedSaid(at.definition, outcome)], 'refused')
+      // Changed since, the lists show it, and a form that holds what it held before is offered the record as it is now.
+      const stale = outcome.status === 409 && outcome.code === 'stale'
+      if (stale) reread(formId)
+      const loads = stale && isDrawn(at)
+      if (!loads) held = null
+      say([refusedSaid(at.definition, outcome)], 'refused', loads ? 'load' : null)
     }
   }
 
@@ -200,7 +206,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     lost = null
     if (found.state === 'unchanged') return say([checkedSaid(found)], 'refused', 'undo')
     reread(at.formId)
-    say([checkedSaid(found)], 'refused', holding(at).some((session) => reachOf(session) !== undefined) ? 'load' : null)
+    say([checkedSaid(found)], 'refused', isDrawn(at) ? 'load' : null)
   }
 
   /** The record read again into the forms that hold it as it was, as each one's own Load the saved record does. */
@@ -231,10 +237,13 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
       const own = takesBack(definition, change)
       // Nothing changed, over the very version the last save left: what goes back is what that save changed.
       const same = until !== null && until.formId === formId && until.record === record && until.version === change.over ? until : null
-      const back = own === 'nothing' ? (same?.back ?? null) : own
-      held = { formId, definition, noun, record, version, back }
+      const { what, back, stays } =
+        own === null
+          ? (same ?? { what: [], back: null, stays: null })
+          : { what: changedIn(definition, change), back: typeof own === 'string' ? null : own, stays: typeof own === 'string' ? own : null }
+      held = { formId, definition, noun, record, version, what, back, stays }
       now = { ...now, save: now.save + 1 }
-      say(savedSaid(noun, record), 'stored', held.back === null ? null : 'undo')
+      say(savedSaid(held, stays), 'stored', back === null ? null : 'undo')
     },
     press(offer) {
       if (offer !== now.offer) return
@@ -242,6 +251,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
       else if (offer === 'check') void check()
       else load()
     },
+    typed: () => sessions().some((session) => session.carries()),
     lists(listing) {
       listings.add(listing)
       return () => {

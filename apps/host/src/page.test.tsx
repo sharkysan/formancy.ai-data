@@ -210,7 +210,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     await waitFor(() => expect(holding.held).toHaveLength(1), { timeout: 15_000 })
     expect(await floor('its row saving')).toEqual(CLEAN('its row saving'))
     holding.answer()
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record}. Undo`), { timeout: 15_000 })
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record} (Group). Undo`), { timeout: 15_000 })
 
     // Changed beside the page, then edited again: the save is stale, and the row says so.
     const read = await plane.clerk.read(formId, record)

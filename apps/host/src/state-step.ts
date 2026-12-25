@@ -69,7 +69,7 @@ export function stepsFrom(moves: PublishedForm['moves'], drawn: FormSchema, stor
 }
 
 /** A label in the middle of a sentence: its first letter small where the next one is, so an abbreviation -- "QA passed" -- keeps its own. */
-const inSentence = (label: string): string => label.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase())
+export const inSentence = (label: string): string => label.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase())
 
 /** `carries`: the press saves other work of the person's too, which the button says before it is pressed. */
 const marks = (carries: boolean): string => (carries ? 'Save and mark' : 'Mark')

@@ -6,7 +6,7 @@ import { createSaveSet } from './save-set.js'
 import type { TogetherForm } from './save-set.js'
 import { BUSY, createSession } from './session.js'
 import type { Session } from './session.js'
-import { CHANGED_SINCE, MAY_HAVE_GONE, TAKEN_BACK, TAKING_BACK, TYPED_SINCE } from './take-back.js'
+import { CHANGED_SINCE, MAY_HAVE_GONE, TAKING_BACK, TYPED_SINCE } from './take-back.js'
 import { memory, orderForm } from './test-memory.js'
 import type { Memory } from './test-memory.js'
 
@@ -26,6 +26,9 @@ const words = (last: LastSave): string =>
     .now()
     .said.map((part) => (typeof part === 'string' ? part : part.code))
     .join('')
+
+/** What the line says once order 1's note is back. */
+const BACK = 'Taken back: Order k1:1 (Notes).'
 
 /** Order 1 open in a form of `last`'s, and the page's lists of orders counted. */
 function page(data: Memory, definition: PublishedForm = orderForm()): { last: LastSave; session: Session; other: Session; read: () => number } {
@@ -63,14 +66,22 @@ describe('an Undo of the last save', () => {
     const data = memory()
     const { last, session } = page(data)
     await save(last, session, { notes: 'typed', status: 'placed' })
-    expect({ said: words(last), offer: last.now().offer, waits: last.now().waits }).toEqual({ said: 'Saved Order k1:1.', offer: 'undo', waits: false })
+    expect({ said: words(last), offer: last.now().offer, waits: last.now().waits }).toEqual({
+      said: 'Saved Order k1:1 (Status, Notes).',
+      offer: 'undo',
+      waits: false,
+    })
     await undone(last)
     expect(data.sent[1]).toEqual({ form: 'order', record: 'k1:1', version: '2', answers: { status: 'draft', notes: 'note 1' } })
     expect(data.stored('k1:1')).toMatchObject({ version: '3', answers: { amount: '1.00', status: 'draft', notes: 'note 1' } })
     expect(valueOf(session)).toMatchObject({ status: 'draft', notes: 'note 1', changed: 'at 3' })
     expect({ version: session.state().version, work: session.work() }).toEqual({ version: '3', work: null })
     // Itself something done: nothing further is offered.
-    expect(last.now()).toMatchObject({ said: [TAKEN_BACK], kind: 'stored', offer: null })
+    expect({ said: words(last), kind: last.now().kind, offer: last.now().offer }).toEqual({
+      said: 'Taken back: Order k1:1 (Status, Notes).',
+      kind: 'stored',
+      offer: null,
+    })
   })
 
   // Typed after the save, a note is work nobody has saved: sent with the
@@ -83,7 +94,7 @@ describe('an Undo of the last save', () => {
     await undone(last)
     expect(data.sent[1]?.answers).toEqual({ amount: '1.00', notes: 'note 1' })
     expect(valueOf(session)).toMatchObject({ amount: '1.00', notes: 'typed since' })
-    expect(words(last)).toBe(`${TAKEN_BACK} ${TYPED_SINCE}`)
+    expect(words(last)).toBe(`Taken back: Order k1:1 (Amount, Notes). ${TYPED_SINCE}`)
     expect(session.work()).toBe('changed')
     // And typed back to what it was, it is no change: the form is measured against what the record holds now.
     session.opened().engine.setValue(['notes'], 'note 1')
@@ -102,7 +113,7 @@ describe('an Undo of the last save', () => {
     expect(data.sent[1]).toEqual({ form: 'order', record: 'k1:1', version: '2', answers: { notes: 'note 1' } })
     expect(valueOf(session)['notes']).toBe('half typed')
     expect(session.state()).toMatchObject({ record: 'k1:2', version: '1' })
-    expect({ said: words(last), read: read() }).toEqual({ said: TAKEN_BACK, read: 1 })
+    expect({ said: words(last), read: read() }).toEqual({ said: BACK, read: 1 })
   })
 
   // The record opened again in both renderers since, or while the Undo was
@@ -117,7 +128,7 @@ describe('an Undo of the last save', () => {
     last.press('undo')
     for (const each of [session, other]) each.open(data.stored('k1:1'))
     data.answer()
-    await vi.waitFor(() => expect(words(last)).toBe(TAKEN_BACK))
+    await vi.waitFor(() => expect(words(last)).toBe(BACK))
     for (const each of [session, other]) {
       expect(valueOf(each)['notes']).toBe('note 1')
       expect(each.state().version).toBe('3')
@@ -141,17 +152,21 @@ describe('an Undo of the last save', () => {
 })
 
 describe('when nothing is offered', () => {
-  // The line still says what was saved, and says nothing of an Undo: no
-  // apology, and no button that would be refused.
-  test('a save that cannot go back whole is said and no more', async () => {
+  // No button that would be refused, and the reason: every other save has
+  // taught the person to look for one.
+  test('a save that cannot go back whole is said, and why', async () => {
     const data = memory()
     const { last, session } = page(data)
     data.change('k1:1', { status: 'placed' })
     session.open(data.stored('k1:1'))
     await save(last, session, { status: 'shipped', notes: 'typed' })
-    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:1' }, '.'], kind: 'stored', offer: null })
+    const shipped = { said: 'Saved Order k1:1 (Status, Notes). You cannot move it back from shipped.', offer: null }
+    expect({ said: words(last), offer: last.now().offer }).toEqual(shipped)
     last.press('undo')
     expect(data.sent).toHaveLength(1)
+    // Save pressed twice says the same of both.
+    await save(last, session)
+    expect({ said: words(last), offer: last.now().offer }).toEqual(shipped)
   })
 
   // A person called away comes back to it: an offer that goes by itself is
@@ -188,7 +203,7 @@ describe('when nothing is offered', () => {
       expect(last.now()).toMatchObject({ said: [], offer: null })
     }
     await save(last, session, { notes: 'typed again' })
-    expect(words(last)).toBe('Saved Order k1:1.')
+    expect(words(last)).toBe('Saved Order k1:1 (Notes).')
   })
 
   // Save pressed twice, the first answered before the second lands: the
@@ -200,7 +215,11 @@ describe('when nothing is offered', () => {
     const { last, session, other } = page(data)
     await save(last, session, { notes: 'typed' })
     await save(last, session)
-    expect(last.now()).toMatchObject({ offer: 'undo', waits: false })
+    expect({ said: words(last), offer: last.now().offer, waits: last.now().waits }).toEqual({
+      said: 'Saved Order k1:1 (Notes).',
+      offer: 'undo',
+      waits: false,
+    })
     await undone(last)
     expect(data.sent[2]).toMatchObject({ version: '3', answers: { notes: 'note 1' } })
     expect(data.stored('k1:1').answers['notes']).toBe('note 1')
@@ -215,9 +234,9 @@ describe('when nothing is offered', () => {
     await save(last, session, { notes: 'and again' })
     other.open(data.stored('k1:2'))
     await save(last, other)
-    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:2' }, '.'], offer: null })
+    expect({ said: words(last), offer: last.now().offer }).toEqual({ said: 'Saved Order k1:2.', offer: null })
     await save(last, session)
-    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:1' }, '.'], offer: null })
+    expect({ said: words(last), offer: last.now().offer }).toEqual({ said: 'Saved Order k1:1.', offer: null })
   })
 
   // Beside a save still out an Undo could be answered first and then written
@@ -239,7 +258,7 @@ describe('when nothing is offered', () => {
     last.press('undo')
     expect(last.now()).toMatchObject({ offer: 'undo', waits: true })
     data.answer()
-    await vi.waitFor(() => expect(words(last)).toBe(TAKEN_BACK))
+    await vi.waitFor(() => expect(words(last)).toBe(BACK))
     last.press('undo')
     expect(data.sent).toHaveLength(3)
   })
@@ -247,14 +266,16 @@ describe('when nothing is offered', () => {
 
 describe('an Undo that was not stored', () => {
   // Changed by somebody else since: their change stays, the form keeps what
-  // it holds, and nothing is offered that would be refused again.
+  // it holds, and nothing is offered that would be refused again. The lists
+  // are read: they would show the person's own value as if it still stood.
   test('stale, overwrites nothing and says that the record has changed', async () => {
     const data = memory()
-    const { last, session } = page(data)
+    const { last, session, read } = page(data)
     await save(last, session, { notes: 'typed' })
     data.change('k1:1', { amount: '7.00' })
     await undone(last)
     expect(last.now()).toMatchObject({ said: [CHANGED_SINCE], kind: 'refused', offer: null })
+    expect(read()).toBe(1)
     expect(data.stored('k1:1').answers).toMatchObject({ amount: '7.00', notes: 'typed' })
     expect({ notes: valueOf(session)['notes'], version: session.state().version, saving: session.isSaving() }).toEqual({
       notes: 'typed',
@@ -299,7 +320,7 @@ describe('an Undo whose answer was lost (0031)', () => {
     expect(data.sent).toHaveLength(2)
     await undone(last)
     expect(data.sent[2]).toEqual(data.sent[1])
-    expect(words(last)).toBe(TAKEN_BACK)
+    expect(words(last)).toBe(BACK)
   })
 
   // Stored: the page cannot tell its own Undo from somebody else's change,
@@ -329,7 +350,7 @@ describe('an Undo whose answer was lost (0031)', () => {
     await save(last, other, { notes: 'elsewhere' })
     expect(words(last)).toBe(MAY_HAVE_GONE)
     await save(last, session, { notes: 'typed again' })
-    expect(words(last)).toBe('Saved Order k1:1.')
+    expect(words(last)).toBe('Saved Order k1:1 (Notes).')
   })
 
   // Leaving with it unchecked, or out with no form that holds the record, is
@@ -465,7 +486,7 @@ describe('a save that carried the record’s rows (0155)', () => {
       rows: [{ form: 'line', field: 'order', changes: [{ update: { record: 'k1:1,2', version: '2', answers: { quantity: 2 } } }] }],
     })
     expect(lines[1]).toMatchObject({ version: '3', answers: { quantity: 2 } })
-    expect(words(last)).toBe(TAKEN_BACK)
+    expect(words(last)).toBe('Taken back: Order k1:1 (Notes, its rows).')
     expect(child.rows[1]).toMatchObject({ version: '3', stored: { answers: { quantity: 2 } } })
     expect(set.pending(child)).toBe(true)
     // Saved next, it goes at the version the Undo left.
@@ -494,7 +515,10 @@ describe('a save that carried the record’s rows (0155)', () => {
     const deleted = await withLines()
     deleted.set.remove(deleted.child, 'k1:1,1', true)
     await save(deleted.last, deleted.session, { notes: 'typed' })
-    expect(deleted.last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:1' }, '.'], offer: null })
+    expect({ said: words(deleted.last), offer: deleted.last.now().offer }).toEqual({
+      said: 'Saved Order k1:1 (Notes, its rows). The rows saved with it cannot be put back.',
+      offer: null,
+    })
     const added = await withLines()
     const row = added.set.add(added.child)
     added.set.drafts(added.child, row)[0]?.opened().engine.setValue(['quantity'], 4)
@@ -514,7 +538,10 @@ describe('a save that carried the record’s rows (0155)', () => {
     type(set, child, 0, 6)
     data.answer()
     await saving
-    expect(last.now()).toMatchObject({ said: ['Saved Order ', { code: 'k1:1' }, '.'], offer: null })
+    expect({ said: words(last), offer: last.now().offer }).toEqual({
+      said: 'Saved Order k1:1 (its rows). The rows saved with it cannot be put back.',
+      offer: null,
+    })
     expect(set.pending(child)).toBe(true)
   })
 

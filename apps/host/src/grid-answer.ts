@@ -22,8 +22,8 @@ import { DECLINED_BY } from './words.js'
  * Created, the keyboard kept on its cell; each lookup the save changed
  * asked for its label; an invalid save's first invalid cell shown taking
  * the keyboard in its editor, the rest named on the line; and the line's
- * words for every other answer -- but for a row saved, which the line
- * under the list says with its Undo (last-save-line.tsx, 0217). A row
+ * words for every other answer -- but for a row saved, which the line of
+ * the last save says with its Undo (last-save-line.tsx, 0217). A row
  * asked for while the save was out goes on only where it stored, and only
  * from the form it was asked in. Kept out of use-grid-edit.ts, which
  * decides what a key or a press does to the row, as what changes when what
@@ -172,7 +172,7 @@ export function answered(edit: Answering, result: SaveResult | null, from: SaveF
       return
     }
     if (!made) stored(edit, open)
-    // A row its pane saved is said under the list, with its Undo (0217): said here too, it would be heard twice, one line from itself.
+    // A row its pane saved is said on the line of the last save, with its Undo (0217): said here too, it would be heard twice, a line from itself.
     edit.tell(result.kind === 'saved' && reachOf(open.session) !== undefined ? [] : told(edit, result, open), 'stored')
     go?.()
     return

@@ -6,6 +6,6 @@ import type { PublishedForm } from '@formancy/data-client'
  * heading the field has everywhere else (`fieldHeading`, a `{ $t }` label
  * its key), and the key itself where the form has no such field.
  */
-export function headingOf(definition: PublishedForm, key: string): string {
+export function headingOf(definition: Pick<PublishedForm, 'form'>, key: string): string {
   return fieldHeading(definition.form.model.fields.find((field) => field.key === key) ?? { key })
 }

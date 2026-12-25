@@ -4451,7 +4451,7 @@
       "none": "Its costs -- two places to keep in step, a README that shows less at once, and a link from outside to a README anchor that moved, which now opens the README at its top -- fall on the documentation's readers and its maintainer; nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0155": {
-      "reviewed": "sha256:965cb1a8c96e04a85a594e0eb2bf87ebcd5b992e04c24c9d7d45afbd981c0e1c",
+      "reviewed": "sha256:cea9f3729177e72177def68d2b0b866bf7da005c12ebbdce28ba95c2abef2b53",
       "limitations": [
         {
           "area": "writes",
@@ -5496,7 +5496,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:af0935761a5fc7e9f3e0ba8c0ff3dd0510bd66e982de804a888e41d5993001dc",
+      "reviewed": "sha256:e565d181a346a7a5f515650b61d39341bc7e1e9c26ae58c295c6cb2e1c8f9c6e",
       "limitations": [
         {
           "area": "host",
@@ -6222,7 +6222,7 @@
       ]
     },
     "0210": {
-      "reviewed": "sha256:89c655d17a655f980dbdaefae2515c9479a198c6f5c47a21a92690f7fd7bc792",
+      "reviewed": "sha256:8cca1cbc5786d842dc4f7bba49765d85ec506a2891ed964df23a50b040605b65",
       "limitations": [
         {
           "area": "host",
@@ -6257,7 +6257,7 @@
       "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
     },
     "0213": {
-      "reviewed": "sha256:285100349481cfc2e2f4600b221f4ab78d7afa776d3289c61052a781220dd5bf",
+      "reviewed": "sha256:e68942cbcac4f811995094fa60570e103e7eba2c34888bf027f0ac68bd2fc68f",
       "limitations": [
         {
           "area": "host",
@@ -6320,7 +6320,7 @@
       ]
     },
     "0217": {
-      "reviewed": "sha256:88a2a35b5160c964a6a10a782102747565fcc29304d5512842d0ec9652fb91e0",
+      "reviewed": "sha256:8663be3d575480001ceab225c4f687bcfab4c5b1136fa3f7e5565f9cc43fbd7c",
       "limitations": [
         {
           "area": "host",
@@ -6348,12 +6348,12 @@
         },
         {
           "area": "host",
-          "says": "In Separate views and Drill down the line that says what was saved is out of sight with the list while the record is shown.",
+          "says": "Where the list is not beside the record or alone in the window, the line that says what was saved lies over the window's foot until the next thing is done; nothing takes it away before.",
           "heldBy": "apps/host/src/last-save-line.test.tsx"
         },
         {
           "area": "host",
-          "says": "With the record drawn under the list, the list gives up a row's height for that line whether or not it says anything."
+          "says": "With the record beside it, the list gives up a row's height for that line whether or not it says anything."
         },
         {
           "area": "host",

@@ -212,12 +212,11 @@
   margin: 0;
 }
 
-/* What was saved last, right under the list, with its Undo (0217). Where the
-   record is drawn under the list its height is kept free while it says
-   nothing, so that its words arriving move nothing under a pointer that has
-   just pressed Save; elsewhere a line that says nothing is out of the panel
-   and still in the accessibility tree, as Download CSV's is. */
+/* What was saved last, with its Undo (0217). Under the list its height is
+   kept free while it says nothing, so that its words arriving move no row:
+   the one just edited may be the last in sight. */
 .last-save {
+  box-sizing: border-box;
   display: flex;
   flex: none;
   align-items: center;
@@ -238,13 +237,52 @@
   padding: 0 0.75rem;
 }
 
-.lanes:is([data-layout='side-by-side'], [data-layout='separate'], [data-layout='drill']) .last-save:not([data-said]) {
+/* Where the list is not in sight of who saves -- the record under it, or in
+   its place -- the line stands at the window's foot, after the record, for
+   as long as it says something: over what is there, and at its own place
+   once the page is scrolled to its end. What scrolls keeps its height free,
+   so that nothing scrolled to for the keyboard lies under it (WCAG 2.4.11).
+   Out of the page until it has said something, and still in the
+   accessibility tree; saying nothing after that, it is a blank place at the
+   page's end, so that the page is as long between one save's words and the
+   next's, and moves nothing. */
+.lanes-frame {
+  --framed-line: calc(var(--control-height) + 1rem);
+
+  position: relative;
+  min-width: 0;
+}
+
+.last-save[data-framed] {
+  position: sticky;
+  bottom: 0;
+  min-height: var(--framed-line);
+  margin-top: var(--panel-gap);
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 14px 14px 0 0;
+  background: var(--glass);
+}
+
+.last-save[data-framed][data-kept]:not([data-said]) {
+  position: static;
+  border-color: transparent;
+  background: transparent;
+}
+
+.last-save[data-framed]:not([data-kept]) {
   position: absolute;
   width: 1px;
   height: 1px;
   min-height: 0;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+:is(html, main.workspace-main):has(.last-save[data-framed][data-said]) {
+  scroll-padding-bottom: calc(var(--control-height) + 1.5rem);
 }
 
 /* The grid's well. Only its size is the host's; inside is AG Grid's theme. */

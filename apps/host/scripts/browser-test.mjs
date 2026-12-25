@@ -147,15 +147,15 @@
 //     for its field and record, which axe passes while it is open;
 //     Shift+Tab and Tab move it among the row's editable cells, past the
 //     one the record's form edits; Enter saves the row with the keyboard
-//     on its cell, the line under the list saying so and the database holding it; Escape
+//     on its cell, the last save's line saying so and the database holding it; Escape
 //     gives the cell's edit up; and a stale save says Not saved in the
 //     row's first cell and on the line that its changes are kept, the
 //     keyboard still on the cell, axe passing the page with that mark
 //     drawn and its contrast decided;
-//   - a save taken back (0217): its line under the list after a double
-//     press on Save, which moves nothing under the pointer; Undo one Tab
-//     from the list, a second press on it doing nothing; and the order as it
-//     was in the database, the keyboard on the line;
+//   - a save taken back (0217): its line in the window after a double press
+//     on Save, which moves nothing under the pointer; Undo one Tab from Save
+//     or the list, a second press on it doing nothing; the order as it was in
+//     the database, the keyboard on the line; and Ctrl+Z on Save the same;
 //   - a lookup edited in its cell (0181): F2 on the open row's Customer,
 //     and on the new record's row's, puts the keyboard in a combobox inside
 //     the well, ArrowDown opens its list with the keyboard still in the

@@ -135,16 +135,6 @@
     max-height: clamp(14rem, 50dvh, 30rem);
   }
 
-  /* The record is under the list here too: the line under it keeps its place (records.css). */
-  .lanes[data-layout='side-by-side'] .last-save:not([data-said]) {
-    position: static;
-    width: auto;
-    height: auto;
-    min-height: var(--control-height);
-    overflow: visible;
-    clip-path: none;
-  }
-
   /* The records view alone: as tall as the window below the panel's top. */
   .lanes:is([data-layout='separate'], [data-layout='drill']) .grid-bench.master-bench {
     flex: none;
@@ -272,10 +262,13 @@
     min-height: 2.75rem;
   }
 
-  /* As tall as its button, whether or not it is there. */
-  .last-save,
-  .lanes[data-layout='side-by-side'] .last-save:not([data-said]) {
-    min-height: 2.75rem;
+  /* As tall as its button, whose height the page keeps free (records.css). */
+  .lanes-frame {
+    --framed-line: 3.25rem;
+  }
+
+  :is(html, main.workspace-main):has(.last-save[data-framed][data-said]) {
+    scroll-padding-bottom: 3.75rem;
   }
 
   .form-title {

@@ -918,12 +918,14 @@ user interface is the rule, and this is what each part of it rests on.
   land; on the paper the page draws it with no
   style of its own
   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
-  What was saved last is a line under the list whose Undo goes with the next
-  thing done and never with time; it is a live region that is there before it
+  What was saved last is a line in sight of whoever saved it, in every layout and
+  window, whose Undo goes with the next thing done and never with time; it is a live region that is there before it
   speaks, its button in it, so that who hears the save hears that it can be
-  taken back; its arrival moves nothing under a pointer; and the keyboard, once
+  taken back; its arrival moves nothing under a pointer, and what holds the keyboard clear
+  of it where it would lie over it (WCAG 2.4.11); Ctrl+Z outside a field is its
+  Undo; and the keyboard, once
   the button it pressed has gone, is on the line
-  ([0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md)).
+  ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
   A choice of records is a column of real checkboxes, never the grid's
   own selection, which stays the open row: each box in a cell the arrow
   keys reach, out of the Tab order so the grid stays one stop, its Space
@@ -948,7 +950,7 @@ user interface is the rule, and this is what each part of it rests on.
   ([0201](../decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)),
   "F2 edits it" among it where it does; and the row's first cell and the
   grid's line say why its save did not store, each sentence a new element,
-  as the line under the list says that it did (0217)
+  as the line of the last save says that it did (0217)
   ([0179](../decisions/0179-a-grid-edits-the-open-records-cells-and-saves-its-row-when-it-is-left.md)).
   A new record is a row pinned under the page, its first cell naming it --
   New record, or Created and its token -- since the tree names a row by its

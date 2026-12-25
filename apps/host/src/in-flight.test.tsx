@@ -143,7 +143,7 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     expect(unnamed()).toEqual([])
     expect(holding.held).toHaveLength(1)
     holding.answer()
-    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record}. Undo`), { timeout: 15_000 })
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${record} (Group). Undo`), { timeout: 15_000 })
     await said('React', /^Saved\.$/)
     const stored = await plane.clerk.read(engine.formId, record)
     expect(stored.ok && stored.value.answers['group']).toBe('From the grid')

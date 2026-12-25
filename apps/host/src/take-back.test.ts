@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { PublishedForm } from '@formancy/data-client'
-import { answersBack, checkedSaid, refusedSaid, savedSaid, takesBack } from './take-back.js'
+import { answersBack, changedIn, checkedSaid, refusedSaid, savedSaid, takenBackSaid, takesBack } from './take-back.js'
 
 /*
  * What a save can take back, and every sentence the line says of it (0217):
@@ -36,6 +36,9 @@ const order = (over: Partial<Takes> = {}): Takes => ({
 })
 
 const BEFORE = { customer: 'k1:1', status: 'draft', notes: 'as it was', total: '10.00', changed_at: '2026-12-01T10:00:00Z', valid_to: null }
+
+/** A line of the order's, put back with it. */
+const LINES = [{ form: 'line', field: 'order', changes: [{ update: { record: 'k1:7,1', version: '2', answers: { qty: 1 } } }] }]
 
 describe('what goes back', () => {
   // Every changed field and no other: one left out would be half an undo
@@ -73,20 +76,27 @@ describe('what goes back', () => {
 describe('what cannot go back', () => {
   // The page never saw what a field held that this person may not read:
   // sent back as nothing, an Undo would wipe it out unseen.
+  // Why is said, since a button that every other save has and this one lacks reads as a fault.
   test('is a field this person writes and may not read', () => {
-    expect(answersBack(order(), BEFORE, { ...BEFORE, notes: 'typed', secret: 'typed' })).toBeNull()
+    expect(answersBack(order(), BEFORE, { ...BEFORE, notes: 'typed', secret: 'typed' })).toBe('You may not read secret, so it cannot be put back.')
   })
 
   // Shipped goes nowhere: the server would refuse the move, on a button that
   // said it would work. Placed goes back to draft, and is offered.
   test('is a state with no move back for this person', () => {
     expect(answersBack(order(), BEFORE, { ...BEFORE, status: 'placed' })).toEqual({ status: 'draft' })
-    expect(answersBack(order(), { ...BEFORE, status: 'placed' }, { ...BEFORE, status: 'shipped', notes: 'typed' })).toBeNull()
+    const labels = { ...MOVES, labels: [{ state: 'shipped', label: 'Sent out' }] }
+    const shipped = [
+      { ...BEFORE, status: 'placed' },
+      { ...BEFORE, status: 'shipped', notes: 'typed' },
+    ] as const
+    expect(answersBack(order(), ...shipped)).toBe('You cannot move it back from shipped.')
+    expect(answersBack(order({ moves: labels }), ...shipped)).toBe('You cannot move it back from sent out.')
   })
 
   // No move leads to no state at all, whatever the record held.
   test('is a state the record had none of', () => {
-    expect(answersBack(order(), { ...BEFORE, status: null }, { ...BEFORE, status: 'draft' })).toBeNull()
+    expect(answersBack(order(), { ...BEFORE, status: null }, { ...BEFORE, status: 'draft' })).toBe('You cannot move it back from draft.')
   })
 
   // Without moves the state is a field like any other.
@@ -98,7 +108,7 @@ describe('what cannot go back', () => {
   // would open it again is refused with the rest.
   test('is a version the save ended', () => {
     const versions = { from: 'changed_at', to: 'valid_to', key: ['customer'] }
-    expect(answersBack(order({ versions }), BEFORE, { ...BEFORE, valid_to: '2026-12-31' })).toBeNull()
+    expect(answersBack(order({ versions }), BEFORE, { ...BEFORE, valid_to: '2026-12-31' })).toBe('A version that has ended cannot be put back.')
     expect(answersBack(order(), BEFORE, { ...BEFORE, valid_to: '2026-12-31' })).toEqual({ valid_to: null })
   })
 })
@@ -112,19 +122,18 @@ describe('whether there is anything to offer', () => {
     after,
     rows,
   })
-  const LINES = [{ form: 'line', field: 'order', changes: [{ update: { record: 'k1:7,1', version: '2', answers: { qty: 1 } } }] }]
 
   // Save pressed on a form nobody changed stores it again: an Undo there
   // would send nothing and be refused.
   test('is nothing after a save that changed nothing', () => {
-    expect(takesBack(order(), saved({ ...BEFORE, total: '11.00' }))).toBe('nothing')
+    expect(takesBack(order(), saved({ ...BEFORE, total: '11.00' }))).toBeNull()
   })
 
   // All or nothing: the note could go back and the deleted row could not,
   // and nobody would be told which half they got.
   test('is nothing where a row saved with it cannot go back, and all of it where every row can', () => {
-    expect(takesBack(order(), saved({ ...BEFORE, notes: 'typed' }, null))).toBeNull()
-    expect(takesBack(order(), saved({ ...BEFORE, secret: 'typed' }, LINES))).toBeNull()
+    expect(takesBack(order(), saved({ ...BEFORE, notes: 'typed' }, null))).toBe('The rows saved with it cannot be put back.')
+    expect(takesBack(order(), saved({ ...BEFORE, secret: 'typed' }, LINES))).toBe('You may not read secret, so it cannot be put back.')
     expect(takesBack(order(), saved({ ...BEFORE, notes: 'typed' }, LINES))).toEqual({ answers: { notes: 'as it was' }, rows: LINES })
     // Rows alone, the record's own answers as they were.
     expect(takesBack(order(), saved(BEFORE, LINES))).toEqual({ answers: {}, rows: LINES })
@@ -133,9 +142,36 @@ describe('whether there is anything to offer', () => {
 
 describe('what the line says', () => {
   // The record is named as everywhere else on the page: the form's title
-  // and the token, set as code.
-  test('names what was saved', () => {
-    expect(savedSaid('Order', 'k1:63')).toEqual(['Saved Order ', { code: 'k1:63' }, '.'])
+  // and the token, set as code. And what of it changed: two saves of one
+  // order in a row read the same without it, and nobody knows which of them
+  // Undo is about.
+  test('names what was saved, and what of it changed', () => {
+    const saved = (...what: string[]): string =>
+      savedSaid({ noun: 'Order', record: 'k1:63', what }, null)
+        .map((part) => (typeof part === 'string' ? part : part.code))
+        .join('')
+    expect(savedSaid({ noun: 'Order', record: 'k1:63', what: ['Notes'] }, null)).toEqual(['Saved ', 'Order ', { code: 'k1:63' }, ' (Notes)', '.'])
+    expect(saved()).toBe('Saved Order k1:63.')
+    expect(saved('Order date', 'Notes')).toBe('Saved Order k1:63 (Order date, Notes).')
+    // A line, however much was changed.
+    expect(saved('Order date', 'Notes', 'Amount', 'Group')).toBe('Saved Order k1:63 (Order date, Notes and 2 more).')
+  })
+
+  // Another order may be open by the time of the press: "Taken back." alone
+  // would be read as said of that one.
+  test('names what was taken back, and what was typed since', () => {
+    const named = { noun: 'Order', record: 'k1:63', what: ['Notes'] }
+    expect(takenBackSaid(named, false)).toEqual(['Taken back: ', 'Order ', { code: 'k1:63' }, ' (Notes)', '.'])
+    expect(takenBackSaid(named, true).at(-1)).toBe('. What was typed since is still in the form, not saved.')
+  })
+
+  // In the form's own words and order; what the database made with the save
+  // -- a total, a stamp -- is nothing the person did.
+  test('names each field this person changed, and the rows saved with the record', () => {
+    const change = { record: 'k1:7', over: '3', version: '4', before: BEFORE, after: { ...BEFORE, notes: 'typed', customer: 'k1:2', total: '20.00' } }
+    expect(changedIn(order(), { ...change, rows: [] })).toEqual(['customer', 'notes'])
+    // Rows that cannot go back were changed too.
+    for (const rows of [null, LINES]) expect(changedIn(order(), { ...change, after: BEFORE, rows })).toEqual(['its rows'])
   })
 
   // Stale has a sentence of its own: the server's says to reload and save
@@ -172,7 +208,7 @@ describe('what the line says', () => {
   // have changed would be a guess.
   test('says of a lost answer only what a check showed', () => {
     const current = { record: 'k1:7', version: '5', answers: {} }
-    expect(checkedSaid({ ok: true, state: 'unchanged', current })).toBe('Not in the record yet. Undo is safe to press again: it is stored at most once.')
+    expect(checkedSaid({ ok: true, state: 'unchanged', current })).toBe('Not in the record yet. You can press Undo again.')
     expect(checkedSaid({ ok: true, state: 'changed', current })).toBe('The record has changed since, by this Undo or by someone else.')
     expect(checkedSaid({ ok: false, status: 0, code: 'unreachable', message: 'The server did not answer.' })).toBe(
       'It could not be checked: The server did not answer. Whether it was taken back is still unknown.',

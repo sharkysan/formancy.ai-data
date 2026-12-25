@@ -751,9 +751,9 @@ save any of whose changes cannot go back -- a field written and not read, a
 state with no move back, a row added or deleted with the record. An Undo is
 offered that the server may refuse, since the page cannot know that a lookup's
 old choice is no longer offered; it runs the triggers again and stamps the
-record anew; and in Separate views and Drill down its line is out of sight with
-the list while the record is shown
-([0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md)).
+record anew; and where the list is not beside the record its line lies over the
+window's foot until the next thing is done
+([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
 A delete has no undo
 ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md)),
 and the chosen records of a page are deleted a page at a time, from the

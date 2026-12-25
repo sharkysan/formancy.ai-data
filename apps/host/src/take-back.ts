@@ -2,16 +2,17 @@ import { fieldProblems } from '@formancy/data-client'
 import type { PublishedForm, Reconciliation, Refusal, SaveBody } from '@formancy/data-client'
 import { headingOf } from './heading.js'
 import type { Said } from './leave.js'
-import { stateOf } from './moves.js'
+import { labelOf, stateOf } from './moves.js'
+import { inSentence } from './state-step.js'
 import { DECLINED_BY } from './words.js'
 
 /*
  * What a save can take back (0217), decided here, once, for both renderers
  * and both pages: from what the form held before the save and what the
  * server says the record holds after it, the answers an ordinary second
- * save puts it back with -- or that it cannot be put back, and then nothing
- * is offered. All or nothing: a save half of which could go back offers no
- * Undo, since the button could not say which half.
+ * save puts it back with -- or why it cannot be put back, and then nothing
+ * is offered and the line says why. All or nothing: a save half of which
+ * could go back offers no Undo, since the button could not say which half.
  *
  * Pure, and presentation only, as the moves drawn are (moves.ts): the
  * server decides the second save as it decides any other, and refuses what
@@ -52,49 +53,81 @@ function movesBack(moves: NonNullable<PublishedForm['moves']>, before: Answers, 
   return moves.moves.some((move) => move.from === stateOf(moves, after) && move.to === to)
 }
 
+/** The rows saved with a record, one of which was added, deleted, or typed into while the save was out. */
+const ROWS_STAY = 'The rows saved with it cannot be put back.'
+
+/** The fields a save changed that this person writes: any other the database made with it -- a stamp, a total -- and makes again with the Undo. */
+const changedKeys = ({ form, writable }: Pick<PublishedForm, 'form' | 'writable'>, before: Answers, after: Answers): string[] =>
+  form.model.fields.map(({ key }) => key).filter((key) => !same(before[key], after[key]) && writable.update?.includes(key) === true)
+
 /**
  * The answers that put a record of `definition` back from `after` to
- * `before`, null for each it held nothing in -- or null, where one of them
- * cannot go: a field this person writes and may not read, whose earlier
- * value the page never saw; a state the policy lists no move back to for
- * them (0112); or a version the save ended, which takes no update (0113).
- *
- * A field this person writes in no update is not their change: the database
- * made it with the save -- a stamp, a total -- and makes it again with the
- * Undo.
+ * `before`, null for each it held nothing in -- or, where one of them cannot
+ * go, the sentence that says why: a field this person writes and may not
+ * read, whose earlier value the page never saw; a state the policy lists no
+ * move back to for them (0112); or a version the save ended, which takes no
+ * update (0113).
  */
 export function answersBack(
-  { form, readable, writable, moves, versions }: Pick<PublishedForm, 'form' | 'readable' | 'writable' | 'moves' | 'versions'>,
+  definition: Pick<PublishedForm, 'form' | 'readable' | 'writable' | 'moves' | 'versions'>,
   before: Answers,
   after: Answers,
-): Record<string, unknown> | null {
-  if (versions !== null && (after[versions.to] ?? null) !== null) return null
+): Record<string, unknown> | string {
+  const { readable, moves, versions } = definition
+  if (versions !== null && (after[versions.to] ?? null) !== null) return 'A version that has ended cannot be put back.'
   const back: Record<string, unknown> = {}
-  for (const { key } of form.model.fields) {
-    if (same(before[key], after[key]) || writable.update?.includes(key) !== true) continue
-    if (!readable.includes(key) || (moves?.field === key && !movesBack(moves, before, after))) return null
+  for (const key of changedKeys(definition, before, after)) {
+    if (!readable.includes(key)) return `You may not read ${headingOf(definition, key)}, so it cannot be put back.`
+    if (moves?.field === key && !movesBack(moves, before, after))
+      return `You cannot move it back from ${inSentence(labelOf(moves, stateOf(moves, after) ?? ''))}.`
     back[key] = before[key] ?? null
   }
   return back
 }
 
-/** What an Undo of `change` sends: `nothing`, where the save changed nothing this person writes; null, where something of it cannot go back. */
-export function takesBack(definition: Parameters<typeof answersBack>[0], { before, after, rows }: SavedChange): TakesBack | 'nothing' | null {
+/** What an Undo of `change` sends; why there is none, where something of it cannot go back; null, where the save changed nothing this person writes. */
+export function takesBack(definition: Parameters<typeof answersBack>[0], { before, after, rows }: SavedChange): TakesBack | string | null {
   const answers = answersBack(definition, before, after)
-  if (answers === null || rows === null) return null
-  return Object.keys(answers).length === 0 && rows.length === 0 ? 'nothing' : { answers, rows }
+  if (typeof answers === 'string') return answers
+  if (rows === null) return ROWS_STAY
+  return Object.keys(answers).length === 0 && rows.length === 0 ? null : { answers, rows }
 }
 
-/** What the line says of a save: the record by its form's title and its token. */
-export const savedSaid = (noun: string, token: string): Said => [`Saved ${noun} `, { code: token }, '.']
+/** What the line names a save by: the record by its form's title and its token, and what of it changed. */
+export interface Named {
+  noun: string
+  record: string
+  what: readonly string[]
+}
+
+/** What `change` changed, in the form's own words: each field by its heading, in the form's order, and the rows saved with the record. */
+export function changedIn(definition: Pick<PublishedForm, 'form' | 'writable'>, { before, after, rows }: SavedChange): string[] {
+  return [...changedKeys(definition, before, after).map((key) => headingOf(definition, key)), ...(rows?.length === 0 ? [] : ['its rows'])]
+}
+
+/** The most fields the line names: past them it says how many more there are, so that it stays a line. */
+const NAMED = 2
+
+/** "Order `k1:63` (Order date, Notes)": two saves of one record are told apart by what they changed. */
+function namedSaid({ noun, record, what }: Named): Said {
+  const more = what.length - NAMED
+  const named = `${what.slice(0, NAMED).join(', ')}${more > 0 ? ` and ${String(more)} more` : ''}`
+  return [`${noun} `, { code: record }, ...(named === '' ? [] : [` (${named})`])]
+}
+
+/** What the line says of a save, and of why it offers no Undo where it offers none. */
+export const savedSaid = (saved: Named, stays: string | null): Said => ['Saved ', ...namedSaid(saved), stays === null ? '.' : `. ${stays}`]
+
+/** What it says once the save is taken back: what went back, since another record may be open by then. */
+export const takenBackSaid = (saved: Named, typed: boolean): Said => ['Taken back: ', ...namedSaid(saved), typed ? `. ${TYPED_SINCE}` : '.']
 
 /** While the Undo is out. */
 export const TAKING_BACK = 'Taking it back…'
 
-/** Once it is stored. */
+/** What the form's owner is told once it is stored: the line itself names what went back. */
 export const TAKEN_BACK = 'Taken back.'
 
-/** What that adds where the form holds what was typed since the save, which an Undo leaves (session.ts). */
+/** What the line adds where the form holds what was typed since the save, which an Undo leaves (session.ts). */
 export const TYPED_SINCE = 'What was typed since is still in the form, not saved.'
 
 /** A stale answer: somebody, or something, has moved the record on, and nothing of it is overwritten (0015). */
@@ -124,7 +157,5 @@ export function refusedSaid(definition: PublishedForm, refusal: Refusal): string
 /** What a check of a lost Undo found, in words: only what the read showed, as a save's check says (unknown-notice.tsx). */
 export function checkedSaid(found: Reconciliation): string {
   if (!found.ok) return `It could not be checked: ${found.message} Whether it was taken back is still unknown.`
-  return found.state === 'unchanged'
-    ? 'Not in the record yet. Undo is safe to press again: it is stored at most once.'
-    : 'The record has changed since, by this Undo or by someone else.'
+  return found.state === 'unchanged' ? 'Not in the record yet. You can press Undo again.' : 'The record has changed since, by this Undo or by someone else.'
 }

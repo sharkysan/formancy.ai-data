@@ -219,7 +219,7 @@ guide, `CHANGELOG.md`'s known gaps or the record that left it out:
   and the server refuses a changed value
   ([0122](../decisions/0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md)).
 - An undo past the host page's last save
-  ([0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md)),
+  ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),
   and a deletion or a change of chosen records past the page shown
   ([0174](../decisions/0174-the-host-page-deletes-the-chosen-records-of-a-page-and-the-studio-grants-who-may.md),
   [0176](../decisions/0176-the-host-page-changes-the-chosen-records-of-a-page-and-the-studio-grants-who-may-and-in-which-fields.md)).

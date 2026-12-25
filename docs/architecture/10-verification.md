@@ -621,7 +621,7 @@ No test holds the Drill down levels that hold a chosen record other than
 the open one: the fixture has no form that is its own child and may be
 deleted.
 
-A save taken back ([0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md))
+A save taken back ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md))
 was written on 2026-12-25 without a database. What needs none ran and was
 watched failing, each rule broken on its own: what goes back and what cannot,
 and every sentence of the line (`apps/host/src/take-back.test.ts`); what is
@@ -1145,12 +1145,14 @@ Keep it, when a rule of `host.css` reaches a paper with a step on it, and
 when a step taken with a note typed does not leave both in the database and
 the keyboard on the state (`apps/host/scripts/browser/stepping.mjs`,
 [0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
-It fails when the line that says what was saved moves Save as it arrives,
-when a double press on Save, or the second of one on Undo, takes the save
-back, when one Tab from the list does not reach Undo, and when Undo does not
-leave the order as it was in the database and the keyboard on the line
+It fails when the line that says what was saved is not in the window, or moves
+Save as it arrives but clear of itself, when a double press on Save, or the
+second of one on Undo, takes the save back, when one Tab from Save or from the
+list does not reach Undo, when Undo does not leave the order as it was in the
+database and the keyboard on the line, and when Ctrl+Z on Save does not take
+the save back
 (`apps/host/scripts/browser/taking-back.mjs`,
-[0217](../decisions/0217-the-last-save-is-said-under-the-list-and-an-ordinary-second-save-takes-it-back.md)).
+[0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
 The studio's fails when the Choose step is not measured clean at every
 width with a rowversion order's touch column chosen, an order's lines
 saved with it and a delivery's pin refused under the box; when a touch

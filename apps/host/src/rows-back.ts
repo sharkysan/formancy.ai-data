@@ -34,7 +34,7 @@ function rowBack(
   // No list of what an update of the row takes is no answer to what may go back.
   if (record === null || version === null || child.form.definition.writable.update === null) return null
   const back = answersBack(child.form.definition, was.answers, answers)
-  return back === null ? null : { update: { record, version, answers: back } }
+  return typeof back === 'string' ? null : { update: { record, version, answers: back } }
 }
 
 /** What puts back the rows `stored` holds of what was `taken`, by child, none for a row stored as it was: null where one of them cannot go back. */

@@ -50,9 +50,9 @@ import { useViewPicker } from './view-picker.js'
  * CSV, where the form serves this person a create from a file's lines,
  * opens the region that creates records from a CSV file, in place under
  * the head (0185); the grid's alone, never the tree's. What was saved last
- * is said right under the list on either page, with Undo until the next
- * thing is done (0217). What is listed, and every control's state, is
- * use-records.ts's.
+ * is said right under the list on either page, where the list is in sight
+ * of who saves, with Undo until the next thing is done (0217). What is
+ * listed, and every control's state, is use-records.ts's.
  */
 export function Records({
   client,
@@ -82,6 +82,7 @@ export function Records({
   edit,
   onNewRow,
   bar,
+  saidHere,
 }: {
   client: DataClient
   formId: string
@@ -122,6 +123,8 @@ export function Records({
   onNewRow?: (how: OpenHow) => void
   /** The everyday page's frame (0210): the form's title is this panel's, in its bar, with Display. None on the classic page. */
   bar?: { titleRef: RefObject<HTMLHeadingElement | null>; laying: Laying } | undefined
+  /** Whether what was saved last is said right under the list, and not at the window's foot (0217, form-view.tsx). */
+  saidHere: boolean
 }): ReactElement {
   const list = useRecords({ client, formId, definition, noun, columns, tree, grid, headingRef, search, onSearch })
   const { box, searchable, state, mine, filterable, lines, treeShown } = list
@@ -247,7 +250,7 @@ export function Records({
               openToken={openToken}
               onOpen={onTreeOpen}
             />
-            <LastSaveLine />
+            {saidHere ? <LastSaveLine /> : null}
           </>
         ) : (
           <HeaderFilterContext.Provider value={list.headers}>
@@ -286,7 +289,7 @@ export function Records({
                   </>
                 )
               }
-              under={<LastSaveLine />}
+              under={saidHere ? <LastSaveLine /> : null}
               {...(everyday ? { foot: files } : {})}
               refit={refit}
               bench="master-bench"

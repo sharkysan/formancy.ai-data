@@ -29,6 +29,7 @@ export const DRAFT_KEPT = 'Your changes are still in the form.'
 
 /** What the saved line says once "Load the saved record" has replaced the draft. */
 export const DISCARDED = 'Loaded the saved record. Your changes were discarded.'
+const LOADED = 'Loaded the saved record.'
 
 /** What the saved line says once Keep my line changes has read the record again (0155). */
 export const KEPT = 'Read the record again at its new version. The changes to its rows are kept, each at the version it was read at: press Save to store them.'
@@ -103,7 +104,7 @@ type Notice = { kind: 'stale' | 'refused' | 'declined' | 'unknown'; message: str
  * this pane answers, from either, told to the grid. F2 on a cell the form
  * edits puts the keyboard on that field here, its tab shown first.
  *
- * What it saved is said under the list too, with an Undo (0217,
+ * What it saved is said outside it too, with an Undo (0217,
  * last-save-line.tsx), which this pane tells of each save of its own; once
  * one is taken back, this line no longer says "Saved.", and its owner hears
  * the Undo as the second save it is.
@@ -170,12 +171,15 @@ export function Pane({
     if (reloaded === generation) heading.current?.focus()
   }, [reloaded, generation])
 
-  /** The stored record replaces the draft: said on the line, and the keyboard on the heading. */
-  const loaded = useCallback(() => {
-    setReloaded(session.opened().generation)
-    say(DISCARDED)
-    onLoaded?.()
-  }, [session, say, onLoaded])
+  /** The stored record replaces the draft: said on the line, with what was `typed` into it gone, and the keyboard on the heading. */
+  const loaded = useCallback(
+    (typed: boolean) => {
+      setReloaded(session.opened().generation)
+      say(typed ? DISCARDED : LOADED)
+      onLoaded?.()
+    },
+    [session, say, onLoaded],
+  )
 
   const guard = useGuardContext()
   /**
@@ -231,15 +235,17 @@ export function Pane({
         onAnswer={onAnswer}
         onReload={() =>
           asked(reloadRows(), async () => {
+            const typed = session.carries()
             const problem = await session.reload()
-            if (problem === null) loaded()
+            if (problem === null) loaded(typed)
             return problem
           })
         }
         onLoad={(record) =>
           void asked(reloadRows(), async () => {
+            const typed = session.carries()
             session.loadStored(record)
-            loaded()
+            loaded(typed)
             return null
           })
         }
