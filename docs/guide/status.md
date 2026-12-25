@@ -4,28 +4,30 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.7.1, a security release, out on 2026-12-23.** It is 0.7.0 with
-every image on Node 26.15.1, the first 26 without a critical flaw in
-`JSON.parse` that 0.7.0's server image has
-([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)): a
-container that runs 0.7.0's is replaced. Over 0.6.0, 0.7.0 added
-the host page's Import CSV, which gives each column of a CSV file its
-field, checks every line and creates each on its own
-([0185](../decisions/0185-the-host-page-creates-records-from-a-csv-file-after-the-person-maps-its-columns-and-sees-what-each-line-will-do.md)),
-granted on the studio's Policy step
-([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md))
-and run through the runtime plane a page at a time
-([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md));
-a lookup offering only the rows its condition admits
-([0189](../decisions/0189-a-lookup-offers-a-person-only-the-rows-its-condition-admits-and-a-value-already-chosen-stays-and-shows-its-label.md))
-or narrowed by another field of its record
-([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md),
-[0193](../decisions/0193-a-form-that-narrows-a-lookup-is-generated-in-spec-7-and-the-host-page-forwards-its-answers.md));
-every `@formancy/*` dependency at formancy's 0.15.0; and every image on
-Node 26
-([0190](../decisions/0190-every-image-runs-an-exact-node-26-the-active-lts-and-the-packages-suites-run-on-it.md)).
-[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.7.1 and 0.7.0 sections say what else changed,
-what to do when upgrading from 0.6.0, and what is knowingly missing; its
+**Status: 0.8.0, the eighth release, out on 2026-12-25.** Over 0.7.1 it adds
+the host page's everyday page, the list and the record side by side
+([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)),
+rows at one of three heights
+([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)),
+a filter behind each column's header
+([0205](../decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md),
+[0208](../decisions/0208-a-columns-panel-ticks-several-of-its-values.md)),
+a search that runs as you type
+([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md))
+and a record's next step as a button under its state
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md));
+the host page, the studio and the examples page in formancy's light room, with
+every `@formancy/*` dependency at formancy's 0.17.0
+([0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md));
+a list that stops in the database when nobody waits for it
+([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md));
+and a filter's condition over several values of a field
+([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)).
+0.7.0's server image has a critical flaw in Node's `JSON.parse`
+([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)), which
+0.7.1 mended: a container that still runs it is replaced.
+[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.8.0 section says what else changed,
+what to do when upgrading from 0.7.1, and what is knowingly missing; its
 *Unreleased* says what is on `main` since. The examples page at
 https://formancy.ai/data/examples/
 ([0069](../decisions/0069-the-examples-page-is-served-at-formancy-ai-data-examples.md))

@@ -12,6 +12,131 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-25
+
+**The eighth release of Formancy Data.**
+- The host page is made for a day's work: an everyday page with the list
+  and the record side by side, rows at one of three heights, a filter
+  behind each column's header, and a search that runs as you type.
+- The host page, the studio and the examples page are light, on formancy's
+  0.17.0, where they were dark.
+- A list nobody waits for stops in the database, and a filter's condition
+  may hold several values of a field.
+
+Built on formancy's `@formancy/*` packages at 0.17.0, where 0.7.1 was on
+0.15.0. A number in parentheses is the
+[decision record](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/README.md)
+behind a line; each names the test that fails when it stops being true.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.8.0`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.8.0.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.7.1
+
+- **Upgrade data-client before the server.** An earlier data-client takes
+  no form whose list offers a condition of several values, and a 0.8.0
+  server offers it ([0206](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)).
+- **PostgreSQL gets up to 40 connections a database from each server
+  process, where it was 30:** lists have a client of their own, so that one
+  nobody waits for can be stopped ([0198](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)). See that the database admits
+  them.
+- **Move your renderer to formancy 0.17.0 with the packages**, which install
+  `@formancy/*` at that version, exactly. A mistake in a form's arrangement is
+  said once, where it is, so a refused publish names another path and code;
+  formancy's MIGRATIONS.md has the rest ([0214](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
+- **If you run the host page or the studio from this repository**, everybody's
+  page changes with it: light, with no dark one to choose ([0214](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)), and rows of
+  32 pixels with a mouse and 40 under a finger, where every row was 36 ([0209](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+  The host page opens on the classic page until a person chooses the everyday
+  one ([0210](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)). The packages ship no CSS: a page of your own does not change.
+- **An adapter's embedder** passes `createPostgresRecords` a client for lists,
+  `{ lists }`, and `RecordAdapter.list` takes a signal ([0198](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
+- **There is no new setting, no migration and no new route.** A stored form,
+  policy or view is read as 0.7.1 stored it.
+- **The composed stack:** build it again. Its web front runs nginx 1.30.9,
+  which fixes CVE-2026-93479 among others, and the Cloudflare overlay runs
+  cloudflared 2026.12.2.
+- **From 0.6.0 or earlier,** read 0.7.0's *Upgrade from 0.6.0* below too.
+
+### What's new
+
+**The host page:**
+- **An everyday page beside the classic one**: one bar over the list and the
+  record, side by side and filling the window. Each person chooses, and
+  nothing open or typed is lost ([0210](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
+- **Three row heights**, comfortable, compact and dense, text one size
+  ([0209](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
+- **A record's next step is a button under its state**: "Mark as shipped",
+  where the policy lets the person move the record to one or two states. It
+  asks first, and says when it saves typed work too ([0213](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+- **A column is filtered from a funnel in its header**, and the typed filter is
+  behind As text ([0205](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0205-a-column-is-filtered-from-a-funnel-in-its-header-and-the-typed-line-is-behind-as-text.md)); the panel ticks several values of a list and several
+  records of a lookup ([0208](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0208-a-columns-panel-ticks-several-of-its-values.md)).
+- **The records are searched as you type**, and the Search button is gone
+  ([0199](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)).
+- **The grids are AG Grid Community 37** ([0201](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0201-ag-grid-37-draws-the-host-pages-grids-and-the-page-says-itself-what-a-rows-keys-do.md)).
+
+**The three apps are light** ([0214](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
+
+**The server and the packages:**
+- **A filter's condition may hold several values of a field**, on both engines,
+  in a view and in the filter line: `status = placed or shipped` ([0206](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)).
+- **A page of records nobody waits for stops in the database**: a list, a
+  browse and an export's page ([0198](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
+
+**The live demo** opens on the orders to ship, and a placed order offers its
+next step ([0212](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0212-the-live-demos-orders-open-on-those-to-ship.md), [0213](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+
+**Mended:** the last row of a grid can be pressed where a scrollbar is drawn
+over it ([0209](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)); a lookup's list is drawn over the record, not under it; and
+`/` reaches the filter line as soon as it is drawn.
+
+**How it is released:** the SBOM is judged in another job than the one that
+makes it ([0211](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)), and CI and the release run Node 26 ([0200](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0200-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-the-workspaces-floor-admits.md)).
+
+### Known gaps
+
+- **The performance figures were measured on 0.7.0's code**, on 2026-12-20, and
+  not again: lists, lookups and saves have changed since, and none of the
+  figures is for a page of records, a file of them, the menu of forms, a
+  delete, a save, an action or a change of chosen records
+  ([0034](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md), [0084](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
+- **Nothing on the host page can be undone.** A save, a move of state and a
+  change of chosen records stay as they were stored.
+- **The everyday page is each person's choice** in their own browser: an
+  administrator cannot set it, nor the row height ([0209](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md), [0210](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
+- **There is no dark room**, for somebody who works in the dark or whose system
+  asks for it ([0214](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md)).
+- **As before:** the grid edits the open record's row alone; a file only
+  creates records; the studio declares neither a lookup's condition nor its
+  narrowing; a delete or a change of chosen records covers one page of them;
+  what an action's routine does is the deployment's; no test logs in as an
+  Entra principal or runs on Azure SQL; no host page on another origin has run
+  in a browser, nor anything through a real Cloudflare Tunnel; and no lawyer
+  has reviewed the licence.
+
+The release report attached below says what this release was tested on,
+and its *Known limitations* lists every limitation the decision records
+name, one sentence each. Every change since 0.7.1, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/CHANGELOG.md#development-between-071-and-080)
+under *Development between 0.7.1 and 0.8.0*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.8.0/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.7.1 and 0.8.0
+
+Every entry written under *Unreleased* between 0.7.1 and 0.8.0, as it was
+written. All of it is in 0.8.0.
+
 ### Added
 
 - **A filter's condition may hold several values of a field**
