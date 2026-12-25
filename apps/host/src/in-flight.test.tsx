@@ -4,6 +4,7 @@ import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { recordKey } from '@formancy/data-client'
 import { SAVE_OUT } from './deletion.js'
 import { SAVE_WAITED } from './grid-edit.js'
+import { PATIENCE } from './guard.js'
 import { RUN_HELD, RUNNING } from './running.js'
 import { CLOSE_WORDS } from './test-actions.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
@@ -194,12 +195,35 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     expect(stored.ok && stored.value.answers['notes']).toBe('typed while saving')
   })
 
-  // New while a create is out: the record is written, and the person needs
-  // its key -- without it they may well enter the order again. A save
-  // still out is work New would drop, so the page asks first (0047); told to
-  // discard, it opens the new form, and the answer is still said on the
-  // pane's line as the replaced form's, and the new, empty form stays empty
-  // and stays a new record.
+  // New while a create is out, as a clerk presses it entering order after
+  // order: nothing is asked, since nothing is lost once the create is
+  // answered (0223), and nothing opens before that; then the form is empty,
+  // for a new record, and the one created is stored and said.
+  test.each(RENDERERS)('in %s, New pressed while a create is out asks nothing, and opens once it is stored', async (renderer) => {
+    const { user, holding } = await openHeld(engine.formId)
+    await chooseCustomer(user, renderer, 'Muster', 'Muster AG')
+    await answer(user, renderer, 'Order date', EDGES.orderDate)
+    await answer(user, renderer, 'Amount', '7')
+    await save(user, renderer)
+    await writesHeld(holding, 1)
+    await newRecord(user)
+    await shows(renderer, 'Amount', '7')
+    expect(unsavedNotice()).toBeNull()
+    holding.answer()
+    await shows(renderer, 'Amount', '')
+    expect(unsavedNotice()).toBeNull()
+    const said = lastSave()
+    const token = `k1:${/Order (\d+)/.exec(said)?.[1] ?? said}`
+    const stored = await plane.clerk.read(engine.formId, token)
+    expect(stored.ok && stored.value.answers['amount']).toBe('7.0000')
+  })
+
+  // New while a create is out, and New again a second later, for a person
+  // whom the server keeps waiting: now the page asks (0047, 0223). Told to
+  // discard, it opens the new form, and the answer -- the record is written,
+  // and without its key the person may well enter the order again -- is
+  // still said on the pane's line as the replaced form's, and the new, empty
+  // form stays empty and stays a new record.
   test.each(RENDERERS)('in %s, a create answered after New is said, and the new form stays empty', async (renderer) => {
     const { user, holding } = await openHeld(engine.formId)
     await chooseCustomer(user, renderer, 'Muster', 'Muster AG')
@@ -208,6 +232,9 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     await save(user, renderer)
     await writesHeld(holding, 1)
 
+    await newRecord(user)
+    expect(unsavedNotice()).toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, PATIENCE))
     await newRecord(user)
     await waitFor(() => expect(unsavedNotice()).not.toBeNull())
     const asking = unsavedNotice() as HTMLElement

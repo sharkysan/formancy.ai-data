@@ -42,6 +42,22 @@ export async function carryOn(page, button) {
 }
 
 /**
+ * `link` of the forms' navigation followed as `carryOn` presses it, and the
+ * page on its form: the link is the current one from the render that takes
+ * the form before it off the page, whose controls have the same names. Until
+ * then a press or a token typed would go into the form that is leaving: in
+ * one of CI's WebKit runs of 2026-12-25 a record asked for right after the
+ * link was never opened.
+ */
+export async function toForm(page, link) {
+  const form = String(await link.getAttribute('data-form'))
+  await carryOn(page, link)
+  // By its attributes and not its role: on a phone the everyday page folds the list away as the form opens.
+  const current = page.locator(`a[data-form="${form}"][aria-current="page"]`)
+  await until(async () => (await current.count()) > 0, `the page never went to the form ${form}`)
+}
+
+/**
  * The demo's controls shown, or put away, where they are not already: the
  * renderer switch and opening by token are behind For the demo, at the end
  * of the record's header (0146).
@@ -461,7 +477,7 @@ export function workspaceJourney(plane, { check }, run) {
         // moves from nothing to the first order, a token. Only React's is
         // pressed: Angular's is the same native element, and axe measures both
         // here.
-        await carryOn(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order line ${LINES}`, exact: true }))
+        await toForm(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order line ${LINES}`, exact: true }))
         await answered(records(page), /^Rows 1–/)
         await carryOn(page, records(page).getByRole('button', { name: 'New record' }))
         await page.getByRole('heading', { level: 3, name: 'New record' }).waitFor(WITHIN)
@@ -506,7 +522,7 @@ export function workspaceJourney(plane, { check }, run) {
           .getByRole('status')
           .filter({ hasText: /^Created record / })
           .waitFor(WITHIN)
-        await carryOn(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true }))
+        await toForm(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true }))
         await answered(records(page), /^Rows 1–/)
         await carryOn(page, records(page).getByRole('button', { name: 'New record' }))
         await page.getByRole('heading', { level: 3, name: 'New record' }).waitFor(WITHIN)

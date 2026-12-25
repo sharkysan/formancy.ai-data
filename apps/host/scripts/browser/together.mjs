@@ -18,7 +18,7 @@
 import { recordKey } from '@formancy/data-client'
 import { lostCreate } from '../../../../scripts/browser-gate.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
-import { carryOn } from './workspace.mjs'
+import { carryOn, toForm } from './workspace.mjs'
 import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { rulesReaching } from './styles.mjs'
 
@@ -34,7 +34,7 @@ const formLink = (page, title, id) => page.getByRole('navigation', { name: 'Form
 
 /** The saved order form chosen under Forms, after discarding whatever the page holds. */
 async function chooseSavedOrders(page) {
-  await carryOn(page, formLink(page, 'Order', SAVED_ORDER))
+  await toForm(page, formLink(page, 'Order', SAVED_ORDER))
   await records(page).getByRole('grid', { name: 'Records', exact: true }).waitFor(WITHIN)
 }
 
@@ -227,7 +227,7 @@ export function togetherJourney(plane, hop, { check, measure, asked }, run) {
       'Back to the orders',
       async (page) => {
         // The orders the journeys after this one use, the unknown save discarded.
-        await carryOn(page, formLink(page, 'Order', FORM))
+        await toForm(page, formLink(page, 'Order', FORM))
         await records(page).getByRole('grid', { name: 'Records', exact: true }).waitFor(WITHIN)
       },
     ],

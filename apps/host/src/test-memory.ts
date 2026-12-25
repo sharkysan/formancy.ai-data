@@ -149,17 +149,21 @@ export function memory({ count = 3, definition = orderForm() }: { count?: number
     records.set(record, { record, version: now, answers: { ...held, ...(answers as FormRecord['answers']), ...stamp } })
     return stored(record)
   }
+  /** Out until `answer`, where the case held the next write. */
+  const answered = async (): Promise<void> => {
+    if (!holding) return
+    holding = false
+    await new Promise<void>((resolve) => waiting.push(resolve))
+  }
   const write = async (request: Sent): Promise<WriteOutcome> => {
     sent.push(structuredClone(request))
     const say = next
     next = null
-    const held = holding
-    holding = false
     const update = (): WriteOutcome =>
       stored(request.record).version === request.version
         ? { ok: true, value: store(request.record, request.answers) }
         : { ok: false, status: 409, code: 'stale', message: STALE }
-    if (held) await new Promise<void>((resolve) => waiting.push(resolve))
+    await answered()
     return say === null ? update() : say(update, request)
   }
 
@@ -185,6 +189,7 @@ export function memory({ count = 3, definition = orderForm() }: { count?: number
     query: async () => ({ ok: true, value: { rows: [], hasMore: false, omitted: 0 } }),
     update: async (form: string, { record, version, answers }: Sent) => write({ form, record, version, answers }),
     create: async (_form: string, answers: Answers) => {
+      await answered()
       const id = tokenOf(records.size - 1)
       records.set(id, {
         record: id,

@@ -35,7 +35,7 @@
 import { policyRefused } from '../../../../scripts/browser-gate.mjs'
 import { FORM, TOKENS } from './plane.mjs'
 import { focusedOn, searchFor, until, WITHIN } from './measure.mjs'
-import { carryOn } from './workspace.mjs'
+import { toForm } from './workspace.mjs'
 
 /** What a press of Wider moves a column by, said again: widths.ts's `WIDTH_STEP`, which the gate cannot import from TypeScript. */
 const STEP = 40
@@ -134,7 +134,7 @@ export function widthsJourney(plane, { check }, run) {
       'A click on a header’s edge (Records)',
       async (page) => {
         // Drill down's states end on the customers: the orders are chosen again, as the list that goes on chooses them.
-        await carryOn(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true }))
+        await toForm(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true }))
         await page.getByRole('heading', { level: 2, name: `Order ${FORM}` }).waitFor(WITHIN)
         await lineSays(page, /^Rows 1–/, 'the orders were never listed')
         at.label = (await labels(page))[0] ?? ''

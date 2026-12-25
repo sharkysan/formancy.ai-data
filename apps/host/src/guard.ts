@@ -9,7 +9,18 @@ import type { Renderer, Session } from './session.js'
  * section's, mounted or not -- and of each deletion (0053), and one pending
  * question. leave.ts decides which panes a request drops; this asks them
  * what they hold, and waits for the person when any would lose something.
+ *
+ * A save that is out is answered in a moment, and then nothing is lost
+ * (0223): a request of the person's whose panes hold nothing but saves out
+ * asks nothing. It is held, and carried out once they are answered -- or
+ * asked about then, where one was not stored, or something was typed since
+ * it was sent. Made again after `PATIENCE`, it is asked about at once: the
+ * person sees that nothing has happened, and the question lets them leave
+ * without the answer.
  */
+
+/** How long a held request made again is the same press, a double one or an eager one, and not the person asking what is keeping it: in milliseconds. */
+export const PATIENCE = 1000
 
 /**
  * One pane's session as the guard knows it -- or a deletion of the record or
@@ -54,6 +65,13 @@ export function formsAtRisk(registry: Registry, request: LeaveRequest): PaneWork
   )
 }
 
+/** Whether all that `risky` would lose is saves out in panes that say when they are answered. */
+const savesOnly = (risky: readonly RiskyPane[]): boolean =>
+  risky.length > 0 && risky.every((pane) => pane.work === 'saving' && pane.entry.session !== undefined)
+
+/** The same request made again: the same kind, of the same record or form. */
+const sameRequest = (a: LeaveRequest, b: LeaveRequest): boolean => JSON.stringify(a) === JSON.stringify(b)
+
 export function createRegistry(): Registry {
   const held = new Set<PaneEntry>()
   return {
@@ -65,10 +83,13 @@ export function createRegistry(): Registry {
   }
 }
 
+/** A pane a request would drop with work in it, and what the guard asks of it. */
+type RiskyPane = PaneWork & { entry: PaneEntry }
+
 /** A request waiting for the person: what it is, the panes it would drop that hold work, and what each answer does. */
 export interface Pending {
   request: LeaveRequest
-  risky: Array<PaneWork & { entry: PaneEntry }>
+  risky: RiskyPane[]
   /** Carries the request out; `discarded` says whether work was dropped for it. */
   proceed: (discarded: boolean) => void
   /** Gives the keyboard back to what asked. */
@@ -79,12 +100,21 @@ export interface Pending {
   n: number
 }
 
+/** A request waiting for the saves out in the panes it would drop, which asks nothing yet (0223). */
+interface Held extends Omit<Pending, 'risky' | 'n'> {
+  /** When the person first made it. */
+  since: number
+  /** Stops listening to the saves it waits for. */
+  release: () => void
+}
+
 export interface Guard {
   /**
    * Carry out `request`, which the person made, now, or once they say to
    * discard what it would drop. A request already waiting is replaced, and
    * cancelled first; a delete's confirmation, which holds nothing, closes
-   * (0053).
+   * (0053). Where nothing but saves out would be dropped, it is held until
+   * they are answered (0223).
    */
   ask: (request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel?: () => void) => void
   /**
@@ -92,16 +122,17 @@ export interface Guard {
    * created in a pane -- which closes no confirmation: the person asked for
    * nothing, and may be answering one. `cancel`, as `ask`'s, is told when
    * the question is replaced by another before it is answered, and on
-   * Keep editing.
+   * Keep editing. One that would drop nothing is carried out beside a held
+   * request, which stays the person's latest.
    */
   askOnAnswer(request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel?: () => void): void
   pending: Pending | null
-  /** Whether a request is waiting for the person now: read when an answer arrives late, outside a render. */
+  /** Whether a request is waiting now, for the person or for a save's answer: read when an answer arrives late, outside a render. */
   waiting(): boolean
   /**
-   * Run `then` once no request waits for the person: at once when none
-   * does, otherwise once the one waiting is answered -- Keep editing, or
-   * Discard and continue once it is carried out. For an answer no request
+   * Run `then` once no request waits: at once when none does, otherwise
+   * once the one waiting is answered -- Keep editing, or Discard and
+   * continue once it is carried out -- or, held, is carried out. For an answer no request
    * of the person's made, which a question about something else must not
    * drop: the record read again after an action ran over it (0162).
    */
@@ -116,16 +147,24 @@ export function useGuard(): Guard {
   const [pending, setShown] = useState<Pending | null>(null)
   // Read by the answers, which must act once: a state updater may be run twice.
   const current = useRef<Pending | null>(null)
+  const held = useRef<Held | null>(null)
   const setPending = useCallback((next: Pending | null) => {
     current.current = next
     setShown(next)
   }, [])
+  /** The held request no longer waits: taken, for whoever carries it out, asks about it or gives it up. */
+  const unhold = useCallback((): Held | null => {
+    const now = held.current
+    held.current = null
+    now?.release()
+    return now
+  }, [])
   const asked = useRef(0)
   /** What waits for the person's answer to the request waiting, in the order it came. */
   const queued = useRef<Array<() => void>>([])
-  /** Once nothing waits for the person, what waited for that runs. */
+  /** Once nothing waits, what waited for that runs. */
   const settled = useCallback(() => {
-    if (current.current !== null) return
+    if (current.current !== null || held.current !== null) return
     const now = queued.current
     queued.current = []
     for (const then of now) then()
@@ -137,16 +176,21 @@ export function useGuard(): Guard {
       atRisk(
         request,
         registry.entries().map((entry) => ({ owner: entry.owner, renderer: entry.renderer, name: entry.name(), work: entry.work(), entry })),
-      ) as Array<PaneWork & { entry: PaneEntry }>,
+      ) as RiskyPane[],
     [registry],
   )
 
   const askOnAnswer = useCallback(
     (request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel: () => void = () => {}) => {
       const risky = atRiskNow(request)
+      // An answer's, dropping nothing, while the person's own waits for a save: a record created is the detail's before they leave it (0223).
+      if (risky.length === 0 && held.current !== null) {
+        proceed(false)
+        return
+      }
       // Replaced: the person asked for something else, so what the waiting
       // request already did -- Back moved the address -- is undone first.
-      const replaced = current.current
+      const replaced = current.current ?? unhold()
       current.current = null
       replaced?.cancel()
       if (risky.length === 0) {
@@ -158,21 +202,64 @@ export function useGuard(): Guard {
       asked.current += 1
       setPending({ request, risky, proceed, back, cancel, n: asked.current })
     },
-    [atRiskNow, setPending, settled],
+    [atRiskNow, setPending, settled, unhold],
   )
 
+  /** `asks` held until the saves out in the panes `first` names are answered: then carried out, or asked about where something would still be lost. */
+  const hold = useCallback(
+    (asks: Omit<Held, 'release'>, first: readonly RiskyPane[]) => {
+      let due: ReturnType<typeof setTimeout> | undefined
+      let offs: Array<() => void> = []
+      const release = (): void => {
+        clearTimeout(due)
+        due = undefined
+        for (const off of offs) off()
+      }
+      const listen = (risky: readonly RiskyPane[]): void => {
+        // Decided once the pane has done with the answer, not as it is heard: a record created is every pane's by then.
+        const heard = (): void => {
+          due ??= setTimeout(decide, 0)
+        }
+        offs = risky.flatMap(({ entry }) => (entry.session === undefined ? [] : [entry.session.subscribe(heard)]))
+      }
+      const decide = (): void => {
+        const risky = atRiskNow(asks.request)
+        release()
+        if (savesOnly(risky)) {
+          listen(risky)
+          return
+        }
+        held.current = null
+        askOnAnswer(asks.request, asks.proceed, asks.back, asks.cancel)
+      }
+      held.current = { ...asks, release }
+      listen(first)
+    },
+    [askOnAnswer, atRiskNow],
+  )
+
+  // A held request goes with the workspace: signed out or closed, nothing is left to carry it out in.
+  useEffect(() => () => void unhold(), [unhold])
+
   const ask = useCallback(
-    (request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel?: () => void) => {
+    (request: LeaveRequest, proceed: (discarded: boolean) => void, back: () => void, cancel: () => void = () => {}) => {
       // Another request of the person's closes a delete's confirmation,
       // which holds nothing: nothing is deleted, and the request goes on
       // through the guard (0053).
       for (const entry of registry.entries()) entry.close?.()
-      askOnAnswer(request, proceed, back, cancel)
+      const now = performance.now()
+      const before = unhold()
+      const again = before !== null && sameRequest(before.request, request)
+      const since = again ? before.since : now
+      const risky = atRiskNow(request)
+      before?.cancel()
+      if (current.current === null && savesOnly(risky) && now - since < PATIENCE) hold({ request, proceed, back, cancel, since }, risky)
+      else askOnAnswer(request, proceed, back, cancel)
     },
-    [askOnAnswer, registry],
+    [askOnAnswer, atRiskNow, hold, registry, unhold],
   )
 
-  const waiting = useCallback(() => current.current !== null, [])
+  const waiting = useCallback(() => current.current !== null || held.current !== null, [])
 
   const afterWaiting = useCallback(
     (then: () => void) => {
@@ -183,12 +270,12 @@ export function useGuard(): Guard {
   )
 
   const keep = useCallback(() => {
-    const now = current.current
+    const now = current.current ?? unhold()
     setPending(null)
     now?.cancel()
     now?.back()
     settled()
-  }, [setPending, settled])
+  }, [setPending, settled, unhold])
 
   const discard = useCallback(() => {
     const now = current.current
@@ -203,7 +290,8 @@ export function useGuard(): Guard {
     }
     setPending(null)
     for (const pane of risky) pane.entry.discard()
-    now.proceed(true)
+    // Saved while the question was up: nothing was dropped, and nothing is said to be.
+    now.proceed(risky.length > 0)
     settled()
   }, [atRiskNow, setPending, settled])
 
