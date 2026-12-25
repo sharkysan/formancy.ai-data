@@ -179,7 +179,7 @@ export function PersonaSignIn({
           </p>
           <p className="hint">
             So that nobody takes every server, one internet connection may have {index.connectionServers}. The demo tells connections apart by a code made of
-            your address, which it keeps with your server&rsquo;s place and for a few minutes after, and never the address itself.
+            your address, which it keeps while your server holds its place, little more than an hour at the most, and never the address itself.
           </p>
           <p className="standing">
             Formancy Data is source-available: <a href={REPOSITORY}>sharkysan/formancy.ai-data</a> on GitHub.

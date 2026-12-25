@@ -69,14 +69,18 @@ function spent(held: Held, who: string, now: number, from: string | undefined): 
 export function take(held: Held, who: string, now: number, from?: string): { held: Held; full: Full | null } {
   const full = spent(held, who, now, from) ?? look(held, who, now)
   if (full !== null) return { held: current(held, now), full }
-  const kept = keep(held, who, now)
-  const place = kept[who] as Place
-  return { held: { ...kept, [who]: from === undefined || place.from !== undefined ? place : { ...place, from } }, full }
+  return { held: keep(held, who, now, from), full }
 }
 
-/** `who`'s server is in use: its place is theirs from now again, whether or not it was counted -- a running server holds one. */
-export function keep(held: Held, who: string, now: number): Held {
-  return { ...current(held, now), [who]: { ...held[who], until: now + PLACE_HELD_MS } }
+/**
+ * `who`'s server is in use: its place is theirs from now again, whether or
+ * not it was counted -- a running server holds one -- and its connection's,
+ * whose mark `from` the server says with it: a place the count had given up
+ * would otherwise come back as nobody's.
+ */
+export function keep(held: Held, who: string, now: number, from?: string): Held {
+  const mark = held[who]?.from ?? from
+  return { ...current(held, now), [who]: { until: now + PLACE_HELD_MS, ...(mark === undefined ? {} : { from: mark }) } }
 }
 
 /** `who`'s server stopped, or never started: its place is free. */

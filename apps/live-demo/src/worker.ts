@@ -53,8 +53,9 @@ const places = (env: Env): DurableObjectStub<DemoPlaces> => env.PLACES.get(env.P
 
 const IDLE_MS = IDLE_MINUTES * 60_000
 
-/** The one value a DemoServer stores: the key its container was last started with. */
+/** What a DemoServer stores: the key its container was last started with, and the mark its place was taken under (0227), which it says again with every use. */
 const KEY = 'key'
+const FROM = 'from'
 
 /** What DemoPlaces stores: who holds a place, until when and from which connection by its mark; and the secret those marks are made with (0227). */
 const HELD = 'places'
@@ -87,29 +88,30 @@ export class DemoPlaces extends DurableObject<Env> {
     return stand(this.#held(), who, Date.now())
   }
 
-  /** RPC: a place for `who`, from `connection`: null, it is held; else that none is free, or none for that connection. */
-  async take(who: string, connection?: string): Promise<Full | null> {
-    const from = connection === undefined ? undefined : await this.#mark(connection)
-    // Read, decided and written with nothing awaited between: two who ask at once are asked one after the other.
-    const taken = take(this.#held(), who, Date.now(), from)
-    await this.#store(taken.held)
-    return taken.full
+  /** RPC: a place for `who`, from `connection`: `full` null, it is held, and `from` is the connection's mark; else that none is free, or none for that connection. */
+  async take(who: string, connection?: string): Promise<{ full: Full | null; from?: string }> {
+    // Making the mark is waited for, and a wait lets the next request in: it is
+    // kept out until this one's place is written, or the last place given back
+    // meanwhile would take the record and the secret with it.
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const from = connection === undefined ? undefined : await this.#mark(connection)
+      const taken = take(this.#held(), who, Date.now(), from)
+      await this.#store(taken.held)
+      return { full: taken.full, ...(from === undefined ? {} : { from }) }
+    })
   }
 
   /** The mark of `connection`, by a secret made with the first and forgotten with the last place held. */
-  async #mark(connection: string): Promise<string> {
+  #mark(connection: string): Promise<string> {
     const { kv } = this.ctx.storage
     const secret = kv.get<string>(MARKS) ?? newKey()
     kv.put(MARKS, secret)
-    const mark = await markOf(connection, secret)
-    // The last place may have been given back meanwhile, and the secret forgotten with it.
-    if (kv.get<string>(MARKS) === undefined) kv.put(MARKS, secret)
-    return mark
+    return markOf(connection, secret)
   }
 
-  /** RPC: `who`'s server is in use. */
-  async keep(who: string): Promise<void> {
-    await this.#store(keep(this.#held(), who, Date.now()))
+  /** RPC: `who`'s server is in use, its place taken from the connection marked `from`. */
+  async keep(who: string, from?: string): Promise<void> {
+    await this.#store(keep(this.#held(), who, Date.now(), from))
   }
 
   /** RPC: `who`'s server runs no longer. */
@@ -142,6 +144,9 @@ export class DemoServer extends DurableObject<Env> {
   /** When this server last said that it is in use (0221), in milliseconds since the epoch; 0, not since this object woke. */
   #told = 0
 
+  /** The sign-ins under way: while one is, the place is theirs, and the server that ended before them frees nothing. */
+  #signingIn = 0
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     // A Durable Object that starts again -- after a deploy, or evicted while
@@ -166,9 +171,16 @@ export class DemoServer extends DurableObject<Env> {
   async signIn(personaId: string, connection?: string): Promise<SignInResult> {
     const persona = personaById(personaId)
     if (persona === undefined) return { ok: false }
-    const full = this.#runs() ? null : await this.#takePlace(connection)
-    if (full !== null) return { ok: false, full }
-    const key = await this.#key()
+    let key: string | undefined
+    this.#signingIn += 1
+    try {
+      const { full, from } = this.#runs() ? { full: null } : await this.#takePlace(connection)
+      if (full !== null) return { ok: false, full }
+      key = await this.#key()
+      if (key !== undefined && from !== undefined) this.ctx.storage.kv.put(FROM, from)
+    } finally {
+      this.#signingIn -= 1
+    }
     if (key === undefined) {
       this.#freePlace()
       return { ok: false }
@@ -188,13 +200,13 @@ export class DemoServer extends DurableObject<Env> {
    * refuses until its deadline (0087). A count that cannot be asked turns
    * nobody away: Cloudflare's own cap is behind it.
    */
-  async #takePlace(connection: string | undefined): Promise<Full | null> {
+  async #takePlace(connection: string | undefined): Promise<{ full: Full | null; from?: string }> {
     try {
-      const full = await places(this.env).take(this.ctx.id.toString(), connection)
+      const taken = await places(this.env).take(this.ctx.id.toString(), connection)
       this.#told = Date.now()
-      return full
+      return taken
     } catch {
-      return null
+      return { full: null }
     }
   }
 
@@ -202,12 +214,15 @@ export class DemoServer extends DurableObject<Env> {
   #keepPlace(): void {
     if (Date.now() - this.#told < PLACE_TOLD_MS) return
     this.#told = Date.now()
-    this.#tell((count, who) => count.keep(who))
+    const from = this.ctx.storage.kv.get<string>(FROM)
+    this.#tell((count, who) => count.keep(who, from))
   }
 
-  /** The server runs no longer, or never did. */
+  /** The server runs no longer, or never did; said by the sign-in under way itself, where there is one. */
   #freePlace(): void {
+    if (this.#signingIn > 0) return
     this.#told = 0
+    this.ctx.storage.kv.delete(FROM)
     this.#tell((count, who) => count.release(who))
   }
 
@@ -279,7 +294,7 @@ export class DemoServer extends DurableObject<Env> {
       container.start({ env: { [IDENTITY_SECRET_VARIABLE]: key }, enableInternet: false })
       container.monitor().then(
         // It ended, its idle time out: its place is free. One destroyed for a
-        // new start says so too, and the sign-in that starts it takes it again.
+        // new start says so too, and frees nothing: the place is the sign-in's.
         () => this.#freePlace(),
         (error: unknown) => {
           refused = error

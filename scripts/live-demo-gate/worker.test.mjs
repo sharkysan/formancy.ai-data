@@ -294,6 +294,61 @@ describe('one connection holds a few of the places (0227)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     for (const { state } of stand.objects.values()) await state.settled()
     expect([...stand.count.stored().keys()]).toEqual([])
+    // Nor does a server that ended keep its own copy of the mark until its hour.
+    expect([...stand.objects.values()].map(({ state }) => [...state.stored().keys()])).toEqual([['key'], ['key']])
+  })
+
+  // The visitor's other tab may still ask for the server that ended while
+  // they sign in to the next: it finds none, which says nothing of the place
+  // just taken. Given back there, it is open to one more of the connection.
+  // Watched failing with that request freeing the place.
+  test('a request that finds the server before ended gives back no place taken since', async () => {
+    const { stand, containers } = opened()
+    const cookie = cookieOf(await signIn(stand, undefined, MINE))
+    const [[name, { server, state }]] = [...stand.objects]
+    containers[0].ends()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await state.settled()
+    expect(stand.count.stored().get('places')).toBeUndefined()
+    const reach = stand.env.PLACES.get
+    let asked = 0
+    stand.env.PLACES.get = (id) => {
+      const count = reach(id)
+      const take = async (...given) => {
+        const taken = await count.take(...given)
+        // Between the place taken and the start of the server it is for.
+        const late = await server.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`))
+        expect(late.status).toBe(503)
+        asked += 1
+        return taken
+      }
+      return { ...count, take }
+    }
+    expect((await signIn(stand, cookie, MINE)).status).toBe(200)
+    await state.settled()
+    expect(asked).toBe(1)
+    expect(Object.keys(stand.count.stored().get('places') ?? {})).toEqual([name])
+  })
+
+  // A place the count gave up under a server that runs on comes back with the
+  // server's next use, and as its connection's: as nobody's, it would leave
+  // room for a fourth. Watched failing with the use saying who alone.
+  test('a place the count had given up comes back as its connection’s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const { stand } = opened()
+      const cookie = cookieOf(await signIn(stand, undefined, MINE))
+      const [[name, { state }]] = [...stand.objects]
+      const { from } = stand.count.stored().get('places')[name]
+      stand.count.storage.kv.put('places', {})
+      vi.advanceTimersByTime(PLACE_TOLD_MS)
+      await worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`, { headers: { cookie } }), stand.env)
+      await state.settled()
+      expect(stand.count.stored().get('places')).toEqual({ [name]: { until: Date.now() + PLACE_HELD_MS, from } })
+      expect(from).toMatch(/^[0-9a-f]{64}$/)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

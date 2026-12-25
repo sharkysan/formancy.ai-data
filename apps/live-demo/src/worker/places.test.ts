@@ -110,6 +110,10 @@ describe('the places of one connection (0227)', () => {
     let held = from('a', MAX_PER_CONNECTION)
     for (const who of Object.keys(held)) held = keep(held, who, NOW + 4 * MINUTE)
     expect(take(held, 'a-more', NOW + 4 * MINUTE, 'a').full).toMatchObject({ yours: true })
+    // Given up by the count and in use still: the server says whose it is.
+    let back: Held = {}
+    for (const who of Object.keys(held)) back = keep(back, who, NOW, 'a')
+    expect(take(back, 'a-more', NOW, 'a').full).toMatchObject({ yours: true })
     let unknown: Held = {}
     for (let at = 0; at < MAX_INSTANCES; at += 1) {
       const taken = take(unknown, `unknown-${String(at)}`, NOW)

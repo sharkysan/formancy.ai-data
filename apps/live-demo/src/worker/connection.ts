@@ -7,10 +7,14 @@
  * is held.
  */
 
-/** The groups of an IPv6 address that name a connection: its /64, the least a provider gives one. */
-const GROUPS = 4
+/**
+ * The groups of an IPv6 address that name a connection: its /48, the most a
+ * provider gives one. A home has a /56 or a /48 of its own, hundreds of /64s
+ * and more, and by the /64 each would be another connection.
+ */
+const GROUPS = 3
 
-/** The connection `address` is of: an IPv4 address itself, or the /64 of an IPv6 one, whose rest a device chooses anew. */
+/** The connection `address` is of: an IPv4 address itself, or the /48 of an IPv6 one, whose rest is its holder's to choose. */
 export function connectionOf(address: string): string {
   if (!address.includes(':')) return address
   const [head = '', tail] = address.toLowerCase().split('::')

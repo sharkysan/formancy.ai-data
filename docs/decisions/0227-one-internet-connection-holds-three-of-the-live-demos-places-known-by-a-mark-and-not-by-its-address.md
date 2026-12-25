@@ -8,11 +8,13 @@
   starts nothing and says so, the browser that has a server signs in to it again, and
   another address is let in (watched failing with the address not handed to the count);
   the count holds a mark and never the address, and nothing once the last server ends
-  (watched failing with the address for its mark).
+  (watched failing with the address for its mark); a request that finds the server
+  before ended gives back no place taken since, and a place the count had given up comes
+  back as its connection's (each watched failing without its rule).
   `apps/live-demo/src/worker/places.test.ts` holds the rule alone and
   `connection.test.ts` what a connection is and its mark. Not held: that Cloudflare
-  writes `cf-connecting-ip` over whatever a client sent, which is its documentation's
-  word.
+  writes `cf-connecting-ip` over whatever a client sent, and that nothing else reaches
+  the count while a mark is made, both its documentation's word.
 
 ## Context
 
@@ -31,12 +33,15 @@ zone counts over ten seconds on a free plan, as Cloudflare's documentation was r
 `demo-connection-full`. Whoever has a server signs in to it again, whatever their
 connection holds, since their cookie names it.
 
-**A connection is an IPv4 address, or the /64 of an IPv6 one.** A device chooses the
-rest of an IPv6 address itself, and a new one as it likes.
+**A connection is an IPv4 address, or the /48 of an IPv6 one**, the most a provider gives
+one customer. A device chooses the last half of its address itself, and a home has
+hundreds of /64s or more: counted by the /64, each would hold three places.
 
 **What is kept is a mark and not the address**: an HMAC of the connection under a secret
-of the count's own, made with the first place taken. Mark and place go together, a few
-minutes after the server was last used, and the secret with the last place. The address
+of the count's own, made with the first place taken. The count forgets the mark with the
+place, a few minutes after the server was last used and little more than an hour after it
+started, and the secret with the last place. The visitor's own Durable Object holds the
+mark too, to say it with each use, and forgets it when its server ends. The address
 is in no log of the Worker's and reaches no container, as before.
 
 **The page says so before a sign-in**: how many servers a connection may have, and what is
@@ -51,6 +56,8 @@ kept for it.
 **What it costs.**
 - The fourth person behind one address, in an office or on a train, is refused while three
   servers run there, though places are free.
+- Two strangers whose provider puts both in one /48, as a mobile network may, count as
+  one connection, as two behind one IPv4 address do.
 - Whoever has several connections has several times three.
 - Something made of a visitor's address is kept, for as long as their place is. Who could
   read the count's storage, secret and marks both, could try every IPv4 address and find
