@@ -39,18 +39,24 @@ export interface StateSteps {
 /**
  * Where a renderer draws the steps: under `field`, in the place it gives a
  * host there (formancy.ai 0233), an empty element handed to `at` while the
- * field is drawn, and null once it is not. The page draws into it.
+ * field is drawn, and null once it is not. The page draws into it. It is
+ * there while `shown` says so, asked again whenever `watch` tells: an empty
+ * place is a gap under the field, so there is none before the form offers
+ * its first step (0220).
  */
 export interface StepPlace {
   field: string
   at: (place: HTMLElement | null) => void
+  shown: () => boolean
+  watch: (listener: () => void) => () => void
 }
 
 /**
  * The steps of a record `stored` as it is, whose form is `drawn` so: each
  * move `moves` names from its state, in the policy's order, that the drawn
- * field can answer -- after a save the form keeps the choice it was opened
- * with (0127). Null where there is none, or more than `MOST_STEPS`.
+ * field can answer -- with something typed since a save the form still
+ * draws the state it was in before it (0220). Null where there is none, or
+ * more than `MOST_STEPS`.
  */
 export function stepsFrom(moves: PublishedForm['moves'], drawn: FormSchema, stored: Readonly<Record<string, unknown>>): StateSteps | null {
   const from = stateOf(moves, stored)

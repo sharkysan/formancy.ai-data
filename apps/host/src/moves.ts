@@ -8,7 +8,7 @@ import { disableFields } from './widgets.js'
  * may make (`PublishedForm.moves`), and the host's copy of the form draws
  * the field as a choice of where it may go from where the record is: the
  * state it holds, first, and each it may move to. With nowhere to go it is
- * drawn disabled, as a field nothing writes. A new record starts from
+ * that one state, disabled, as a field nothing writes. A new record starts from
  * nothing: a choice of the states a create may start it in, or disabled,
  * left to the column's default, where none is listed for this person. A
  * whole number held to moves keeps its box, and is only disabled where it
@@ -71,22 +71,28 @@ export function labelOf(moves: NonNullable<PublishedForm['moves']>, state: strin
   return moves.labels.find((entry) => entry.state === state)?.label ?? state
 }
 
-/** The state field drawn as a choice of `states` by `moves`' labels, or disabled where it `goes` nowhere; `defaults`, a new record's, keeps the field's default. */
+/**
+ * The state field drawn as a choice of `states` by `moves`' labels, disabled
+ * where it `goes` nowhere, and a choice there too: a form that follows its
+ * record to such a state (0220) keeps the control it has, since Angular's
+ * renderer chooses one once. `defaults`, a new record's, keeps the field's
+ * default.
+ */
 function drawnAs(form: FormSchema, moves: NonNullable<PublishedForm['moves']>, states: readonly string[], goes: boolean, defaults: boolean): FormSchema {
   const field = form.model.fields.find((candidate) => candidate.key === moves.field)
   if (field === undefined) return form
-  if (!goes) return disableFields(form, [field.key])
   // A whole number's state keeps its number box: a choice answers text, which its codec would read as another value.
   // A select of the values a check lists already answers text, a whole number's too (0152), and is drawn as the moves like a box.
-  if (field.type !== 'text' && !(field.type === 'select' && field.options !== undefined)) return form
+  if (field.type !== 'text' && !(field.type === 'select' && field.options !== undefined)) return goes ? form : disableFields(form, [field.key])
   const choice = {
     key: field.key,
     type: 'select' as const,
     ...(field.label === undefined ? {} : { label: field.label }),
     ...(field.description === undefined ? {} : { description: field.description }),
     ...(field.required === undefined ? {} : { required: field.required }),
-    ...(defaults && field.default !== undefined ? { default: field.default } : {}),
+    ...(defaults && goes && field.default !== undefined ? { default: field.default } : {}),
     options: states.map((state) => ({ value: state, label: labelOf(moves, state) })),
   }
-  return { ...form, model: { ...form.model, fields: form.model.fields.map((candidate) => (candidate === field ? choice : candidate)) } }
+  const drawn = { ...form, model: { ...form.model, fields: form.model.fields.map((candidate) => (candidate === field ? choice : candidate)) } }
+  return goes ? drawn : disableFields(drawn, [field.key])
 }

@@ -11,7 +11,7 @@ import { passOverSecondPress } from './second-press.js'
 import { SAVING } from './session.js'
 import type { Session } from './session.js'
 import { stepAnswer, stepLabel, stepLead, stepQuestion, stepSaid, stepsFrom } from './state-step.js'
-import type { StateStep, StateSteps } from './state-step.js'
+import type { StateStep, StateSteps, StepPlace } from './state-step.js'
 
 /** What a pane's record offers now, as one value: its steps, the state it stands in, whether a save would carry other work with a step, and whether a save is out. */
 interface StepsNow {
@@ -43,17 +43,35 @@ export function stepsNow(session: Session, engine: FormEngine): StateSteps | nul
   return disabled || readOnly ? null : stepsFrom(moves, engine.schema(), session.saved().answers)
 }
 
-/** `stepsNow` and what its words rest on, read again at every change of the form, the session and its rows; the page draws again only where one of them says something else. */
+/** `listener` told of every change of the form, the session and its rows, which `stepsNow` and what its words rest on are read from. */
+function watch(session: Session, engine: FormEngine, listener: () => void): () => void {
+  const offs = [engine.subscribe(listener), session.watch(listener)]
+  return () => {
+    for (const off of offs) off()
+  }
+}
+
+/**
+ * The place a renderer keeps for the steps of `session`'s form, handed to
+ * `at`; undefined where no state is held to moves. There from the first step
+ * the form offers, for as long as the form is open: what is said of the last
+ * step is said there, in a state that has none.
+ */
+export function stepPlace(session: Session, engine: FormEngine, at: StepPlace['at']): StepPlace | undefined {
+  const { moves } = session.definition
+  if (moves === null) return undefined
+  let shown = false
+  return {
+    field: moves.field,
+    at,
+    shown: () => (shown ||= stepsNow(session, engine) !== null),
+    watch: (listener) => watch(session, engine, listener),
+  }
+}
+
+/** `stepsNow` and what its words rest on, read again at every change of them; the page draws again only where one of them says something else. */
 function useStepsNow(session: Session, engine: FormEngine): StepsNow {
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const offs = [engine.subscribe(listener), session.watch(listener)]
-      return () => {
-        for (const off of offs) off()
-      }
-    },
-    [engine, session],
-  )
+  const subscribe = useCallback((listener: () => void) => watch(session, engine, listener), [engine, session])
   const said = useSyncExternalStore(subscribe, () =>
     JSON.stringify({
       steps: stepsNow(session, engine),
@@ -87,15 +105,16 @@ function useStepsNow(session: Session, engine: FormEngine): StepsNow {
  * it is and does nothing, so a second press lands on nothing that moved up.
  * The second press of a double press does nothing wherever it lands, on a
  * question the browser scrolled into view or on the step the record offers
- * next (second-press.ts), nor does one whose first press was elsewhere
- * (`detail`), nor a key held down.
+ * next, in the same place (second-press.ts), nor does one whose first press
+ * was elsewhere (`detail`), nor a key held down.
  *
- * **What was done is said where the button was**, "Marked as placed.", for
- * as long as it is true: until the state is chosen anew, the save taken
- * back, or the record opened again. It is heard on the pane's line and the
- * last save's, so here it is only read, and is a place for the keyboard once
- * its button has gone -- on the state's select, Arrow Down would move the
- * record on.
+ * **What a step does is said under the buttons**, so that nothing a pointer
+ * is on moves for it: "Saving…" while its save is out, which the pane says
+ * too, off the screen of a phone; then "Marked as placed.", for as long as
+ * it is true -- until the state is chosen anew, the save taken back, or the
+ * record opened again. Both are heard on the pane's line, so here they are
+ * only read; and the sentence is a place for the keyboard once its button
+ * has gone -- on the state's select, Arrow Down would move the record on.
  *
  * `onStep` is the pane's: it saves, and says what a save says. A step that
  * was not stored leaves the keyboard on its button, unless a notice or the
@@ -122,13 +141,15 @@ export function StepRegion({
   const now = useStepsNow(session, engine)
   /** The state asked about, while its question is on the page. */
   const [asked, setAsked] = useState<string | null>(null)
-  /** What was drawn as the step was taken, until its save is answered: the form holds the new state by then, and offers nothing. */
+  /** What was drawn as the step was taken, until its save is answered: the form holds the new state meanwhile, and offers nothing. */
   const [taken, setTaken] = useState<StepsNow | null>(null)
   /** The last step stored, and the field it moved. */
   const [stored, setStored] = useState<(Pick<StateStep, 'to' | 'label'> & { field: string }) | null>(null)
   const { steps, stands, carries, saving } = taken ?? now
   const step = steps?.steps.find(({ to }) => to === asked)
   const sending = taken !== null
+  /** What is said under the buttons: a step's own save out, but for one its question says it of; or the step last stored, while that is true. */
+  const said = sending && step === undefined ? SAVING : stored !== null && stored.to === stands ? stepSaid(stored.label) : null
   const region = useRef<HTMLDivElement>(null)
   const sentence = useRef<HTMLParagraphElement>(null)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
@@ -141,7 +162,7 @@ export function StepRegion({
   }
   useEffect(() => () => passing.current?.(), [])
 
-  /** The keyboard given back once what held it has gone: to the step's button, or, no longer offered, to what is said in its place, or to the state's control. */
+  /** The keyboard given back once what held it has gone: to the step's button, or, no longer offered, to what is said under it, or to the state's control. */
   const back = useCallback(
     (field: string, to: string): void =>
       after(() => {
@@ -186,14 +207,14 @@ export function StepRegion({
     }
   }
 
-  /** A step's button pressed, the browser counting it as the `count`th press there. */
+  /** A step's button pressed, the browser counting it as the `count`th press there: a second one began elsewhere, on a row or on Save, before the button was. */
   const press = (field: string, pressed: StateStep, count: number): void => {
-    if (sending) return
+    if (sending || count > 1) return
     if (!pressed.returns || saving) {
       passOver()
       setAsked(pressed.to)
       after(() => region.current?.focus())
-    } else if (count <= 1) {
+    } else {
       // The other step's question goes, or it would say that its own is being saved; and Safari gives a button pressed with the mouse no keyboard.
       setAsked(null)
       buttons.current.get(pressed.to)?.focus()
@@ -203,11 +224,6 @@ export function StepRegion({
 
   return createPortal(
     <>
-      {stored === null || stored.to !== stands ? null : (
-        <p tabIndex={-1} ref={sentence}>
-          {stepSaid(stored.label)}
-        </p>
-      )}
       {steps?.steps.map((each) => (
         <Fragment key={each.to}>
           <button
@@ -227,6 +243,11 @@ export function StepRegion({
           </button>{' '}
         </Fragment>
       ))}
+      {said === null ? null : (
+        <p tabIndex={-1} ref={sentence}>
+          {said}
+        </p>
+      )}
       {steps === null || step === undefined ? null : (
         <StepQuestion
           step={step}

@@ -176,12 +176,12 @@ only enforcement is "we remember" says so plainly.
 | [0119](0119-a-fields-help-text-is-presentation-the-studio-edits.md) | A field's help text is presentation the studio edits, carried by its column through a regeneration | accepted |
 | [0120](0120-a-whole-number-field-refuses-a-fraction-in-the-browser.md) | A whole-number field refuses a fraction in the browser, as the server does | accepted |
 | [0121](0121-a-postgres-lookups-cancel-is-sent-again-while-a-delivered-one-leaves-it-running.md) | A PostgreSQL lookup's cancel is sent again while a delivered one leaves its statement running | accepted; extended by 0198 |
-| [0122](0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md) | A host page draws a saved record for the update it may send, and a new one for the create | accepted; extended by 0127, 0179, 0180 |
+| [0122](0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md) | A host page draws a saved record for the update it may send, and a new one for the create | accepted; extended by 0127, 0179, 0180; amended by 0220 |
 | [0123](0123-an-administrator-chooses-the-fields-a-forms-filter-panel-offers.md) | An administrator chooses the fields a form's Filter panel offers | accepted; amended by 0134, 0135 |
 | [0124](0124-a-list-view-may-be-offered-to-some-roles-and-open-their-grids.md) | A list view may be offered to some roles, and open their grids | accepted; amended by 0125 |
 | [0125](0125-a-list-view-may-count-days-from-today-and-compare-with-the-signed-in-persons-attribute.md) | A list view may count days from today and compare with the signed-in person's attribute | accepted |
 | [0126](0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md) | A person keeps their own list views, on the server, for themselves alone | accepted; amended by 0128, 0196 |
-| [0127](0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md) | A host page draws a state field as the moves its person may make | accepted; amended by 0129, 0152; extended by 0149, 0170, 0213 |
+| [0127](0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md) | A host page draws a state field as the moves its person may make | accepted; amended by 0129, 0152; extended by 0149, 0170, 0213; amended by 0220 |
 | [0128](0128-the-grids-of-an-open-form-share-a-persons-own-views.md) | The grids of an open form share a person's own views | accepted |
 | [0129](0129-an-administrator-labels-a-state-fields-states.md) | An administrator labels a state field's states | accepted |
 | [0130](0130-a-filters-range-may-leave-out-either-bounds-own-value.md) | A filter's range may leave out either bound's own value | accepted |
@@ -274,4 +274,4 @@ only enforcement is "we remember" says so plainly.
 | [0217](0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md) | The last save is said in sight of who made it, on both pages, and an ordinary second save takes it back until the next thing is done | accepted; amended by 0218 |
 | [0218](0218-the-host-page-calls-a-record-what-the-list-calls-it.md) | The host page calls a record what the list calls it: its key, "Order 38", and its token only in what is sent, kept and read back | accepted |
 | [0219](0219-the-readme-and-the-demo-say-whose-the-name-is-in-formancys-words.md) | The README and the live demo's foot say whose the name is, in formancy.ai's sentence, by country and never by ® | accepted |
-| [0220](0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md) | A step with a way back is taken at once, by one press, with Undo after it; one without asks first; and what was done is said where its button was, with the keyboard there | accepted |
+| [0220](0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md) | A step with a way back is taken at once, by one press, with Undo after it, and one without asks first; and after a save that moved its record the form offers what the state it is in does | accepted |

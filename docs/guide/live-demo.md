@@ -35,9 +35,9 @@ one with its lines and deliveries in tabs beside it, find a customer with
 the typeahead, change an order, add one with a line and delete it again. A
 placed order offers Mark as shipped under its status, which asks first since a
 shipped one stays shipped, and Mark as draft, which one press does and Undo
-takes back
+takes back; a draft placed there is shipped without opening it again
 ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
-[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
+[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
 An order offers only active customers, while an older order of a customer
 no longer active still names it and saves
 ([0192](../decisions/0192-the-live-demos-order-offers-only-active-customers.md)). As

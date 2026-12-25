@@ -149,9 +149,10 @@ get*](../../README.md#what-you-get) is the short version, and
   One or two moves are buttons under it too, which save the record with
   whatever is typed into it: "Mark as placed" by one press, with Undo after
   it, where the policy lets the person move the record straight back, and
-  "Mark as shipped" after a question where it does not
+  "Mark as shipped" after a question where it does not. The form then offers
+  the moves of the state the record is in, without being opened again
   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
-  [0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
+  [0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
 - **The host page calls a record what the list calls it**: "Order 38",
   "Order line 1, 2", in every heading, question, line and button, and never
   by the token a request carries. `recordKey` of `@formancy/data-client`

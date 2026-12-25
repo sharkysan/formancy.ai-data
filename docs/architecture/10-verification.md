@@ -633,15 +633,19 @@ on both pages and under both renderers (`last-save-line.test.tsx`). What the
 engines store of an Undo (`take-back-page.test.tsx`) and the browser's walk
 over one had their first run in CI.
 
-A step taken at once ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md))
+A step taken at once ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md))
 was written on 2026-12-25 without a database. What needs none ran and was
 watched failing, each rule broken on its own: which step is taken by one press
 and which asks, what a second press does, where the keyboard is and what is said
 after each answer, under both renderers
 (`apps/host/src/step-region.test.tsx`), and a step and its Undo on the page
-itself over records from memory (`last-save-line.test.tsx`). The step and its
-way back on both engines (`next-step.test.tsx`) and the browser's walk over
-them had their first run in CI.
+itself over records from memory (`last-save-line.test.tsx`). So was the form
+that follows its record's state: after which saves and which not, and that it is
+the same engine to whoever holds it (`drawn-form.test.ts`), and that both
+renderers offer the state's moves on the elements they had and ask for nothing
+(`step-region.test.tsx`), from its row in the grid too. The step, its way back
+and the step after it on both engines (`next-step.test.tsx`, `moves.test.tsx`)
+and the browser's walk over them had their first run in CI.
 
 What the page calls a record
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md))
@@ -1167,9 +1171,12 @@ what is said of one, and when a step taken with a note typed does not leave both
 the keyboard on what is said where it was; and, of a step with a way back, when
 a double press does not take it, takes it and the step back too, or leaves the
 keyboard elsewhere, and when Ctrl+Z there does not take it back in the database
-and leave the keyboard on the step (`apps/host/scripts/browser/stepping.mjs`,
+and leave the keyboard on the step; and, of an order moved by Save in the Angular
+paper, when its form does not offer what the state it is in does, draws another
+Save than the one that has the keyboard or is shorter meanwhile, or when the step
+after it cannot be taken there (`apps/host/scripts/browser/stepping.mjs`,
 [0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
-[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
+[0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
 It fails when the line that says what was saved is not in the window, or moves
 Save as it arrives but clear of itself, when a double press on Save, or the
 second of one on Undo, takes the save back, when one Tab from Save or from the

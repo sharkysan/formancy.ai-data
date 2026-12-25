@@ -3528,11 +3528,11 @@
       ]
     },
     "0122": {
-      "reviewed": "sha256:08f0773665d002bcda0b4436b5db60c530a1f2d920bed739fdb74f1f7bb511a7",
+      "reviewed": "sha256:213716759b3ef6faba25d21278ba3c834c65862ef5defa82c2d7f95798c207ab",
       "limitations": [
         {
           "area": "host",
-          "says": "On a record just created in the form, a field written on create only is drawn writable until the record is opened again, and the server refuses a changed one after Save.",
+          "says": "On a record just created in a form that holds no state to moves, a field written on create only is drawn writable until the record is opened again, and the server refuses a changed one after Save.",
           "heldBy": "apps/host/src/session-work.test.ts"
         }
       ]
@@ -3630,11 +3630,12 @@
       ]
     },
     "0127": {
-      "reviewed": "sha256:10efe8fc0189ae891f72d131ddb9d0318a37f5b9cc55fd4284de481fb31d0cb2",
+      "reviewed": "sha256:4ce02dbd5e4b226dc740cf129febc4bde079f1ed9fbfdfe7d0545fa5020d8f06",
       "limitations": [
         {
           "area": "host",
-          "says": "A state field's choice is drawn when the record is opened: after a save the form keeps that choice, and the next move is offered once the record is opened again."
+          "says": "After a save that moved a record's state, a form with something typed since keeps the choice of the state the record has left until that is saved, or the record is opened again.",
+          "heldBy": "apps/host/src/drawn-form.test.ts"
         },
         {
           "area": "host",
@@ -6257,7 +6258,7 @@
       "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
     },
     "0213": {
-      "reviewed": "sha256:e12a6510111f1f20cba723c622c8c34a957f40094675ba4f08070985df486cdb",
+      "reviewed": "sha256:a75aabf41d9dd3f6d7969b7628d4aeb25fd520cd8109e609fba96ee9bd7ccb27",
       "limitations": [
         {
           "area": "host",
@@ -6274,7 +6275,7 @@
         },
         {
           "area": "host",
-          "says": "A record that may move to more than two states offers no step, and after a step the next one is offered once the record is opened again.",
+          "says": "A record that may move to more than two states offers no step.",
           "heldBy": "apps/host/src/state-step.test.ts"
         },
         {
@@ -6397,7 +6398,7 @@
       "none": "It says whose the name is and changes nothing a person can do with the product; that the sentence is changed by hand is the maintainer's to bear."
     },
     "0220": {
-      "reviewed": "sha256:3218df9bdace0aeefc6d45e3a4614e47b1ed936ba5b5e2f36e47eef22f36b82e",
+      "reviewed": "sha256:101869ef6e0faec29cfec0c2c51f7c93600db083cf3e5997b3cbed403ef50783",
       "limitations": [
         {
           "area": "host",
@@ -6415,8 +6416,23 @@
         },
         {
           "area": "host",
-          "says": "What is said where a step was is no live region: who has left its button by then hears the form's line and the last save's, and not that sentence.",
+          "says": "What is said under a step's button is no live region: who has left the button by then hears the form's line and the last save's, and not that sentence.",
           "heldBy": "apps/host/src/step-region.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Once a step is stored the next one stands where it was pressed: a second press slower than the browser's double press takes that one, which asks first or has its Undo.",
+          "heldBy": "apps/host/src/step-region.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "With both renderers shown, only the form that saved offers the moves of the state the record is in; the other keeps those of the state it was opened in until the record is opened again.",
+          "heldBy": "apps/host/src/next-step.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A next version just created, and a record created by a person who may not update it, keep the state field they were created with until the record is opened again.",
+          "heldBy": "apps/host/src/drawn-form.test.ts"
         }
       ]
     }

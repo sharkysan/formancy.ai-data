@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, viewChild } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core'
 import type { ElementRef, TemplateRef } from '@angular/core'
 import { FormancyErrorSummary, FormancyForm, injectEngine } from '@formancy/angular'
 import type { FormancyFieldAddition, FormancyFieldAdditionContext, FormancyFieldBeside, FormancyFieldBesideContext } from '@formancy/angular'
@@ -32,8 +32,8 @@ import type { BesideOpen, OpenChoice } from './lookup-opens.js'
  *
  * Under the field the step names, the record's state, the `#steps`
  * template: an empty element, handed to the page while the field is drawn,
- * which the page draws the record's next steps into (0213), as it does into
- * the React half's.
+ * which the page draws the record's next steps into (0213), once it says
+ * there is one (0220), as it does into the React half's.
  *
  * **This file holds the component and nothing else**, for the reason in
  * angular-save.ts.
@@ -53,22 +53,27 @@ export class HostAngularForm {
   protected readonly glyph = OPEN_GLYPH
   private readonly offer = inject(HOST_OFFER)
   private readonly step = inject(HOST_STEP)
+  private readonly stepped = signal(this.step?.shown() === true)
   private readonly place = viewChild<ElementRef<HTMLElement>>('place')
   private addition: FormancyFieldAddition | undefined
   private beside: FormancyFieldBeside | undefined
 
   constructor() {
     effect(() => this.step?.at(this.place()?.nativeElement ?? null))
-    inject(DestroyRef).onDestroy(() => this.step?.at(null))
+    const unwatch = this.step?.watch(() => this.stepped.set(this.step?.shown() === true))
+    inject(DestroyRef).onDestroy(() => {
+      unwatch?.()
+      this.step?.at(null)
+    })
   }
 
-  /** The form's field addition, made on first asking and the same function after: `opens` under each lookup the offer names, `steps` under the state the step names, nothing under any other field. */
+  /** The form's field addition, made on first asking and the same function after: `opens` under each lookup the offer names, `steps` under the state the step names once there is one, nothing under any other field. */
   protected additionOf(opens: TemplateRef<FormancyFieldAdditionContext>, steps: TemplateRef<FormancyFieldAdditionContext>): FormancyFieldAddition | undefined {
     const { offer, step } = this
     if (offer === null && step === null) return undefined
     if (this.addition === undefined) {
       const named = new Set(offer?.opens.map((each) => each.field))
-      this.addition = (path) => (path === step?.field ? steps : named.has(path) ? opens : null)
+      this.addition = (path) => (path === step?.field ? (this.stepped() ? steps : null) : named.has(path) ? opens : null)
     }
     return this.addition
   }

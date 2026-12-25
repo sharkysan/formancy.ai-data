@@ -474,9 +474,14 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    that choice too: at its press where `moves` holds a move straight back,
    and once its question is answered where it holds none, the page sets the
    state in the form and submits it, so what goes is the same `update`; a step for which
-   the form or the session sent nothing puts the state back
+   the form or the session sent nothing puts the state back.
+   Once a save, a create or an Undo has left the record in another state, with
+   nothing typed since, the session draws its form from the answer it holds, over
+   the copy for that state, and puts that engine behind the one the page has:
+   nothing is asked, and only the fields that differ are drawn
+   (`apps/host/src/drawn-form.ts`)
    ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
-   [0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-what-was-done-is-said-where-its-button-was.md)).
+   [0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
    `routes/write-once.ts` lets a write run the first time its id arrives;
    a later arrival gets that answer, audited `repeated`.
    `GET /v1/forms/:id` serves the form with the defaults this person's

@@ -6,7 +6,7 @@ import type { FieldDef, FormSchema } from '@formancy/spec'
 import type { Said } from './leave.js'
 import { reachedFrom, withMovesOver } from './moves.js'
 import { words } from './running.js'
-import { CAPABILITIES } from './session.js'
+import { CAPABILITIES } from './drawn-form.js'
 import type { Renderer } from './session.js'
 import { onlyFields } from './widgets.js'
 

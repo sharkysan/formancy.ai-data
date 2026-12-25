@@ -1,6 +1,7 @@
 // A record's next step beside its state in the browser (0213, 0220), on the
 // action order the plane publishes, whose status its clerk moves from open
-// to closed, for good, and from open to held and back.
+// to closed, for good, and from open to held and back, or on to dropped, for
+// good too.
 //
 // The step to closed asks: the button under Status in each renderer's paper,
 // with no rule of host.css selecting anything there; a double press on it,
@@ -18,6 +19,13 @@
 // takes nothing. From the sentence Ctrl+Z takes the step back, in the
 // database too, and the keyboard is on the step, offered again.
 //
+// The form follows its order: held by its select and Save, in the Angular
+// paper, whose renderer chooses each field's control once, it offers what a
+// held order may do, on the paper it had: the keyboard on the very Save it
+// pressed, and the paper never shorter meanwhile, as one drawn anew would be,
+// with the page under it scrolled away. Dropped from there without being
+// opened again, the order offers nothing.
+//
 // Each state is measured by the gate's `measured` on the way, colour
 // contrast and target size among it.
 //
@@ -27,13 +35,22 @@
 
 import { open } from './acting.mjs'
 import { landsOn } from './deleting.mjs'
-import { focusedOn, until, WITHIN } from './measure.mjs'
+import { describeFocus, focusedOn, until, WITHIN } from './measure.mjs'
 import { ACTION_ORDER, FORM, STATE_WORDS } from './plane.mjs'
 import { rulesReaching } from './styles.mjs'
 import { carryOn } from './workspace.mjs'
 
 const formLink = (page, id) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${id}`, exact: true })
 const paper = (page, name) => page.getByRole('region', { name, exact: true }).getByRole('form', { name: `Order, ${name}`, exact: true })
+const status = (page, name) => paper(page, name).getByRole('combobox', { name: /^Status\b/ })
+/** The states Status offers, but the empty one a choice starts with. */
+const states = async (page, name) =>
+  (
+    await status(page, name)
+      .locator('option')
+      .evaluateAll((options) => options.map(({ value }) => value))
+  ).filter((value) => value !== '')
+const sameStates = (found, wanted) => found.join() === wanted.join()
 const button = (page, name, words) => paper(page, name).getByRole('button', { name: words, exact: true })
 const question = (page, name, words) => paper(page, name).getByRole('region', { name: `${name} ${words}?`, exact: true })
 /** What is said where a step was, once the record is stored in the state it moved to. */
@@ -52,6 +69,7 @@ const MARK = `Mark as ${closed}`
 const SAVE_AND_MARK = `Save and mark as ${closed}`
 const HOLD = `Mark as ${STATE_WORDS.held.toLowerCase()}`
 const REOPEN = `Mark as ${STATE_WORDS.open.toLowerCase()}`
+const DROP = `Mark as ${STATE_WORDS.dropped.toLowerCase()}`
 
 /** The states, in order; `run` holds this width's pass. */
 export function stepJourney(plane, { check }, run) {
@@ -158,6 +176,53 @@ export function stepJourney(plane, { check }, run) {
         await until(async () => (await plane.actionOrderOf(at.returning)).status === 'open', 'Ctrl+Z never took the step back')
         check('Ctrl+Z takes the step back: the keyboard is on the step, offered again', await landsOn(page, button(page, 'React', HOLD)))
         check('and nothing is said of it any more', (await said(page, 'React', 'held').count()) === 0 ? null : 'it still says that the order is held')
+      },
+    ],
+    [
+      'An order held by Save, whose form follows it',
+      async (page) => {
+        // Opened again: under Both the Angular form is still at the version the React one's step moved on from.
+        await open(page, at.returning)
+        const save = paper(page, 'Angular').getByRole('button', { name: 'Save', exact: true })
+        const pressed = await save.elementHandle()
+        await until(
+          async () => sameStates(await states(page, 'Angular'), ['open', 'closed', 'held']),
+          'the Angular Status never offered an open order’s states',
+        )
+        await status(page, 'Angular').selectOption('held')
+        await save.focus()
+        await paper(page, 'Angular').evaluate((sheet) => {
+          window.heights = [sheet.offsetHeight]
+          new ResizeObserver(() => window.heights.push(sheet.offsetHeight)).observe(sheet)
+        })
+        await page.keyboard.press('Enter')
+        await until(async () => (await plane.actionOrderOf(at.returning)).status === 'held', 'Save never held the order')
+        await button(page, 'Angular', DROP).waitFor(WITHIN)
+        check(
+          'an order held by Save: its form offers what a held order may do, opened by nobody again',
+          sameStates(await states(page, 'Angular'), ['held', 'open', 'dropped']) && (await button(page, 'Angular', REOPEN).count()) === 1
+            ? null
+            : `Status offers ${JSON.stringify(await states(page, 'Angular'))}`,
+        )
+        const kept = await pressed.evaluate((element) => element === document.activeElement)
+        check('the keyboard is on the very Save it pressed', kept ? null : `the focus is on ${await describeFocus(page)}`)
+        const heights = await page.evaluate(() => window.heights)
+        check('and the paper was never shorter meanwhile', Math.min(...heights) >= heights[0] ? null : `its heights were ${heights.join(', ')}`)
+      },
+    ],
+    [
+      'An order dropped from there',
+      async (page) => {
+        await button(page, 'Angular', DROP).click()
+        await question(page, 'Angular', DROP).waitFor(WITHIN)
+        await button(page, 'Angular', `Mark it as ${STATE_WORDS.dropped.toLowerCase()}`).click()
+        await until(async () => (await plane.actionOrderOf(at.returning)).status === 'dropped', 'the step never dropped the order')
+        check('a second step, the order not opened again: the keyboard is on what is said of it', await landsOn(page, said(page, 'Angular', 'dropped')))
+        const left = await states(page, 'Angular')
+        check(
+          'and a state with nowhere to go offers itself alone, unavailable',
+          sameStates(left, ['dropped']) && (await status(page, 'Angular').isDisabled()) ? null : `Status offers ${JSON.stringify(left)}`,
+        )
       },
     ],
     [

@@ -14,9 +14,8 @@ import { ReactForm } from './react-form.js'
 import { ServerDid } from './server-did.js'
 import { SAVING } from './session.js'
 import type { SaveResult, Session, Submitted } from './session.js'
-import type { StepPlace } from './state-step.js'
 import { useSteadyOffer } from './steady-offer.js'
-import { StepRegion, stepsNow } from './step-region.js'
+import { stepPlace, StepRegion } from './step-region.js'
 import { TAKEN_BACK } from './take-back.js'
 import { UnknownNotice } from './unknown-notice.js'
 import { DECLINED_BY, NoticeHeading } from './words.js'
@@ -59,7 +58,9 @@ type Notice = { kind: 'stale' | 'refused' | 'declined' | 'unknown'; message: str
  * everything below the saved line is keyed by how many times the session has
  * opened one: Load, New and "Load the saved record" start that part again --
  * a new engine, and in Angular a new application -- and a save, which keeps
- * the engine, does not.
+ * the engine, does not. One that moved the record's state has the form
+ * offer what that state does, in place (0220): the engine is the same to
+ * everything here, and what of the paper is the same is left as it is.
  *
  * What a save the server answered says -- "Saved.", "Created record …" --
  * is drawn in the room's teal for a moment (0146), a state's move among
@@ -311,12 +312,9 @@ function PaneBody({
     setNotice({ kind, message, n: opened.current, ...(keep ? { keep: true as const } : {}), ...(quiet ? { quiet: true as const } : {}) })
   }
   const [sheet, setSheet] = useState<HTMLFormElement | null>(null)
-  // Where the steps of the record's state are drawn (0213): decided as the form is opened, like the choice its state is drawn as (0127).
+  // Where the steps of the record's state are drawn (0213).
   const [stepsIn, setStepsIn] = useState<HTMLElement | null>(null)
-  const place = useMemo<StepPlace | undefined>(() => {
-    const steps = stepsNow(session, engine)
-    return steps === null ? undefined : { field: steps.field, at: setStepsIn }
-  }, [session, engine])
+  const place = useMemo(() => stepPlace(session, engine, setStepsIn), [session, engine])
   const noticeRef = useRef<HTMLDivElement>(null)
   const noticeId = `${headingId}-notice`
 

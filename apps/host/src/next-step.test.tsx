@@ -79,6 +79,13 @@ async function stored({ formId }: Engine, record: string): Promise<{ status: unk
 /** A step's button in a renderer's paper, once it is drawn. */
 const step = (renderer: RendererName, name: string): Promise<HTMLElement> => within(paper(renderer)).findByRole('button', { name }, ARRIVES)
 
+/** The states Status offers in a renderer's paper: every option but the empty one a choice starts with. */
+const states = (renderer: RendererName): string[] =>
+  within(control(renderer, 'Status'))
+    .getAllByRole<HTMLOptionElement>('option')
+    .map(({ value }) => value)
+    .filter((value) => value !== '')
+
 /** The writes of a record the page has sent since `from` requests were. */
 const writes = (from: number): string[] =>
   plane.sent
@@ -95,11 +102,12 @@ async function take(user: User, renderer: RendererName, button: string, yes: str
 }
 
 describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
-  // The typed note and the new state in one update, stored once; then, the
-  // order opened again, a shipped one goes nowhere and offers no step. A
-  // step with a request of its own would leave the note behind, or store
-  // the order in two versions. Not run where it was written: CI's is its
-  // first run.
+  // The typed note and the new state in one update, stored once; then a
+  // shipped order goes nowhere and offers no step, in the form that shipped
+  // it and opened again alike (0220): offered a placed order's choice still,
+  // each of it would be refused. A step with a request of its own would leave
+  // the note behind, or store the order in two versions. Not run where it was
+  // written: CI's is its first run.
   test.each(RENDERERS)('in %s, ships an order with the note typed into it, in one save', async (renderer) => {
     const record = await orderIn('placed', engine)
     const user = await openForm(plane, engine.moves)
@@ -119,6 +127,11 @@ describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
     await said(renderer, /^Saved\.$/)
     expect(writes(before).map((path) => path.slice(path.lastIndexOf('/') + 1))).toEqual(['update'])
     expect(await stored(engine, record)).toEqual({ status: 'shipped', notes: 'leave it at the gate' })
+    await waitFor(
+      () => expect({ disabled: control(renderer, 'Status').disabled, states: states(renderer) }).toEqual({ disabled: true, states: ['shipped'] }),
+      ARRIVES,
+    )
+    expect(within(paper(renderer)).queryByRole('button', { name: /mark as/i })).toBeNull()
 
     await load(user, record)
     await loaded(record)
@@ -153,6 +166,31 @@ describe.each(ENGINES)('a record’s next step on $engine', (engine) => {
     expect((await stored(engine, record)).status).toBe('draft')
     const again = await step(renderer, 'Mark as placed')
     await waitFor(() => expect(document.activeElement).toBe(again), ARRIVES)
+  })
+
+  // Opened as a draft, placed and shipped, the order not opened again
+  // between (0220): each step at the version the one before it left, which
+  // PostgreSQL counts and SQL Server's rowversion does not, and the record not
+  // read again for the form to follow. Not run where it was written: CI's is
+  // its first run.
+  test.each(RENDERERS)('in %s, places an order and ships it, without opening it again', async (renderer) => {
+    const record = await orderIn('draft', engine)
+    const user = await openForm(plane, engine.returning)
+    await load(user, record)
+    await loaded(record)
+    await user.click(await step(renderer, 'Mark as placed'))
+    await step(renderer, 'Mark as shipped')
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${recordKey(record)} (Status). Undo`), ARRIVES)
+    expect(states(renderer)).toEqual(['placed', 'shipped', 'draft'])
+    // The form that did not save stays as it was opened, as after any save.
+    const other = renderer === 'React' ? 'Angular' : 'React'
+    expect(states(other)).toEqual(['draft', 'placed'])
+    expect(await audit()).toEqual([])
+    const before = plane.sent.length
+    await take(user, renderer, 'Mark as shipped', 'Mark it as shipped')
+    await waitFor(() => expect(states(renderer)).toEqual(['shipped']), ARRIVES)
+    expect(plane.sent.slice(before).filter(({ path }) => /\/records\/(update|read)$/.test(path))).toHaveLength(1)
+    expect((await stored(engine, record)).status).toBe('shipped')
   })
 
   // A new order is in no state yet: no step, in either renderer.

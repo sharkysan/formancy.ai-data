@@ -49,7 +49,8 @@ describe.each(ENGINES)('a state field drawn as its moves on $engine', (engine) =
   // column's default, a state a create may start it in, so the choice
   // keeps it (0149). A placed one may stay placed or be shipped, and is
   // shipped by choosing it and pressing Save; a shipped one moves nowhere,
-  // so Status is disabled. Every state is held to axe and a name on every
+  // so Status is disabled, in the form that saved it at once (0220) and in
+  // the other once it is opened again. Every state is held to axe and a name on every
   // control. Watched failing with the session drawing the form as
   // published: Status was a text box. To be watched failing in CI with the
   // copy for a create dropping the defaults of the fields this person
@@ -81,10 +82,12 @@ describe.each(ENGINES)('a state field drawn as its moves on $engine', (engine) =
     await said('React', /^Saved\.$/)
     const read = await plane.clerk.read(engine.formId, record)
     expect(read.ok && read.value.answers['status']).toBe('shipped')
+    await waitFor(() => expect({ states: states('React'), disabled: status('React').disabled }).toEqual({ states: ['shipped'], disabled: true }), ARRIVES)
+    expect({ states: states('Angular'), disabled: status('Angular').disabled }).toEqual({ states: ['placed', 'shipped'], disabled: false })
 
     await load(user, record)
     await loaded(record)
-    // Nowhere to go, the field is the published one, disabled: found by its label, as a text box has no combobox role.
+    // Nowhere to go, it is that one state, disabled.
     await waitFor(() => {
       for (const renderer of RENDERERS)
         expect({ renderer, disabled: control(renderer, 'Status').disabled, value: control(renderer, 'Status').value }).toEqual({
