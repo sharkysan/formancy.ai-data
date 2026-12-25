@@ -49,6 +49,17 @@ which are kept unchanged under a heading of their own below it (0171).
   `k1:38`", which nobody at a desk can read. A test or script that finds the
   page's controls by name needs the new ones, and Record token, which still
   takes `k1:38`, says how one is typed.
+- **A step of a record's state that can be moved back is taken at once**
+  ([0220](docs/decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)):
+  "Mark as placed" by one press, with Undo after it, where the person may make
+  a placed order a draft again. One with no way back still asks. "Marked as
+  placed." then stands under the button, with the keyboard on it and no longer
+  on the state, which Arrow Down changed.
+- **A form offers the moves of the state its record is in after a save too**
+  ([0220](docs/decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)):
+  a placed order is shipped without opening it again, and a shipped one no longer
+  offers draft and placed, which the server refused. A state with nowhere to go
+  is a select of that one state, disabled, where it was a text box.
 - **A row saved in the grid is said on that line**, no longer on the grid's
   own ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),
   a step of a record's state says that it cannot be moved straight back

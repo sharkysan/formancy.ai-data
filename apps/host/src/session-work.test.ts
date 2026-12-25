@@ -166,7 +166,9 @@ describe('a state field drawn as its moves (0127)', () => {
 
   // A saved record's state is a choice of where it is and where this
   // person may move it, its label kept; one it may move nowhere from is
-  // drawn disabled; a new record a choice of where a create may start it.
+  // that one state, disabled, and still a choice (0220): a form that follows
+  // its record there keeps the control it has, which Angular chooses once; a
+  // new record a choice of where a create may start it.
   // Watched failing with the session drawing the form as published: the
   // notes stayed a text box on every record.
   test('draws the state as the moves from where the record is, and disabled where there are none', () => {
@@ -183,7 +185,7 @@ describe('a state field drawn as its moves (0127)', () => {
     })
     expect(disabled(drawn)).toEqual([])
     drawn.open(at('closed'))
-    expect(notes(drawn)?.type).toBe('text')
+    expect(notes(drawn)).toMatchObject({ type: 'select', options: [{ value: 'closed', label: 'closed' }] })
     expect(disabled(drawn)).toEqual(['notes'])
     drawn.open()
     expect(notes(drawn)?.options).toEqual([{ value: 'open', label: 'open' }])

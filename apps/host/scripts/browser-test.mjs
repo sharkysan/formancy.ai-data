@@ -121,8 +121,10 @@
 //     words, said as its own;
 //   - a record's next step beside its state (0213): its button in each
 //     paper; a double press on it asking and taking nothing; its question
-//     taking the keyboard, Keep it the next Tab; and the step taken from the
-//     keyboard with a note typed, both in the database after one save;
+//     taking the keyboard, Keep it the next Tab; the step taken from the
+//     keyboard with a note typed, both in the database after one save; and
+//     one with a way back (0220) taken once by a double press, and back, the
+//     form then offering what the state its order is in does;
 //   - an action over the records chosen (0166): on the action order, the
 //     Records grid's column of boxes first and the bar above it, measured
 //     with a record chosen; a row's box reached by the arrow keys, a real

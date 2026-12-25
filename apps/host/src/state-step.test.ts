@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { PublishedForm } from '@formancy/data-client'
 import type { FormSchema } from '@formancy/spec'
 import { withMoves } from './moves.js'
-import { stepAnswer, stepLabel, stepLead, stepQuestion, stepsFrom } from './state-step.js'
+import { stepAnswer, stepLabel, stepLead, stepQuestion, stepSaid, stepsFrom } from './state-step.js'
 
 /*
  * Which steps a record's state offers beside its field, and what each says
@@ -59,8 +59,9 @@ describe('the steps a state offers', () => {
     expect(at('draft')).toEqual({ field: 'status', from: 'draft', steps: [{ to: 'placed', answer: 'placed', label: 'Placed', returns: false }] })
   })
 
-  // Whether the person may move it straight back, which its question says
-  // where they may not: an Undo of that save is not offered either (0217).
+  // Whether the person may move it straight back: one they may is taken by
+  // its one press (0220), so a step read wrongly as returning would ship an
+  // order nobody was asked about, with no Undo after it (0217).
   test('know whether there is a move back', () => {
     const back: Moves = { ...MOVES, moves: [...MOVES.moves, { from: 'placed', to: 'draft' }, { from: 'cancelled', to: 'placed' }] }
     expect(at('draft', back)?.steps.map(({ to, returns }) => [to, returns])).toEqual([['placed', true]])
@@ -136,6 +137,12 @@ describe('what a step says', () => {
       'Save and mark as shipped?',
       'Save and mark it as shipped',
     ])
+  })
+
+  // Said where the button was, once the record is stored there (0220), of
+  // the state alone: what else went is on the line of the last save.
+  test('says where the record is now, once it is stored', () => {
+    expect([stepSaid('Shipped'), stepSaid('QA passed')]).toEqual(['Marked as shipped.', 'Marked as QA passed.'])
   })
 
   // The label's own words inside a sentence: its first letter small, but

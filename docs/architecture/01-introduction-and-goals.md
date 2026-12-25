@@ -215,8 +215,10 @@ each new one a sentence or two with its record
 guide, `CHANGELOG.md`'s known gaps or the record that left it out:
 
 - A host page that draws a field written on create only as read-only on a
-  record just created: it stays editable until the record is opened again,
-  and the server refuses a changed value
+  record just created, in a form that holds no state to moves
+  ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)):
+  it stays editable until the record is opened again, and the server refuses a
+  changed value
   ([0122](../decisions/0122-a-host-page-draws-a-saved-record-for-the-update-and-a-new-one-for-the-create.md)).
 - An undo past the host page's last save
   ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),

@@ -887,13 +887,22 @@ The workspace has two frames, so a control added to a list is placed twice;
 the everyday one shows neither the hints nor what a person may do with the
 form, and is laid out by CSS subgrid, untried in a browser without it
 ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
-A step under a record's state asks every time, one with a way back too; its
+A step under a record's state with no way back asks every time; its
 question is dressed by the theme alone, with no frame and two answers that
 look alike; it stands directly above Save where the state is the form's last
-field; the step after it is offered once the record is opened again; and
-neither its suite on both engines nor the browser gate's journey over it ran
+field; and neither its suite on both engines nor the browser gate's journey over it ran
 before CI
 ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+One with a way back is taken by one press, and nothing on the button says which
+of two will ask; the page goes by the person's own moves alone, so what a
+trigger did with a step stays done once its save is taken back, and a line added
+with the step leaves its save without an Undo. The next step stands where the
+last one was pressed, so a second deliberate press takes it. A form keeps the
+choice of the state its record has left while something typed since is not saved,
+in the renderer that did not save, on a next version, and for a person who
+created a record they may not update; and it follows through a stand-in for
+formancy's engine that hands on each of its calls by hand
+([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
 While a sort or a new list is asked for, a grid shows the last list's
 rows, dimmed, under headers and a line that already say the new one, and
 after a new list is refused those rows stay while Previous rows and Next

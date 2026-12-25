@@ -3,7 +3,9 @@
  * moves no focus, and its click does nothing. For a press that opens a
  * question and hands it the keyboard: the browser scrolls the question into
  * view, so by the second press anything may be under the pointer -- bare
- * paper, which takes the keyboard from the question, or Save.
+ * paper, which takes the keyboard from the question, or Save. And for one
+ * that takes a step of the record's state (0220): once it is stored, another
+ * step may be offered in the same place.
  *
  * Told by the count the browser itself gives a press (`detail`), so nothing
  * is timed here. It watches the next press alone: where that one is a press

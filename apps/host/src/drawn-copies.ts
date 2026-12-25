@@ -14,7 +14,9 @@ import { disableFields } from './widgets.js'
  *   fills in and those the create does not accept from this person
  *   disabled, its state field as the moves a create may start it in
  *   (0127). A record created in a form keeps that copy through the updates
- *   after its create, since the engine is kept (0029).
+ *   after its create, since the engine is kept (0029) -- unless the form
+ *   holds a state to moves: it is then drawn as a saved record's as soon as
+ *   it is stored (0220, drawn-form.ts).
  * - **A saved record** this person may update is drawn with the update's
  *   copy: a field written on create only disabled, which an update would
  *   refuse (0122), and its state field as the moves from the state it
@@ -53,6 +55,8 @@ export interface Copies {
   unwritten: ReadonlySet<string>
   /** The copy a form opened on `record` draws it with -- nothing for a new record -- or, `following`, a next version of one (0115). */
   of(record: FormRecord | undefined, following: boolean): FormSchema
+  /** The copy that draws a saved `record`'s state as its moves from there (0127), its fields of the same kinds whatever state that is; null where nothing does -- no moves, a state this person may not read, a record they may not update, or a version that has ended. */
+  moved(record: FormRecord): FormSchema | null
 }
 
 /** The copies of `definition`, with `fixed` -- the fields the page fills in, a child's parent (0043) -- disabled on every one. */
@@ -75,16 +79,20 @@ export function drawnCopies(definition: PublishedForm, fixed: readonly string[] 
   const following = disableFields(forCreate, definition.versions === null ? [] : [...definition.versions.key, definition.versions.to])
   /** Whether `record` is a version that has ended: history, drawn as nothing to write (0113). */
   const ended = (record: FormRecord): boolean => definition.versions !== null && (record.answers[definition.versions.to] ?? null) !== null
+  const updatable = (record: FormRecord): boolean => definition.operations.includes('update') && !ended(record)
+  const moved = (record: FormRecord): FormSchema | null => {
+    const from = stateOf(definition.moves, record.answers)
+    return from === undefined || !updatable(record) ? null : withMoves(forUpdate, definition.moves, from)
+  }
 
   return {
     unwritten,
     of(record, isNext) {
       if (isNext) return following
       if ((record?.record ?? null) === null || record === undefined) return withMoves(forCreate, definition.moves, null)
-      if (!definition.operations.includes('update') || ended(record)) return readOnly
       // A state the person may not read leaves the choice as it is.
-      const from = stateOf(definition.moves, record.answers)
-      return from === undefined ? forUpdate : withMoves(forUpdate, definition.moves, from)
+      return updatable(record) ? (moved(record) ?? forUpdate) : readOnly
     },
+    moved,
   }
 }

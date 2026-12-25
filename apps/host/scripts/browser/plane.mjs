@@ -21,8 +21,10 @@
 // publishes it (0162), and again as `close-all`, over the records a person
 // chooses of the page (0166): a clerk reads the order and runs both, and
 // deletes the orders chosen together (0174), which nothing refers to; and
-// moves its status from open to closed, each labelled, the step the open
-// record offers beside it (0213). And
+// moves its status, each state labelled, from open to closed, the step the
+// open record asks about beside it (0213), and from open to held and back,
+// the step it takes at once, and on from held to dropped, a state an open
+// order does not reach (0220). And
 // the clerk creates orders from a CSV file's lines (`bulk.create`, 0185),
 // so the orders' Records panel draws Import CSV in every state of every
 // journey here; the README's pictures are taken over a plane of their own
@@ -44,8 +46,8 @@ export const SAVED_LINES = 'pg-saved-line'
 export const ACTION_ORDER = 'pg-action-order'
 /** What close's presentation says, as src/test-actions.ts's CLOSE_WORDS. */
 export const CLOSE_WORDS = { label: 'Close the order', confirm: 'It closes the order, and the database keeps the note with it.', done: 'The order is closed.' }
-/** What the action order's presentation calls the states its clerk moves it between (0129, 0213). */
-export const STATE_WORDS = { open: 'Open', closed: 'Closed' }
+/** What the action order's presentation calls the states its clerk moves it between (0129, 0213): its column takes any text, and `held` and `dropped` are the gate's own. */
+export const STATE_WORDS = { open: 'Open', closed: 'Closed', held: 'On hold', dropped: 'Dropped' }
 /** What close-all's presentation says, as src/test-actions.ts's CLOSE_ALL_LABEL (0166). */
 export const CLOSE_ALL_LABEL = 'Close the chosen orders'
 export const TOKENS = { admin: 'browser-gate-administrator', clerk: 'browser-gate-clerk', thirdClerk: 'browser-gate-clerk-tenant-3' }
@@ -115,8 +117,11 @@ const CLOSE = {
  * page (0166), so the grid has its boxes and the bar above it; a clerk of
  * tenant 1 reads the order and runs both, through its customer (0043), and
  * may delete the orders chosen together (0173, 0174) and change their note
- * together (0175, 0176); and moves an open order to closed, which its form
- * offers as a step beside the status (0213).
+ * together (0175, 0176); and moves an open order to closed, for good, and to
+ * held, from where it may be opened again: the two steps its form offers
+ * beside the status, one that asks (0213) and one taken at once (0220). From
+ * held it may be dropped too, for good, which a form opened on an open order
+ * offers once it has followed the order there.
  */
 async function publishActionOrder(call) {
   const proposal = await call(TOKENS.admin, '/v1/form-proposals', {
@@ -162,7 +167,15 @@ async function publishActionOrder(call) {
         through: ['customer'],
         actions: { close: { roles: ['clerk'] }, 'close-all': { roles: ['clerk'] } },
         bulk: { delete: { roles: ['clerk'] }, update: { roles: ['clerk'], fields: ['note'] } },
-        transitions: { field: 'status', moves: [{ from: 'open', to: 'closed', roles: ['clerk'] }] },
+        transitions: {
+          field: 'status',
+          moves: [
+            { from: 'open', to: 'closed', roles: ['clerk'] },
+            { from: 'open', to: 'held', roles: ['clerk'] },
+            { from: 'held', to: 'open', roles: ['clerk'] },
+            { from: 'held', to: 'dropped', roles: ['clerk'] },
+          ],
+        },
       },
       snapshot: proposal.snapshot,
     },

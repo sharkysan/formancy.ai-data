@@ -1,4 +1,3 @@
-import { createFormEngine, withDefaults } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import { fieldProblems, isUnknownWrite, lookupSources, recordKey } from '@formancy/data-client'
 import type {
@@ -17,7 +16,7 @@ import type { SavedChange } from './take-back.js'
 import { recordOutcome } from './with-rows.js'
 import type { Stored, TakenRows, WithRows } from './with-rows.js'
 import { clearedSince } from './cleared.js'
-import { drawnCopies } from './drawn-copies.js'
+import { drawnForm } from './drawn-form.js'
 import { storedInto } from './stored-answers.js'
 
 /*
@@ -36,6 +35,9 @@ import { storedInto } from './stored-answers.js'
  *   (`change`) until the form is opened again, and an Undo of it (0217,
  *   last-save.ts) is a save this form did not send: it is out as one
  *   (`during`), and what it stored comes in by the same rule (`restored`).
+ *   Where either left the record in another state, and nothing was typed
+ *   since, the form is drawn for that one (0220, drawn-form.ts): the same
+ *   form still, with the moves of the state it is in.
  * - **stale** (409): nothing is touched. The person's draft stays in the
  *   form; `reload()` is the one way to the saved record, and it discards the
  *   draft. Nothing merges.
@@ -186,16 +188,6 @@ export interface SessionOptions {
   rows?: WithRows
 }
 
-/**
- * The browser's clock, as a host supplies it: a generated form carries logic
- * rules, and the engine never reads an ambient clock.
- */
-export const CAPABILITIES = {
-  now: () => Date.now(),
-  today: () => new Date().toISOString().slice(0, 10),
-  random: () => Math.random(),
-}
-
 function isAnswers(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -213,15 +205,14 @@ function said(outcome: WriteOutcome, created: boolean): string {
 }
 
 export function createSession({ client, formId, definition, renderer, namespace, fixed = [], rows }: SessionOptions) {
-  // The host's copies of the form, one for each write (drawn-copies.ts): a
-  // new record keeps its copy through the updates after its create, since
-  // the engine is kept (0029). What this person writes in no operation is
-  // sent in no body: a renderer submits a disabled field, and a body that
-  // echoed it would carry the tenant a token alone carries (0117).
-  const copies = drawnCopies(definition, fixed)
-  const { unwritten } = copies
   const form = definition.form
-  const ids = namespace ?? form.id
+  // One id namespace per renderer: two renderers of one document on one page
+  // would otherwise mint every element id twice (formancy.ai 0095).
+  const drawn = drawnForm({ definition, fixed, formId: `${namespace ?? form.id}-${renderer}` })
+  // What this person writes in no operation is sent in no body: a renderer
+  // submits a disabled field, and a body that echoed it would carry the
+  // tenant a token alone carries (0117).
+  const { unwritten } = drawn
   const allows = (operation: LookupOperation): boolean => definition.operations.includes(operation)
   const operationFor = (record: string | undefined): LookupOperation =>
     record !== undefined ? (allows('update') ? 'update' : 'read') : allows('create') ? 'create' : 'read'
@@ -249,25 +240,10 @@ export function createSession({ client, formId, definition, renderer, namespace,
   /** Read through a getter, so moving from create to update needs no new map -- in Angular, no new application. */
   const sources = lookupSources(client, formId, form, () => state.operation)
 
-  /**
-   * A new engine. Over `record`, its answers as handed in -- a record read,
-   * a copy, a next version, a draft discarded back to -- and never a
-   * default (formancy.ai 0197). Over nothing, a new record: the engine
-   * starts each field at its default (0149), and at `prefill`'s answer
-   * where it gives one -- the parent a child's row is under.
-   */
+  /** A new engine, over `record`, or over nothing for a new one (drawn-form.ts). */
   function open(record?: FormRecord, follows?: SessionState['follows'], prefill?: Record<string, unknown>): FormEngine {
     const token = record?.record ?? undefined
-    const schema = copies.of(record, follows !== undefined)
-    const initialValue = record !== undefined ? record.answers : prefill === undefined ? undefined : withDefaults(schema, prefill)
-    const engine = createFormEngine({
-      schema,
-      // One id namespace per renderer: two renderers of one document on one
-      // page would otherwise mint every element id twice (formancy.ai 0095).
-      formId: `${ids}-${renderer}`,
-      ...(initialValue === undefined ? {} : { initialValue }),
-      capabilities: CAPABILITIES,
-    })
+    const engine = drawn.open(record, follows !== undefined, prefill)
     state = { record: token, version: record?.version ?? undefined, operation: operationFor(token), ...(follows === undefined ? {} : { follows }) }
     baseline = structuredClone(engine.value()) as Record<string, unknown>
     lastChange = null
@@ -395,6 +371,12 @@ export function createSession({ client, formId, definition, renderer, namespace,
     return [...new Set([...Object.keys(now), ...Object.keys(baseline)])].some((key) => !same(now[key], baseline[key]))
   }
 
+  /** The form drawn for the state its record is stored in, where that is another than it was drawn for (0220) -- and nothing typed since, here or in the rows saved with it, would go. */
+  function follow(): void {
+    if (state.record === undefined || changed() || rows?.carries(state.record) === true) return
+    if (drawn.follow(saved())) baseline = structuredClone(current().engine.value()) as Record<string, unknown>
+  }
+
   return {
     formId,
     definition,
@@ -508,6 +490,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
         .then((result) => {
           // A record created: the rows held for a new one are its own now, whether or not this save carried them (0155).
           if (result.kind === 'created' && state.record !== undefined) rows?.created(state.record)
+          if (result.kind === 'created' || result.kind === 'saved') follow()
           return result
         })
         .finally(() => {
@@ -561,6 +544,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
     restored(stored: FormRecord): boolean {
       const newer = take(current().engine, baseline, stored)
       lastChange = null
+      follow()
       notify()
       return newer
     },

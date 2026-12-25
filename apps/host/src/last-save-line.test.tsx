@@ -80,6 +80,9 @@ function after(at: Element | null): Element | undefined {
 }
 const afterGrid = (): Element | undefined => after(grid().closest('.grid-bench'))
 const afterSave = (): Element | undefined => after(screen.getByRole('button', { name: 'Save' }))
+const step = (name: string): Promise<HTMLElement> => screen.findByRole('button', { name }, ARRIVES)
+/** What is said in the form where a step of the state was (0220); null while it is not said. */
+const marked = (words: string): HTMLElement | null => screen.queryAllByRole('paragraph').find((paragraph) => paragraph.textContent === words) ?? null
 /** The line of order 1's saved note, and of its Undo. */
 const SAVED = 'Saved Order 1 (Notes). Undo'
 const BACK = 'Taken back: Order 1 (Notes).'
@@ -141,6 +144,139 @@ describe.each([
     expect(paneSays(renderer)).toBe('')
     expect(offered()).toBe(false)
     expect(await audit()).toEqual([])
+  })
+})
+
+// A step that can be moved straight back is taken by its one press because
+// Undo is there after it (0220): so Undo has to be, whichever way it is
+// asked for, and the step offered again once it is taken back.
+describe.each(['react', 'angular'] as const)('a step of the state and its Undo, under %s', (renderer) => {
+  // By the line's button, and by Ctrl+Z from the sentence, where the
+  // keyboard is after the step: gone with what it said, it leaves the
+  // keyboard on the step.
+  test('is taken at once, and back, by the button and by Ctrl+Z', async () => {
+    const data = memory()
+    const user = await orders(data, { renderer })
+    await open(user, 'note 1')
+    const PLACED = 'Saved Order 1 (Status). Undo'
+    const TAKEN_BACK = 'Taken back: Order 1 (Status).'
+
+    await user.click(await step('Mark as placed'))
+    await says(PLACED)
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as placed.')))
+    expect(data.stored('k1:1').answers['status']).toBe('placed')
+    expect(await audit()).toEqual([])
+    await user.click(undo())
+    await says(TAKEN_BACK)
+    expect({ stored: data.stored('k1:1').answers['status'], said: marked('Marked as placed.'), keyboard: focusedName() }).toEqual({
+      stored: 'draft',
+      said: null,
+      keyboard: 'Last save',
+    })
+
+    await user.click(await step('Mark as placed'))
+    await says(PLACED)
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as placed.')))
+    await user.keyboard('{Control>}z{/Control}')
+    await says(TAKEN_BACK)
+    await waitFor(() => expect(focusedName()).toBe('Mark as placed'))
+    expect({ stored: data.stored('k1:1').answers['status'], said: marked('Marked as placed.') }).toEqual({ stored: 'draft', said: null })
+    expect(data.sent.map(({ answers }) => answers['status'])).toEqual(['placed', 'draft', 'placed', 'draft'])
+  })
+
+  // Nothing comes back from shipped: it asks, and what it asks about is so
+  // -- no Undo after it, and Ctrl+Z does nothing.
+  test('asks first where there is no way back, and offers none after', async () => {
+    const data = memory()
+    data.change('k1:1', { status: 'placed' })
+    const user = await orders(data, { renderer })
+    await open(user, 'note 1')
+    await user.click(await step('Mark as shipped'))
+    const question = await screen.findByRole('region', { name: `${NAMES[renderer]} Mark as shipped?` }, ARRIVES)
+    expect(question.textContent).toContain('You cannot move it straight back.')
+    expect(data.sent).toEqual([])
+    await user.click(within(question).getByRole('button', { name: 'Mark it as shipped' }))
+    await says('Saved Order 1 (Status). You cannot move it back from shipped.')
+    await waitFor(() => expect(document.activeElement).toBe(marked('Marked as shipped.')))
+    expect(offered()).toBe(false)
+    await user.keyboard('{Control>}z{/Control}')
+    expect({ sent: data.sent.length, stored: data.stored('k1:1').answers['status'] }).toEqual({ sent: 1, stored: 'shipped' })
+  })
+})
+
+// The form follows its record's state (0220), whichever way it moved there:
+// what is on the page is that form's still, and says so.
+describe.each(['react', 'angular'] as const)('an order placed and then shipped, under %s', (renderer) => {
+  const status = (): HTMLSelectElement => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' })
+  const states = (): string[] =>
+    within(status())
+      .getAllByRole<HTMLOptionElement>('option')
+      .map(({ value }) => value)
+      .filter((value) => value !== '')
+
+  // The next step is there at once, and so is everything the first one said:
+  // the form's own line, the last save's and its Undo.
+  test('is shipped without being opened again, and offers nothing after', async () => {
+    const data = memory()
+    const user = await orders(data, { renderer })
+    await open(user, 'note 1')
+    await user.click(await step('Mark as placed'))
+    await says('Saved Order 1 (Status). Undo')
+    const ship = await step('Mark as shipped')
+    expect({ pane: paneSays(renderer), offered: offered() }).toEqual({ pane: 'Saved.', offered: true })
+    await user.click(ship)
+    await user.click(await screen.findByRole('button', { name: 'Mark it as shipped' }, ARRIVES))
+    await says('Saved Order 1 (Status). You cannot move it back from shipped.')
+    await waitFor(() => expect({ disabled: status().disabled, states: states() }).toEqual({ disabled: true, states: ['shipped'] }), ARRIVES)
+    expect(data.stored('k1:1')).toMatchObject({ version: '3', answers: { status: 'shipped' } })
+    expect(await audit()).toEqual([])
+  })
+
+  // Moved in its row of the grid (0179), whose draft the form is: the row is
+  // the open record's still, its cell the keyboard's, and F2 there offers
+  // what the state it is in now does.
+  test('is followed from its row in the grid, and back by Undo', async () => {
+    const data = memory()
+    const user = await orders(data, { renderer })
+    await open(user, 'note 1')
+    const rowOf = (): HTMLElement => screen.getByRole('gridcell', { name: 'note 1' }).closest('[role="row"]') as HTMLElement
+    const cellOf = (state: string): HTMLElement => within(rowOf()).getByRole('gridcell', { name: state })
+    const editor = (): Promise<HTMLSelectElement> => screen.findByRole<HTMLSelectElement>('combobox', { name: 'Status, Order 1' }, ARRIVES)
+    cellOf('draft').focus()
+    await user.keyboard('{F2}')
+    await user.selectOptions(await editor(), 'placed')
+    await user.keyboard('{Enter}')
+    await says('Saved Order 1 (Status). Undo')
+    await waitFor(() => expect(states()).toEqual(['placed', 'draft', 'shipped']), ARRIVES)
+    expect(await step('Mark as shipped')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(cellOf('placed')))
+    await user.keyboard('{F2}')
+    expect([...(await editor()).options].map(({ value }) => value).filter((value) => value !== '')).toEqual(['placed', 'draft', 'shipped'])
+    await user.keyboard('{Escape}')
+    await user.click(undo())
+    await says('Taken back: Order 1 (Status).')
+    await waitFor(() => expect(states()).toEqual(['draft', 'placed']), ARRIVES)
+    expect(data.sent.map(({ version, answers }) => [version, answers['status']])).toEqual([
+      ['1', 'placed'],
+      ['2', 'draft'],
+    ])
+  })
+
+  // A new order is a draft as soon as it is stored, and may be placed. The
+  // detail holds it by its key then, and says so of the same form.
+  test('is placed as soon as it is created', async () => {
+    const data = memory()
+    const user = await orders(data, { renderer })
+    await user.click(screen.getByRole('button', { name: 'New record' }))
+    await user.type(await screen.findByRole('textbox', { name: /^Amount/ }, ARRIVES), '9.00')
+    await user.selectOptions(status(), 'draft')
+    const save = screen.getByRole('button', { name: 'Save' })
+    await user.click(save)
+    await waitFor(() => expect(paneSays(renderer)).toBe('Created record 4.'), ARRIVES)
+    expect(document.activeElement).toBe(save)
+    await user.click(await step('Mark as placed'))
+    await says('Saved Order 4 (Status). Undo')
+    expect(data.stored('k1:4').answers['status']).toBe('placed')
   })
 })
 

@@ -471,10 +471,17 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    `stateMoves`, which reads the policy as the check below does;
    [0127](../decisions/0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md)).
    Where a saved record may go to one or two states, each is a button under
-   that choice too: its question answered, the page sets the state in the
-   form and submits it, so what goes is the same `update`; a step for which
-   the form or the session sent nothing puts the state back
-   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+   that choice too: at its press where `moves` holds a move straight back,
+   and once its question is answered where it holds none, the page sets the
+   state in the form and submits it, so what goes is the same `update`; a step for which
+   the form or the session sent nothing puts the state back.
+   Once a save, a create or an Undo has left the record in another state, with
+   nothing typed since, the session draws its form from the answer it holds, over
+   the copy for that state, and puts that engine behind the one the page has:
+   nothing is asked, and only the fields that differ are drawn
+   (`apps/host/src/drawn-form.ts`)
+   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
+   [0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
    `routes/write-once.ts` lets a write run the first time its id arrives;
    a later arrival gets that answer, audited `repeated`.
    `GET /v1/forms/:id` serves the form with the defaults this person's

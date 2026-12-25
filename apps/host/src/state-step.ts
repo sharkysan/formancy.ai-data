@@ -6,9 +6,10 @@ import { labelOf, reachedFrom, stateOf } from './moves.js'
  * A record's next step beside its state (0213): a button for each move the
  * person may make from where the record is, "Mark as shipped", so that a
  * state is moved in one deliberate act and not by opening the select,
- * choosing, and going to Save. Which steps there are and every word of them
- * are decided here, once, for both renderers; step-region.tsx draws them and
- * asks before one is taken, and pane.tsx sends it as Save would.
+ * choosing, and going to Save. Which steps there are, which of them can be
+ * moved straight back -- those are taken at once, and the rest ask first
+ * (0220) -- and every word of them are decided here, once, for both
+ * renderers; step-region.tsx draws them, and pane.tsx sends one as Save would.
  *
  * Pure, and presentation only, as the choice of moves is (moves.ts): the
  * server checks every move again (0112).
@@ -24,7 +25,7 @@ export interface StateStep {
   answer: string | number
   /** What a person reads for it (`labelOf`). */
   label: string
-  /** Whether this person may move it straight back. */
+  /** Whether this person may move it straight back: taken at once then, since the save has an Undo (0217); else its question comes first (0220). */
   returns: boolean
 }
 
@@ -38,18 +39,24 @@ export interface StateSteps {
 /**
  * Where a renderer draws the steps: under `field`, in the place it gives a
  * host there (formancy.ai 0233), an empty element handed to `at` while the
- * field is drawn, and null once it is not. The page draws into it.
+ * field is drawn, and null once it is not. The page draws into it. It is
+ * there while `shown` says so, asked again whenever `watch` tells: an empty
+ * place is a gap under the field, so there is none before the form offers
+ * its first step (0220).
  */
 export interface StepPlace {
   field: string
   at: (place: HTMLElement | null) => void
+  shown: () => boolean
+  watch: (listener: () => void) => () => void
 }
 
 /**
  * The steps of a record `stored` as it is, whose form is `drawn` so: each
  * move `moves` names from its state, in the policy's order, that the drawn
- * field can answer -- after a save the form keeps the choice it was opened
- * with (0127). Null where there is none, or more than `MOST_STEPS`.
+ * field can answer -- with something typed since a save the form still
+ * draws the state it was in before it (0220). Null where there is none, or
+ * more than `MOST_STEPS`.
  */
 export function stepsFrom(moves: PublishedForm['moves'], drawn: FormSchema, stored: Readonly<Record<string, unknown>>): StateSteps | null {
   const from = stateOf(moves, stored)
@@ -82,6 +89,9 @@ export const stepQuestion = (label: string, carries: boolean): string => `${step
 
 /** The answer that takes the step: worded apart from the button that asked, which stays on the page beside it. */
 export const stepAnswer = (label: string, carries: boolean): string => `${marks(carries)} it as ${inSentence(label)}`
+
+/** What is said where the step was, once the record is stored in the state it moved to (0220). */
+export const stepSaid = (label: string): string => `Marked as ${inSentence(label)}.`
 
 /** What is at stake, under the question: the field by its heading, from where to where, that there is no way back where there is none, and what goes with it. */
 export function stepLead(field: string, from: string, to: Pick<StateStep, 'label' | 'returns'>, carries: boolean): string {
