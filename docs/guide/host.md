@@ -697,6 +697,12 @@ and names what was typed while it waited before discarding it; a record
 whose read answers after you have moved on is not opened over what you
 typed since. A reload or a closed tab does not ask.
 
+Where nothing but a save still out would be lost, the page asks nothing: press
+Save and then the next row, or New record, and it opens once the save is stored. If the
+save is refused, or you typed something after it, the page asks then. Press the
+same thing again after a second, and it asks at once, so a slow server never
+holds you ([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
+
 A save the server refuses because the table changed under the form is said in
 the server's sentence, which names no column, and what was typed stays in the
 form ([0041](../decisions/0041-the-runtime-refuses-what-drift-blocks.md)).

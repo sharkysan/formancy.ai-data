@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:ef5974c81a484d1280f963280ccb3e0cbb2cd8f2364bc7d25994d0d862a46322",
+      "reviewed": "sha256:3f3953c4b59b055b50d5eb12e16cdbfe1583b69d9e995aac57874779ce895083",
       "limitations": [
         {
           "area": "host",
@@ -1321,7 +1321,7 @@
         },
         {
           "area": "host",
-          "says": "On the host page, leaving unsaved work -- another row, New record, Load, another form, Back, Sign out, a child row, hiding a renderer -- asks first; a browser reload or a closed tab does not.",
+          "says": "On the host page, leaving unsaved work -- another row, New record, Load, another form, Back, Sign out, a child row, hiding a renderer -- asks first, or waits for a save still out; a browser reload or a closed tab does not.",
           "heldBy": "apps/host/src/leaving.test.tsx"
         },
         {
@@ -5497,7 +5497,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:05f121a024ecf2fe48248794847ab5d82e51a0564ce0501af80e82344996184c",
+      "reviewed": "sha256:bb4e918a7bdb624e513665631c69785f83931ae855a2ae1f67f469686c8320d0",
       "limitations": [
         {
           "area": "host",
@@ -6443,6 +6443,30 @@
           "area": "operations",
           "says": "The live demo's count of its places is its own, not Cloudflare's: after a deploy it says for up to eight and a half minutes that places are held whose servers are gone, and the minutes it gives a waiting visitor are an estimate.",
           "heldBy": "apps/live-demo/src/worker/places.test.ts"
+        }
+      ]
+    },
+    "0223": {
+      "reviewed": "sha256:d4789d4634defca6138fba39cf2df78a1689a3ce03590a3ed6454b7e92321409",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "On the host page, what is pressed while a save is out waits for its answer, and nothing but the form's own \"Saving…\" says so: where that is out of sight, the page looks as though it had not heard the press.",
+          "heldBy": "apps/host/src/leaving-while-saving.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Leaving a form on the host page without waiting for the answer to its save takes a second press, a second or more after the first, and an answer to the question it brings.",
+          "heldBy": "apps/host/src/guard.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Only a form's save is waited for: a deletion, an action, a change of chosen records, a file's lines, or an Undo no form on the page holds, still out, is asked about at once."
+        },
+        {
+          "area": "host",
+          "says": "The question about unsaved changes, once it is up, stays when the save it names is answered; Discard and continue then drops nothing and says nothing was dropped.",
+          "heldBy": "apps/host/src/guard.test.tsx"
         }
       ]
     }

@@ -60,6 +60,11 @@ which are kept unchanged under a heading of their own below it (0171).
   a placed order is shipped without opening it again, and a shipped one no longer
   offers draft and placed, which the server refused. A state with nowhere to go
   is a select of that one state, disabled, where it was a text box.
+- **The next thing pressed right after Save waits for it**
+  ([0223](docs/decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)):
+  a row, New record or Sign out pressed while a save is still out goes ahead once it is
+  stored, where the page asked "Unsaved changes" about nothing. It asks where the
+  save was refused, something was typed since, or the same is pressed again a second later.
 - **A row saved in the grid is said on that line**, no longer on the grid's
   own ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),
   a step of a record's state says that it cannot be moved straight back

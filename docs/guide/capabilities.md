@@ -719,9 +719,11 @@ get*](../../README.md#what-you-get) is the short version, and
   ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md),
   [0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
 - **Unsaved work is asked about before the host page drops it**: anything
-  on the page that would close a form holding unsaved changes asks first;
+  on the page that would close a form holding unsaved changes asks first,
+  and waits for a save still out instead of asking about it;
   a reload or a closed tab does not
-  ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
+  ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md),
+  [0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
 
 **For the operator:**
 

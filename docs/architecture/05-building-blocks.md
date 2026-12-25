@@ -720,7 +720,9 @@ and `src/undo-key.ts` Ctrl+Z over the page
 panel and of each child section, and `src/save-file.ts` hands the file to
 the browser through an object URL and a clicked `<a download>`
 ([0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md)); `src/guard.ts` and `src/leave.ts` are one guard over every way
-of leaving a form, and `src/words.tsx` draws every sentence of the page's,
+of leaving a form, which holds a request that would drop nothing but saves out
+until they are answered
+([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)), and `src/words.tsx` draws every sentence of the page's,
 a record in it by its key
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `src/delete-flow.ts` and `src/deletion.ts` a delete
 confirmed in place, asked for by the detail's Delete record or by a
