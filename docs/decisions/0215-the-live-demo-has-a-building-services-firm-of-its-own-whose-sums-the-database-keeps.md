@@ -12,7 +12,9 @@
     quantity and price are changed, a line put in, moved to another article and
     to another order, taken away, and an order deleted; and twenty orders set to
     invoiced, each with its invoice at what the generator would ask for, its
-    lines refused a change from then on.
+    lines refused a change from then on; and, over two connections, a line
+    changed while its invoice is written, whichever comes first (watched failing:
+    3,150.10 billed for lines that came to 3,619.25).
   - `apps/live-demo/src/image/publish.integration.test.ts`: the fourteen forms
     published through the real administrator's plane, offering what their
     bookkeeper may do and to nobody else; and her whole path over the runtime
@@ -51,7 +53,8 @@ order's lines move. The demo's account may read them and write none.
 
 **An order set to invoiced has its invoice**, written by the database from what
 its lines say, tax and five Rappen included, and its lines are held from then
-on. In the page that is the button under an order's state (0213).
+on: a change to one is refused in the firm's own words (0156). A line changed
+while the invoice is written waits for it, or is waited for and counted. In the page that is the button under an order's state (0213).
 
 **One person of its own, Nora, its bookkeeper.** She reads all of the firm,
 takes an order on to its invoice and rights a line before that. Clara, Otto and
@@ -65,11 +68,12 @@ and in a chart, on the product as it is, and tables enough to look around in.
 **What it costs.**
 - **A larger image and more memory, on the same instance.** Measured by
   `pnpm test:live-demo` on 2026-12-25, one run on a workstation (Docker 29.9.3
-  under WSL 2, 0.25 CPU and 1,024 MB a container): the image 595,607,378 bytes,
-  where 0070's last runs had 532,038,618; a start to `/health` in 6,256 to
-  10,151 ms, within the 8,831 to 14,176 ms measured there; peak memory after the
-  journey 204,795,904 bytes, where it was 118,931,456. Cloudflare's own times
-  are not measured.
+  under WSL 2, 0.25 CPU and 1,024 MB a container): the image 596,217,742 bytes,
+  where 0070's last runs had 532,038,618; a start to `/health` in 5,545 to
+  6,148 ms, no slower than the 8,831 to 14,176 ms measured there; peak memory
+  after the journey 210,251,776 bytes, where it was 118,931,456; a search of the
+  firm's orders from a lookup in 10 to 102 ms, of the 3,232 it has. Cloudflare's
+  own times are not measured.
 - **Two writers of one rule.** An invoice's amount is worked out by the
   generator for what was billed and by a trigger for what a visitor bills; the
   integration test holds the one to the other.

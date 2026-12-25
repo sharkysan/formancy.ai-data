@@ -14,8 +14,19 @@ export function billed(lines) {
   return Math.round((net * 1081) / 5000) * 5
 }
 
-/** Nora's way from an order that is done to its invoice, each step's verdict passed to `check`. `a` is the visitor, `token` hers. */
-export async function firmJourney({ a, token, check }) {
+/** The lookups over the firm's orders, some thousands of them, which are searched as text by their number: the form that asks, and its field. */
+const OVER_ORDERS = [
+  ['firm-order-line', 'work_order'],
+  ['firm-invoice', 'work_order'],
+  ['firm-work-report', 'work_order'],
+]
+
+/**
+ * Nora's way from an order that is done to its invoice, each step's verdict
+ * passed to `check` and the times of her searches to `timed`. `a` is the
+ * visitor, `token` hers.
+ */
+export async function firmJourney({ a, token, check, timed }) {
   const list = async (form, body) => {
     const answer = await a.api('POST', `/v1/forms/${form}/records/list`, { token, body })
     if (answer.status !== 200) throw new Error(`${form}'s records/list answered ${String(answer.status)} ${answer.text.slice(0, 200)}`)
@@ -46,5 +57,27 @@ export async function firmJourney({ a, token, check }) {
     version: line?.version,
     answers: { ...line?.answers, quantity: '1.00' },
   })
-  check('a line of an invoiced order is held', late.status >= 400 && late.status < 500 ? null : `the change answered ${String(late.status)}`)
+  // A lookup past its deadline is a 503 (0061), which a visitor would find
+  // before anybody else: each is searched for
+  // figures many numbers hold, and for what none does, which reads every one.
+  for (const [form, field] of OVER_ORDERS) {
+    const opened = await a.api('GET', `/v1/forms/${form}`, { token })
+    const source = opened.json?.form.model.fields.find(({ key }) => key === field)?.optionsSource
+    const ask = (search) => a.api('POST', `/v1/forms/${form}/lookups/${String(source)}/query`, { token, body: { operation: 'read', search } })
+    const some = await timed(`Search ${form}'s orders for a number`, () => ask('12'))
+    const none = await timed(`Search ${form}'s orders for what none has`, () => ask('no such order'))
+    check(
+      `nora searches the orders from ${form}`,
+      some.status === 200 && some.json.rows.length > 0 && none.status === 200 && none.json.rows.length === 0
+        ? null
+        : `answered ${String(some.status)} with ${String(some.json?.rows?.length)}, and ${String(none.status)} with ${String(none.json?.rows?.length)}`,
+    )
+  }
+
+  // In the firm's own words, which the database raises and the server passes on (0156).
+  const held = 'The order is invoiced: its lines are its invoice’s.'
+  check(
+    'a line of an invoiced order is held, and nora is told why',
+    late.status === 422 && String(late.json?.message).includes(held) ? null : `the change answered ${String(late.status)} ${late.text.slice(0, 200)}`,
+  )
 }

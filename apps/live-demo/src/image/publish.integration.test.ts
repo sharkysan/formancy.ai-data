@@ -535,7 +535,8 @@ describe("the firm's bookkeeper, on work that is done and not billed", () => {
       version: again?.version,
       answers: { ...again?.answers, quantity: '1.00' },
     })
-    expect(late.status).toBeGreaterThanOrEqual(400)
+    // In the firm's own words, not that the database refused it (0156).
+    expect([late.status, JSON.stringify(late.json)]).toEqual([422, expect.stringContaining('The order is invoiced: its lines are its invoice’s.')])
   })
 })
 

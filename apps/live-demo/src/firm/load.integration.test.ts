@@ -125,4 +125,44 @@ describe('an order set to invoiced', () => {
     await expect(db`update firm.work_order_line set quantity = 1 where order_id = ${first?.id ?? 0}`).rejects.toThrow('The order is invoiced')
     await expect(db`delete from firm.work_order_line where order_id = ${first?.id ?? 0}`).rejects.toThrow('The order is invoiced')
   })
+
+  // Two tabs of one visitor, or two of the firm's people: a line changed
+  // while the invoice is written was summed as it was and stood changed, an
+  // invoice for something else than its order says. Whoever comes second
+  // waits for the first, and then either counts the change or is refused.
+  test.each(['the line first', 'the invoice first'] as const)(
+    'is billed at what its lines say when a line is changed at the same moment, %s',
+    async (order) => {
+      const { id, invoiceNo } = firm.orders.filter(({ status }) => status === 'done')[order === 'the line first' ? 30 : 31] ?? { id: 0, invoiceNo: '' }
+      const line = (sql: postgres.Sql) => sql`update firm.work_order_line set quantity = quantity + 7 where order_id = ${id} and line_no = 1`
+      const invoice = (sql: postgres.Sql) => sql`update firm.work_order set status = 'invoiced' where id = ${id}`
+      const [first, second] = order === 'the line first' ? [line, invoice] : [invoice, line]
+      const other = postgres(started.container.getConnectionUri(), { onnotice: () => {}, max: 1 })
+      try {
+        let late: Promise<unknown> = Promise.resolve()
+        await db.begin(async (held) => {
+          await first(held)
+          late = second(other).then(
+            () => 'done',
+            (error: unknown) => String(error),
+          )
+          // Long enough for the second to have run, had nothing held it.
+          await Promise.race([late, new Promise((resolve) => setTimeout(resolve, 1000))])
+        })
+        const answer = await late
+        if (order === 'the invoice first') expect(answer).toContain('The order is invoiced')
+        else expect(answer).toBe('done')
+      } finally {
+        await other.end()
+      }
+      const [billed] = await db`select amount from firm.invoice where invoice_no = ${invoiceNo}`
+      const lines = await db`select line_no, article_no, quantity, unit_price from firm.work_order_line where order_id = ${id}`
+      const cents = (value: unknown): number => Math.round(Number(value) * 100)
+      expect(cents(billed?.['amount'])).toBe(
+        invoiceCents(
+          lines.map((each, at) => ({ lineNo: at + 1, articleNo: '', quantity: cents(each['quantity']), unitPriceCents: cents(each['unit_price']) })),
+        ),
+      )
+    },
+  )
 })

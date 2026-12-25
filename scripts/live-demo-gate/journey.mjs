@@ -441,7 +441,7 @@ export async function apiJourney({ origin, stand, check, timed }) {
           (gone.every((status) => status === 404) ? null : `reads after the delete answered ${gone.join(', ')}`)),
   )
 
-  await firmJourney({ a, token: tokens.nora, check })
+  await firmJourney({ a, token: tokens.nora, check, timed })
 
   // What only the Worker answers, and what nothing past it may. A segment
   // that a proxy decoding the path would read as climbing out of the form

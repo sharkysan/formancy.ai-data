@@ -117,6 +117,8 @@ create table firm.work_order_line (
   quantity numeric(10, 2) not null constraint ck_work_order_line_quantity check (quantity > 0),
   unit_price numeric(10, 2) not null constraint ck_work_order_line_price check (unit_price >= 0),
   row_version integer not null default 1,
+  -- What the line comes to, rounded here and nowhere else: the turnover, the invoice and whoever prints one read it.
+  amount numeric(12, 2) not null generated always as (round(quantity * unit_price, 2)) stored,
   constraint pk_work_order_line primary key (order_id, line_no)
 );
 
@@ -182,7 +184,7 @@ create table firm.turnover_group (
 create function firm.count_line(line firm.work_order_line, sign integer) returns void
 language plpgsql set search_path = pg_catalog, firm as $$
 declare
-  part numeric(14, 2) := sign * round(line.quantity * line.unit_price, 2);
+  part numeric(14, 2) := sign * line.amount;
   ordered firm.work_order;
   buyer varchar(120);
   sold firm.article_group;
@@ -216,11 +218,16 @@ begin
   return old;
 end $$;
 
--- What was billed stays as it was billed: its lines are the invoice's.
+-- What was billed stays as it was billed: its lines are the invoice's. The
+-- order's row is held first, so that a line changed while its invoice is
+-- written waits for it and is refused, or is waited for and counted; the
+-- state is read after the wait. Raised as Data passes a refusal on to the
+-- person, in these words (0156).
 create function firm.line_guarded() returns trigger language plpgsql set search_path = pg_catalog, firm as $$
 begin
+  perform from firm.work_order where id in (old.order_id, new.order_id) order by id for share;
   if exists (select from firm.work_order where id in (old.order_id, new.order_id) and status = 'invoiced') then
-    raise exception 'The order is invoiced: its lines are its invoice''s.' using errcode = 'check_violation';
+    raise exception 'formancy: refused: The order is invoiced: its lines are its invoice’s.';
   end if;
   return coalesce(new, old);
 end $$;
@@ -234,7 +241,7 @@ declare
   net numeric(14, 2);
   total numeric(12, 2);
 begin
-  select coalesce(sum(round(quantity * unit_price, 2)), 0) into net from firm.work_order_line where order_id = new.id;
+  select coalesce(sum(amount), 0) into net from firm.work_order_line where order_id = new.id;
   total := floor(((net + round(net * 0.081, 2)) * 100 + 2) / 5) * 5 / 100;
   insert into firm.invoice (invoice_no, order_id, customer_no, invoiced_on, due_on, amount, open_amount)
     values (new.invoice_no, new.id, new.customer_no, new.invoiced_on, new.due_on, total, total);
