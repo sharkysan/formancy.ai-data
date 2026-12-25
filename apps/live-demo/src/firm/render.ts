@@ -28,17 +28,17 @@ function copy(table: string, columns: string, rows: ReadonlyArray<readonly Cell[
 
 const money = (cents: number): string => decimal(cents, 2)
 
-/** What the three turnover tables hold for `data`'s orders: what the triggers would have written. */
+/** What the three turnover tables hold: what was billed, without the tax, in the month of each invoice, as the trigger would have written it. */
 function turnover(data: FirmData) {
   const names = new Map(data.customers.map(({ no, name }) => [no, name]))
   const groupOf = new Map(data.articles.map(({ no, groupId }) => [no, groupId]))
   const groups = new Map(data.groups.map(({ id, name }) => [id, name]))
   const [month, customer, group] = [new Map<string, number>(), new Map<string, number>(), new Map<string, number>()]
   const add = (into: Map<string, number>, key: string, cents: number): unknown => into.set(key, (into.get(key) ?? 0) + cents)
-  for (const order of data.orders) {
-    const first = `${order.orderedOn.slice(0, 7)}-01`
+  for (const order of data.orders.filter(({ status }) => status === 'invoiced')) {
+    const first = `${order.invoicedOn.slice(0, 7)}-01`
     add(month, first, netCents(order.lines))
-    add(customer, `${order.orderedOn.slice(0, 4)}\t${String(order.customerNo)}`, netCents(order.lines))
+    add(customer, `${order.invoicedOn.slice(0, 4)}\t${String(order.customerNo)}`, netCents(order.lines))
     for (const line of order.lines) add(group, `${first}\t${String(groupOf.get(line.articleNo))}`, lineCents(line))
   }
   const sorted = (from: Map<string, number>) => [...from].sort(([a], [b]) => (a < b ? -1 : 1))

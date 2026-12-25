@@ -70,4 +70,5 @@ export const FIRM_FORM_SPECS: readonly DemoFormSpec[] = [
   reads('firm-turnover-month', 'Turnover by month', 'turnover_month'),
   reads('firm-turnover-customer', 'Turnover by customer', 'turnover_customer', [over('fk_turnover_customer_customer', 'name', 'city')]),
   reads('firm-turnover-group', 'Turnover by article group', 'turnover_group', [over('fk_turnover_group_group', 'name')]),
+  reads('firm-contents', 'What the firm holds', 'contents'),
 ]

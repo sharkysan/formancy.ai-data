@@ -47,11 +47,12 @@ delete, for the reasons the generator's notes give.
 
 **The firm.** Nora's firm fits and services heating, ventilation and plumbing
 near Bern, and is invented like everything here. Five years of it are in a
-schema of its own, some 106,800 rows: customers and their installations,
+schema of its own, some 107,000 rows: customers and their installations,
 articles, quotations, orders with their lines, work reports, invoices, payments
-and reminders. Its orders open on those to invoice. Right a quantity, and the
-month's turnover moves with it; press the step under the order's state, and its
-invoice is there, at what its lines say, which nobody can then change
+and reminders. Its orders open on those to invoice. Its work reports say
+more hours than some of those bill: right a quantity, press the step under the
+order's state, and its invoice is there, at what its lines say, which nobody can
+then change, and the month's turnover holds it
 ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
 
 **What you meet.**

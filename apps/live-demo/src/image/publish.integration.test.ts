@@ -492,14 +492,15 @@ describe("the firm's bookkeeper, on work that is done and not billed", () => {
   const numbered = (id: number) => [{ field: 'id', op: 'equals', value: String(id) }]
 
   // What the page of Formancy Report shows, short of its paper: somebody
-  // rights a quantity, the month's turnover moves by it, and the order set
-  // to invoiced has an invoice at what its lines say now, which nobody can
-  // then change under it. Each of the three is the database's to do, and a
-  // sum or an invoice that did not follow would be printed as it was.
-  test('rights a quantity, and the turnover and then the invoice say so', async () => {
+  // rights a quantity, and the order set to invoiced has an invoice at what
+  // its lines say now, which nobody can then change under it, and which the
+  // month's turnover holds from then on and not before. Each is the
+  // database's to do, and a sum or an invoice that did not follow would be
+  // printed as it was.
+  test('rights a quantity, and the invoice and then the turnover say so', async () => {
     const order = generateFirm().orders.find(({ status, lines }) => status === 'done' && lines.length > 2)
     if (order === undefined) throw new Error('the firm has no done order')
-    const month = `${order.orderedOn.slice(0, 7)}-01`
+    const month = `${order.invoicedOn.slice(0, 7)}-01`
     const turnover = async () => (await list('firm-turnover-month', { filter: [{ field: 'month', op: 'equals', value: month }] }))[0]?.answers['amount']
     const before = await turnover()
     const [head] = await list('firm-order', { filter: numbered(order.id) })
@@ -514,7 +515,7 @@ describe("the firm's bookkeeper, on work that is done and not billed", () => {
     })
     expect([saved.status, saved.status === 200 ? '' : JSON.stringify(saved.json)]).toEqual([200, ''])
     const cents = (value: unknown): number => Math.round(Number(value) * 100)
-    expect(cents(await turnover()) - cents(before)).toBe(netCents(changed) - netCents(order.lines))
+    expect(await turnover()).toBe(before)
 
     const read = (await call(as('nora'), '/v1/forms/firm-order/records/read', { record: head?.record })).json as {
       version: string
@@ -528,6 +529,7 @@ describe("the firm's bookkeeper, on work that is done and not billed", () => {
     expect([billed.status, billed.status === 200 ? '' : JSON.stringify(billed.json)]).toEqual([200, ''])
     const [invoice] = await list('firm-invoice', { filter: [{ field: 'invoice_no', op: 'equals', value: order.invoiceNo }] })
     expect([invoice?.answers['amount'], invoice?.answers['open_amount']]).toEqual([decimal(invoiceCents(changed), 2), decimal(invoiceCents(changed), 2)])
+    expect(cents(await turnover()) - cents(before)).toBe(netCents(changed))
 
     const again = (await list('firm-order-line', { parent: { field: 'work_order', record: head?.record } })).find(({ record }) => record === first?.record)
     const late = await write(as('nora'), '/v1/forms/firm-order-line/records/update', {

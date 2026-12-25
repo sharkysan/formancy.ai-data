@@ -14,9 +14,9 @@ which are kept unchanged under a heading of their own below it (0171).
 
 - **The live demo has a firm to look around in.** Beside the clerks' orders
   stands a building services firm, invented, with five years of customers,
-  quotations, orders, invoices and payments, and Nora, its bookkeeper: a
-  quantity she rights is in the month's turnover, and an order she sets to
-  invoiced has its invoice ([0215](docs/decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
+  quotations, orders, invoices and payments, and Nora, its bookkeeper: an
+  order she sets to invoiced has its invoice, at what its lines say then, and is
+  in the month's turnover ([0215](docs/decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
 
 ## 0.8.0 — 2026-12-25
 

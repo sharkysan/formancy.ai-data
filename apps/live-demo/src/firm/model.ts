@@ -128,6 +128,10 @@ export interface FirmData {
   reminders: readonly Reminder[]
 }
 
+/** The hours an order bills, in hundredths: the lines of the group that is work, whose articles begin with its number. */
+export const hoursOf = ({ lines }: Pick<WorkOrder, 'lines'>): number =>
+  lines.filter(({ articleNo }) => articleNo.startsWith('1')).reduce((sum, { quantity }) => sum + quantity, 0)
+
 /** The value added tax an invoice adds, in tenths of a per cent. */
 export const VAT = 81
 

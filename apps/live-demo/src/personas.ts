@@ -37,6 +37,7 @@ export const DEMO_FORMS = [
   { id: 'firm-turnover-month', records: 'turnover by month' },
   { id: 'firm-turnover-customer', records: 'turnover by customer' },
   { id: 'firm-turnover-group', records: 'turnover by article group' },
+  { id: 'firm-contents', records: 'contents' },
 ] as const
 
 /** Whether a form is the building services firm's. */
@@ -113,7 +114,7 @@ export function describeGrants(title: string, may: FormGrants, tenant: Tenant): 
     const verbs = WRITES.filter((operation) => may[form.id].includes(operation)).map((operation) => VERBS[operation])
     if (verbs.length > 0) changes.set(listed(verbs), [...(changes.get(listed(verbs)) ?? []), form.records])
   }
-  // The firm's fourteen are said as what they are, a firm's books: named one by one, no sentence holds them.
+  // The firm's forms are said as what they are, a firm's books: named one by one, no sentence holds them.
   const firm = DEMO_FORMS.filter((form) => ofTheFirm(form.id)).every((form) => may[form.id].includes('read'))
   const clauses = [
     firm

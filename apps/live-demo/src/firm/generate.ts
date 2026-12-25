@@ -16,7 +16,7 @@ import type {
   WorkOrder,
   WorkReport,
 } from './model.js'
-import { ANCHOR, dayNumber, dayOf, FIRM, FIRM_SEED, invoiceCents, referenceOf } from './model.js'
+import { ANCHOR, dayNumber, dayOf, FIRM, FIRM_SEED, hoursOf, invoiceCents, referenceOf } from './model.js'
 import { CUSTOMER_KINDS, GROUPS, INSTALLATIONS, REMARKS, STREETS, SUPPLIERS, TOWNS, TRADES_OF_STAFF } from './words.js'
 
 /*
@@ -34,11 +34,18 @@ const SHARES = {
   quoted: 0.45,
   noValidUntil: 0.08,
   remark: 0.12,
-  /** Paid late, paid in two parts, not paid yet though long due. */
+  /** Paid late, paid in two parts, not paid yet though due. */
   late: 0.18,
   parts: 0.03,
-  unpaid: 0.012,
+  unpaid: 0.05,
+  /** Of those, who has sent a part of it. */
+  begun: 0.3,
+  /** Work that is done and whose order says fewer hours than its reports. */
+  forgotten: 0.35,
 } as const
+
+/** Whoever has not paid by then has been seen to: a firm's books hold no invoice open for years. */
+const LONGEST_OPEN = 120
 
 /** How much of a year's work falls in each month: heating before winter, air conditioning in early summer. */
 const SEASON = [8, 7, 8, 8, 9, 10, 7, 7, 11, 13, 12, 7] as const
@@ -168,10 +175,17 @@ function statusFor(random: Random, age: number): OrderStatus {
   ])
 }
 
+/** `total` hundredths of hours as somebody's days at the customer's: nobody works longer than nine hours a day. */
+function shifts(random: Random, total: number): number[] {
+  const days: number[] = []
+  for (let left = total; left > 0; left -= days.at(-1) as number) days.push(left <= 900 && random.chance(0.7) ? left : Math.min(left, random.int(4, 36) * 25))
+  return days
+}
+
 /** How an invoice was paid by the anchor, and what it was reminded of. */
 function settled(random: Random, invoice: Omit<Invoice, 'openCents'>): { payments: Payment[]; reminders: Reminder[] } {
   const due = dayNumber(invoice.dueOn)
-  const never = random.chance(SHARES.unpaid)
+  const never = random.chance(SHARES.unpaid) && anchor - due < LONGEST_OPEN
   const late = never || random.chance(SHARES.late)
   const paidOn = late ? due + random.int(3, 70) : random.int(Math.min(dayNumber(invoice.invoicedOn) + 2, due), due)
   const reminders: Reminder[] = []
@@ -183,8 +197,17 @@ function settled(random: Random, invoice: Omit<Invoice, 'openCents'>): { payment
     const sent = workday(due + after)
     if (sent <= anchor && (never || paidOn > sent)) reminders.push({ invoiceNo: invoice.no, sentOn: dayOf(sent), level, feeCents })
   }
-  if (never || paidOn > anchor) return { payments: [], reminders }
-  const first = random.chance(SHARES.parts) && invoice.amountCents > 100_00 ? Math.floor(invoice.amountCents / 2) : invoice.amountCents
+  if (never || paidOn > anchor) {
+    // Some send a third to begin with.
+    const begun = Math.min(due + random.int(1, 20), anchor)
+    const third = Math.floor(invoice.amountCents / 15) * 5
+    return {
+      payments: due < anchor && third > 0 && random.chance(SHARES.begun) ? [{ invoiceNo: invoice.no, paidOn: dayOf(begun), amountCents: third }] : [],
+      reminders,
+    }
+  }
+  // Half of it, to five Rappen, as anybody transfers it.
+  const first = random.chance(SHARES.parts) && invoice.amountCents > 100_00 ? Math.floor(invoice.amountCents / 10) * 5 : invoice.amountCents
   const payments = [{ invoiceNo: invoice.no, paidOn: dayOf(paidOn), amountCents: first }]
   const second = paidOn + 30
   if (first < invoice.amountCents && second <= anchor) payments.push({ invoiceNo: invoice.no, paidOn: dayOf(second), amountCents: invoice.amountCents - first })
@@ -245,11 +268,14 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
     })
     return quotations.length
   }
-  const orders = orderDays(work).map((day, index): WorkOrder => {
+  const drawn = orderDays(work).map((day, index): WorkOrder => {
     const customer = work.weighted(drawBuyer)
     const lines = linesOf(work, goods)
     const id = index + 1
-    const invoiced = workday(day + work.int(5, 25))
+    const billed = workday(day + work.int(5, 25))
+    const status: OrderStatus = billed > anchor ? (work.chance(0.6) ? 'open' : 'done') : statusFor(work, anchor - day)
+    // An order nobody has invoiced would be invoiced today, the firm's own day.
+    const invoiced = status === 'invoiced' ? billed : anchor
     const mine = byCustomer.get(customer.no) ?? []
     return {
       id,
@@ -257,7 +283,7 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       installationId: mine.length > 0 && work.chance(0.8) ? work.pick(mine).id : null,
       quotationId: work.chance(SHARES.quoted) ? quote(customer, day - work.int(4, 28), lines, 'accepted') : null,
       orderedOn: dayOf(day),
-      status: invoiced > anchor ? (work.chance(0.6) ? 'open' : 'done') : statusFor(work, anchor - day),
+      status,
       remark: work.chance(SHARES.remark) ? work.pick(REMARKS) : null,
       invoiceNo: `R-${dayOf(invoiced).slice(0, 4)}-${String(id).padStart(5, '0')}`,
       invoicedOn: dayOf(invoiced),
@@ -266,6 +292,18 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       lines,
     }
   })
+  // Numbered as the invoices went out, a day after the other; an order nobody
+  // has invoiced has the number it would get today, the longest waiting first.
+  const numbered = new Map(
+    drawn
+      .toSorted(
+        (a, b) =>
+          Number(b.status === 'invoiced') - Number(a.status === 'invoiced') ||
+          (a.invoicedOn < b.invoicedOn ? -1 : a.invoicedOn > b.invoicedOn ? 1 : a.id - b.id),
+      )
+      .map((order, index) => [order.id, `R-${order.invoicedOn.slice(0, 4)}-${String(index + 1).padStart(5, '0')}`]),
+  )
+  const orders = drawn.map((order): WorkOrder => ({ ...order, invoiceNo: numbered.get(order.id) ?? order.invoiceNo }))
   for (let index = 0; index < FIRM.declined; index += 1) {
     const day = workday(work.int(firstDay, anchor - 1))
     quote(work.weighted(drawBuyer), Math.min(day, anchor), linesOf(work, goods), anchor - day < 30 ? 'open' : 'declined')
@@ -273,16 +311,20 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
 
   const hands = stream(seed, 'reports')
   const field = employees.filter(({ trade }) => trade !== 'Büro')
+  // The order that has waited longest is the one a visitor of Formancy
+  // Report's page meets first: its hours are among those nobody wrote down.
+  const longest = orders.find(({ status }) => status === 'done')
   const reports: WorkReport[] = orders
     .filter(({ status }) => status !== 'open')
     .flatMap((order) => {
       const from = dayNumber(order.orderedOn)
       const until = Math.min(dayNumber(order.invoicedOn), anchor)
-      return Array.from({ length: hands.int(1, 3) }, () => ({
+      const forgotten = order === longest || (order.status === 'done' && hands.chance(SHARES.forgotten)) ? hands.int(2, 10) * 25 : 0
+      return shifts(hands, hoursOf(order) + forgotten).map((hours) => ({
         orderId: order.id,
         employeeId: hands.pick(field).id,
         workedOn: dayOf(Math.min(workday(hands.int(from, until)), until)),
-        hours: hands.int(2, 32) * 25,
+        hours,
       }))
     })
 

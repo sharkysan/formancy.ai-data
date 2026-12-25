@@ -11,7 +11,7 @@
 -- reference of its invoice, as a firm's books do: what was sent stays as it
 -- was sent when the customer moves, and an invoice is one record to read.
 --
--- The three turnover tables are kept by triggers on the orders' lines. A
+-- The three turnover tables are kept by the trigger that writes an invoice. A
 -- form over a view cannot be listed, since a view has no key to page by,
 -- and a chart over the lines would read thousands of them.
 create schema firm;
@@ -167,11 +167,18 @@ create function firm.month_label(month date) returns varchar(8) immutable strict
     || ' ' || lpad((extract(year from month)::integer % 100)::text, 2, '0')
 $$;
 
+-- The firm's business year, which ends with September: "2025/26".
+create function firm.business_year(month date) returns varchar(7) immutable strict language sql as $$
+  select began::text || '/' || lpad(((began + 1) % 100)::text, 2, '0')
+    from (select extract(year from month)::integer - case when extract(month from month) < 10 then 1 else 0 end) as year(began)
+$$;
+
 -- What the charts read, a row a month, a customer a year and a group a month.
 create table firm.turnover_month (
   month date constraint pk_turnover_month primary key,
   amount numeric(14, 2) not null,
-  label varchar(8) not null generated always as (firm.month_label(month)) stored
+  label varchar(8) not null generated always as (firm.month_label(month)) stored,
+  business_year varchar(7) not null generated always as (firm.business_year(month)) stored
 );
 create table firm.turnover_customer (
   year integer not null,
@@ -189,43 +196,14 @@ create table firm.turnover_group (
   constraint pk_turnover_group primary key (month, group_id)
 );
 
--- One line's part of the three, added or taken away.
-create function firm.count_line(line firm.work_order_line, sign integer) returns void
-language plpgsql set search_path = pg_catalog, firm as $$
-declare
-  part numeric(14, 2) := sign * line.amount;
-  ordered firm.work_order;
-  buyer varchar(120);
-  sold firm.article_group;
-begin
-  select * into ordered from firm.work_order where id = line.order_id;
-  select name into buyer from firm.customer where customer_no = ordered.customer_no;
-  select g.* into sold from firm.article a join firm.article_group g on g.id = a.group_id where a.article_no = line.article_no;
-  insert into firm.turnover_month values (date_trunc('month', ordered.ordered_on)::date, part)
-    on conflict (month) do update set amount = turnover_month.amount + excluded.amount;
-  insert into firm.turnover_customer values (extract(year from ordered.ordered_on)::integer, ordered.customer_no, buyer, part)
-    on conflict (year, customer_no) do update set amount = turnover_customer.amount + excluded.amount;
-  insert into firm.turnover_group values (date_trunc('month', ordered.ordered_on)::date, sold.id, sold.name, part)
-    on conflict (month, group_id) do update set amount = turnover_group.amount + excluded.amount;
-end $$;
-
--- As their owner, in a search path of its own: whoever changes a line may not
--- write a sum, and may call neither function.
-create function firm.line_changed() returns trigger
-language plpgsql security definer set search_path = pg_catalog, firm as $$
-begin
-  if tg_op <> 'INSERT' then perform firm.count_line(old, -1); end if;
-  if tg_op <> 'DELETE' then perform firm.count_line(new, 1); end if;
-  return null;
-end $$;
-
--- An order deleted takes its lines first, while they still have a month and
--- a customer to be taken off; the key's cascade would leave them counted.
-create function firm.order_going() returns trigger language plpgsql as $$
-begin
-  delete from firm.work_order_line where order_id = old.id;
-  return old;
-end $$;
+-- What there is to look around in: each table of the firm's as its people
+-- call it, what it holds, and how many rows it had when the copy was made.
+create table firm.contents (
+  place integer constraint pk_contents primary key,
+  name varchar(40) not null,
+  holds varchar(120) not null,
+  row_count integer not null
+);
 
 -- What was billed stays as it was billed: its lines are the invoice's. The
 -- order's row is held first, so that a line changed while its invoice is
@@ -243,18 +221,32 @@ end $$;
 
 -- An order set to invoiced has its invoice from then on, at what its lines
 -- come to with the tax, to five Rappen: apps/live-demo/src/firm/model.ts's
--- invoiceCents, which load.integration.test.ts holds this to.
+-- invoiceCents, which load.integration.test.ts holds this to. And what it
+-- billed is turnover, without the tax, in the month of the invoice: work
+-- nobody has billed is none. As the functions' owner, in a search path of its
+-- own: whoever takes an order to its invoice may write neither.
 create function firm.order_invoiced() returns trigger
 language plpgsql security definer set search_path = pg_catalog, firm as $$
 declare
   net numeric(14, 2);
   total numeric(12, 2);
+  billed_in date := date_trunc('month', new.invoiced_on)::date;
 begin
   select coalesce(sum(amount), 0) into net from firm.work_order_line where order_id = new.id;
   total := floor(((net + round(net * 0.081, 2)) * 100 + 2) / 5) * 5 / 100;
   insert into firm.invoice (invoice_no, order_id, customer_no, invoiced_on, due_on, amount, open_amount)
     values (new.invoice_no, new.id, new.customer_no, new.invoiced_on, new.due_on, total, total);
+  insert into firm.turnover_month (month, amount) values (billed_in, net)
+    on conflict (month) do update set amount = turnover_month.amount + excluded.amount;
+  insert into firm.turnover_customer (year, customer_no, name, amount)
+    select extract(year from new.invoiced_on)::integer, customer_no, name, net from firm.customer where customer_no = new.customer_no
+    on conflict (year, customer_no) do update set amount = turnover_customer.amount + excluded.amount;
+  insert into firm.turnover_group (month, group_id, name, amount)
+    select billed_in, g.id, g.name, sum(l.amount)
+      from firm.work_order_line l join firm.article a using (article_no) join firm.article_group g on g.id = a.group_id
+      where l.order_id = new.id group by g.id, g.name
+    on conflict (month, group_id) do update set amount = turnover_group.amount + excluded.amount;
   return null;
 end $$;
 
-revoke execute on function firm.count_line(firm.work_order_line, integer), firm.line_changed(), firm.order_going(), firm.line_guarded(), firm.order_invoiced() from public;
+revoke execute on function firm.line_guarded(), firm.order_invoiced() from public;

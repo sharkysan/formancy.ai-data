@@ -22,15 +22,15 @@ const firm = generateFirm()
 let started: StartedServer<StartedPostgreSqlContainer>
 let db: postgres.Sql
 
-/** How many rows of each kept table differ from what the lines come to. */
+/** How many rows of each kept table differ from what the invoiced orders' lines come to. */
 async function drift(): Promise<Record<string, number>> {
   const [row] = await db`
     with line as (
-      select o.ordered_on, o.customer_no, a.group_id, round(l.quantity * l.unit_price, 2) as part
-      from firm.work_order_line l join firm.work_order o on o.id = l.order_id join firm.article a using (article_no)),
-    m as (select date_trunc('month', ordered_on)::date as month, sum(part) as total from line group by 1),
-    c as (select extract(year from ordered_on)::int as year, customer_no, sum(part) as total from line group by 1, 2),
-    g as (select date_trunc('month', ordered_on)::date as month, group_id, sum(part) as total from line group by 1, 2)
+      select o.invoiced_on, o.customer_no, a.group_id, round(l.quantity * l.unit_price, 2) as part
+      from firm.work_order_line l join firm.work_order o on o.id = l.order_id join firm.article a using (article_no) where o.status = 'invoiced'),
+    m as (select date_trunc('month', invoiced_on)::date as month, sum(part) as total from line group by 1),
+    c as (select extract(year from invoiced_on)::int as year, customer_no, sum(part) as total from line group by 1, 2),
+    g as (select date_trunc('month', invoiced_on)::date as month, group_id, sum(part) as total from line group by 1, 2)
     select
       (select count(*)::int from m full join firm.turnover_month t using (month) where coalesce(total, 0) <> coalesce(amount, 0)) as month,
       (select count(*)::int from c full join firm.turnover_customer t using (year, customer_no) where coalesce(total, 0) <> coalesce(amount, 0)) as customer,
@@ -94,29 +94,46 @@ describe("the firm's kept sums", () => {
       expect([month, label]).toEqual([month, `${String(names[Number(month.slice(5)) - 1])} ${month.slice(2, 4)}`])
   })
 
-  // Each way a line's part can move from one row to another.
-  test('follow a line put in, changed, moved and taken away, and an order deleted', async () => {
-    const [order, other] = await db`select o.id from firm.work_order o where status = 'done' order by id limit 2`
+  // The list a visitor reads what there is from: a table left out of it, or a
+  // number typed, would be believed.
+  test('are listed with every other table of the firm, each at the rows it has', async () => {
+    const tables = await db`select table_name as name from information_schema.tables where table_schema = 'firm' and table_name <> 'contents'`
+    const counted = await Promise.all(tables.map(async ({ name }) => Number((await db`select count(*) as rows from firm.${db(name as string)}`)[0]?.['rows'])))
+    const [listed] = await db`select sum(row_count) as rows, count(*) as tables from firm.contents`
+    expect([Number(listed?.['rows']), Number(listed?.['tables'])]).toEqual([counted.reduce((sum, rows) => sum + rows, 0), tables.length - 2])
+  })
+
+  test('name each month’s business year, which begins in October', async () => {
+    const rows =
+      await db`select month::text as month, business_year as year from firm.turnover_month where month in ('2025-09-01', '2025-10-01', '2026-01-01', '2026-09-01') order by month`
+    expect(rows.map(({ month, year }) => [month, year])).toEqual([
+      ['2025-09-01', '2024/25'],
+      ['2025-10-01', '2025/26'],
+      ['2026-01-01', '2025/26'],
+      ['2026-09-01', '2025/26'],
+    ])
+  })
+
+  // Work nobody has billed is no turnover: a sum that moved with a quantity
+  // would say the firm had earned what no customer has been asked for.
+  test('stand still while an order is changed, and take in what it billed once it is invoiced', async () => {
+    const total = async (): Promise<number> => Math.round(Number((await db`select sum(amount) as total from firm.turnover_month`)[0]?.['total']) * 100)
+    const [order, other] =
+      await db`select id, (select sum(amount) from firm.work_order_line where order_id = o.id) as net from firm.work_order o where status = 'done' order by id limit 2`
     const [id, second] = [order?.['id'] as string, other?.['id'] as string]
-    const [article, dearer] = await db`select article_no, name, unit, price from firm.article order by price limit 2`
-    const steps: Record<string, () => Promise<unknown>> = {
-      'a quantity': () => db`update firm.work_order_line set quantity = quantity + 3 where order_id = ${id} and line_no = 1`,
-      'a price': () => db`update firm.work_order_line set unit_price = unit_price + 1.05 where order_id = ${id} and line_no = 1`,
-      'put in': () =>
-        db`insert into firm.work_order_line values (${id}, 99, ${article?.['article_no']}, ${article?.['name']}, ${article?.['unit']}, 2.5, 3.33)`,
-      'another article': () => db`update firm.work_order_line set article_no = ${dearer?.['article_no']} where order_id = ${id} and line_no = 99`,
-      'another order': () => db`update firm.work_order_line set order_id = ${second} where order_id = ${id} and line_no = 99`,
-      'taken away': () => db`delete from firm.work_order_line where order_id = ${second} and line_no = 99`,
-      'an order deleted': () => db`delete from firm.work_order where id = ${second}`,
-    }
-    for (const [what, step] of Object.entries(steps)) {
-      const before = await db`select sum(amount) as total from firm.turnover_month`
-      await step()
-      expect([what, await drift()]).toEqual([what, EXACT])
-      // Not by nothing having happened: but for the order alone, each step moves the turnover.
-      if (what !== 'another article' && what !== 'another order')
-        expect([what, (await db`select sum(amount) as total from firm.turnover_month`)[0]?.['total']]).not.toEqual([what, before[0]?.['total']])
-    }
+    const before = await total()
+    await db`update firm.work_order_line set quantity = quantity + 3 where order_id = ${id} and line_no = 1`
+    await db`update firm.work_order_line set unit_price = unit_price + 1.05 where order_id = ${id} and line_no = 1`
+    expect([await total(), await drift()]).toEqual([before, EXACT])
+    const [{ net } = { net: 0 }] = await db`select sum(amount) as net from firm.work_order_line where order_id = ${id}`
+    await db`update firm.work_order set status = 'invoiced' where id = ${id}`
+    expect([await total(), await drift()]).toEqual([before + Math.round(Number(net) * 100), EXACT])
+    // A second of the same month, whose rows are there by now.
+    await db`update firm.work_order set status = 'invoiced' where id = ${second}`
+    expect(await drift()).toEqual(EXACT)
+    // And one nobody has billed is gone without a trace.
+    await db`delete from firm.work_order where id = (select min(id) from firm.work_order where status = 'open' and not exists (select from firm.work_report where order_id = work_order.id))`
+    expect(await drift()).toEqual(EXACT)
   })
 })
 

@@ -195,7 +195,7 @@ export const GROUPS: readonly GroupWords[] = [
     weight: 2,
     goods: [
       ['Kondensatpumpe', 189_00],
-      ['Kältemittel R32, 1 kg', 74_00],
+      ['Wandkonsole für Aussengerät', 74_00],
       ['Innengerät', 940_00],
       ['Fernbedienung', 88_00],
     ],
