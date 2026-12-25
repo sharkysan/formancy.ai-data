@@ -287,6 +287,35 @@ describe('planSave', () => {
     ).toMatchObject({ ok: false, code: 'not-found', at: { form: 'order-line', field: 'order', record: elsewhere } })
   })
 
+  // The order moved on since the person read it, and nothing is planned over
+  // it (0224). What else is wrong with the save is said first, as it was while
+  // the statement's guard said stale: a line somebody deleted moves the order
+  // with it, and the person is to be shown the line, and a value that cannot be
+  // written is theirs to correct. Watched failing with stale answered as the
+  // other refusals are, the record's before any child's: the deleted line was
+  // told as an order that changed, and its line not named.
+  test('is stale over an order or a line read at another version, once nothing else is wrong', () => {
+    const versions = { asked: ROWVERSION, now: '00000000000007d2' }
+    const moved: FormRecord = {
+      record: ORDER_TOKEN,
+      version: versions.now,
+      answers: { customer: 'k1:1,1001', order_date: '2026-10-08', amount: '12.50', employee: 'k1:1', notes: 'as it is now' },
+    }
+    const order = (asRead: FormRecord): SaveInput['record'] => ({
+      update: { record: ORDER_TOKEN, version: versions.asked, answers: { notes: 'x' }, asRead, described: described(MS_ORDERS.snapshot, MS_ORDERS.bindings) },
+    })
+    const lines = (quantity: unknown, rows: FormRecord[]) =>
+      child([{ update: { record: lineToken(1), version: versions.asked, answers: { quantity } } }], rows, MS_LINES)
+    const at = { form: 'order-line', field: 'order', record: lineToken(1) }
+    const planned = (asRead: FormRecord, children: SaveChildInput[]) => save({ parent: MS_ORDERS, record: order(asRead), children })
+    expect(planned(moved, [lines(4, [listed(1, versions.asked)])])).toMatchObject({ ok: false, code: 'stale', at: { record: true } })
+    expect(planned(moved, [lines(4, [listed(2, versions.asked)])])).toMatchObject({ ok: false, code: 'not-found', at })
+    expect(planned(moved, [lines('many', [listed(1, versions.asked)])])).toMatchObject({ ok: false, code: 'invalid-values', parts: [{ at }] })
+    const held = { ...moved, version: versions.asked }
+    expect(planned(held, [lines(4, [listed(1, versions.now)])])).toMatchObject({ ok: false, code: 'stale', at })
+    expect(planned(held, [lines(4, [listed(1, versions.asked)])])).toMatchObject({ ok: true })
+  })
+
   // The field that names the order is the save's: a new line needs none,
   // nor any column of it, and carries none into its insert; one sent is
   // over-posting. On an update the page may send it back as read, the

@@ -10,7 +10,8 @@
     is `stale`, one its person may make and one they may not alike;
     `supersede.test.ts`, `narrowing.test.ts`, `selections.test.ts` and
     `plan-update-echo.test.ts` hold a change from a date, a narrowed pair, a pick
-    and an echo to the same.
+    and an echo to the same, and `save.test.ts` a record and each row saved with
+    it, the other reasons first.
   - `packages/data-server/src/routes/runtime-transitions.test.ts` -- a move whose
     record comes to the version named between the read and the statement is 409
     `stale`, and no update is sent: it was 200, the state set by a person whose
@@ -54,6 +55,9 @@ guard gives, 409 `stale` with the same sentence. Nothing is sent.
 
 **What the answers themselves are refused for comes first**, as it did: a field the
 person may not write, a value no codec takes. Those do not depend on the read.
+In a save of a record with its rows `stale` comes last of all parts' reasons, as
+the guard's did: a row somebody deleted moves the record too, and it is the row
+the person is to be shown.
 
 **The statement keeps its guard.** The record may move between the read and the
 statement, and then the guard is what says stale. The two together leave no write

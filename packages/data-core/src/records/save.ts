@@ -261,7 +261,11 @@ function assembled(
  * refusal, every part's field errors at once, or the bound a child would be
  * left outside. Refusals that are not field errors answer alone, the
  * record's before any child's and each child's in the save's order; then
- * the field errors; then the bounds. A new record's bound is checked here,
+ * the field errors; then the bounds; and last `stale`, of the record or a
+ * row read at another version than the save names (0224), as the
+ * statement's guard would come last: a row somebody deleted, or a value
+ * that cannot be written, says more of what to mend than that the record
+ * moved. A new record's bound is checked here,
  * before any statement, since it holds no rows but the save's own creates;
  * a saved record's is the transaction's count, and only a list already
  * above `max` is refused here.
@@ -290,7 +294,7 @@ export function planSave(input: SaveInput, context: PolicyContext): PlannedSave 
     if (!plan.ok) refusals.push(plan)
     else errors.push(...plan.errors)
   }
-  const first = refusals[0]
+  const first = refusals.find((refusal) => refusal.code !== 'stale')
   if (first !== undefined) return first
   if (errors.length > 0) {
     const fields = errors.flatMap((part) => part.fieldErrors.map((error) => error.field))
@@ -298,6 +302,8 @@ export function planSave(input: SaveInput, context: PolicyContext): PlannedSave 
   }
   const bound = firstBound(input, children)
   if (bound !== null) return bound
+  const [stale] = refusals
+  if (stale !== undefined) return stale
 
   // Every refusal above is answered, so the record and each child planned.
   const record = planned as Extract<typeof planned, { ok: true }>
