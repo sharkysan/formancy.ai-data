@@ -262,6 +262,15 @@
     min-height: 2.75rem;
   }
 
+  /* As tall as its button, whose height the page keeps free (records.css). */
+  .lanes-frame {
+    --framed-line: 3.25rem;
+  }
+
+  :is(html, main.workspace-main):has(.last-save[data-framed][data-said]) {
+    scroll-padding-bottom: 3.75rem;
+  }
+
   .form-title {
     font-size: 1.25rem;
   }

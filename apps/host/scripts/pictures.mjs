@@ -79,6 +79,7 @@ import { createConnectionRegistry, createDataServer, createFileConfigurationStor
 import postgres from 'postgres'
 import journey from '../../../scripts/getting-started/journey.json' with { type: 'json' }
 import { HOST } from '../../../scripts/getting-started/walk.mjs'
+import { SETTINGS } from '../../../scripts/pictures/camera.mjs'
 import { field, fillField, pictures, said, untilSnapshot } from '../../../scripts/pictures/session.mjs'
 import { deletingPolicy, FORM, guidePolicy, orderRequest, publish } from './pictures-forms.mjs'
 import { guideScenes } from './pictures-guide.mjs'
@@ -128,6 +129,16 @@ const NARROWED = 'alter table sales."order" alter column status type varchar(8)'
 const WIDTHS = { before: 20, after: 8 }
 /** What clara types into the notes after the change: a field the change never touched. */
 const DRIFT_NOTES = 'Call before delivery'
+
+/**
+ * A window as high as `height`, in CSS pixels. The line that says what was
+ * saved last stands at a window's foot (0217), over the forms a picture is
+ * of; in a window of `CLEAR` it is under them, and the camera, which refuses
+ * a clip with anything in it that is no part's, says so if it ever is not.
+ */
+const windowOf = (page, height) => page.setViewportSize({ width: page.viewportSize().width, height })
+/** The Records panel takes six tenths of the window's height and the open order needs about a thousand pixels under it. */
+const CLEAR = 4000
 
 /** The plane over a fresh fixture, with pg-order published as the guide publishes it. */
 async function startPlane() {
@@ -309,6 +320,7 @@ function actsOver(plane) {
       const stored = await row()
       if (stored.status !== journey.order.update.value || stored.notes !== null)
         throw new Error(`the order is ${JSON.stringify(stored)}: the stale save overwrote the saved one`)
+      await windowOf(page, CLEAR)
       return { parts: both(page) }
     },
 
@@ -342,10 +354,12 @@ function actsOver(plane) {
       })
       const [{ n }] = await owner`select count(*)::int as n from sales."order" where customer_no = ${DELETED.no}`
       if (n !== 0) throw new Error(`${String(n)} orders were stored for the deleted customer`)
+      await windowOf(page, CLEAR)
       return { parts: { React: pane(page, 'React') } }
     },
 
     'host-unknown': async (page) => {
+      await windowOf(page, SETTINGS.height)
       await load(page)
       // Notes, not Status: a status outside draft, placed and shipped is refused by ck_order_status, and nothing would be stored.
       await fillField(paper(page, 'React'), box(page, 'React', 'Notes'), NOTES, { within: WITHIN })

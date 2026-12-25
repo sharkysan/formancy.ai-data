@@ -349,9 +349,9 @@ async function reveal(page, at) {
  * its foot, in all three browsers.
  *
  * Partially overlapping other elements is what it says of a text in a panel
- * over the page -- a column's filter (0205) -- that is drawn in more than
- * one piece: it compares all that lies under each, the grid behind the
- * panel's own ground among it. Such a text is read as a grid's is, on the
+ * over the page -- a column's filter (0205), the last save's line at the
+ * window's foot (0217) -- that is drawn in more than one piece: it compares
+ * all that lies under each, the grid behind the panel's own ground among it. Such a text is read as a grid's is, on the
  * pixels beside its first line, where the window shows the panel there.
  *
  * A control behind the arrow Blueprint draws, which axe leaves undecided for
@@ -383,7 +383,7 @@ export async function decide(page, undecided) {
         const at = await paintedWhere(page, () =>
           page.evaluate((index) => {
             const element = window.formancyGateUndecided?.[index]
-            const over = element?.closest('[role="dialog"]')
+            const over = element?.closest('[role="dialog"], [role="group"][aria-label="Last save"]')
             if (element === undefined || over === null || over === undefined) return null
             const words = document.createRange()
             words.selectNodeContents(element)

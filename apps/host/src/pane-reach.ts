@@ -10,7 +10,8 @@ import type { SaveResult, Session } from './session.js'
  * or a lost one opening the pane's notice -- and F2 on a cell the record's
  * form edits puts the keyboard on that field there. And what the grid
  * hears of every save the pane answers, from either: the row says what
- * the draft's save came to.
+ * the draft's save came to. And what an Undo of the pane's last save asks
+ * of it (0217, last-save.ts), whose line is outside the pane.
  *
  * Kept by session, for as long as a pane draws it (pane.tsx): a session
  * no pane draws -- its renderer not shown -- has none, and the grid saves
@@ -25,6 +26,10 @@ export interface PaneReach {
   save(): Promise<SaveResult | null>
   /** The keyboard on `field` in the pane's form, the pane's tab shown first where the record's tabs hide it (0142). */
   goTo(field: string): void
+  /** An Undo put back what the pane's last save changed (0217): the pane's "Saved." is taken away, and, asked `first`, the record's owner hears it as the save it is. */
+  restored(first: boolean): void
+  /** The pane's own Load the saved record: read again, what was typed into it asked about where its rows go with it, and discarded. */
+  load(): void
 }
 
 type Heard = (result: SaveResult | null, from: SaveFrom) => void

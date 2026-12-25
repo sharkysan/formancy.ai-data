@@ -17,6 +17,7 @@ import { columnsOf } from './grid-datasource.js'
 import { offersNewRow } from './grid-edit.js'
 import type { GridRow } from './grid-datasource.js'
 import { useGuardContext } from './guard.js'
+import { LastSaveContext, LastSaveLine, useLastSave, useListed } from './last-save-line.js'
 import type { Layout, View } from './layout.js'
 import { levelOpens } from './lookup-opens.js'
 import { FrameContext } from './page.js'
@@ -57,10 +58,13 @@ import { DISCARDED, useMasterRecord } from './use-master-record.js'
  * detail holds, and every way it changes, is use-master-record.ts's. The open record's
  * row of the grid is its draft too, edited in its cells and saved when it is left
  * (use-grid-edit.ts, 0179): a row asked for leaves it first. A new record is a row
- * pinned under the page, where the grid offers one (0180).
+ * pinned under the page, where the grid offers one (0180). What was saved last is said
+ * with an Undo until the next thing is done (last-save.ts, 0217): under the list where it
+ * is beside the record or alone in the window, and at the window's foot where the record is
+ * under the list or in its place, a phone's window among them.
  */
 export function FormView({
-  client,
+  client: given,
   entry,
   definition,
   childForms,
@@ -115,8 +119,12 @@ export function FormView({
 }): ReactElement {
   const formId = entry.id
   const { ask } = useGuardContext()
+  const lastSave = useLastSave(given)
+  /** What every part of the form writes through: whatever any of them does next ends the Undo offered (0217). */
+  const { client } = lastSave
   const after = useAfterRender()
   const grid = useRef<RecordGridHandle>(null)
+  useListed(lastSave, formId, () => grid.current?.reload())
   const lanes = useRef<HTMLDivElement>(null)
   const recordsHeading = useRef<HTMLHeadingElement>(null)
   const detailHeading = useRef<HTMLHeadingElement>(null)
@@ -335,9 +343,11 @@ export function FormView({
   const laying = { layout, onLayout: chooseLayout, note }
   const recordsHidden = drilling ? drill.shown !== 0 : paged && view === 'record'
   const together = savedWith(definition, title)
+  /** The line of the last save is under the list, which is in sight whenever the person can save: anywhere else it would be off the window, or hidden with the list. */
+  const savedUnderList = !narrow && (layout === 'side-by-side' || (layout !== 'stacked' && !recordsHidden))
 
   return (
-    <>
+    <LastSaveContext.Provider value={lastSave}>
       {everyday ? (
         <>
           {/* The Records panel draws it over the lanes while it is shown (records.tsx). */}
@@ -358,128 +368,132 @@ export function FormView({
       )}
       {notice}
       {drilling ? <Trail crumbs={crumbs} compact={phone} onUp={(at, button) => drill.up(at, () => button.focus())} /> : null}
-      <div className="lanes" data-layout={layout} data-view={paged ? view : 'records'} data-line={splitter?.axis} ref={lanes} style={style}>
-        <Records
-          gridRef={grid}
-          client={client}
-          formId={formId}
-          definition={definition}
-          noun={title}
-          columns={columns}
-          hidden={recordsHidden}
-          bar={everyday && !recordsHidden ? { titleRef: headingRef, laying } : undefined}
-          openToken={open?.kind === 'record' ? open.token : null}
-          canCreate={canCreate}
-          headingRef={recordsHeading}
-          newRef={master.newRef}
-          searchRef={searchRef}
-          search={search}
-          refit={released}
-          onSearch={setSearch}
-          onNew={master.startNew}
-          onOpen={(token, how, at) => edit.leave(token, () => master.askRow(token, how, at))}
-          remove={canDelete ? { noun: title, press: deleteRow } : undefined}
-          after={
-            removal.deletion.state !== 'idle' && removal.deletion.target.from.kind === 'row' && definition.deleting !== null ? (
-              <DeleteRegion flow={removal} deleting={definition.deleting} level={4} idBase="records-delete" />
-            ) : null
-          }
-          selection={actions.selection}
-          drilling={drilling}
-          turning={turning}
-          tree={childForms.find((each) => each.child.form === formId)?.child.field ?? null}
-          onTreeOpen={master.openFrom}
-          edit={edit}
-          // The new record's row is the detail's already: Enter moves to it, as on the open record's row, and in Drill down, where every
-          // open goes down a level, a click and Space too (0090, 0180), and in Separate views a click (0216) -- as `openFrom` moves on
-          // the open record's row.
-          onNewRow={(how) => (how === 'enter' || drilling || (turning && how === 'click') ? toDetail() : undefined)}
-        />
-        {splitter === null ? null : (
-          <Split
-            line={splitter}
-            controls="master"
-            lanes={lanes}
-            labelledBy="records-heading"
-            onMove={(share) => onSplit(splitter.axis, share)}
-            onSettle={(share) => {
-              onSplitSettled(splitter.axis, share)
-              setReleased((count) => count + 1)
-            }}
-          />
-        )}
-        <Detail
-          formTitle={title}
-          formId={formId}
-          open={open}
-          line={master.line}
-          layout={layout}
-          canCreate={canCreate}
-          hidden={drilling ? drill.shown !== 1 : paged && view === 'records'}
-          headingRef={detailHeading}
-          onBack={back}
-          renderer={renderer}
-          onRenderer={chooseRenderer}
-          demo={demo}
-          loadRefusal={master.loadRefusal}
-          loadRef={master.loadRef}
-          onLoad={master.load}
-          sessions={sessions}
-          onAnswer={master.answered}
-          onLoaded={master.loadedSaved}
-          canDuplicate={master.canDuplicate}
-          duplicateRef={master.duplicateRef}
-          onDuplicate={() => master.startCopy('duplicate')}
-          canChange={master.canChange}
-          changeRef={master.changeRef}
-          onChange={() => master.startCopy('change')}
-          canDelete={canDelete}
-          saving={saving}
-          deleteRef={deleteButton}
-          onDelete={deleteOpen}
-          deleteRegion={
-            removal.deletion.state !== 'idle' && removal.deletion.target.from.kind === 'detail' && definition.deleting !== null ? (
-              <DeleteRegion flow={removal} deleting={definition.deleting} level={4} idBase="detail-delete" />
-            ) : null
-          }
-          running={actions.running}
-          offer={offer}
-          body={(panes, heading) => (
-            <RecordTabs
-              client={client}
-              childForms={childForms}
-              record={master.tabStart}
-              heading={heading}
-              headingId="detail-heading"
-              idBase="detail"
-              parentNoun={title}
-              parent={parent}
-              stored={master.stored}
-              renderer={renderer}
-              refit={released}
-              onShow={() => reveal('record')}
-              drill={drill}
-              level={1}
-              drilling={drilling}
-              saveSet={master.saveSet}
-            >
-              {panes}
-            </RecordTabs>
-          )}
-        />
-        {drill.path.map((step) => (
-          <DrillLevel
-            key={step.key}
+      <div className="lanes-frame">
+        <div className="lanes" data-layout={layout} data-view={paged ? view : 'records'} data-line={splitter?.axis} ref={lanes} style={style}>
+          <Records
+            gridRef={grid}
             client={client}
-            step={step}
-            childForms={drill.childrenOf(step.form.id)}
-            renderer={renderer}
-            hidden={!drilling || drill.shown !== step.level}
+            formId={formId}
+            definition={definition}
+            noun={title}
+            columns={columns}
+            hidden={recordsHidden}
+            saidHere={savedUnderList}
+            bar={everyday && !recordsHidden ? { titleRef: headingRef, laying } : undefined}
+            openToken={open?.kind === 'record' ? open.token : null}
+            canCreate={canCreate}
+            headingRef={recordsHeading}
+            newRef={master.newRef}
+            searchRef={searchRef}
+            search={search}
             refit={released}
-            drill={drill}
+            onSearch={setSearch}
+            onNew={master.startNew}
+            onOpen={(token, how, at) => edit.leave(token, () => master.askRow(token, how, at))}
+            remove={canDelete ? { noun: title, press: deleteRow } : undefined}
+            after={
+              removal.deletion.state !== 'idle' && removal.deletion.target.from.kind === 'row' && definition.deleting !== null ? (
+                <DeleteRegion flow={removal} deleting={definition.deleting} level={4} idBase="records-delete" />
+              ) : null
+            }
+            selection={actions.selection}
+            drilling={drilling}
+            turning={turning}
+            tree={childForms.find((each) => each.child.form === formId)?.child.field ?? null}
+            onTreeOpen={master.openFrom}
+            edit={edit}
+            // The new record's row is the detail's already: Enter moves to it, as on the open record's row, and in Drill down, where every
+            // open goes down a level, a click and Space too (0090, 0180), and in Separate views a click (0216) -- as `openFrom` moves on
+            // the open record's row.
+            onNewRow={(how) => (how === 'enter' || drilling || (turning && how === 'click') ? toDetail() : undefined)}
           />
-        ))}
+          {splitter === null ? null : (
+            <Split
+              line={splitter}
+              controls="master"
+              lanes={lanes}
+              labelledBy="records-heading"
+              onMove={(share) => onSplit(splitter.axis, share)}
+              onSettle={(share) => {
+                onSplitSettled(splitter.axis, share)
+                setReleased((count) => count + 1)
+              }}
+            />
+          )}
+          <Detail
+            formTitle={title}
+            formId={formId}
+            open={open}
+            line={master.line}
+            layout={layout}
+            canCreate={canCreate}
+            hidden={drilling ? drill.shown !== 1 : paged && view === 'records'}
+            headingRef={detailHeading}
+            onBack={back}
+            renderer={renderer}
+            onRenderer={chooseRenderer}
+            demo={demo}
+            loadRefusal={master.loadRefusal}
+            loadRef={master.loadRef}
+            onLoad={master.load}
+            sessions={sessions}
+            onAnswer={master.answered}
+            onLoaded={master.loadedSaved}
+            canDuplicate={master.canDuplicate}
+            duplicateRef={master.duplicateRef}
+            onDuplicate={() => master.startCopy('duplicate')}
+            canChange={master.canChange}
+            changeRef={master.changeRef}
+            onChange={() => master.startCopy('change')}
+            canDelete={canDelete}
+            saving={saving}
+            deleteRef={deleteButton}
+            onDelete={deleteOpen}
+            deleteRegion={
+              removal.deletion.state !== 'idle' && removal.deletion.target.from.kind === 'detail' && definition.deleting !== null ? (
+                <DeleteRegion flow={removal} deleting={definition.deleting} level={4} idBase="detail-delete" />
+              ) : null
+            }
+            running={actions.running}
+            offer={offer}
+            body={(panes, heading) => (
+              <RecordTabs
+                client={client}
+                childForms={childForms}
+                record={master.tabStart}
+                heading={heading}
+                headingId="detail-heading"
+                idBase="detail"
+                parentNoun={title}
+                parent={parent}
+                stored={master.stored}
+                renderer={renderer}
+                refit={released}
+                onShow={() => reveal('record')}
+                drill={drill}
+                level={1}
+                drilling={drilling}
+                saveSet={master.saveSet}
+              >
+                {panes}
+              </RecordTabs>
+            )}
+          />
+          {drill.path.map((step) => (
+            <DrillLevel
+              key={step.key}
+              client={client}
+              step={step}
+              childForms={drill.childrenOf(step.form.id)}
+              renderer={renderer}
+              hidden={!drilling || drill.shown !== step.level}
+              refit={released}
+              drill={drill}
+            />
+          ))}
+        </div>
+        {savedUnderList ? null : <LastSaveLine framed />}
       </div>
-    </>
+    </LastSaveContext.Provider>
   )
 }

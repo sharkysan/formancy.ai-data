@@ -1572,7 +1572,7 @@
       "limitations": [
         {
           "area": "host",
-          "says": "The host page deletes a record from its open detail or its grid row after a confirmation in place, and the chosen records of a page from the bar above the grid; no key deletes, and there is no undo.",
+          "says": "The host page deletes a record from its open detail or its grid row after a confirmation in place, and the chosen records of a page from the bar above the grid; no key deletes, and a delete has no undo.",
           "heldBy": "apps/host/src/delete.test.tsx"
         },
         {
@@ -4451,7 +4451,7 @@
       "none": "Its costs -- two places to keep in step, a README that shows less at once, and a link from outside to a README anchor that moved, which now opens the README at its top -- fall on the documentation's readers and its maintainer; nothing a user, integrator or operator of the module installs, runs or configures changed."
     },
     "0155": {
-      "reviewed": "sha256:55beb1d040143399de57993e0d1a4ba6bbee30860b6b471928b51356fc15620f",
+      "reviewed": "sha256:cea9f3729177e72177def68d2b0b866bf7da005c12ebbdce28ba95c2abef2b53",
       "limitations": [
         {
           "area": "writes",
@@ -5496,7 +5496,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:14dd1bbab350c989b6bcacb5f24bc545605cd048ebdf6c8c07dd91710b91644d",
+      "reviewed": "sha256:e565d181a346a7a5f515650b61d39341bc7e1e9c26ae58c295c6cb2e1c8f9c6e",
       "limitations": [
         {
           "area": "host",
@@ -6222,7 +6222,7 @@
       ]
     },
     "0210": {
-      "reviewed": "sha256:58a34d5ccee0615a194a888886e2fd516263d0e66f298e01dd62f54a3b91328c",
+      "reviewed": "sha256:8cca1cbc5786d842dc4f7bba49765d85ec506a2891ed964df23a50b040605b65",
       "limitations": [
         {
           "area": "host",
@@ -6232,10 +6232,6 @@
         {
           "area": "host",
           "says": "The everyday page shows neither the hints of Search and the filter, which are heard there, nor the form's id and what the person may do with it."
-        },
-        {
-          "area": "host",
-          "says": "The everyday page offers no undo of a save, a step or an action."
         },
         {
           "area": "host",
@@ -6261,11 +6257,11 @@
       "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
     },
     "0213": {
-      "reviewed": "sha256:69b9d896a9ff238c0347dfbba2a4bf704dcbabd26487eba57454cedf9447f19f",
+      "reviewed": "sha256:e68942cbcac4f811995094fa60570e103e7eba2c34888bf027f0ac68bd2fc68f",
       "limitations": [
         {
           "area": "host",
-          "says": "Every step of a record's state asks before it is taken, and nothing turns the question off: there is no undo.",
+          "says": "Every step of a record's state asks before it is taken, one its person may take back among them, and nothing turns the question off.",
           "heldBy": "apps/host/src/step-region.test.tsx"
         },
         {
@@ -6320,6 +6316,52 @@
         {
           "area": "testing",
           "says": "The host page's gate presses with a finger in a page that has touch, at a phone's width, not on a phone: a long press, the browser's own zoom and its keyboard are seen by no gate."
+        }
+      ]
+    },
+    "0217": {
+      "reviewed": "sha256:2b6112fae4afa773b0d1dc6fb4380fdbc66400a2ce161458e5bb78a84aef73e4",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page takes back the last save alone, until the next save, create, delete, action or line of a file, another form or Sign out: there is no list of what was done and no redo.",
+          "heldBy": "apps/host/src/last-save.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A record created or deleted, an action, and a change or a deletion of chosen records have no Undo.",
+          "heldBy": "apps/host/src/last-save.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "No Undo is offered where any of a save cannot go back: a field its person writes and may not read, a state with no move straight back for them, a version that ended, or a row added or deleted with the record.",
+          "heldBy": "apps/host/src/take-back.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "An Undo is offered that the server then refuses where a lookup's earlier choice is no longer offered, or the record has changed since; nothing is overwritten, and the line says why.",
+          "heldBy": "apps/host/src/take-back-page.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "An Undo is a save like any other: who changed the record and when are its own, triggers run again, and an instant goes back to the second and a time to the minute."
+        },
+        {
+          "area": "host",
+          "says": "Where the list is not beside the record or alone in the window, the line that says what was saved lies over the window's foot until the next thing is done; nothing takes it away before.",
+          "heldBy": "apps/host/src/last-save-line.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "With the record beside it, the list gives up a row's height for that line whether or not it says anything."
+        },
+        {
+          "area": "host",
+          "says": "With both renderers shown, a form that did not save stays at the version it read when the other's save is taken back."
+        },
+        {
+          "area": "host",
+          "says": "A save answered after its form was replaced offers no Undo, and neither does a record saved while an Undo is unanswered."
         }
       ]
     }

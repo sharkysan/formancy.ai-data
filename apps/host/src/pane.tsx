@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactElement } from 'react'
 import type { FormEngine } from '@formancy/core'
 import type { FormRecord } from '@formancy/data-client'
@@ -7,6 +7,7 @@ import { AngularForm } from './angular-mount.js'
 import { focusField, told, usePaneReach } from './pane-reach.js'
 import type { SaveFrom } from './pane-reach.js'
 import { useGuardContext } from './guard.js'
+import { LastSaveContext } from './last-save-line.js'
 import type { LeaveRequest } from './leave.js'
 import type { LookupOffer } from './lookup-opens.js'
 import { ReactForm } from './react-form.js'
@@ -16,6 +17,7 @@ import type { SaveResult, Session, Submitted } from './session.js'
 import type { StepPlace } from './state-step.js'
 import { useSteadyOffer } from './steady-offer.js'
 import { StepRegion, stepsNow } from './step-region.js'
+import { TAKEN_BACK } from './take-back.js'
 import { UnknownNotice } from './unknown-notice.js'
 import { DECLINED_BY, NoticeHeading } from './words.js'
 
@@ -27,6 +29,7 @@ export const DRAFT_KEPT = 'Your changes are still in the form.'
 
 /** What the saved line says once "Load the saved record" has replaced the draft. */
 export const DISCARDED = 'Loaded the saved record. Your changes were discarded.'
+const LOADED = 'Loaded the saved record.'
 
 /** What the saved line says once Keep my line changes has read the record again (0155). */
 export const KEPT = 'Read the record again at its new version. The changes to its rows are kept, each at the version it was read at: press Save to store them.'
@@ -101,6 +104,11 @@ type Notice = { kind: 'stale' | 'refused' | 'declined' | 'unknown'; message: str
  * this pane answers, from either, told to the grid. F2 on a cell the form
  * edits puts the keyboard on that field here, its tab shown first.
  *
+ * What it saved is said outside it too, with an Undo (0217,
+ * last-save-line.tsx), which this pane tells of each save of its own; once
+ * one is taken back, this line no longer says "Saved.", and its owner hears
+ * the Undo as the second save it is.
+ *
  * A saved record whose state its person may move to one or two others
  * offers each as a button under the state's control, in the paper (0213,
  * step-region.tsx): drawn by the page into an element the renderer keeps
@@ -163,12 +171,15 @@ export function Pane({
     if (reloaded === generation) heading.current?.focus()
   }, [reloaded, generation])
 
-  /** The stored record replaces the draft: said on the line, and the keyboard on the heading. */
-  const loaded = useCallback(() => {
-    setReloaded(session.opened().generation)
-    say(DISCARDED)
-    onLoaded?.()
-  }, [session, say, onLoaded])
+  /** The stored record replaces the draft: said on the line, with what was `typed` into it gone, and the keyboard on the heading. */
+  const loaded = useCallback(
+    (typed: boolean) => {
+      setReloaded(session.opened().generation)
+      say(typed ? DISCARDED : LOADED)
+      onLoaded?.()
+    },
+    [session, say, onLoaded],
+  )
 
   const guard = useGuardContext()
   /**
@@ -223,16 +234,18 @@ export function Pane({
         offer={steady}
         onAnswer={onAnswer}
         onReload={() =>
-          asked(reloadRows(), async () => {
+          asked(reloadRows(), async (discarded) => {
+            const typed = discarded || session.carries()
             const problem = await session.reload()
-            if (problem === null) loaded()
+            if (problem === null) loaded(typed)
             return problem
           })
         }
         onLoad={(record) =>
-          void asked(reloadRows(), async () => {
+          void asked(reloadRows(), async (discarded) => {
+            const typed = discarded || session.carries()
             session.loadStored(record)
-            loaded()
+            loaded(typed)
             return null
           })
         }
@@ -289,6 +302,7 @@ function PaneBody({
   onKeep: () => Promise<string | null>
   onShow: (() => boolean) | undefined
 }): ReactElement {
+  const lastSave = useContext(LastSaveContext)
   const [notice, setNotice] = useState<Notice | null>(null)
   const opened = useRef(0)
   const open = (kind: Notice['kind'], message: string, keep = false, quiet = false): void => {
@@ -346,6 +360,7 @@ function PaneBody({
     }
     setNotice(null)
     if (result?.kind === 'saved' || result?.kind === 'created') onAnswer?.(result, from)
+    if (result?.kind === 'saved') lastSave?.saved(session)
     // A refused selection is said on its field and in the error summary,
     // which takes the focus -- its tab shown first, where one hides it --
     // and this line says only that nothing was saved.
@@ -390,6 +405,11 @@ function PaneBody({
   // What a record grid's open row asks of this pane (0179): its save, sent as Save sends it, and a field of its form.
   const submitNow = useRef(submit)
   submitNow.current = submit
+  // And what an Undo does here (0217).
+  const restoredNow = useRef(onAnswer)
+  restoredNow.current = onAnswer
+  const loadNow = useRef(reload)
+  loadNow.current = reload
   const reach = useMemo(
     () => ({
       save: () => submitNow.current(submitted(), 'grid'),
@@ -398,8 +418,13 @@ function PaneBody({
         if (toShow.current?.() === true) after(focus)
         else focus()
       },
+      restored: (first: boolean) => {
+        say('')
+        if (first) restoredNow.current?.({ kind: 'saved', message: TAKEN_BACK }, 'form')
+      },
+      load: () => void loadNow.current(),
     }),
-    [engine, after, submitted],
+    [engine, after, submitted, say],
   )
   usePaneReach(session, reach)
 

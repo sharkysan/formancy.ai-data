@@ -745,7 +745,16 @@ renderer's empty form hidden, whose lookups each ask for their first page
 A record is never in the page's address, and a reload or a closed tab does
 not ask before leaving unsaved work
 ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
-There is no undo
+Only the last save can be taken back, until the next thing is done: not a
+record created or deleted, an action or a change of chosen records, nor a
+save any of whose changes cannot go back -- a field written and not read, a
+state with no move back, a row added or deleted with the record. An Undo is
+offered that the server may refuse, since the page cannot know that a lookup's
+old choice is no longer offered; it runs the triggers again and stamps the
+record anew; and where the list is not beside the record its line lies over the
+window's foot until the next thing is done
+([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
+A delete has no undo
 ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md)),
 and the chosen records of a page are deleted a page at a time, from the
 Records grid alone
@@ -869,10 +878,9 @@ Grid's elements, to be read again at its next release
 ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
 The workspace has two frames, so a control added to a list is placed twice;
 the everyday one shows neither the hints nor what a person may do with the
-form, offers no undo of a save, a step or an action, and is laid out by CSS
-subgrid, untried in a browser without it
+form, and is laid out by CSS subgrid, untried in a browser without it
 ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
-A step under a record's state asks every time, since nothing undoes it; its
+A step under a record's state asks every time, one with a way back too; its
 question is dressed by the theme alone, with no frame and two answers that
 look alike; it stands directly above Save where the state is the form's last
 field; the step after it is offered once the record is opened again; and

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { DataClient, FormMenuChild, FormMenuEntry, PublishedForm } from '@formancy/data-client'
 import { ColumnsPanel } from './columns-panel.js'
@@ -10,6 +10,7 @@ import { GridFilter } from './grid-filter.js'
 import { columnsOf } from './grid-datasource.js'
 import { paneEntry, useGuardContext, useRegistered } from './guard.js'
 import type { PaneEntry } from './guard.js'
+import { LastSaveContext, useListed } from './last-save-line.js'
 import type { Said } from './leave.js'
 import { useOpening } from './opening.js'
 import { Pane } from './pane.js'
@@ -139,6 +140,8 @@ export function ChildSection({
   const { ask } = useGuardContext()
   const after = useAfterRender()
   const grid = useRef<RecordGridHandle>(null)
+  // A row an Undo changed after the section went on to another (0217).
+  useListed(useContext(LastSaveContext), child.form, () => grid.current?.reload())
   const newButton = useRef<HTMLButtonElement>(null)
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const sectionHeading = useRef<HTMLHeadingElement>(null)

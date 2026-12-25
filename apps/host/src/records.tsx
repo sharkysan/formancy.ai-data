@@ -7,6 +7,7 @@ import { DownloadCsv } from './download.js'
 import { bothRefs, EverydayBar } from './everyday-bar.js'
 import { panelShown } from './filter-terms.js'
 import { HeaderFilterContext } from './header-filter.js'
+import { LastSaveLine } from './last-save-line.js'
 import { LinesButton } from './lines-button.js'
 import { LinesRegion } from './lines-region.js'
 import type { GridColumn } from './grid-datasource.js'
@@ -48,8 +49,10 @@ import { useViewPicker } from './view-picker.js'
  * record's in a row pinned under the page (0180). Import CSV after Download
  * CSV, where the form serves this person a create from a file's lines,
  * opens the region that creates records from a CSV file, in place under
- * the head (0185); the grid's alone, never the tree's. What is listed, and
- * every control's state, is use-records.ts's.
+ * the head (0185); the grid's alone, never the tree's. What was saved last
+ * is said right under the list on either page, where the list is in sight
+ * of who saves, with Undo until the next thing is done (0217). What is
+ * listed, and every control's state, is use-records.ts's.
  */
 export function Records({
   client,
@@ -79,6 +82,7 @@ export function Records({
   edit,
   onNewRow,
   bar,
+  saidHere,
 }: {
   client: DataClient
   formId: string
@@ -119,6 +123,8 @@ export function Records({
   onNewRow?: (how: OpenHow) => void
   /** The everyday page's frame (0210): the form's title is this panel's, in its bar, with Display. None on the classic page. */
   bar?: { titleRef: RefObject<HTMLHeadingElement | null>; laying: Laying } | undefined
+  /** Whether what was saved last is said right under the list, and not at the window's foot (0217, form-view.tsx). */
+  saidHere: boolean
 }): ReactElement {
   const list = useRecords({ client, formId, definition, noun, columns, tree, grid, headingRef, search, onSearch })
   const { box, searchable, state, mine, filterable, lines, treeShown } = list
@@ -233,16 +239,19 @@ export function Records({
         <LinesRegion lines={lines} idBase="records-lines" />
         {everyday ? null : shape}
         {tree !== null && treeShown ? (
-          <RecordTree
-            key={list.treeRead}
-            client={client}
-            formId={formId}
-            definition={definition}
-            field={tree}
-            labelledBy="records-heading"
-            openToken={openToken}
-            onOpen={onTreeOpen}
-          />
+          <>
+            <RecordTree
+              key={list.treeRead}
+              client={client}
+              formId={formId}
+              definition={definition}
+              field={tree}
+              labelledBy="records-heading"
+              openToken={openToken}
+              onOpen={onTreeOpen}
+            />
+            {saidHere ? <LastSaveLine /> : null}
+          </>
         ) : (
           <HeaderFilterContext.Provider value={list.headers}>
             <RecordGrid
@@ -280,6 +289,7 @@ export function Records({
                   </>
                 )
               }
+              under={saidHere ? <LastSaveLine /> : null}
               {...(everyday ? { foot: files } : {})}
               refit={refit}
               bench="master-bench"

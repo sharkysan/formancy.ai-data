@@ -61,6 +61,8 @@ const records = (page) => page.getByRole('region', { name: 'Records', exact: tru
 const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
 /** The Records grid's line: the first status with no name. */
 const status = (page) => records(page).getByRole('status', { name: /^$/ }).first()
+/** The line under it that says what was saved last (0217). */
+const lastSave = (page) => page.getByRole('status', { name: 'Last save', exact: true })
 
 /** The cell of `colId` in the row of `record`: by the `col-id` AG Grid writes on it and the row's Id, since the tree names a cell by its value alone. */
 const cellOf = (page, record, colId) =>
@@ -265,7 +267,11 @@ export function editingJourney(plane, gate, run) {
         const typed = await page.evaluate(() => (document.activeElement instanceof HTMLInputElement ? document.activeElement.value : null))
         check('the edit the measure ended kept what was typed', typed?.endsWith('Gate') === true ? null : `the editor holds ${JSON.stringify(typed)}`)
         await page.keyboard.press('Enter')
-        await until(async () => (await status(page).textContent()) === `Saved Order ${at.record}.`, 'the line never said the row was saved')
+        // Under the list, with its Undo, which the grid's own line does not repeat (0217).
+        await until(
+          async () => (await lastSave(page).textContent()) === `Saved Order ${at.record} (Group). Undo`,
+          'the line of the last save never said the row was saved',
+        )
         check('Enter saves the row and leaves the keyboard on its cell', await focusedOn(page, cellOf(page, at.record, 'group')))
         const group = await plane.groupOf(at.record)
         check('and the database holds what the cell typed', group?.endsWith('Gate') === true ? null : `the group is ${JSON.stringify(group)}`)

@@ -13,6 +13,7 @@ import {
   control,
   gridSection,
   gridStatus,
+  lastSave,
   mount,
   notice,
   paper,
@@ -190,7 +191,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
 
     const before = plane.sent.length
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toBe(`Saved Order ${token}.`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Group). Undo`), ARRIVES)
     expect(document.activeElement).toBe(cellOf(token, 'group'))
     expect(markOf(token)).toBe('')
     expect((await stored(formId, token))['group']).toBe('Shop')
@@ -389,7 +390,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await edit(user, token, 'group', 'Group')
     await retype(user, 'Saved once')
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toBe(`Saved Order ${token}.`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Group). Undo`), ARRIVES)
     await edit(user, token, 'amount', 'Amount')
     await retype(user, 'abc')
     await within(paper(renderer)).findByRole('heading', { name: 'There is 1 problem to fix' }, ARRIVES)
@@ -599,7 +600,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await retype(user, 'Both')
     await waitFor(() => expect(control('React', 'Group').value).toBe('Both'), ARRIVES)
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toBe(`Saved Order ${token}.`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Group). Undo`), ARRIVES)
     expect((await stored(formId, token))['group']).toBe('Both')
     expect(control('Angular', 'Group').value).toBe('')
   })
@@ -619,7 +620,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await edit(user, token, 'group', 'Group')
     await retype(user, 'Relabelled')
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(line()).toBe(`Saved Order ${token}.`), ARRIVES)
+    await waitFor(() => expect(lastSave()).toBe(`Saved Order ${token} (Customer, Group). Undo`), ARRIVES)
     await waitFor(() => expect(cellOf(token, 'customer').textContent).toBe(SECOND_CUSTOMER.name), ARRIVES)
   })
 })

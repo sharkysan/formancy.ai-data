@@ -1,6 +1,5 @@
 import { isUnknownWrite } from '@formancy/data-client'
-import type { SaveOutcome, SaveRecordChange, WriteOutcome } from '@formancy/data-client'
-import type { TakenRows } from './save-set.js'
+import type { FormRecord, SaveBody, SaveOutcome, SaveRecordChange, WriteOutcome } from '@formancy/data-client'
 import type { SaveResult } from './session.js'
 
 /*
@@ -10,6 +9,23 @@ import type { SaveResult } from './session.js'
  * record's part, as for a save alone (session.ts); the rows' set decides
  * theirs (save-set.ts).
  */
+
+/** One row's change as a save takes it; `was`, the row as stored before, of a row changed (0217). */
+export interface TakenChange {
+  row: string
+  kind: 'create' | 'update' | 'delete'
+  answers: Record<string, unknown> | null
+  was?: FormRecord | null
+}
+
+/** The rows' changes one save takes, as they were when Save was pressed. */
+export interface TakenRows {
+  body: SaveBody['rows']
+  sent: Array<{ child: string; changes: TakenChange[] }>
+}
+
+/** What a save's 2xx holds: the record, and each row as stored, in the order sent. */
+export type Stored = Extract<SaveOutcome, { ok: true }>['value']
 
 /** What a press of the record's Save says while another pane's save of the same rows holds them: still out, or lost where it created the record. */
 export type RowsHeld = 'busy' | 'held' | null
@@ -38,6 +54,10 @@ export interface WithRows {
   send(record: SaveRecordChange, taken: TakenRows): Promise<SaveOutcome>
   /** The answer applied to the rows as they were taken, and the record's result said with them. */
   settle(outcome: SaveOutcome, taken: TakenRows, result: SaveResult): SaveResult
+  /** What puts back the rows a save stored (0217), asked once `settle` has applied it: each changed row's update at the version it has now, or null where one of them cannot go back. */
+  back(taken: TakenRows, stored: Stored): SaveBody['rows'] | null
+  /** The rows an Undo of that save put back, as stored: each still at the version it was sent at takes it, what was typed into it since staying. */
+  restored(sent: SaveBody['rows'], stored: Stored): void
   /** Every row's draft dropped and the rows listed again: the record as stored, loaded. */
   reload(record: string | null): void
   /** The rows listed again, each change kept at the version it was read at: Keep my line changes. */

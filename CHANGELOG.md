@@ -12,6 +12,22 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Added
+
+- **A save on the host page can be taken back**
+  ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)):
+  a line in sight of Save says what was saved last and offers Undo, Ctrl+Z
+  too, until the next thing is done, for a record, a row edited in the grid
+  and the lines saved with an order. A record changed since is left as it is.
+
+### Changed
+
+- **A row saved in the grid is said on that line**, no longer on the grid's
+  own ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)),
+  a step of a record's state says that it cannot be moved straight back
+  only where it cannot, and Load the saved record says that changes were
+  discarded only where there were some.
+
 ### Fixed
 
 - **The host page can be used on a phone again**
