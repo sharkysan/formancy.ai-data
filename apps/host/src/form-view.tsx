@@ -131,9 +131,10 @@ export function FormView({
   const canCreate = definition.operations.includes('create')
   const columns = useMemo(() => columnsOf(definition, null), [definition])
   const drilling = layout === 'drill'
+  const turning = layout === 'separate'
   const both = renderer === 'both'
   /** One view at a time: Separate views' two, or Drill down's levels (0090). */
-  const paged = layout === 'separate' || layout === 'drill'
+  const paged = turning || drilling
   const master = useMasterRecord({
     client,
     formId,
@@ -142,6 +143,7 @@ export function FormView({
     childForms,
     both,
     drilling,
+    turning,
     grid,
     after,
     demo,
@@ -384,12 +386,14 @@ export function FormView({
           }
           selection={actions.selection}
           drilling={drilling}
+          turning={turning}
           tree={childForms.find((each) => each.child.form === formId)?.child.field ?? null}
           onTreeOpen={master.openFrom}
           edit={edit}
           // The new record's row is the detail's already: Enter moves to it, as on the open record's row, and in Drill down, where every
-          // open goes down a level, a click and Space too (0090, 0180) -- as `openFrom` moves on the open record's row.
-          onNewRow={(how) => (how === 'enter' || drilling ? toDetail() : undefined)}
+          // open goes down a level, a click and Space too (0090, 0180), and in Separate views a click (0216) -- as `openFrom` moves on
+          // the open record's row.
+          onNewRow={(how) => (how === 'enter' || drilling || (turning && how === 'click') ? toDetail() : undefined)}
         />
         {splitter === null ? null : (
           <Split

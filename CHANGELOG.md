@@ -12,11 +12,25 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Added
+
 - **The live demo has a firm to look around in.** Beside the clerks' orders
   stands a building services firm, invented, with five years of customers,
   quotations, orders, invoices and payments, and Nora, its bookkeeper: an
   order she sets to invoiced has its invoice, at what its lines say then, and is
   in the month's turnover ([0215](docs/decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)).
+
+### Fixed
+
+- **The host page can be used on a phone again**
+  ([0216](docs/decisions/0216-in-separate-views-a-press-on-a-row-shows-its-record.md)):
+  a press on a row shows its record in Separate views, where a phone opens
+  the page; it was opened behind the list, with no way to it for a finger. A
+  column's funnel opens its filter, where it sorted the column. With a mouse,
+  a double click no longer edits a cell in Separate views; F2 does.
+- **Space on a row opens it and leaves the list where it is**
+  ([0216](docs/decisions/0216-in-separate-views-a-press-on-a-row-shows-its-record.md)):
+  the list scrolled on by a page, and the row left the screen.
 
 ## 0.8.0 — 2026-12-25
 

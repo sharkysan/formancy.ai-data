@@ -1046,6 +1046,9 @@ out, a stale run or "It may have run", which the jsdom suites alone hold
 [0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md),
 [0162](../decisions/0162-the-host-page-runs-an-action-from-the-open-records-header-after-its-dialog-and-a-confirmation-in-place-and-reads-the-record-again.md),
 [0166](../decisions/0166-a-person-chooses-a-pages-records-by-a-column-of-boxes-and-runs-an-action-over-them-from-a-bar-above-the-grid.md))
+-- and, in one pass of the host's that has touch, a funnel, a row and the
+way back pressed by a finger, and Space on a row
+([0216](../decisions/0216-in-separate-views-a-press-on-a-row-shows-its-record.md))
 -- they check that nothing scrolls sideways down to 320 CSS pixels, WCAG's
 reflow width; that the first Tab lands on the skip link and the next in the
 content; axe's colour-contrast and target-size rules, with every text's
@@ -1120,6 +1123,10 @@ and when Tab from an order's Customer does not land on its Open in either
 renderer, unavailable on a new order and available on a loaded one
 (`apps/host/scripts/browser/beside.mjs`,
 [0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)).
+A step of the host's gate that waits for something that never comes is told
+with its state, the requests the page had sent and not heard of again, and what
+the page's status lines said (`scripts/browser-walk.mjs`), since a timeout names
+only what was waited for.
 It fails when a double press on a step under a record's state takes it,
 when the step's question does not take the keyboard or its next Tab is not
 Keep it, when a rule of `host.css` reaches a paper with a step on it, and

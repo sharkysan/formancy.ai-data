@@ -416,6 +416,15 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('gridcell'))
     expect(document.activeElement?.closest('[role="row"]')).toBe(row(records(), record.slice(3)))
 
+    // A press shows the record too (0216): opened behind the records it was seen by nobody, on a phone, where Separate views is where a
+    // page opens, by no way a finger has. A double press edits no cell of a list that is going.
+    await user.dblClick(within(row(records(), record.slice(3))).getAllByRole('gridcell')[0] as HTMLElement)
+    await waitFor(() => expect(focusedName()).toBe(`Order ${record}`), { timeout: 15_000 })
+    expect(screen.queryByRole('region', { name: 'Records' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Back to the records' }))
+    await waitFor(() => expect(document.activeElement?.closest('[role="row"]')).toBe(row(records(), record.slice(3))))
+    expect(within(records()).queryByRole('textbox', { name: /edit/i })).toBeNull()
+
     // The search changed under the open record: its row is not on this page.
     await user.clear(searchBox())
     await searchFor(user, `${stamp}x`)

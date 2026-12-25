@@ -16,8 +16,15 @@ const status = (region) => region.getByRole('status', { name: /^$/ }).first()
 /** A phone on its side: wider than 40rem, so it arrives in Stacked, and shorter than the 30.5rem or so Stacked's line needs to move. */
 export const SHORT = { label: 'a short window, 844x390', width: 844, height: 390 }
 
+/** Signed in as the clerk, with no form open. */
+export async function signedIn(page) {
+  await page.getByLabel('Host token').fill(TOKENS.clerk)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('heading', { level: 2, name: 'No form open' }).waitFor(WITHIN)
+}
+
 /** The order form chosen under Forms, its grid answered, and the keyboard on its heading. */
-async function chooseOrders(page, check) {
+export async function chooseOrders(page, check) {
   await page
     .getByRole('navigation', { name: 'Forms' })
     .getByRole('link', { name: `Order ${FORM}`, exact: true })
@@ -165,14 +172,7 @@ export function stackedState({ check }) {
  */
 export function shortJourney({ check }) {
   return [
-    [
-      `${SHORT.label}: signed in`,
-      async (page) => {
-        await page.getByLabel('Host token').fill(TOKENS.clerk)
-        await page.getByRole('button', { name: 'Sign in' }).click()
-        await page.getByRole('heading', { level: 2, name: 'No form open' }).waitFor(WITHIN)
-      },
-    ],
+    [`${SHORT.label}: signed in`, signedIn],
     [
       `${SHORT.label}: Records, stacked`,
       async (page) => {

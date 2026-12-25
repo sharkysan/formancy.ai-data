@@ -175,6 +175,28 @@ describe('a header’s funnel', () => {
     expect(unnamed()).toEqual([])
   })
 
+  // By a finger too. AG Grid sorts a header from its touch events, before
+  // any click, and prevents the click after them: on a phone every press of
+  // a funnel sorted its column, and none opened its panel (seen on the live
+  // demo on 2026-12-25). jsdom makes no click of a touch, so the case makes
+  // it where the browser would: unless the touch was prevented.
+  test('opens its panel under a finger, and sorts nothing', async () => {
+    const heard = await mount()
+    const at = { identifier: 1, clientX: 10, clientY: 10, pageX: 10, pageY: 10 }
+    const tap = (on: HTMLElement): void => {
+      const touch = { ...at, target: on } as unknown as Touch
+      fireEvent.touchStart(on, { touches: [touch], targetTouches: [touch], changedTouches: [touch] })
+      if (fireEvent.touchEnd(on, { touches: [], targetTouches: [], changedTouches: [touch] })) fireEvent.click(on)
+    }
+    tap(await funnel('Notes'))
+    await waitFor(() => expect(panel('Notes')).not.toBeNull())
+    await moment()
+    expect(heard.sorts).toEqual([])
+    // The header around it still sorts under a finger, so the case would hear one.
+    tap(within(header('Amount')).getByText('Amount'))
+    await waitFor(() => expect(heard.sorts).toHaveLength(1))
+  })
+
   // A press opens the panel and does not sort; the same press closes it.
   // AG Grid sorts from a click anywhere in the header, so a funnel that let
   // it through would ask for the list again in another order.

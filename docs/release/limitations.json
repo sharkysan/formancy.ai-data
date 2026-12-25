@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:e30ec72cef6720225063264f2e6ccfbdc6b253721ea64c6ea93840dbb97c8987",
+      "reviewed": "sha256:ef5974c81a484d1280f963280ccb3e0cbb2cd8f2364bc7d25994d0d862a46322",
       "limitations": [
         {
           "area": "host",
@@ -5496,7 +5496,7 @@
       ]
     },
     "0179": {
-      "reviewed": "sha256:3b1a5274d66d643a07367d5e5039872c4ada7dc6bf6a017e10d32608033d5737",
+      "reviewed": "sha256:14dd1bbab350c989b6bcacb5f24bc545605cd048ebdf6c8c07dd91710b91644d",
       "limitations": [
         {
           "area": "host",
@@ -6110,7 +6110,7 @@
       "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     },
     "0205": {
-      "reviewed": "sha256:924e3546e9bf3a48f28546001f528d315b948316cd5f98c25cab6d70572c5e7e",
+      "reviewed": "sha256:f4d5574c7a74559cd17f1b3d10216d58a35a07b512ac74b9a2f72d9cbd77dc32",
       "limitations": [
         {
           "area": "host",
@@ -6313,6 +6313,19 @@
     "0215": {
       "reviewed": "sha256:173f2103be45fe21c5063baec590b4be64fc8bea7fed7088f9e815fce755355c",
       "none": "What the live demo holds and who may do what in it: nothing a user, integrator or operator of a release meets."
+    },
+    "0216": {
+      "reviewed": "sha256:2b139058d697515b417a4e93dd7983038b22b965e402a045cc23c5b1e8298c05",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "In Separate views a mouse cannot open a row and stay in the list, nor edit a cell by a double click: a click shows the record in the list's place. Space opens a row and stays, and F2 edits a cell."
+        },
+        {
+          "area": "testing",
+          "says": "The host page's gate presses with a finger in a page that has touch, at a phone's width, not on a phone: a long press, the browser's own zoom and its keyboard are seen by no gate."
+        }
+      ]
     }
   }
 }
