@@ -290,7 +290,7 @@ function hostTable(journey) {
   return [
     ...lines,
     '',
-    `Then **${HOST.save}**. The form says **${HOST.created}**, and the record token after it is the order's.${
+    `Then **${HOST.save}**. The form says **${HOST.created}**, and the number after it is the order's.${
       stored.length === 0 ? '' : ` ${stored.map((entry) => `**${entry.label}** now shows ${code(entry.stored)}, as the database stores it.`).join(' ')}`
     } Set **${order.update.label}** to ${code(order.update.value)} and **${HOST.save}** again: the form says **${HOST.saved}**`,
   ].join('\n')

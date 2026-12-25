@@ -149,6 +149,11 @@ get*](../../README.md#what-you-get) is the short version, and
   One or two moves are buttons under it too, "Mark as shipped", which ask
   first and save the record, with whatever is typed into it
   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
+- **The host page calls a record what the list calls it**: "Order 38",
+  "Order line 1, 2", in every heading, question, line and button, and never
+  by the token a request carries. `recordKey` of `@formancy/data-client`
+  says the same on a page of your own
+  ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
 - **The host page takes the last save back**: a line under the list, or at
   the window's foot where the list is not in sight, says what was saved,
   which fields, and offers Undo until the next thing is done, never on a

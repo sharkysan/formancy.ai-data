@@ -705,7 +705,9 @@ metadata ([0020](../decisions/0020-administration-is-a-separate-plane.md)).
 A snapshot's capabilities are what was true at discovery, and a view is not
 followed to its tables (0027). A record token tells anyone who may read the
 record its key, whatever the policy says of the key's field
-([0018](../decisions/0018-one-planner-turns-answers-into-requests.md)).
+([0018](../decisions/0018-one-planner-turns-answers-into-requests.md)), and
+so does the host page, which names the record by that key
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
 The reassigned-key check compares a publish with the version it replaces and
 no other, and a key by the name of what it stands for, not its table
 ([0039](../decisions/0039-a-publish-says-what-happens-to-the-grants-of-reassigned-keys.md)).
@@ -742,6 +744,11 @@ reader hears it, the eye does not
 A form the person may only read, chosen with no record open, holds each
 renderer's empty form hidden, whose lookups each ask for their first page
 (found while 0085 was written, and not changed by it).
+The host page says a record's key and shows its token nowhere, so whoever
+needs a token types it from the key by an example; two composite keys that
+hold commas can read the same, and what a sentence written later calls a
+record is held by review
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
 A record is never in the page's address, and a reload or a closed tab does
 not ask before leaving unsaved work
 ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
@@ -770,7 +777,7 @@ Load the saved record or the unsaved-changes question; a textarea, a
 time, a timestamp and a lookup whose source cannot be searched
 ([0181](../decisions/0181-a-lookup-is-edited-in-its-cell-by-a-combobox-over-the-forms-lookup-source.md))
 edited in the record's form, a date typed
-as text, and a lookup changed there shown by its token in the row until
+as text, and a lookup changed there shown by its key in the row until
 the row's save asks for its label; under Both the React form's draft
 alone, in Drill down every cell the form's, no child section's grid,
 Drill down level or together tab edited in cells, and, while a cell is in
