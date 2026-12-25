@@ -37,6 +37,13 @@ describe('the personas', () => {
         tenant: 1,
         description: "Auditor of tenant 1: reads tenant 1's customers, orders, order lines and deliveries, and nothing of tenant 2's; changes nothing.",
       },
+      {
+        id: 'nora',
+        name: 'Nora',
+        roles: ['bookkeeper'],
+        tenant: 1,
+        description: "Bookkeeper of a building services firm: reads all of the firm's records, and nothing of the tenants'; changes orders and order lines.",
+      },
     ])
   })
 

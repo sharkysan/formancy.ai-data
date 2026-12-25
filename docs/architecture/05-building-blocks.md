@@ -824,10 +824,12 @@ form makes it, at that path
 page's demo build is its page. It is built by tsdown, like a package, and
 nothing installs it. `src/data/` generates the sample sales data from a
 fixed seed, with no dependency and no clock, holds it to its invariants
-and writes it as SQL for the image; `src/personas.ts` says once what each
+and writes it as SQL for the image; `src/firm/` does the same for the
+building services firm in its own schema, `deploy/demo/firm.sql`, whose
+sums triggers keep ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md)); `src/personas.ts` says once what each
 person's role may do on each form, which the forms' policies and the page's
 sentences are both derived from; `src/token.ts` signs their tokens with
-WebCrypto; `src/image/` generates and publishes the four forms during the
+WebCrypto; `src/image/` generates and publishes the forms during the
 image's build, through the real administrator's plane. `src/worker/` is
 everything the Worker decides with -- the routes, the cookie, the
 sign-in's refusals, the answers and the headers it forwards, the key and

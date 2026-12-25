@@ -22,33 +22,65 @@ export const DEMO_FORMS = [
   { id: 'order', records: 'orders' },
   { id: 'order-line', records: 'order lines' },
   { id: 'delivery', records: 'deliveries' },
+  // The building services firm's (0215), which has no tenants.
+  { id: 'firm-customer', records: 'customers' },
+  { id: 'firm-installation', records: 'installations' },
+  { id: 'firm-article', records: 'articles' },
+  { id: 'firm-quotation', records: 'quotations' },
+  { id: 'firm-quotation-line', records: 'quotation lines' },
+  { id: 'firm-order', records: 'orders' },
+  { id: 'firm-order-line', records: 'order lines' },
+  { id: 'firm-work-report', records: 'work reports' },
+  { id: 'firm-invoice', records: 'invoices' },
+  { id: 'firm-payment', records: 'payments' },
+  { id: 'firm-reminder', records: 'reminders' },
+  { id: 'firm-turnover-month', records: 'turnover by month' },
+  { id: 'firm-turnover-customer', records: 'turnover by customer' },
+  { id: 'firm-turnover-group', records: 'turnover by article group' },
+  { id: 'firm-contents', records: 'contents' },
 ] as const
+
+/** Whether a form is the building services firm's. */
+export const ofTheFirm = (id: DemoFormId): boolean => id.startsWith('firm-')
 
 export type DemoFormId = (typeof DEMO_FORMS)[number]['id']
 
 /** What one role may do on each form. */
 export type FormGrants = Readonly<Record<DemoFormId, readonly PolicyOperation[]>>
 
-export type DemoRole = 'clerk' | 'auditor'
+export type DemoRole = 'clerk' | 'auditor' | 'bookkeeper'
+
+/** What `given` grants, and nothing on every other form. */
+const only = (given: Partial<FormGrants>): FormGrants => Object.fromEntries(DEMO_FORMS.map(({ id }) => [id, given[id] ?? []])) as unknown as FormGrants
+
+/** What a role that reads the whole of the firm may do there, but what `more` grants. */
+const readingTheFirm = (more: Partial<FormGrants>): FormGrants =>
+  only({ ...Object.fromEntries(DEMO_FORMS.filter(({ id }) => ofTheFirm(id)).map(({ id }) => [id, ['read'] as const])), ...more })
 
 /**
  * Each role's title and grants. A clerk does what each form offers -- the
  * customer form offers no update or delete and the order-line form no
  * delete, as the generator notes for this database -- and an auditor reads.
+ * The firm's bookkeeper reads all of the firm and none of the tenants',
+ * takes an order on to its invoice, and rights its lines before that.
  */
 export const ROLE_GRANTS: Readonly<Record<DemoRole, { title: string; may: FormGrants }>> = {
   clerk: {
     title: 'Order clerk',
-    may: {
+    may: only({
       customer: ['read', 'create'],
       order: ['read', 'create', 'update', 'delete'],
       'order-line': ['read', 'create', 'update'],
       delivery: ['read', 'create', 'update', 'delete'],
-    },
+    }),
   },
   auditor: {
     title: 'Auditor',
-    may: { customer: ['read'], order: ['read'], 'order-line': ['read'], delivery: ['read'] },
+    may: only({ customer: ['read'], order: ['read'], 'order-line': ['read'], delivery: ['read'] }),
+  },
+  bookkeeper: {
+    title: 'Bookkeeper',
+    may: readingTheFirm({ 'firm-order': ['read', 'update'], 'firm-order-line': ['read', 'update'] }),
   },
 }
 
@@ -82,15 +114,30 @@ export function describeGrants(title: string, may: FormGrants, tenant: Tenant): 
     const verbs = WRITES.filter((operation) => may[form.id].includes(operation)).map((operation) => VERBS[operation])
     if (verbs.length > 0) changes.set(listed(verbs), [...(changes.get(listed(verbs)) ?? []), form.records])
   }
-  const clauses = [`reads tenant ${String(tenant)}'s ${listed(read)}, and nothing of ${listed(others)}`]
+  // The firm's forms are said as what they are, a firm's books: named one by one, no sentence holds them.
+  const firm = DEMO_FORMS.filter((form) => ofTheFirm(form.id)).every((form) => may[form.id].includes('read'))
+  const clauses = [
+    firm
+      ? "reads all of the firm's records, and nothing of the tenants'"
+      : `reads tenant ${String(tenant)}'s ${listed(read)}, and nothing of ${listed(others)}`,
+  ]
   for (const [verbs, records] of changes) clauses.push(`${verbs} ${listed(records)}`)
   if (changes.size === 0) clauses.push('changes nothing')
-  return `${title} of tenant ${String(tenant)}: ${clauses.join('; ')}.`
+  return `${title} of ${firm ? 'a building services firm' : `tenant ${String(tenant)}`}: ${clauses.join('; ')}.`
 }
 
 function persona(id: string, name: string, role: DemoRole, tenant: Tenant): Persona {
   return { id, name, roles: [role], tenant, description: describeGrants(ROLE_GRANTS[role].title, ROLE_GRANTS[role].may, tenant) }
 }
 
-/** Two clerks, one per tenant, so isolation is something a visitor sees, and an auditor, so is a refused write. */
-export const PERSONAS: readonly Persona[] = [persona('clara', 'Clara', 'clerk', 1), persona('otto', 'Otto', 'clerk', 2), persona('vera', 'Vera', 'auditor', 1)]
+/**
+ * Two clerks, one per tenant, so isolation is something a visitor sees, an
+ * auditor, so is a refused write, and the bookkeeper of a firm of its own,
+ * whose orders and invoices Formancy Report prints on its page (0215).
+ */
+export const PERSONAS: readonly Persona[] = [
+  persona('clara', 'Clara', 'clerk', 1),
+  persona('otto', 'Otto', 'clerk', 2),
+  persona('vera', 'Vera', 'auditor', 1),
+  persona('nora', 'Nora', 'bookkeeper', 1),
+]

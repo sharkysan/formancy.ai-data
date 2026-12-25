@@ -21,6 +21,7 @@ import {
   SERVER_PORT,
   WORKER_HEADERS,
 } from '../../apps/live-demo/dist/worker/pure.mjs'
+import { firmJourney } from './firm.mjs'
 
 /** How the image publishes its forms' parents: customers' orders, and an order's deliveries and lines (apps/live-demo/src/image/forms.ts). */
 const CHILDREN = {
@@ -43,6 +44,21 @@ export function expectedMenu(role) {
   return Object.keys(CHILDREN)
     .filter((id) => grants.may[id].includes('read'))
     .map((id) => ({ id, title: TITLES[id], group: GROUP, operations: grants.may[id], children: CHILDREN[id] }))
+}
+
+/**
+ * What is wrong with the menu `role` was shown, or null. The clerks' four
+ * forms whole; of the building services firm's (0215), each form's id and
+ * what may be done on it, whose lookups between them
+ * publish.integration.test.ts reads.
+ */
+export function menuProblem(role, forms) {
+  const shown = forms ?? []
+  const firm = Object.entries(ROLE_GRANTS[role]?.may ?? {}).filter(([id, may]) => !(id in CHILDREN) && may.includes('read'))
+  const known = shown.filter(({ id }) => id in CHILDREN)
+  const others = shown.filter(({ id }) => !(id in CHILDREN)).map(({ id, operations }) => [id, operations])
+  const sorted = (entries) => JSON.stringify(entries.toSorted(([a], [b]) => (a < b ? -1 : 1)))
+  return JSON.stringify(known) === JSON.stringify(expectedMenu(role)) && sorted(others) === sorted(firm) ? null : `it is ${JSON.stringify(forms)}`
 }
 
 /**
@@ -246,7 +262,7 @@ export async function apiJourney({ origin, stand, check, timed }) {
   )
 
   const tokens = { clara: first.json?.token }
-  for (const persona of ['otto', 'vera']) {
+  for (const persona of PERSONAS.map(({ id }) => id).filter((id) => id !== 'clara')) {
     const signed = await a.signIn(persona)
     tokens[persona] = signed.json?.token
     check(
@@ -263,8 +279,7 @@ export async function apiJourney({ origin, stand, check, timed }) {
     const menu = await a.api('GET', '/v1/forms', { token: tokens[each.id] })
     check(
       `${each.id}'s menu is what their sentence says`,
-      expectStatus(`GET /v1/forms as ${each.id}`, menu, 200) ??
-        (JSON.stringify(menu.json?.forms) === JSON.stringify(expectedMenu(each.roles[0])) ? null : `it is ${JSON.stringify(menu.json?.forms)}`),
+      expectStatus(`GET /v1/forms as ${each.id}`, menu, 200) ?? menuProblem(each.roles[0], menu.json?.forms),
     )
   }
 
@@ -425,6 +440,8 @@ export async function apiJourney({ origin, stand, check, timed }) {
       : (expectStatus('delete the order', deleted, 200) ??
           (gone.every((status) => status === 404) ? null : `reads after the delete answered ${gone.join(', ')}`)),
   )
+
+  await firmJourney({ a, token: tokens.nora, check, timed })
 
   // What only the Worker answers, and what nothing past it may. A segment
   // that a proxy decoding the path would read as climbing out of the form

@@ -21,8 +21,12 @@ import {
 import type { ConnectionRegistry } from '@formancy/data-server'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { generateDemoData } from '../data/generate.js'
+import { decimal } from '../data/model.js'
 import { demoSql } from '../data/render.js'
-import { DEMO_FORMS, PERSONAS, ROLE_GRANTS } from '../personas.js'
+import { generateFirm } from '../firm/generate.js'
+import { invoiceCents, netCents } from '../firm/model.js'
+import { firmSql } from '../firm/render.js'
+import { DEMO_FORMS, ofTheFirm, PERSONAS, ROLE_GRANTS } from '../personas.js'
 import { AUDIENCE, ISSUER, mintToken, TENANT_CLAIM } from '../token.js'
 import { DEMO_FORM_SPECS, demoBundle, generationRequest } from './forms.js'
 import type { DemoFormSpec, Proposal } from './forms.js'
@@ -34,7 +38,8 @@ import type { PublishedForm } from './publish.js'
  * POSTGRES_IMAGE, which the image is built from, named so FORMANCY_IMAGES
  * never moves it, and started through startPostgresContainer, so the
  * release report records it) loaded as deploy/demo/build.sh loads it -- the fixture's
- * postgres.sql, the demo's rows and deploy/demo/accounts.sql in one `psql
+ * postgres.sql, the demo's rows, its building services firm (0215) and
+ * deploy/demo/accounts.sql in one `psql
  * -1` with ON_ERROR_STOP, then deploy/demo/password.sql with the password
  * in psql's environment -- inside the container, from the same files. The
  * real data server in process, both planes on, over the account
@@ -92,12 +97,16 @@ beforeAll(async () => {
   await started.container.copyContentToContainer([
     { content: readFixture('postgres.sql'), target: '/demo/postgres.sql' },
     { content: demoSql(data), target: '/demo/demo-data.sql' },
+    { content: demoFile('firm.sql'), target: '/demo/firm.sql' },
+    { content: firmSql(), target: '/demo/firm-data.sql' },
+    { content: demoFile('firm-triggers.sql'), target: '/demo/firm-triggers.sql' },
     { content: demoFile('accounts.sql'), target: '/demo/accounts.sql' },
     { content: demoFile('password.sql'), target: '/demo/password.sql' },
   ])
   const [connection] = JSON.parse(demoFile('connections.json')) as Array<Record<string, unknown>>
   await psql(['-d', 'postgres', '-c', `create database ${String(connection?.['database'])}`])
-  await psql(['-d', String(connection?.['database']), '-1', '-f', '/demo/postgres.sql', '-f', '/demo/demo-data.sql', '-f', '/demo/accounts.sql'])
+  const files = ['postgres.sql', 'demo-data.sql', 'firm.sql', 'firm-data.sql', 'firm-triggers.sql', 'accounts.sql']
+  await psql(['-d', String(connection?.['database']), '-1', ...files.flatMap((name) => ['-f', `/demo/${name}`])])
   const password = randomBytes(32).toString('base64url')
   await psql(['-d', String(connection?.['database']), '-1', '-f', '/demo/password.sql'], { FORMANCY_DEMO_DB_PASSWORD: password })
 
@@ -151,11 +160,12 @@ describe('the demo forms, published over the demo account', () => {
   // delete of a line, whose version restarts with a re-created key -- so a
   // grant added there, or one taken away, shows here as a clerk who may
   // do less than the form offers, or a publish refused.
-  test('offer the clerk exactly what each form offers', () => {
+  // The firm's are its bookkeeper's the same way (0215).
+  test('offer the clerk, and the firm’s bookkeeper, exactly what each form offers', () => {
     for (const form of published) {
       const offered = (['create', 'update', 'delete'] as const).filter((operation) => form.offers[operation] === true)
       expect(
-        ROLE_GRANTS.clerk.may[form.id].filter((operation) => operation !== 'read'),
+        ROLE_GRANTS[ofTheFirm(form.id) ? 'bookkeeper' : 'clerk'].may[form.id].filter((operation) => operation !== 'read'),
         form.id,
       ).toEqual(offered)
     }
@@ -166,35 +176,55 @@ describe('the demo forms, published over the demo account', () => {
   // chain under them -- customers, their orders, an order's deliveries
   // and lines. Opening each asks the database as it is now (0041), so a
   // grant accounts.sql lacks shows here and not on a visitor's first save.
-  test.each(PERSONAS.map((each) => [each.id, each] as const))('%s may do exactly what the page says', async (_id, each) => {
-    const menu = (await call(as(each.id), '/v1/forms')).json as FormMenu
-    const grants = ROLE_GRANTS[each.roles[0] as keyof typeof ROLE_GRANTS].may
-    expect(menu.forms).toEqual([
-      {
-        id: 'customer',
-        title: 'Customer',
-        group: 'Sales',
-        operations: grants.customer,
-        children: [{ form: 'order', field: 'customer', one: false, when: null }],
-      },
-      { id: 'delivery', title: 'Delivery', group: 'Sales', operations: grants.delivery, children: [] },
-      {
-        id: 'order',
-        title: 'Order',
-        group: 'Sales',
-        operations: grants.order,
-        children: [
-          { form: 'delivery', field: 'order', one: false, when: null },
-          { form: 'order-line', field: 'order', one: false, when: null },
-        ],
-      },
-      { id: 'order-line', title: 'Order line', group: 'Sales', operations: grants['order-line'], children: [] },
-    ])
-    for (const form of DEMO_FORMS) {
-      const opened = await call(as(each.id), `/v1/forms/${form.id}`)
-      expect(opened.status).toBe(200)
-      expect((opened.json as OpenedForm).operations).toEqual(grants[form.id])
-    }
+  test.each(PERSONAS.filter(({ roles }) => !roles.includes('bookkeeper')).map((each) => [each.id, each] as const))(
+    '%s may do exactly what the page says',
+    async (_id, each) => {
+      const menu = (await call(as(each.id), '/v1/forms')).json as FormMenu
+      const grants = ROLE_GRANTS[each.roles[0] as keyof typeof ROLE_GRANTS].may
+      expect(menu.forms).toEqual([
+        {
+          id: 'customer',
+          title: 'Customer',
+          group: 'Sales',
+          operations: grants.customer,
+          children: [{ form: 'order', field: 'customer', one: false, when: null }],
+        },
+        { id: 'delivery', title: 'Delivery', group: 'Sales', operations: grants.delivery, children: [] },
+        {
+          id: 'order',
+          title: 'Order',
+          group: 'Sales',
+          operations: grants.order,
+          children: [
+            { form: 'delivery', field: 'order', one: false, when: null },
+            { form: 'order-line', field: 'order', one: false, when: null },
+          ],
+        },
+        { id: 'order-line', title: 'Order line', group: 'Sales', operations: grants['order-line'], children: [] },
+      ])
+      for (const form of DEMO_FORMS) {
+        const opened = await call(as(each.id), `/v1/forms/${form.id}`)
+        // The firm's forms are not there for whoever may not read them.
+        expect([form.id, opened.status]).toEqual([form.id, ofTheFirm(form.id) ? 403 : 200])
+        if (opened.status === 200) expect((opened.json as OpenedForm).operations).toEqual(grants[form.id])
+      }
+    },
+  )
+
+  // Eighteen forms in one menu would hide a clerk's four: the firm's are its
+  // bookkeeper's alone, and an order's lines hang under the order, which is
+  // how a page finds the lines an invoice prints (0215).
+  test('nora has the firm’s forms and no other, an order’s lines under the order', async () => {
+    const menu = (await call(as('nora'), '/v1/forms')).json as FormMenu
+    expect(menu.forms.map(({ id }) => id).toSorted()).toEqual(
+      DEMO_FORMS.filter(({ id }) => ofTheFirm(id))
+        .map(({ id }) => id)
+        .toSorted(),
+    )
+    for (const { id, operations } of menu.forms)
+      expect([id, operations]).toEqual([id, ROLE_GRANTS.bookkeeper.may[id as keyof typeof ROLE_GRANTS.bookkeeper.may]])
+    expect(menu.forms.find(({ id }) => id === 'firm-order')?.children).toContainEqual({ form: 'firm-order-line', field: 'work_order', one: false, when: null })
+    expect((await call(as('nora'), '/v1/forms/order')).status).toBe(403)
   })
 
   // Two lookups of one table, named by what each references -- by the
@@ -447,6 +477,70 @@ describe('a publish that cannot', () => {
     const bundle = demoBundle(order, proposal)
     expect(bundle.presentation.fields).toEqual([])
     expect(bundle.form.model.fields.map((field) => field.label)).toEqual(expect.arrayContaining(['Created by', 'Approved by']))
+  })
+})
+
+describe("the firm's bookkeeper, on work that is done and not billed", () => {
+  interface Listed {
+    rows: Array<{ record: string; version: string | null; answers: Record<string, unknown> }>
+  }
+  const list = async (form: string, body: unknown): Promise<Listed['rows']> => {
+    const answer = await call(as('nora'), `/v1/forms/${form}/records/list`, body)
+    expect([form, answer.status, answer.status === 200 ? '' : JSON.stringify(answer.json)]).toEqual([form, 200, ''])
+    return (answer.json as Listed).rows
+  }
+  const numbered = (id: number) => [{ field: 'id', op: 'equals', value: String(id) }]
+
+  // What the page of Formancy Report shows, short of its paper: somebody
+  // rights a quantity, and the order set to invoiced has an invoice at what
+  // its lines say now, which nobody can then change under it, and which the
+  // month's turnover holds from then on and not before. Each is the
+  // database's to do, and a sum or an invoice that did not follow would be
+  // printed as it was.
+  test('rights a quantity, and the invoice and then the turnover say so', async () => {
+    const order = generateFirm().orders.find(({ status, lines }) => status === 'done' && lines.length > 2)
+    if (order === undefined) throw new Error('the firm has no done order')
+    const month = `${order.invoicedOn.slice(0, 7)}-01`
+    const turnover = async () => (await list('firm-turnover-month', { filter: [{ field: 'month', op: 'equals', value: month }] }))[0]?.answers['amount']
+    const before = await turnover()
+    const [head] = await list('firm-order', { filter: numbered(order.id) })
+    const lines = await list('firm-order-line', { parent: { field: 'work_order', record: head?.record } })
+    expect(lines).toHaveLength(order.lines.length)
+    const first = lines.find(({ answers }) => String(answers['line_no']) === '1')
+    const changed = order.lines.map((line) => (line.lineNo === 1 ? { ...line, quantity: line.quantity + 200 } : line))
+    const saved = await write(as('nora'), '/v1/forms/firm-order-line/records/update', {
+      record: first?.record,
+      version: first?.version,
+      answers: { ...first?.answers, quantity: decimal(changed[0]?.quantity ?? 0, 2) },
+    })
+    expect([saved.status, saved.status === 200 ? '' : JSON.stringify(saved.json)]).toEqual([200, ''])
+    const cents = (value: unknown): number => Math.round(Number(value) * 100)
+    expect(await turnover()).toBe(before)
+
+    const read = (await call(as('nora'), '/v1/forms/firm-order/records/read', { record: head?.record })).json as {
+      version: string
+      answers: Record<string, unknown>
+    }
+    const billed = await write(as('nora'), '/v1/forms/firm-order/records/update', {
+      record: head?.record,
+      version: read.version,
+      answers: { ...read.answers, status: 'invoiced' },
+    })
+    expect([billed.status, billed.status === 200 ? '' : JSON.stringify(billed.json)]).toEqual([200, ''])
+    const number = (billed.json as { answers: Record<string, unknown> }).answers['invoice_no']
+    expect([head?.answers['invoice_no'], number]).toEqual([null, `R-2026-${String(generateFirm().invoices.length + 1).padStart(5, '0')}`])
+    const [invoice] = await list('firm-invoice', { filter: [{ field: 'invoice_no', op: 'equals', value: number }] })
+    expect([invoice?.answers['amount'], invoice?.answers['open_amount']]).toEqual([decimal(invoiceCents(changed), 2), decimal(invoiceCents(changed), 2)])
+    expect(cents(await turnover()) - cents(before)).toBe(netCents(changed))
+
+    const again = (await list('firm-order-line', { parent: { field: 'work_order', record: head?.record } })).find(({ record }) => record === first?.record)
+    const late = await write(as('nora'), '/v1/forms/firm-order-line/records/update', {
+      record: again?.record,
+      version: again?.version,
+      answers: { ...again?.answers, quantity: '1.00' },
+    })
+    // In the firm's own words, not that the database refused it (0156).
+    expect([late.status, JSON.stringify(late.json)]).toEqual([422, expect.stringContaining('The order is invoiced: its lines are its invoice’s.')])
   })
 })
 

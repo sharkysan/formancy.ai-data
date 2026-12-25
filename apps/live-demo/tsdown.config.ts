@@ -2,13 +2,14 @@ import { defineConfig } from 'tsdown'
 
 // Programs, and the Worker's parts for whoever stands in for Cloudflare.
 // Named entries, so each lands at the path its reader names:
-// `dist/data/cli.mjs` writes the demo's SQL and `dist/image/cli.mjs`
+// `dist/data/cli.mjs` and `dist/firm/cli.mjs` write the demo's SQL and
+// `dist/image/cli.mjs`
 // publishes the demo's forms at the image's build (deploy/demo/Dockerfile);
 // `dist/worker/pure.mjs`, with its declarations, is the package's
 // `./worker` export, which the host page's tests, the image's gate and
 // scripts/live-demo.mjs import.
 const programs = defineConfig({
-  entry: { 'data/cli': 'src/data/cli.ts', 'image/cli': 'src/image/cli.ts', 'worker/pure': 'src/worker/pure.ts' },
+  entry: { 'data/cli': 'src/data/cli.ts', 'firm/cli': 'src/firm/cli.ts', 'image/cli': 'src/image/cli.ts', 'worker/pure': 'src/worker/pure.ts' },
   format: ['esm'],
   dts: true,
   clean: true,
