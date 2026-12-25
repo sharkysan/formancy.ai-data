@@ -131,6 +131,9 @@ describe("the firm's kept sums", () => {
     // A second of the same month, whose rows are there by now.
     await db`update firm.work_order set status = 'invoiced' where id = ${second}`
     expect(await drift()).toEqual(EXACT)
+    // The list of what there is counted along.
+    const [listed] = await db`select row_count, (select count(*)::int from firm.invoice) as rows from firm.contents where name = 'Rechnungen'`
+    expect(listed?.['row_count']).toBe(listed?.['rows'])
     // And one nobody has billed is gone without a trace.
     await db`delete from firm.work_order where id = (select min(id) from firm.work_order where status = 'open' and not exists (select from firm.work_report where order_id = work_order.id))`
     expect(await drift()).toEqual(EXACT)
@@ -142,11 +145,15 @@ describe('an order set to invoiced', () => {
   // by the database for what a visitor bills: one rule, or two amounts.
   test('has its invoice at what the generator would ask for, and its lines are held', async () => {
     const done = firm.orders.filter(({ status }) => status === 'done').slice(5, 25)
-    for (const { id, invoiceNo, lines } of done) {
+    const last = firm.invoices.length
+    for (const [at, { id, lines }] of done.entries()) {
       await db`update firm.work_order set status = 'invoiced' where id = ${id}`
-      const [invoice] = await db`select amount, open_amount from firm.invoice where invoice_no = ${invoiceNo}`
+      const [invoice] =
+        await db`select i.amount, i.open_amount, i.invoice_no, o.invoice_no as ordered from firm.invoice i join firm.work_order o on o.id = i.order_id where o.id = ${id}`
       expect([id, Math.round(Number(invoice?.['amount']) * 100)]).toEqual([id, invoiceCents(lines)])
       expect(invoice?.['open_amount']).toBe(invoice?.['amount'])
+      // The next number, none left out, whichever order is billed first: two were by the case before.
+      expect([invoice?.['invoice_no'], invoice?.['ordered']]).toEqual(Array(2).fill(`R-2026-${String(last + 3 + at).padStart(5, '0')}`))
     }
     const [first] = done
     await expect(db`update firm.work_order_line set quantity = 1 where order_id = ${first?.id ?? 0}`).rejects.toThrow('The order is invoiced')
@@ -160,7 +167,7 @@ describe('an order set to invoiced', () => {
   test.each(['the line first', 'the invoice first'] as const)(
     'is billed at what its lines say when a line is changed at the same moment, %s',
     async (order) => {
-      const { id, invoiceNo } = firm.orders.filter(({ status }) => status === 'done')[order === 'the line first' ? 30 : 31] ?? { id: 0, invoiceNo: '' }
+      const { id } = firm.orders.filter(({ status }) => status === 'done')[order === 'the line first' ? 30 : 31] ?? { id: 0 }
       const line = (sql: postgres.ISql) => sql`update firm.work_order_line set quantity = quantity + 7 where order_id = ${id} and line_no = 1`
       const invoice = (sql: postgres.ISql) => sql`update firm.work_order set status = 'invoiced' where id = ${id}`
       const [first, second] = order === 'the line first' ? [line, invoice] : [invoice, line]
@@ -182,7 +189,7 @@ describe('an order set to invoiced', () => {
       } finally {
         await other.end()
       }
-      const [billed] = await db`select amount from firm.invoice where invoice_no = ${invoiceNo}`
+      const [billed] = await db`select amount from firm.invoice where order_id = ${id}`
       const lines = await db`select line_no, article_no, quantity, unit_price from firm.work_order_line where order_id = ${id}`
       const cents = (value: unknown): number => Math.round(Number(value) * 100)
       expect(cents(billed?.['amount'])).toBe(

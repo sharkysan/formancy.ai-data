@@ -98,7 +98,8 @@ create table firm.work_order (
   billing_street varchar(80) not null,
   billing_postcode varchar(10) not null,
   billing_city varchar(60) not null,
-  invoice_no varchar(20) not null constraint uq_work_order_invoice_no unique,
+  -- Its invoice's number, which it has from the moment it is invoiced and not before: a number given to a draft is a gap in the books.
+  invoice_no varchar(20) constraint uq_work_order_invoice_no unique,
   invoiced_on date not null,
   due_on date not null,
   reference char(27) not null,
@@ -197,7 +198,7 @@ create table firm.turnover_group (
 );
 
 -- What there is to look around in: each table of the firm's as its people
--- call it, what it holds, and how many rows it had when the copy was made.
+-- call it, what it holds, and how many rows.
 create table firm.contents (
   place integer constraint pk_contents primary key,
   name varchar(40) not null,
@@ -217,6 +218,17 @@ begin
     raise exception 'formancy: refused: The order is invoiced: its lines are its invoice’s.';
   end if;
   return coalesce(new, old);
+end $$;
+
+-- The next number after the last invoice's, given as the order is invoiced:
+-- one after the other, so that two at the same moment get two.
+create function firm.order_numbered() returns trigger
+language plpgsql security definer set search_path = pg_catalog, firm as $$
+begin
+  perform pg_advisory_xact_lock(215);
+  select 'R-' || extract(year from new.invoiced_on)::text || '-' || lpad((coalesce(max(right(invoice_no, 5)::integer), 0) + 1)::text, 5, '0')
+    into new.invoice_no from firm.invoice;
+  return new;
 end $$;
 
 -- An order set to invoiced has its invoice from then on, at what its lines
@@ -246,7 +258,11 @@ begin
       from firm.work_order_line l join firm.article a using (article_no) join firm.article_group g on g.id = a.group_id
       where l.order_id = new.id group by g.id, g.name
     on conflict (month, group_id) do update set amount = turnover_group.amount + excluded.amount;
+  -- And the list of what there is counts along, in the two tables an invoice adds to.
+  update firm.contents set row_count = (select count(*) from firm.invoice) where name = 'Rechnungen';
+  update firm.contents set row_count = (select (select count(*) from firm.turnover_month) + (select count(*) from firm.turnover_customer) + (select count(*) from firm.turnover_group))
+    where name = 'Umsatz';
   return null;
 end $$;
 
-revoke execute on function firm.line_guarded(), firm.order_invoiced() from public;
+revoke execute on function firm.line_guarded(), firm.order_numbered(), firm.order_invoiced() from public;

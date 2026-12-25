@@ -18,11 +18,14 @@ export function firmProblems(data: FirmData): string[] {
   const invoices = new Map(data.invoices.map((invoice) => [invoice.no, invoice]))
   const articles = new Set(data.articles.map(({ no }) => no))
 
-  say(new Set(data.orders.map(({ invoiceNo }) => invoiceNo)).size === data.orders.length, 'two orders have one invoice number')
+  const numbers = data.orders.flatMap(({ invoiceNo }) => (invoiceNo === null ? [] : [invoiceNo]))
+  say(new Set(numbers).size === numbers.length, 'two orders have one invoice number')
   // A gap or a number out of its order is what an auditor asks about first.
-  const billed = data.orders.filter(({ status }) => status === 'invoiced').toSorted((a, b) => (a.invoiceNo.slice(7) < b.invoiceNo.slice(7) ? -1 : 1))
+  const billed = data.orders
+    .flatMap(({ invoiceNo, invoicedOn }) => (invoiceNo === null ? [] : [{ at: Number(invoiceNo.slice(7)), invoicedOn }]))
+    .toSorted((a, b) => a.at - b.at)
   say(
-    billed.every(({ invoiceNo, invoicedOn }, index) => Number(invoiceNo.slice(7)) === index + 1 && (billed[index - 1]?.invoicedOn ?? '') <= invoicedOn),
+    billed.every(({ at, invoicedOn }, index) => at === index + 1 && (billed[index - 1]?.invoicedOn ?? '') <= invoicedOn),
     'the invoices are not numbered as they went out',
   )
   for (const order of data.orders) {
@@ -45,7 +48,10 @@ export function firmProblems(data: FirmData): string[] {
     )
     say(order.status !== 'invoiced' || dayNumber(order.invoicedOn) <= anchor, `${at} is invoiced on a day to come`)
     say(order.status === 'invoiced' || order.invoicedOn === ANCHOR, `${at} would be invoiced on another day than today`)
-    say((order.status === 'invoiced') === invoices.has(order.invoiceNo), `${at} is invoiced and has no invoice, or the other way round`)
+    say(
+      order.status === 'invoiced' ? invoices.has(order.invoiceNo ?? '') : order.invoiceNo === null,
+      `${at} is invoiced and has no invoice, or the other way round`,
+    )
   }
   for (const quotation of data.quotations)
     say(dayNumber(quotation.quotedOn) <= anchor && netCents(quotation.lines) > 0, `quotation ${String(quotation.id)} is of a day to come, or of nothing`)

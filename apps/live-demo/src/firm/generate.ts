@@ -285,22 +285,18 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
       orderedOn: dayOf(day),
       status,
       remark: work.chance(SHARES.remark) ? work.pick(REMARKS) : null,
-      invoiceNo: `R-${dayOf(invoiced).slice(0, 4)}-${String(id).padStart(5, '0')}`,
+      invoiceNo: null,
       invoicedOn: dayOf(invoiced),
       dueOn: dayOf(invoiced + customer.paymentDays),
       reference: referenceOf(customer.no, id),
       lines,
     }
   })
-  // Numbered as the invoices went out, a day after the other; an order nobody
-  // has invoiced has the number it would get today, the longest waiting first.
+  // Numbered as the invoices went out, one day after the other.
   const numbered = new Map(
     drawn
-      .toSorted(
-        (a, b) =>
-          Number(b.status === 'invoiced') - Number(a.status === 'invoiced') ||
-          (a.invoicedOn < b.invoicedOn ? -1 : a.invoicedOn > b.invoicedOn ? 1 : a.id - b.id),
-      )
+      .filter(({ status }) => status === 'invoiced')
+      .toSorted((a, b) => (a.invoicedOn < b.invoicedOn ? -1 : a.invoicedOn > b.invoicedOn ? 1 : a.id - b.id))
       .map((order, index) => [order.id, `R-${order.invoicedOn.slice(0, 4)}-${String(index + 1).padStart(5, '0')}`]),
   )
   // What has waited longest is the first a visitor of Formancy Report's page
@@ -309,7 +305,7 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
   const first = drawn.find(({ status, lines }) => status === 'done' && lines.length >= 4 && lines.length <= 6)?.id ?? 0
   const orders = drawn.map((order): WorkOrder => ({
     ...order,
-    invoiceNo: numbered.get(order.id) ?? order.invoiceNo,
+    invoiceNo: numbered.get(order.id) ?? null,
     status: order.status === 'done' && order.id < first ? 'open' : order.status,
   }))
   for (let index = 0; index < FIRM.declined; index += 1) {
@@ -340,7 +336,8 @@ export function generateFirm(seed: number = FIRM_SEED): FirmData {
   const invoices: Invoice[] = []
   const payments: Payment[] = []
   const reminders: Reminder[] = []
-  for (const order of orders.filter(({ status }) => status === 'invoiced')) {
+  for (const order of orders) {
+    if (order.invoiceNo === null) continue
     const invoice = {
       no: order.invoiceNo,
       orderId: order.id,

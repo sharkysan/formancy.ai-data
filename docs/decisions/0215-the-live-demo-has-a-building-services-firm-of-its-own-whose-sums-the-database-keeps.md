@@ -43,8 +43,9 @@ work reports, invoices, payments and reminders, some 107,000 rows from a seed of
 its own. `deploy/demo/firm.sql` makes it, `apps/live-demo/src/firm` fills it, and
 the fixture is not touched.
 
-**An order carries its billing address and its invoice's number, dates and QR
-reference.** What was billed stays as it was billed when a customer moves, and
+**An order carries its billing address, its invoice's dates and QR reference, and
+from the moment it is invoiced its number**, the next one free, given by the
+database. What was billed stays as it was billed when a customer moves, and
 whoever prints an invoice reads one record.
 
 **The database keeps the sums a chart reads**: turnover by month, by customer and
@@ -59,7 +60,7 @@ hours its work reports hold. Of those not invoiced, some bill fewer, the one tha
 has waited longest among them: that is what there is to put right.
 
 **A table says what there is**: `firm.contents`, each table by the name its
-people give it, counted when the image is built, so that no page types a number.
+people give it, counted by the database, so that no page types a number.
 
 **An order set to invoiced has its invoice**, written by the database from what
 its lines say, tax and five Rappen included, and its lines are held from then
@@ -78,11 +79,11 @@ and in a chart, on the product as it is, and tables enough to look around in.
 **What it costs.**
 - **A larger image and more memory, on the same instance.** Measured by
   `pnpm test:live-demo` on 2026-12-25, one run on a workstation (Docker 29.9.3
-  under WSL 2, 0.25 CPU and 1,024 MB a container): the image 596,378,098 bytes,
-  where 0070's last runs had 532,038,618; a start to `/health` in 5,816 to
-  8,523 ms, no slower than the 8,831 to 14,176 ms measured there; peak memory
-  after the journey 204,054,528 bytes, where it was 118,931,456; a search of the
-  firm's orders from a lookup in 15 to 94 ms, of the 3,232 it has. Cloudflare's
+  under WSL 2, 0.25 CPU and 1,024 MB a container): the image 596,378,249 bytes,
+  where 0070's last runs had 532,038,618; a start to `/health` in 6,976 to
+  10,879 ms, where 8,831 to 14,176 ms were measured there; peak memory after the
+  journey 231,301,120 bytes, where it was 118,931,456; a search of the firm's
+  orders from a lookup in 11 to 91 ms, of the 3,232 it has. Cloudflare's
   own times are not measured.
 - **Two writers of one rule.** An invoice's amount is worked out by the
   generator for what was billed and by a trigger for what a visitor bills; the

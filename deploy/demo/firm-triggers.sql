@@ -8,6 +8,8 @@
 -- lets nobody do either, and whoever widens it needs a trigger here.
 create trigger work_order_line_guarded before insert or update or delete on firm.work_order_line
   for each row execute function firm.line_guarded();
+create trigger work_order_numbered before update of status on firm.work_order
+  for each row when (new.status = 'invoiced' and old.status <> 'invoiced') execute function firm.order_numbered();
 create trigger work_order_invoiced after update of status on firm.work_order
   for each row when (new.status = 'invoiced' and old.status <> 'invoiced') execute function firm.order_invoiced();
 

@@ -41,7 +41,7 @@ export async function firmJourney({ a, token, check, timed }) {
     version: read.json?.version,
     answers: { ...read.json?.answers, status: 'invoiced' },
   })
-  const invoices = await list('firm-invoice', { filter: [{ field: 'invoice_no', op: 'equals', value: order.answers.invoice_no }] })
+  const invoices = await list('firm-invoice', { filter: [{ field: 'invoice_no', op: 'equals', value: set.json?.answers?.invoice_no ?? 'none' }] })
   const amount = billed(lines.map((line) => line.answers))
   check(
     'nora sets a done order to invoiced, and its invoice is there at what its lines come to',

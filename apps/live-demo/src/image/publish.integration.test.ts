@@ -527,7 +527,9 @@ describe("the firm's bookkeeper, on work that is done and not billed", () => {
       answers: { ...read.answers, status: 'invoiced' },
     })
     expect([billed.status, billed.status === 200 ? '' : JSON.stringify(billed.json)]).toEqual([200, ''])
-    const [invoice] = await list('firm-invoice', { filter: [{ field: 'invoice_no', op: 'equals', value: order.invoiceNo }] })
+    const number = (billed.json as { answers: Record<string, unknown> }).answers['invoice_no']
+    expect([head?.answers['invoice_no'], number]).toEqual([null, `R-2026-${String(generateFirm().invoices.length + 1).padStart(5, '0')}`])
+    const [invoice] = await list('firm-invoice', { filter: [{ field: 'invoice_no', op: 'equals', value: number }] })
     expect([invoice?.answers['amount'], invoice?.answers['open_amount']]).toEqual([decimal(invoiceCents(changed), 2), decimal(invoiceCents(changed), 2)])
     expect(cents(await turnover()) - cents(before)).toBe(netCents(changed))
 

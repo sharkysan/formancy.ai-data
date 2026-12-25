@@ -78,7 +78,8 @@ export interface WorkOrder {
   orderedOn: string
   status: OrderStatus
   remark: string | null
-  invoiceNo: string
+  /** Null until it is invoiced. */
+  invoiceNo: string | null
   invoicedOn: string
   dueOn: string
   /** The QR reference of its invoice: 26 digits and their check digit. */

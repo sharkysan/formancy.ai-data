@@ -74,7 +74,9 @@ describe('the rules', () => {
     'bills other hours than its reports hold': { reports: firm.reports.map((each, at) => (at === 0 ? { ...each, hours: each.hours + 25 } : each)) },
     'nothing to be righted': { reports: firm.reports.filter(({ orderId }) => orderId !== firm.orders.find(({ status }) => status === 'done')?.id) },
     'open for longer than anybody waits': { invoices: firm.invoices.map((each, at) => (at === 0 ? { ...each, openCents: 5 } : each)) },
-    'not numbered as they went out': { orders: firm.orders.map((each) => (each.invoiceNo.endsWith('-00005') ? { ...each, invoiceNo: 'R-2021-99999' } : each)) },
+    'not numbered as they went out': {
+      orders: firm.orders.map((each) => (each.invoiceNo?.endsWith('-00005') === true ? { ...each, invoiceNo: 'R-2021-99999' } : each)),
+    },
     'before it is ordered': { reports: firm.reports.map((each, at) => (at === 0 ? { ...each, workedOn: '2020-01-01' } : each)) },
   }
 
