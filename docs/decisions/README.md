@@ -272,3 +272,4 @@ only enforcement is "we remember" says so plainly.
 | [0216](0216-in-separate-views-a-press-on-a-row-shows-its-record.md) | In Separate views a press on a row shows its record; a funnel opens under a finger, and Space leaves the list in place | accepted |
 | [0217](0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md) | The last save is said in sight of who made it, on both pages, and an ordinary second save takes it back until the next thing is done | accepted; amended by 0218 |
 | [0218](0218-the-host-page-calls-a-record-what-the-list-calls-it.md) | The host page calls a record what the list calls it: its key, "Order 38", and its token only in what is sent, kept and read back | accepted |
+| [0219](0219-the-readme-and-the-demo-say-whose-the-name-is-in-formancys-words.md) | The README and the live demo's foot say whose the name is, in formancy.ai's sentence, by country and never by ® | accepted |

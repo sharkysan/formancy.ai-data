@@ -241,6 +241,22 @@ describe('signing in as a person', () => {
   })
 })
 
+// The demo is the owner's own page, and says whose the name is (0219); a
+// host application's foot is not theirs to be written in.
+test('says whose the name is, signed out and in, where a host application’s page does not', async () => {
+  const mark = '“formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.'
+  const foot = (): string[] => paragraphs(screen.getByRole('contentinfo'))
+  const { user } = demoPage()
+  await screen.findByRole('button', { name: `Sign in as ${PERSONAS[0]?.name ?? ''}` }, ARRIVES_WITHIN)
+  expect(foot()).toContain(mark)
+  await signInAs(user, PERSONAS[0]?.name ?? '')
+  await screen.findByRole('navigation', { name: 'Forms' }, ARRIVES_WITHIN)
+  expect(foot()).toContain(mark)
+  cleanup()
+  mount(plane.fetch)
+  expect(foot()).not.toContain(mark)
+})
+
 describe('signed in to the demo', () => {
   // Sign out forgets the token, and the people are back with the keyboard
   // on the first of them: the button it was on went with the workspace. The

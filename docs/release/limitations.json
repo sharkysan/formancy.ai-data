@@ -6387,6 +6387,10 @@
           "says": "The names of the host page's headings, buttons, boxes and editors hold a record's key where they held its token, so a test or script that finds them by name finds them by the new one."
         }
       ]
+    },
+    "0219": {
+      "reviewed": "sha256:f8a96975f196174f11aae29e6006f0fe10a26ae81aabd296e6e07aba169f9b21",
+      "none": "It says whose the name is and changes nothing a person can do with the product; that the sentence is changed by hand is the maintainer's to bear."
     }
   }
 }

@@ -219,6 +219,11 @@ and backend this module builds on stay Apache-2.0; this module does not.
 
 <!-- end generated -->
 
+The licence covers the code and not the name: "formancy" is a trademark of
+Daniel Bacher, registered in Switzerland and applied for in the European Union.
+What may be done with it without asking is
+[formancy.ai's page on the name](https://github.com/sharkysan/formancy.ai/blob/main/TRADEMARK.md).
+
 Why a paid module sits beside an Apache-2.0 project is
 [0001](./docs/decisions/0001-a-paid-module-in-its-own-repository.md);
 [*Packages*](./docs/guide/packages.md#the-licence-and-what-the-apps-bundle)
