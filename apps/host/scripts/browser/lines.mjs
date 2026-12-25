@@ -24,7 +24,7 @@
 
 import { FORM } from './plane.mjs'
 import { dataRows, focusedOn, until, WITHIN } from './measure.mjs'
-import { carryOn } from './workspace.mjs'
+import { toForm } from './workspace.mjs'
 
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
 const linesButton = (page) => records(page).getByRole('button', { name: 'Import CSV', exact: true })
@@ -71,7 +71,7 @@ export function linesJourney(plane, { check }) {
     [
       'Import CSV, its file asked for',
       async (page) => {
-        await carryOn(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true }))
+        await toForm(page, page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true }))
         await page.getByRole('heading', { level: 2, name: `Order ${FORM}` }).waitFor(WITHIN)
         await press(page, linesButton(page))
         await heading(page, ASKED).waitFor(WITHIN)

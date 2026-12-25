@@ -554,6 +554,15 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    resend gets the first answer, and which browser resends is named
    ([0058](../decisions/0058-the-browser-gates-run-in-chromium-firefox-and-webkit-and-each-fact-the-browsers-disagree-on-is-named-and-held.md)).
 
+   What the person asks for next while the save is out -- another row, New
+   record, another form -- the guard holds where every form it would drop has a
+   save out and nothing else at stake (`apps/host/src/guard.ts`). It hears each
+   of those sessions, and once they are answered, and the pane has done what the
+   answer asks for, a created record opened in every form among it, it looks
+   again: nothing at stake, the request is carried out; something, the person is
+   asked. The same request a second later is asked about at once
+   ([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
+
 7. Duplicate record, in the host's record header, asks the guard as New
    record does, reads the record again through step 1, and opens every
    pane on a new record holding the answers `GET /v1/forms/:id` names in
@@ -1620,7 +1629,9 @@ request over the choice at a time (§11).
    the form's they were set in -- its session, record and generation: a
    form replaced meanwhile, by New, Load or the other renderer shown with
    its draft discarded, takes them with it, and the save answers as a
-   replaced form's.
+   replaced form's. The row that waits goes with whatever the person asks the
+   guard for after it, which waits for the same save
+   ([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
 5. Stored, the row takes what is stored and its version in place
    (`rowNode.setData`) and no page is read again; a lookup it changed is
    asked for its label; and the line of the last save says that it was saved, with its Undo ([0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).

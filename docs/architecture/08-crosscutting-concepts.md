@@ -936,6 +936,10 @@ user interface is the rule, and this is what each part of it rests on.
   the same is drawn again, so the keyboard and the page stay where they are, and
   nothing says that it changed
   ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
+  The page asks about work only where some would be lost: what is pressed while
+  a save is out waits for its answer, the last thing pressed counts, and the
+  question comes from a press, never from a clock
+  ([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
   What was saved last is a line in sight of whoever saved it, in every layout and
   window, whose Undo goes with the next thing done and never with time; it is a live region that is there before it
   speaks, its button in it, so that who hears the save hears that it can be

@@ -118,7 +118,7 @@ export function FormView({
   formOf: FormOf
 }): ReactElement {
   const formId = entry.id
-  const { ask } = useGuardContext()
+  const { ask, asks } = useGuardContext()
   const lastSave = useLastSave(given)
   /** What every part of the form writes through: whatever any of them does next ends the Undo offered (0217). */
   const { client } = lastSave
@@ -175,6 +175,7 @@ export function FormView({
     grid,
     after,
     open: (token, at, then) => master.askRow(token, 'space', at, then),
+    asks,
     toRecord: () => void reveal('record'),
     offersNew: offersNewRow(
       definition.operations,

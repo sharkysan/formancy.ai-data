@@ -20,7 +20,7 @@ import { frame, landsOn, stacked } from './deleting.mjs'
 import { focusedOn, WITHIN } from './measure.mjs'
 import { ACTION_ORDER, CLOSE_WORDS, FORM } from './plane.mjs'
 import { rulesReaching } from './styles.mjs'
-import { carryOn, demo } from './workspace.mjs'
+import { demo, toForm } from './workspace.mjs'
 
 const formLink = (page, id) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${id}`, exact: true })
 const regionNamed = (page, name) => page.getByRole('region', { name, exact: true })
@@ -61,7 +61,7 @@ export function actionJourney(plane, { check }, run) {
       "An action's dialog",
       async (page) => {
         at.record = await plane.actionOrder()
-        await carryOn(page, formLink(page, ACTION_ORDER))
+        await toForm(page, formLink(page, ACTION_ORDER))
         await open(page, at.record)
         await action(page).click()
         const asking = closing(page, at.record)
@@ -159,7 +159,7 @@ export function actionJourney(plane, { check }, run) {
       'Back to the orders, after an action',
       async (page) => {
         // The orders the journeys after this one use.
-        await carryOn(page, formLink(page, FORM))
+        await toForm(page, formLink(page, FORM))
         await page.getByRole('region', { name: 'Records', exact: true }).getByRole('grid', { name: 'Records', exact: true }).waitFor(WITHIN)
       },
     ],

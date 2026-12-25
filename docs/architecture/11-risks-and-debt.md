@@ -903,6 +903,10 @@ in the renderer that did not save, on a next version, and for a person who
 created a record they may not update; and it follows through a stand-in for
 formancy's engine that hands on each of its calls by hand
 ([0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
+What is pressed while a save is out waits for its answer, and nothing says so but
+the form's own "Saving…", out of sight on a phone's list; pressed again a second
+later, a time chosen and not measured, it is asked about
+([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
 While a sort or a new list is asked for, a grid shows the last list's
 rows, dimmed, under headers and a line that already say the new one, and
 after a new list is refused those rows stay while Previous rows and Next

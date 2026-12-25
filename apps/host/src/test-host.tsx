@@ -7,6 +7,7 @@ import { userEvent } from '@testing-library/user-event'
 import { computeAccessibleName, getRole, isInaccessible } from 'dom-accessibility-api'
 import { recordKey } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
+import { PATIENCE } from './guard.js'
 import { Host } from './host.js'
 import type { Page } from './page.js'
 import type { SaveFile } from './save-file.js'
@@ -401,6 +402,19 @@ export async function searchRecords(user: User, words: string, keys: readonly st
 /** Press New record in the Records panel: both panes empty for a new record. Nothing is waited for. */
 export async function newRecord(user: User): Promise<void> {
   await user.click(within(gridSection('Records')).getByRole('button', { name: 'New record' }))
+}
+
+/**
+ * `press`, made while a save is out and made again a second later (0223):
+ * held at first, with nothing asked, then asked about -- the notice.
+ */
+export async function insist(press: () => Promise<void>): Promise<HTMLElement> {
+  await press()
+  expect(unsavedNotice()).toBeNull()
+  await new Promise((resolve) => setTimeout(resolve, PATIENCE))
+  await press()
+  await waitFor(() => expect(unsavedNotice()).not.toBeNull(), { timeout: 15_000 })
+  return unsavedNotice() as HTMLElement
 }
 
 /** The unsaved-changes notice, or null when the page is not asking. */

@@ -55,7 +55,7 @@
 import { recordKey } from '@formancy/data-client'
 import { audit, decide, describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { FORM } from './plane.mjs'
-import { carryOn } from './workspace.mjs'
+import { toForm } from './workspace.mjs'
 
 const formLink = (page) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true })
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -241,7 +241,7 @@ export function editingJourney(plane, gate, run) {
       'A cell of the open row in edit',
       async (page) => {
         at.record = await plane.order(0, at.notes)
-        await carryOn(page, formLink(page))
+        await toForm(page, formLink(page))
         await searchFor(page, at.notes)
         await until(async () => (await status(page).textContent()) === 'Rows 1–1.', 'the search never listed the order')
         await cellOf(page, at.record, 'id').click()

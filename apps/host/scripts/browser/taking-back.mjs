@@ -23,7 +23,7 @@
 import { recordKey } from '@formancy/data-client'
 import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { FORM } from './plane.mjs'
-import { carryOn } from './workspace.mjs'
+import { toForm } from './workspace.mjs'
 
 const formLink = (page) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${FORM}`, exact: true })
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -51,7 +51,7 @@ export function takingBackJourney(plane, { check }, run) {
       async (page) => {
         at.record = await plane.order(0, at.notes)
         await plane.setGroup(at.record, 'Before')
-        await carryOn(page, formLink(page))
+        await toForm(page, formLink(page))
         await searchFor(page, at.notes)
         await until(async () => (await gridLine(page).textContent()) === 'Rows 1–1.', 'the search never listed the order')
         await cell(page, at.record).click()

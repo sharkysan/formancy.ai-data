@@ -178,6 +178,7 @@ function Grid({
     grid: handle,
     after,
     open: () => {},
+    asks: () => 0,
     toRecord: () => {
       told.toRecord += 1
     },

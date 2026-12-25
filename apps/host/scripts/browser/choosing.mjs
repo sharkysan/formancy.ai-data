@@ -31,7 +31,7 @@ import { recordKey } from '@formancy/data-client'
 import { landsOn } from './deleting.mjs'
 import { describeFocus, focusedOn, searchFor, until, WITHIN } from './measure.mjs'
 import { ACTION_ORDER, CLOSE_ALL_LABEL, FORM } from './plane.mjs'
-import { carryOn } from './workspace.mjs'
+import { toForm } from './workspace.mjs'
 
 const formLink = (page, id) => page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: `Order ${id}`, exact: true })
 const records = (page) => page.getByRole('region', { name: 'Records', exact: true })
@@ -84,7 +84,7 @@ export function choosingJourney(plane, { check }, run) {
       async (page) => {
         at.chosen = await plane.actionOrder(at.note)
         at.other = await plane.actionOrder(at.note)
-        await carryOn(page, formLink(page, ACTION_ORDER))
+        await toForm(page, formLink(page, ACTION_ORDER))
         await searchFor(page, at.note)
         await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders')
         const first = await grid(page).getByRole('columnheader').first().textContent()
@@ -256,7 +256,7 @@ export function choosingJourney(plane, { check }, run) {
       'Back to the orders, after a choice',
       async (page) => {
         // The orders the journeys after this one use.
-        await carryOn(page, formLink(page, FORM))
+        await toForm(page, formLink(page, FORM))
         await records(page).getByRole('grid', { name: 'Records', exact: true }).waitFor(WITHIN)
       },
     ],

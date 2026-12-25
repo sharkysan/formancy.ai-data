@@ -647,6 +647,14 @@ renderers offer the state's moves on the elements they had and ask for nothing
 and the step after it on both engines (`next-step.test.tsx`, `moves.test.tsx`)
 and the browser's walk over them had their first run in CI.
 
+What a request does while a save is out
+([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md))
+is held without a database, each rule broken on its own and watched failing on
+2026-12-25: by the guard's own cases over real sessions
+(`apps/host/src/guard.test.tsx`) and by the page over records from memory
+(`leaving-while-saving.test.tsx`). The same on both engines (`in-flight.test.tsx`,
+`grid-editing.test.tsx`) had its first run in CI.
+
 What the page calls a record
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md))
 was changed on 2026-12-25 without a database. What needs none ran and was

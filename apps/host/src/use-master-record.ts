@@ -147,6 +147,21 @@ export function useMasterRecord({
   const nameOf = (session: Session): string | null => recordName(definition.form.model.fields, session.saved().answers, null)
   const say = (said: Said, kind: 'answer' | 'refused' = 'answer'): void => setLine({ said, kind })
 
+  /**
+   * What the line says first of a request made while a create was out, which
+   * the guard held until it was answered (0223): the record created
+   * meanwhile. The pane that said so is another form's by then, and its key
+   * is all the person has of it.
+   */
+  function sinceNow(): () => Said {
+    const record = (): string | undefined => sessions[0]?.state().record
+    const before = record()
+    return () => {
+      const made = before === undefined ? record() : undefined
+      return made === undefined ? [] : ['Created record ', { record: made }, '. ']
+    }
+  }
+
   /** The record now open in every pane, and what the detail's line says of it, if anything. */
   function opened(token: string, said?: Said): void {
     dropLevels()
@@ -172,12 +187,14 @@ export function useMasterRecord({
       return
     }
     const request = { kind: 'row', record: token } as const
+    const since = sinceNow()
     ask(
       request,
-      (discarded) =>
+      (discarded) => {
+        const made = since()
         opening.read(request, token, discarded, {
           opened: (now) => {
-            opened(now.token, [...(now.discarded ? DISCARDED : []), 'Opened ', { record: token }, '.'])
+            opened(now.token, [...made, ...(now.discarded ? DISCARDED : []), 'Opened ', { record: token }, '.'])
             if (moves) toDetail()
             else if (now.discarded) after(toRow)
             if (then !== undefined) after(then)
@@ -187,13 +204,14 @@ export function useMasterRecord({
             if (dropped) after(toRow)
           },
           back: toRow,
-        }),
+        })
+      },
       toRow,
     )
   }
 
   /** Every pane opened on a new record, and the detail's line saying so. */
-  function emptied(discarded: boolean): void {
+  function emptied(discarded: boolean, made: Said = []): void {
     opening.replaced()
     dropLevels()
     // Said before the panes open, as `close` says it: the grid draws the new record's row as they do, in the render that shows it (0180).
@@ -203,14 +221,15 @@ export function useMasterRecord({
     setName(null)
     setStored(null)
     setLoadRefusal(null)
-    say([...(discarded ? DISCARDED : []), both ? 'Both forms are empty, for a new record.' : 'The form is empty, for a new record.'])
+    say([...made, ...(discarded ? DISCARDED : []), both ? 'Both forms are empty, for a new record.' : 'The form is empty, for a new record.'])
   }
 
   function startNew(): void {
+    const since = sinceNow()
     ask(
       { kind: 'new' },
       (discarded) => {
-        emptied(discarded)
+        emptied(discarded, since())
         toDetail()
       },
       () => newRef.current?.focus(),
@@ -285,18 +304,27 @@ export function useMasterRecord({
     setLoadRefusal(null)
     const request = { kind: 'load', record: token } as const
     const toLoad = (): void => loadRef.current?.focus()
+    const since = sinceNow()
     ask(
       request,
-      (discarded) =>
+      (discarded) => {
+        const made = since()
         opening.read(request, token, discarded, {
           opened: (now) =>
-            opened(now.token, [...(now.discarded ? DISCARDED : []), 'Loaded record ', { record: token }, both ? ' into both forms.' : ' into the form.']),
+            opened(now.token, [
+              ...made,
+              ...(now.discarded ? DISCARDED : []),
+              'Loaded record ',
+              { record: token },
+              both ? ' into both forms.' : ' into the form.',
+            ]),
           refused: (message) => {
             setLoadRefusal(message)
             demo.reveal()
           },
           back: toLoad,
-        }),
+        })
+      },
       toLoad,
     )
   }
