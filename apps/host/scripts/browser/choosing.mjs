@@ -94,7 +94,7 @@ export function choosingJourney(plane, { check }, run) {
           .getByRole('gridcell', { name: at.chosen.slice(3), exact: true })
           .focus()
         await page.keyboard.press('ArrowLeft')
-        const name = `Choose Order ${at.chosen}`
+        const name = `Choose Order ${recordKey(at.chosen)}`
         check(
           "the arrow keys reach a row's box, a checkbox named for its record",
           (await onBox(page, name)) ? null : `the focus is on ${await describeFocus(page)}`,
@@ -106,7 +106,7 @@ export function choosingJourney(plane, { check }, run) {
           'Space on it ticks it, and the bar says one is chosen',
           ticked && said === '1 chosen.' ? null : `ticked ${String(ticked)}, the bar says "${String(said)}"`,
         )
-        const opened = await page.getByRole('heading', { level: 3, name: `Order ${at.chosen}`, exact: true }).count()
+        const opened = await page.getByRole('heading', { level: 3, name: `Order ${recordKey(at.chosen)}`, exact: true }).count()
         check('and opens nothing: its Space is the box’s, never the row’s', opened === 0 ? null : 'the record was opened')
         // Tab from it leaves the grid in one stop, as from any cell: the box is no stop of its own.
         await page.keyboard.press('Tab')
@@ -117,7 +117,7 @@ export function choosingJourney(plane, { check }, run) {
           .getByRole('gridcell', { name: at.other.slice(3), exact: true })
           .focus()
         await page.keyboard.press('Space')
-        await page.getByRole('heading', { level: 3, name: `Order ${at.other}`, exact: true }).waitFor(WITHIN)
+        await page.getByRole('heading', { level: 3, name: `Order ${recordKey(at.other)}`, exact: true }).waitFor(WITHIN)
         check('Space on a field’s cell still opens its record, the box left as it was', (await box(page, at.other).isChecked()) ? 'its box was ticked' : null)
       },
     ],

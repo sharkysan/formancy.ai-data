@@ -89,7 +89,7 @@ async function rowConfirming(page, { plane, check, run, notes }) {
   await until(async () => (await status(page).textContent()) === 'Rows 1–2.', 'the search never listed the two orders')
   // The arrow keys along the row, to its last cell: the row's Delete, a real button named for the record.
   await row(page, run.gone.slice(3)).getByRole('gridcell').first().focus()
-  const name = `Delete Order ${run.gone}`
+  const name = `Delete Order ${recordKey(run.gone)}`
   for (let step = 0; step < 20; step += 1) {
     if (await page.evaluate((wanted) => document.activeElement?.getAttribute('aria-label') === wanted, name)) break
     await page.keyboard.press('ArrowRight')
@@ -118,7 +118,7 @@ async function recordConfirming(page, { check, run }) {
   await page.keyboard.press('Escape')
   check(
     "Escape gives the keyboard back to the row's Delete",
-    await focusedOn(page, row(page, run.gone.slice(3)).getByRole('button', { name: `Delete Order ${run.gone}`, exact: true })),
+    await focusedOn(page, row(page, run.gone.slice(3)).getByRole('button', { name: `Delete Order ${recordKey(run.gone)}`, exact: true })),
   )
   await row(page, run.kept.slice(3)).getByRole('gridcell').first().focus()
   await page.keyboard.press('Enter')
@@ -176,10 +176,10 @@ async function cannotFind(page, { plane, check, run }) {
   await plane.remove(run.gone)
   await until(async () => (await row(page, run.gone.slice(3)).count()) === 1, 'the deleted row was no longer listed, so its Delete cannot be pressed')
   await row(page, run.gone.slice(3))
-    .getByRole('button', { name: `Delete Order ${run.gone}`, exact: true })
+    .getByRole('button', { name: `Delete Order ${recordKey(run.gone)}`, exact: true })
     .click()
   await question(page, run.gone).getByRole('button', { name: 'Delete it', exact: true }).click()
-  const notFound = page.getByRole('region', { name: `Cannot find Order ${run.gone}`, exact: true })
+  const notFound = page.getByRole('region', { name: `Cannot find Order ${recordKey(run.gone)}`, exact: true })
   await notFound.waitFor(WITHIN)
   check('a delete that finds nothing: the keyboard is on its notice', await landsOn(page, notFound))
 }
