@@ -10,6 +10,18 @@ const REPOSITORY = 'https://github.com/sharkysan/formancy.ai-data'
 /** What the page says while the Worker starts the visitor's server, whose start deploy/demo/Dockerfile's header measures. */
 const STARTING = 'Starting your own server and database: the first start takes a few seconds.'
 
+/** How often a page that found every place taken looks again, in milliseconds: often enough that a free one is not left long, and one small request each. */
+const LOOKS_AGAIN = 20_000
+
+/** Under the Worker's sentence, which says when a place is free at the latest. */
+const WAITS = 'This page looks again by itself: the buttons work as soon as one is free.'
+
+/** Said once a place is free. */
+const FREE = 'A demo server is free: choose who to be.'
+
+/** The Worker's code for a sign-in it refused for want of a place. */
+const FULL = 'demo-full'
+
 type Asking = 'people' | 'starting' | 'forms' | null
 
 const ASKING: Readonly<Record<Exclude<Asking, null>, string>> = {
@@ -31,7 +43,13 @@ const ASKING: Readonly<Record<Exclude<Asking, null>, string>> = {
  * -- a start that failed, a server that has stopped -- is the Worker's or
  * the server's sentence. The buttons are not disabled while a sign-in is
  * under way, for the token form's reason: a disabled button drops the
- * keyboard's focus. `focus` takes the keyboard to the first person when
+ * keyboard's focus.
+ *
+ * While every place is taken (0221) the buttons are unavailable the way the
+ * rest of the page's are, `aria-disabled` and described by why, and a press
+ * sends nothing: a start would be refused. The page asks again until one is
+ * free, and says so. A visitor whose server runs is never told so: they
+ * sign in to it again, whoever else waits. `focus` takes the keyboard to the first person when
  * the question comes back after Sign out.
  */
 export function PersonaSignIn({
@@ -51,6 +69,26 @@ export function PersonaSignIn({
   const [asking, setAsking] = useState<Asking>('people')
   const [refusal, setRefusal] = useState<string | null>(null)
   const first = useRef<HTMLButtonElement>(null)
+  /** A place came free while this page waited for one. */
+  const [freed, setFreed] = useState(false)
+  const full = index?.full ?? null
+  const waiting = full !== null
+
+  useEffect(() => {
+    if (!waiting) return
+    let current = true
+    const looking = setInterval(() => {
+      void session.personas(true).then((answer) => {
+        if (!current || !answer.ok) return
+        setIndex(answer.value)
+        if (answer.value.full === null) setFreed(true)
+      })
+    }, LOOKS_AGAIN)
+    return () => {
+      current = false
+      clearInterval(looking)
+    }
+  }, [session, waiting])
 
   useEffect(() => {
     let current = true
@@ -70,13 +108,17 @@ export function PersonaSignIn({
   }, [focus, index])
 
   async function signInAs(persona: PersonaCard): Promise<void> {
-    if (asking !== null) return
+    if (asking !== null || waiting) return
     setAsking('starting')
     setRefusal(null)
+    setFreed(false)
     const started = await session.signIn(persona.id)
     if (!started.ok) {
+      // The last place went since the page last looked: it waits for the next.
+      const now = started.code === FULL ? await session.personas(true) : null
       setAsking(null)
-      setRefusal(started.message)
+      if (now?.ok === true && now.value.full !== null) setIndex(now.value)
+      else setRefusal(started.message)
       return
     }
     const held = started.value.token
@@ -102,6 +144,14 @@ export function PersonaSignIn({
             Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work
             in. They stop {index.idleMinutes} minutes after your last request, and everything you changed goes with them.
           </p>
+          {/* There before it speaks, and polite: it says another number of minutes as they pass. */}
+          <div aria-live="polite">
+            {full === null ? null : (
+              <p className="problem-box" id="demo-full">
+                {full} {WAITS}
+              </p>
+            )}
+          </div>
           <ul className="personas" aria-label="People">
             {index.personas.map((persona, at) => (
               <li key={persona.id}>
@@ -109,7 +159,8 @@ export function PersonaSignIn({
                   ref={at === 0 ? first : undefined}
                   type="button"
                   className="primary"
-                  aria-describedby={`persona-${persona.id}`}
+                  aria-disabled={waiting ? 'true' : undefined}
+                  aria-describedby={waiting ? `demo-full persona-${persona.id}` : `persona-${persona.id}`}
                   onClick={() => void signInAs(persona)}
                 >
                   Sign in as {persona.name}
@@ -131,7 +182,7 @@ export function PersonaSignIn({
         </>
       )}
       <p role="status" className="hint">
-        {asking === null ? '' : ASKING[asking]}
+        {asking === null ? (freed && !waiting ? FREE : '') : ASKING[asking]}
       </p>
       {refusal === null ? null : (
         <p role="alert" className="problem-box">

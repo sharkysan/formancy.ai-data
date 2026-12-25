@@ -1171,8 +1171,11 @@ leaves no kept log, only a line in the Worker's live log for whoever tails
 it then
 ([0086](../decisions/0086-a-failed-start-of-the-live-demo-says-why-in-the-workers-live-log.md));
 its page allows inline styles for AG Grid; and its lookup
-deadline is four times the product's default, for a quarter of a CPU. What
-no gate reaches: the Durable Object's code on Cloudflare, what the cap
+deadline is four times the product's default, for a quarter of a CPU. The demo's count of who holds a place is its own and not Cloudflare's, so that
+after a deploy it says for a few minutes that places are held whose servers are
+gone
+([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).
+What no gate reaches: the Durable Objects' code on Cloudflare, what the cap
 answers, how long a container outlives its visitor, a start's time there,
 and the page in Firefox and WebKit
 ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md)).

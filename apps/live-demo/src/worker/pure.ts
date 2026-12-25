@@ -10,6 +10,7 @@
  * re-exports and does nothing.
  */
 export {
+  demoFull,
   FORWARDED_HEADERS,
   forwardedRequest,
   forwardFailed,
@@ -27,8 +28,10 @@ export {
 } from './answers.js'
 export { COOKIE_NAME, instanceCookie, instanceNameOf, newInstanceName } from './cookie.js'
 export { handle } from './handle.js'
-export type { DemoInstance, InstanceNamed } from './handle.js'
-export { IDLE_MINUTES, KEY_LIFETIME_MS, MAX_INSTANCES, POLL_MS, PREFIX, SIGN_IN_BYTES, START_DEADLINE_MS } from './limits.js'
+export type { DemoInstance, InstanceNamed, PlacesLook } from './handle.js'
+export { IDLE_MINUTES, KEY_LIFETIME_MS, MAX_INSTANCES, PLACE_HELD_MS, PLACE_TOLD_MS, POLL_MS, PREFIX, SIGN_IN_BYTES, START_DEADLINE_MS } from './limits.js'
+export { fullSaid } from './places.js'
+export type { Full } from './places.js'
 export { routeOf, RUNTIME_ROUTES, SESSION_PATH } from './routes.js'
 export type { Route } from './routes.js'
 export { claimsFor, personaById, readSignIn, sessionIndex, signInAnswer } from './session.js'

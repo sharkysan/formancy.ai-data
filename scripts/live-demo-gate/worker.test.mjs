@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { KEY_LIFETIME_MS, PREFIX, START_FAILED } from '../../apps/live-demo/dist/worker/pure.mjs'
+import { fullSaid, KEY_LIFETIME_MS, MAX_INSTANCES, PLACE_HELD_MS, PLACE_TOLD_MS, PREFIX, START_FAILED } from '../../apps/live-demo/dist/worker/pure.mjs'
 import { durableObjects } from './cloudflare.mjs'
 
 /**
@@ -20,7 +20,7 @@ import { durableObjects } from './cloudflare.mjs'
  * hook (hooks.mjs).
  */
 vi.mock('cloudflare:workers', () => import('./workers.mjs'))
-const { default: worker, DemoServer } = await import('../../apps/live-demo/dist/worker/cloudflare.mjs')
+const { default: worker, DemoPlaces, DemoServer } = await import('../../apps/live-demo/dist/worker/cloudflare.mjs')
 
 /**
  * A visitor's container as `ctx.container` gives it, which fails as told:
@@ -37,6 +37,7 @@ class Container {
   attempts = 0
   destroyed = 0
   #monitor = new Promise(() => {})
+  #ended = () => {}
   constructor({ refuse = false, quotes = false, timeout = false, stops = false, noInstance = 0, fails = false } = {}) {
     this.options = { refuse, quotes, timeout, stops, noInstance, fails }
   }
@@ -53,7 +54,9 @@ class Container {
       this.#monitor = Promise.reject(new Error('the image failed'))
       return
     }
-    this.#monitor = new Promise(() => {})
+    this.#monitor = new Promise((resolve) => {
+      this.#ended = resolve
+    })
     this.starts += 1
     this.running = true
   }
@@ -78,6 +81,12 @@ class Container {
   async destroy() {
     this.destroyed += 1
     this.running = false
+    this.#ended()
+  }
+  /** It ends by itself, its idle time out, which monitor() settles for. */
+  ends() {
+    this.running = false
+    this.#ended()
   }
 }
 
@@ -102,7 +111,7 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   // every scripted sign-in without a cookie names a new object: one more
   // stored key and one more alarm a day later for each, bounded by nothing.
   test('a start that throws stores no key and leaves no alarm, however many are refused', async () => {
-    const stand = durableObjects(DemoServer, () => new Container({ refuse: true }))
+    const stand = durableObjects(DemoServer, DemoPlaces, () => new Container({ refuse: true }))
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const answer = await signIn(stand)
       expect(answer.status).toBe(503)
@@ -118,7 +127,7 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   // reach it by, until Cloudflare stopped it.
   test('a start whose inactivity timeout throws is destroyed, and stores nothing', async () => {
     const containers = []
-    const stand = durableObjects(DemoServer, () => {
+    const stand = durableObjects(DemoServer, DemoPlaces, () => {
       containers.push(new Container({ timeout: true }))
       return containers.at(-1)
     })
@@ -134,7 +143,7 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   // A container that stops before its server answers will never answer:
   // refused at once, and nothing of the start kept.
   test('a start whose container stops before it answers stores nothing', async () => {
-    const stand = durableObjects(DemoServer, () => new Container({ stops: true }))
+    const stand = durableObjects(DemoServer, DemoPlaces, () => new Container({ stops: true }))
     const answer = await signIn(stand)
     expect(answer.status).toBe(503)
     expect(left(stand)).toEqual([{ stored: [], alarm: undefined, running: false }])
@@ -144,7 +153,7 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   // forgets that start's key too, rather than keeping it for its alarm.
   test("a refused start on a visitor's own instance forgets the key of the start before it", async () => {
     const container = new Container()
-    const stand = durableObjects(DemoServer, () => container)
+    const stand = durableObjects(DemoServer, DemoPlaces, () => container)
     const first = await signIn(stand)
     expect(first.status).toBe(200)
     const cookie = first.headers.get('set-cookie')?.split(';')[0]
@@ -158,7 +167,7 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
   // What a refusal must not undo: a start that answers stores its key, for
   // the tokens signed with it, and an alarm a day on, which forgets it.
   test('a start that answers stores its key and sets its alarm a day on', async () => {
-    const stand = durableObjects(DemoServer, () => new Container())
+    const stand = durableObjects(DemoServer, DemoPlaces, () => new Container())
     const before = Date.now()
     const answer = await signIn(stand)
     expect(answer.status).toBe(200)
@@ -186,7 +195,7 @@ describe('a failed start says why in the live log (0086)', () => {
   ])('a container that fails with %s', async (way, line) => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
-      const stand = durableObjects(DemoServer, () => new Container({ [way]: true }))
+      const stand = durableObjects(DemoServer, DemoPlaces, () => new Container({ [way]: true }))
       expect((await signIn(stand)).status).toBe(503)
       expect(said.mock.calls).toEqual([[expect.stringMatching(line)]])
     } finally {
@@ -200,7 +209,7 @@ describe('a failed start says why in the live log (0086)', () => {
   test("never says the start's key, even when the platform's error quoted it", async () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
-      const stand = durableObjects(DemoServer, () => new Container({ quotes: true }))
+      const stand = durableObjects(DemoServer, DemoPlaces, () => new Container({ quotes: true }))
       expect((await signIn(stand)).status).toBe(503)
       const [[line]] = said.mock.calls
       expect(line).toContain(':"<key>"')
@@ -221,7 +230,7 @@ describe('a start Cloudflare has no instance for is started again (0087)', () =>
     const said = vi.spyOn(console, 'log').mockImplementation(() => {})
     try {
       const container = new Container({ noInstance: 2 })
-      const stand = durableObjects(DemoServer, () => container)
+      const stand = durableObjects(DemoServer, DemoPlaces, () => container)
       const answer = await signIn(stand)
       expect(answer.status).toBe(200)
       expect({ attempts: container.attempts, starts: container.starts }).toEqual({ attempts: 3, starts: 1 })
@@ -239,7 +248,7 @@ describe('a start Cloudflare has no instance for is started again (0087)', () =>
     const said = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       const container = new Container({ fails: true })
-      const stand = durableObjects(DemoServer, () => container)
+      const stand = durableObjects(DemoServer, DemoPlaces, () => container)
       const started = Date.now()
       expect((await signIn(stand)).status).toBe(503)
       expect(Date.now() - started).toBeLessThan(5_000)
@@ -254,5 +263,154 @@ describe('a start Cloudflare has no instance for is started again (0087)', () =>
     } finally {
       said.mockRestore()
     }
+  })
+})
+
+describe('the demo’s places are counted, and a visitor told at once when none is free (0221)', () => {
+  const cookieOf = (answer) => answer.headers.get('set-cookie')?.split(';')[0]
+  /** What the page's list says of the places, for whoever holds `cookie`. */
+  const full = async (stand, cookie) =>
+    (await (await worker.fetch(new Request(`https://formancy.ai${PREFIX}/session`, { headers: cookie === undefined ? {} : { cookie } }), stand.env)).json())
+      .full
+  const settled = async (stand) => {
+    for (const { state } of stand.objects.values()) await state.settled()
+  }
+  /** A demo with every place taken, one visitor's container each. */
+  const crowd = async () => {
+    const containers = []
+    const stand = durableObjects(DemoServer, DemoPlaces, () => {
+      containers.push(new Container())
+      return containers.at(-1)
+    })
+    const cookies = []
+    for (let visitor = 0; visitor < MAX_INSTANCES; visitor += 1) {
+      const answer = await signIn(stand)
+      expect(answer.status).toBe(200)
+      cookies.push(cookieOf(answer))
+    }
+    return { stand, containers, cookies }
+  }
+
+  // Cloudflare refuses the eleventh start only by never giving it an
+  // instance, which the Worker waits a minute for: the page now says so
+  // before a press, and a press that comes all the same starts nothing.
+  test('the visitor after the last place starts nothing, and reads so in the list and the refusal', async () => {
+    const { stand, containers, cookies } = await crowd()
+    const said = await full(stand)
+    expect(said).toBe(fullSaid({ freeInMinutes: Math.ceil(PLACE_HELD_MS / 60_000) }))
+    const late = await signIn(stand)
+    expect([late.status, await late.json()]).toEqual([503, { code: 'demo-full', message: said }])
+    expect(late.headers.get('set-cookie')).toBeNull()
+    expect(containers.reduce((starts, container) => starts + container.attempts, 0)).toBe(MAX_INSTANCES)
+    // Whoever has a server has it still, as another person too.
+    expect(await full(stand, cookies[3])).toBeNull()
+    expect((await signIn(stand, cookies[3])).status).toBe(200)
+  })
+
+  // A container that ends -- its idle time out -- gives its place back then,
+  // not when the count would have given it up.
+  test('a server that ends frees its place', async () => {
+    const { stand, containers } = await crowd()
+    containers[0].ends()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await settled(stand)
+    expect(await full(stand)).toBeNull()
+    expect((await signIn(stand)).status).toBe(200)
+    expect(await full(stand)).not.toBeNull()
+  })
+
+  // Stopped while nobody looked -- a deploy stops them all, their objects
+  // asleep -- a server's place is free once its visitor comes back to it.
+  test('a server found stopped frees its place', async () => {
+    const { stand, containers, cookies } = await crowd()
+    containers[4].running = false
+    const answer = await worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`, { headers: { cookie: cookies[4] } }), stand.env)
+    expect(answer.status).toBe(503)
+    await settled(stand)
+    expect(await full(stand)).toBeNull()
+  })
+
+  // Every start of the first deploy failed: each would have kept a place
+  // nobody uses, and ten of them the demo.
+  test('a start that failed keeps no place, and nothing is stored once none is held', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const stand = durableObjects(DemoServer, DemoPlaces, () => new Container({ refuse: true }))
+      for (let visitor = 0; visitor < MAX_INSTANCES + 1; visitor += 1) {
+        expect((await (await signIn(stand)).json()).message).toBe(START_FAILED)
+        await settled(stand)
+      }
+      expect(await full(stand)).toBeNull()
+      expect({ stored: [...stand.count.stored().keys()], alarm: stand.count.alarm }).toEqual({ stored: [], alarm: undefined })
+    } finally {
+      quiet.mockRestore()
+    }
+  })
+
+  // A server is told of as in use while its visitor works, once a minute
+  // and no more: untold, its place would be given away under them; told with
+  // every request, each would cost another.
+  test('a server in use keeps its place, told of once a minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const { stand, cookies } = await crowd()
+      const forms = async () => {
+        await worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`, { headers: { cookie: cookies[0] } }), stand.env)
+        await settled(stand)
+      }
+      const longest = () => Math.max(...Object.values(stand.count.stored().get('held')))
+      const before = longest()
+      vi.advanceTimersByTime(PLACE_TOLD_MS - 1)
+      await forms()
+      expect(longest()).toBe(before)
+      vi.advanceTimersByTime(1)
+      await forms()
+      expect(longest()).toBe(before + PLACE_TOLD_MS)
+      // The others went without a word: theirs are free once their time is up, and only then.
+      vi.advanceTimersByTime(PLACE_HELD_MS - PLACE_TOLD_MS - 1)
+      expect(await full(stand)).not.toBeNull()
+      vi.advanceTimersByTime(1)
+      expect(await full(stand)).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // A container whose key is gone is destroyed for a new one: that it ended
+  // is no news of the new one's place, which would be given away under it.
+  test('a server started anew keeps its place as the one before it ends', async () => {
+    const { stand, containers, cookies } = await crowd()
+    const [mine] = [...stand.objects.values()]
+    mine.state.storage.kv.delete('key')
+    expect((await signIn(stand, cookies[0])).status).toBe(200)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await settled(stand)
+    expect({ starts: containers[0].starts, destroyed: containers[0].destroyed, free: (await full(stand)) === null }).toEqual({
+      starts: 2,
+      destroyed: 1,
+      free: false,
+    })
+  })
+
+  // A visitor who works on past a count that forgot them -- untold for want
+  // of an answer -- signs in to a server that runs, whoever holds the ten.
+  test('a visitor whose server runs signs in to it, counted or not', async () => {
+    const { stand, cookies } = await crowd()
+    const held = stand.count.stored().get('held')
+    const [mine, ...others] = Object.keys(held)
+    stand.count.storage.kv.put('held', { ...Object.fromEntries(others.map((who) => [who, held[who]])), somebody: Date.now() + PLACE_HELD_MS })
+    expect(cookies[0]).toContain(mine)
+    expect((await signIn(stand, cookies[0])).status).toBe(200)
+  })
+
+  // The count is a courtesy: with it gone the demo starts servers as before
+  // it was there, up to Cloudflare's own cap.
+  test('a count that cannot be asked turns nobody away', async () => {
+    const { stand } = await crowd()
+    stand.env.PLACES.get = () => {
+      throw new Error('the count is gone')
+    }
+    expect(await full(stand)).toBeNull()
+    expect((await signIn(stand)).status).toBe(200)
   })
 })

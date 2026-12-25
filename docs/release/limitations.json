@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:557bdad2cbc092e23fc083a8c282274434f0b60a5819fcea7f91197ad8d70664",
+      "reviewed": "sha256:e88949867122c79efe15d3f1e75eb155953e324329d72797d58797d4937441be",
       "limitations": [
         {
           "area": "operations",
@@ -2271,11 +2271,11 @@
         },
         {
           "area": "operations",
-          "says": "Anybody can start a live demo server and one visitor can take every one of the ten places, after which every other sign-in is refused, with the one sentence every failed start gets, until a server stops; a rate limiting rule of the zone on the sign-in is the operator's to add, and nothing here sets or reads it."
+          "says": "Anybody can start a live demo server and one visitor can take every one of the ten places, after which nobody else can sign in until a server stops, which the sign-in page says, with when to expect it (0221); a rate limiting rule of the zone on the sign-in is the operator's to add, and nothing here sets or reads it."
         },
         {
           "area": "operations",
-          "says": "Everything a visitor changes in the live demo is gone when their server stops, 10 minutes after its Durable Object goes inactive, which Cloudflare documents as 10 s to 140 s after their last request and nobody has measured, and on every deploy whose image changed, which restarts every running demo server at once."
+          "says": "Everything a visitor changes in the live demo is gone when their server stops, 5 minutes after its Durable Object goes inactive (0221), which Cloudflare documents as 10 s to 140 s after their last request and nobody has measured, and on every deploy whose image changed, which restarts every running demo server at once."
         },
         {
           "area": "operations",
@@ -2804,7 +2804,7 @@
       ]
     },
     "0087": {
-      "reviewed": "sha256:0bca6d1dde4c15aa21b6bb2b456720f143958ba641103d0b3658dd2a76581ce0",
+      "reviewed": "sha256:17af1cfbdad381aac9ce9b0b7838d83023a3b1d17f5c8da5d5db2cb88ca16bba",
       "limitations": [
         {
           "area": "operations",
@@ -6433,6 +6433,16 @@
           "area": "host",
           "says": "A next version just created, and a record created by a person who may not update it, keep the state field they were created with until the record is opened again.",
           "heldBy": "apps/host/src/drawn-form.test.ts"
+        }
+      ]
+    },
+    "0221": {
+      "reviewed": "sha256:ce1728fb0d1dce10662d2d7bc811645b6611c35bce01c504b58c00384903d660",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "The live demo's count of its places is its own, not Cloudflare's: after a deploy it says for up to eight and a half minutes that places are held whose servers are gone, and the minutes it gives a waiting visitor are an estimate.",
+          "heldBy": "apps/live-demo/src/worker/places.test.ts"
         }
       ]
     }

@@ -23,7 +23,15 @@
       "max_instances": 10
     }
   ],
-  "durable_objects": { "bindings": [{ "name": "DEMO", "class_name": "DemoServer" }] },
-  "exports": { "DemoServer": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DEMO", "class_name": "DemoServer" },
+      { "name": "PLACES", "class_name": "DemoPlaces" }
+    ]
+  },
+  "exports": {
+    "DemoServer": { "type": "durable-object", "storage": "sqlite" },
+    "DemoPlaces": { "type": "durable-object", "storage": "sqlite" }
+  },
   "observability": { "enabled": false }
 }
