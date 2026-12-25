@@ -869,7 +869,7 @@
       ]
     },
     "0035": {
-      "reviewed": "sha256:39afee58d8d4ebc4e74c59a1361afcaa4ee1be0c2ac13e4372b376f8542b88cb",
+      "reviewed": "sha256:e193b18cce27cbb8e7c89a223d051fa46025b046890574348061fd684fe4f7df",
       "limitations": [
         {
           "area": "databases",
@@ -6493,6 +6493,10 @@
           "heldBy": "apps/host/src/persona-sign-in.test.tsx"
         }
       ]
+    },
+    "0226": {
+      "reviewed": "sha256:ced0c78dda132966648017c229c0ebef1ebc805e97b4b7dba5730274c5e28986",
+      "none": "Its costs -- a pull request more now and then for an action's commit, and a release of an older line refused until the rule is changed -- fall on the maintainer; what a user installs is the same bytes."
     }
   }
 }
