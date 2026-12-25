@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ReactElement } from 'react'
 import type { IHeaderParams, SuppressHeaderKeyboardEventParams } from 'ag-grid-community'
 import { HeaderFilterContext } from './header-filter.js'
@@ -7,7 +7,8 @@ import { HeaderFilterContext } from './header-filter.js'
  * The inside of a filterable column's header (0205): the column's name and
  * a funnel, which opens the column's filter panel (use-filter-panel.tsx).
  * The header around it is AG Grid's -- its sort, its edge, its keys -- so a
- * press on the name still sorts, and one on the funnel does not.
+ * press on the name still sorts, and one on the funnel does not, by a mouse
+ * or a finger.
  *
  * The header is the grid's one stop for the keyboard, so the funnel is out
  * of the Tab order and Alt+Down on the header presses it: the key AG Grid
@@ -47,12 +48,24 @@ export function HeaderCell({ displayName, column, eGridHeader }: Pick<IHeaderPar
       eGridHeader.removeAttribute('aria-keyshortcuts')
     }
   }, [eGridHeader, displayName])
+  // AG Grid sorts from a finger's touch it hears on the header, and prevents
+  // the click that would follow, so the funnel would never be pressed on a
+  // phone (0216). Heard here first, on the button itself: React hears a
+  // touch only at the page's root, after the header has.
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const funnel = button.current
+    const keep = (touch: TouchEvent): void => touch.stopPropagation()
+    funnel?.addEventListener('touchstart', keep, { passive: true })
+    return () => funnel?.removeEventListener('touchstart', keep)
+  }, [])
   const name = `Filter ${displayName}`
   return (
     <span style={LOOK.inside}>
       <span>{displayName}</span>
       <button
         type="button"
+        ref={button}
         tabIndex={-1}
         title={name}
         aria-label={filtered ? `${name}, filtered` : name}

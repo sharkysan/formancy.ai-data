@@ -226,6 +226,8 @@
 //     and in a window 844 by 390 pixels, a phone on its side, too short for
 //     the line to move, Stacked draws none and the Records panel is as tall
 //     as what it holds, measured as every state is;
+//   - under a finger on a phone (0216): a funnel opens its filter and sorts
+//     nothing, a row shows its record, and Space leaves the list in place;
 //   - the papers are the theme's and the grids their theme's: no rule of
 //     host.css selects anything on either form or in either grid;
 //   - every `@media` condition is one the gate reads: a `max-width` in rem,
@@ -319,9 +321,9 @@ import { recordJourney } from './browser/journey.mjs'
 import { linesJourney } from './browser/lines.mjs'
 import { audit, decide, describeFocus, focusedOn, focusScroll, measureWidth } from './browser/measure.mjs'
 import { moreJourney } from './browser/more.mjs'
+import { ownPasses, walk } from './browser/own-passes.mjs'
 import { startPlane } from './browser/plane.mjs'
 import { DIST, POLICY, serve } from './browser/serve.mjs'
-import { SHORT, shortJourney } from './browser/stacked.mjs'
 import { stepJourney } from './browser/stepping.mjs'
 import { togetherJourney } from './browser/together.mjs'
 import { widths } from './browser/styles.mjs'
@@ -527,24 +529,10 @@ async function run(gate, browser) {
         await page.close()
       }
     }
-    // A window too short for Stacked's line to move (0145), one pass of its
-    // own: the states where it signs in and arrives on the orders, each
-    // measured as every state is, at its height and not 900.
-    gate.pass({ label: SHORT.label, width: SHORT.width })
-    stage = `measuring the pass ${SHORT.label}`
-    const short = await browser.newPage({ viewport: { width: SHORT.width, height: SHORT.height } })
-    const shortGuard = await guardRequests(short, { origins: [`http://127.0.0.1:${String(hop.port)}`], refuseFonts: false })
-    await hearPolicy(short)
-    try {
-      await short.goto(`http://127.0.0.1:${String(hop.port)}/`, { waitUntil: 'load' })
-      console.log(`\n${SHORT.label} -- ${String(SHORT.width)}x${String(SHORT.height)}`)
-      for (const [state, act] of shortJourney(gate)) {
-        await act(short)
-        await measured(short, state)
-      }
-      await afterEveryPass(gate, short, { dist: DIST, refused: false, guard: shortGuard })
-    } finally {
-      await short.close()
+    // A window too short for Stacked's line to move (0145), and a phone under a finger (0216), each a pass of its own.
+    for (const own of ownPasses(gate)) {
+      stage = `measuring the pass ${own.label}`
+      await walk(browser, own, { gate, port: hop.port, measured })
     }
     stage = 'checking what the passes measured, and the policy’s allowance'
     // Every pass held the row its lost create reached; the run, the row the
@@ -592,7 +580,11 @@ async function run(gate, browser) {
   // A failed check fails the run in recordedPerBrowser, which says so.
   if (gate.failures().length > 0) return
   console.log(
-    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, a record's next step, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
+    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, a record's next step, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and ${ownPasses(
+      gate,
+    )
+      .map(({ label }) => label)
+      .join(' and ')}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
   )
 }
 

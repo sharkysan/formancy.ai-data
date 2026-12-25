@@ -186,6 +186,8 @@ export interface RecordGridProps {
   aboveWell?: ReactNode
   /** Shown in Drill down, where every open goes down a level: what the grid says of a row follows (0090). */
   drilling?: boolean
+  /** Shown in Separate views, where a press on a row shows its record in this grid's place: a double press edits no cell of it (0216). */
+  turning?: boolean
   onOpen(token: string, how: OpenHow, at: RowAt): void
   /** A header sorted by the person: the grid's sort now, in its order, for the section to hold as given -- the grid knows its own report by identity. */
   onSort(sort: ListSortTerm[]): void
@@ -473,6 +475,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
             else latest.current.onOpen(row.record, how, { rowIndex: at?.rowIndex ?? 0, rowPinned: at?.rowPinned ?? null, colId })
           },
           drilling: () => latest.current.drilling === true,
+          turning: () => latest.current.turning === true,
           edits: (row, colId) => {
             const how = latest.current.edit?.how(row, colId)
             return how === undefined || how.kind === 'never' ? null : how.kind

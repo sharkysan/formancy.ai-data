@@ -62,8 +62,10 @@ sentence, Previous rows and Next rows waiting for a refused search,
 filter or sort; the grid's line says what the server answered in the room's teal
 for a moment, as a form's "Saved." does, and is muted after
 ([0146](../decisions/0146-the-page-says-what-the-server-did.md)).
-Space opens a row under the grid, or beside it, Enter opens it and
-moves there; the record is drawn by `@formancy/react`, `@formancy/angular`
+Space or a press opens a row under the grid, or beside it, Enter opens it and
+moves there; in Separate views, one at a time as a phone shows them, a press
+moves there too
+([0216](../decisions/0216-in-separate-views-a-press-on-a-row-shows-its-record.md)); the record is drawn by `@formancy/react`, `@formancy/angular`
 or both, as you choose with the renderer switch under For the demo, and
 the choice is kept in this browser with where
 you left the line between the records and the record. Beside the record, each form
