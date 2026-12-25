@@ -16,7 +16,8 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
-# Third-party actions are pinned to commit hashes, with the tag in a comment.
+# Every action is pinned to a commit hash, with the tag in a comment, GitHub's
+# own among them (0226); and no checkout leaves its token behind.
 #
 # This workflow holds an npm token and an OIDC identity that can sign on the
 # project's behalf. A tag is a mutable pointer: whoever controls an action's
@@ -41,9 +42,11 @@ jobs:
       release: ${{ steps.mode.outputs.release }}
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
 
@@ -78,6 +81,22 @@ jobs:
           fi
           echo "Releasing $VERSION"
 
+      # A tag may be pushed on any commit, and the workflow that runs is the
+      # one in that commit: a release is of a commit main has (0226), which
+      # went through a pull request and its checks.
+      - name: The tagged commit must be on main
+        if: steps.mode.outputs.publishing == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          STANDS=$(gh api "repos/${REPOSITORY}/compare/main...${COMMIT}" --jq .status)
+          if [ "$STANDS" != identical ] && [ "$STANDS" != behind ]; then
+            echo "::error::${COMMIT} is not on main (${STANDS}): only a commit main has is released"
+            exit 1
+          fi
+
   # Beside the gates, so a missing or refused token is red while they run
   # rather than after them. A rehearsal skips it and needs no secret.
   #
@@ -93,9 +112,11 @@ jobs:
     timeout-minutes: 5
     steps:
       # For the file that names the Node, and nothing else.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
           registry-url: https://registry.npmjs.org
@@ -157,7 +178,9 @@ jobs:
     outputs:
       checked: ${{ steps.report-checked.outputs.checked }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       # Node alone: the checks below import nothing but Node's own modules,
       # and the workspace is not installed, so nothing reads it in place of
@@ -166,15 +189,15 @@ jobs:
       # version's changelog section says when the figures are an earlier
       # product's (0084). performance-stale.test.mjs fails when a workflow
       # runs that check.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-report
           path: release-report
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-tarballs
           path: release-tarballs
@@ -205,13 +228,15 @@ jobs:
       contents: read
     steps:
       # For the file that names the Node, and nothing else.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-tarballs
           path: release-tarballs
@@ -243,7 +268,7 @@ jobs:
             --project-version "${VERSION}" \
             .
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-sbom
           path: release-sbom/formancy-data-${{ needs.tag.outputs.release }}-sbom.cdx.json
@@ -266,21 +291,23 @@ jobs:
       VERSION: ${{ needs.tag.outputs.version }}
       CHECKED: ${{ needs.check.outputs.checked }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-report
           path: release-report
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-tarballs
           path: release-tarballs
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-sbom
           path: release-sbom
@@ -354,26 +381,28 @@ jobs:
       CHECKED_SBOM: ${{ needs.check-sbom.outputs.checked }}
     steps:
       - id: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - id: node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
           registry-url: https://registry.npmjs.org
 
       - id: report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-report
           path: release-report
       - id: tarballs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-tarballs
           path: release-tarballs
       - id: sbom
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-sbom
           path: release-sbom

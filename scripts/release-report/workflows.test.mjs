@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
@@ -145,6 +145,15 @@ describe('release.yml', () => {
     expect(mode.run).toContain('publishing=$PUBLISHING')
     expect(Object.keys(release.jobs.tag.outputs).sort()).toEqual(['publishing', 'release', 'version'])
     expect(JSON.stringify(release).split('startsWith(github.ref').length - 1).toBe(1)
+  })
+
+  // A tag may be pushed on any commit, one no pull request had among them
+  // (0226). Every other job needs this one. Watched failing with the step
+  // taken out.
+  test('releases only a commit main has', () => {
+    const asked = release.jobs.tag.steps.filter((step) => step.if === "steps.mode.outputs.publishing == 'true'" && /compare\/main\.\.\./.test(step.run ?? ''))
+    expect(asked.map((step) => /exit 1/.test(step.run))).toEqual([true])
+    expect(asked[0].env.COMMIT).toBe('${{ github.sha }}')
   })
 
   // The token is checked beside the gates, and read by no job but the two
@@ -688,6 +697,35 @@ describe('gates.yml', () => {
           .map(({ job, step }) => `${job}: ${step.name ?? step.run}`),
       ).toEqual([])
     }
+  })
+
+  // The release holds an npm token and an identity that signs, and a tag is a
+  // pointer whoever owns the action can move, GitHub's own among them
+  // (0226). Read off the text, since a comment is no part of the workflow:
+  // each hash says which tag it was. Watched failing with actions/checkout
+  // by its tag, and with a hash that said no tag.
+  test('pins every action of the release to a commit, and says its tag', () => {
+    const used = readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8')
+      .split('\n')
+      .map((line) => /^\s*(?:- )?uses: (.*)$/.exec(line)?.[1])
+      .filter((uses) => uses !== undefined && !uses.startsWith('./'))
+    expect(used.length).toBeGreaterThan(0)
+    expect(used.filter((uses) => !/^[\w-]+\/[\w./-]+@[0-9a-f]{40} # v\d[\w.]*$/.test(uses))).toEqual([])
+  })
+
+  // A checkout leaves the job's token in .git/config unless it is told not
+  // to, where every later step of the job can read it, a dependency's code
+  // among them (0226). Watched failing with one checkout of gates.yml left
+  // as it was.
+  test('leaves no token behind a checkout, in any workflow', () => {
+    const workflows = readdirSync(join(repo, '.github/workflows')).filter((file) => file.endsWith('.yml'))
+    expect(workflows).toContain('release.yml')
+    const kept = workflows.flatMap((file) =>
+      steps(readWorkflow(undefined, `.github/workflows/${file}`))
+        .filter(({ step }) => String(step.uses).startsWith('actions/checkout@') && step.with?.['persist-credentials'] !== false)
+        .map(({ job }) => `${file}: ${job}`),
+    )
+    expect(kept).toEqual([])
   })
 
   // gates.yml is code a release runs with its permissions, and a tag is a

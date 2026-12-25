@@ -395,7 +395,12 @@ so before that tag such a token must name it too, or the whole scope.
 It is a secret of the `npm` environment, not of the repository: the two jobs
 that read it, `npm-token` and `publish`, name that environment, and its
 deployment policy admits only `v*` tags, so a workflow pushed to any other
-branch or tag cannot read it. A repository secret could be read by a workflow
+branch or tag cannot read it. Whoever may push can push such a tag, on any
+commit and with that commit's own workflow: the release refuses one that is
+not on `main`
+([0226](docs/decisions/0226-a-release-runs-actions-pinned-to-commits-from-a-commit-main-has-and-no-checkout-keeps-its-token.md)),
+which is a guard against a mistake, and a rule of the repository on who may
+create `v*` tags is what holds against anybody else. A repository secret could be read by a workflow
 on any branch a collaborator pushes. The environment and its policy are
 repository settings ([REPO-METADATA.md](.github/REPO-METADATA.md)); that the
 jobs name the environment is held by

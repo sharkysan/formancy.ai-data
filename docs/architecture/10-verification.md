@@ -996,7 +996,9 @@ and each of these fails on the change that breaks what it holds:
   `.github/workflows/ci.yml`, `.github/workflows/gates.yml` and
   `.github/workflows/release.yml` to the shape a release depends on: every job
   collects and uploads, `report` needs them all, third-party actions pinned
-  to a commit, no secret passed to the gates, and `verify`'s lint and
+  to a commit, in the release GitHub's own too
+  ([0226](../decisions/0226-a-release-runs-actions-pinned-to-commits-from-a-commit-main-has-and-no-checkout-keeps-its-token.md)), no token
+  left behind a checkout, no secret passed to the gates, and `verify`'s lint and
   format check after the typecheck and before the guards
   ([0035](../decisions/0035-a-release-report-is-derived-from-the-run-that-gated-it.md)).
 - **What a gate measures without a browser or Docker.**
