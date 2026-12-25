@@ -271,3 +271,4 @@ only enforcement is "we remember" says so plainly.
 | [0214](0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md) | The apps are light, as formancy's room is since 0.17.0, and no stylesheet writes a colour of its own | accepted |
 | [0216](0216-in-separate-views-a-press-on-a-row-shows-its-record.md) | In Separate views a press on a row shows its record; a funnel opens under a finger, and Space leaves the list in place | accepted |
 | [0217](0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md) | The last save is said in sight of who made it, on both pages, and an ordinary second save takes it back until the next thing is done | accepted |
+| [0219](0219-the-readme-and-the-demo-say-whose-the-name-is-in-formancys-words.md) | The README and the live demo's foot say whose the name is, in formancy.ai's sentence, by country and never by ® | accepted |

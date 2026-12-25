@@ -6364,6 +6364,10 @@
           "says": "A save answered after its form was replaced offers no Undo, and neither does a record saved while an Undo is unanswered."
         }
       ]
+    },
+    "0219": {
+      "reviewed": "sha256:f8a96975f196174f11aae29e6006f0fe10a26ae81aabd296e6e07aba169f9b21",
+      "none": "It says whose the name is and changes nothing a person can do with the product; that the sentence is changed by hand is the maintainer's to bear."
     }
   }
 }

@@ -14,6 +14,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Added
 
+- **The README and the live demo's foot say whose the name is**
+  ([0219](docs/decisions/0219-the-readme-and-the-demo-say-whose-the-name-is-in-formancys-words.md)):
+  "formancy" is a trademark of Daniel Bacher, registered in Switzerland and
+  applied for in the European Union. The licence covers the code and not the
+  name.
 - **A save on the host page can be taken back**
   ([0217](docs/decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)):
   a line in sight of Save says what was saved last and offers Undo, Ctrl+Z
