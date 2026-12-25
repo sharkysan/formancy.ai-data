@@ -67,6 +67,12 @@ export interface DemoView {
   default?: true
 }
 
+/** One move of a form's state (0112): from a state, or from none, a new record's, to another. */
+export interface DemoMove {
+  from: string | null
+  to: string
+}
+
 export interface DemoFormSpec {
   id: DemoFormId
   title: string
@@ -80,6 +86,8 @@ export interface DemoFormSpec {
   cascades: readonly CascadeRule[]
   /** The views its list offers, in the order they are drawn. */
   views?: readonly DemoView[]
+  /** The column whose value is a state, and the moves of it whoever may write it may make, in the order their steps are drawn (0213). */
+  states?: { column: string; moves: readonly DemoMove[] }
 }
 
 const cascade = (table: string, foreignKey: string): CascadeRule => ({ table: { schema: SCHEMA, name: table }, foreignKey, onDelete: 'cascade' })
@@ -118,6 +126,19 @@ export const DEMO_FORM_SPECS: readonly DemoFormSpec[] = [
       { name: 'Shipped', column: 'status', value: 'shipped', sortBy: 'order_date', direction: 'desc' },
       { name: 'Drafts', column: 'status', value: 'draft', sortBy: 'order_date', direction: 'desc' },
     ],
+    // A placed order is shipped, or taken back to a draft; a shipped one
+    // stays shipped, since a delivery left the house. So an order to ship
+    // offers its next step under its status (0213).
+    states: {
+      column: 'status',
+      moves: [
+        { from: null, to: 'draft' },
+        { from: null, to: 'placed' },
+        { from: 'draft', to: 'placed' },
+        { from: 'placed', to: 'shipped' },
+        { from: 'placed', to: 'draft' },
+      ],
+    },
   },
   {
     id: 'order-line',
@@ -206,8 +227,9 @@ export function fieldsFromOperations(policy: FormPolicy, bindings: FormBindings)
  * granted to the roles ROLE_GRANTS gives it here -- delete left out when
  * nobody may, so a form that offers none is not refused for a grant -- the
  * fields filled from the operations, each lookup filtered as the demo
- * chose for its foreign key, and the cascades named where somebody may
- * delete.
+ * chose for its foreign key, the cascades named where somebody may
+ * delete, and a state's moves granted to whoever may create the record in
+ * a state or update it to one.
  */
 export function demoPolicy(spec: DemoFormSpec, bindings: FormBindings): FormPolicy {
   const roles = (operation: PolicyOperation): string[] =>
@@ -227,17 +249,28 @@ export function demoPolicy(spec: DemoFormSpec, bindings: FormBindings): FormPoli
     lookups,
     ...(through.length === 0 ? {} : { through }),
     ...(deleting.length === 0 || spec.cascades.length === 0 ? {} : { cascades: spec.cascades.map((rule) => ({ ...rule, table: { ...rule.table } })) }),
+    ...(spec.states === undefined
+      ? {}
+      : {
+          transitions: {
+            field: fieldOver(spec, bindings, spec.states.column, 'state'),
+            moves: spec.states.moves.map(({ from, to }) => ({ from, to, roles: roles(from === null ? 'create' : 'update') })),
+          },
+        }),
   }
   return { ...policy, fields: fieldsFromOperations(policy, bindings) }
 }
 
-/** The demo's views over the fields its columns have in the base; refuses one over a column the generated form has no field for. */
+/** The field `column` has in the base; refuses one the generated form has no field for, saying `what` of the demo's names it. */
+function fieldOver(spec: DemoFormSpec, bindings: FormBindings, column: string, what: string): string {
+  const binding = bindings.fields.find((candidate) => candidate.kind === 'column' && candidate.column === column)
+  if (binding === undefined) throw new Error(`${spec.id}: the demo's ${what} names ${column}, and the generated form has no field for it`)
+  return binding.field
+}
+
+/** The demo's views over the fields its columns have in the base. */
 function demoViews(spec: DemoFormSpec, bindings: FormBindings): StoredListView[] {
-  const fieldOf = (view: DemoView, column: string): string => {
-    const binding = bindings.fields.find((candidate) => candidate.kind === 'column' && candidate.column === column)
-    if (binding === undefined) throw new Error(`${spec.id}: the demo's view "${view.name}" names ${column}, and the generated form has no field for it`)
-    return binding.field
-  }
+  const fieldOf = (view: DemoView, column: string): string => fieldOver(spec, bindings, column, `view "${view.name}"`)
   return (spec.views ?? []).map((view) => ({
     name: view.name,
     filter: [{ field: fieldOf(view, view.column), op: 'equals', value: view.value }],

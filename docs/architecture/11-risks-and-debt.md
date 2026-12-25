@@ -869,9 +869,16 @@ Grid's elements, to be read again at its next release
 ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)).
 The workspace has two frames, so a control added to a list is placed twice;
 the everyday one shows neither the hints nor what a person may do with the
-form, offers no step beside a record's state and no undo of a save or an
-action, and is laid out by CSS subgrid, untried in a browser without it
+form, offers no undo of a save, a step or an action, and is laid out by CSS
+subgrid, untried in a browser without it
 ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
+A step under a record's state asks every time, since nothing undoes it; its
+question is dressed by the theme alone, with no frame and two answers that
+look alike; it stands directly above Save where the state is the form's last
+field; the step after it is offered once the record is opened again; and
+neither its suite on both engines nor the browser gate's journey over it ran
+before CI
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
 While a sort or a new list is asked for, a grid shows the last list's
 rows, dimmed, under headers and a line that already say the new one, and
 after a new list is refused those rows stay while Previous rows and Next

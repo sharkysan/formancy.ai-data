@@ -467,6 +467,11 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    ([0129](../decisions/0129-an-administrator-labels-a-state-fields-states.md)) (`apps/host/src/moves.ts`, from data-core's
    `stateMoves`, which reads the policy as the check below does;
    [0127](../decisions/0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md)).
+   Where a saved record may go to one or two states, each is a button under
+   that choice too: its question answered, the page sets the state in the
+   form and submits it, so what goes is the same `update`; a step for which
+   the form or the session sent nothing puts the state back
+   ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
    `routes/write-once.ts` lets a write run the first time its id arrives;
    a later arrival gets that answer, audited `repeated`.
    `GET /v1/forms/:id` serves the form with the defaults this person's

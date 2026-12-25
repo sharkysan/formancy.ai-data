@@ -209,7 +209,16 @@ export function recordJourney(plane, hop, { check, measure, asked }, run) {
         // The check's answer and "Load the saved record", drawn in the browser:
         // their contrast and target size are measured nowhere else.
         await unknownNotice(page).getByRole('button', { name: 'Check whether it was saved' }).click()
-        await unknownNotice(page).getByRole('button', { name: 'Load the saved record' }).waitFor(WITHIN)
+        // What the check said, where that button never comes: a press that did nothing and a read that was refused look alike in
+        // a timeout, as they did in WebKit on 2026-12-24 (CI run 51679643754).
+        await unknownNotice(page)
+          .getByRole('button', { name: 'Load the saved record' })
+          .waitFor(WITHIN)
+          .catch(async (error) => {
+            throw new Error(`the check offered no saved record, and said "${(await unknownNotice(page).getByRole('status').textContent()) ?? ''}"`, {
+              cause: error,
+            })
+          })
       },
     ],
     [

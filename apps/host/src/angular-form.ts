@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
-import type { TemplateRef } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, viewChild } from '@angular/core'
+import type { ElementRef, TemplateRef } from '@angular/core'
 import { FormancyErrorSummary, FormancyForm, injectEngine } from '@formancy/angular'
 import type { FormancyFieldAddition, FormancyFieldAdditionContext, FormancyFieldBeside, FormancyFieldBesideContext } from '@formancy/angular'
 import { HOST_LABEL } from './angular-label.js'
 import { HOST_OFFER } from './angular-offer.js'
 import { HOST_SAVE } from './angular-save.js'
+import { HOST_STEP } from './angular-step.js'
 import { besideChoice, besideOpen, OPEN_GLYPH, underOpens } from './lookup-opens.js'
 import type { BesideOpen, OpenChoice } from './lookup-opens.js'
 
@@ -29,6 +30,11 @@ import type { BesideOpen, OpenChoice } from './lookup-opens.js'
  * 0237). Each template sits on one line, so no whitespace reaches a
  * button's name.
  *
+ * Under the field the step names, the record's state, the `#steps`
+ * template: an empty element, handed to the page while the field is drawn,
+ * which the page draws the record's next steps into (0213), as it does into
+ * the React half's.
+ *
  * **This file holds the component and nothing else**, for the reason in
  * angular-save.ts.
  */
@@ -37,7 +43,7 @@ import type { BesideOpen, OpenChoice } from './lookup-opens.js'
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormancyErrorSummary, FormancyForm],
-  template: `<ng-template #opens let-path let-field="field">@for (choice of choices(path, field.snapshot().value); track choice.form.id) {<button type="button" (click)="press(path, choice, $event)">{{ choice.label }}</button>}</ng-template><ng-template #beside let-path let-field="field">@if (first(path, field.snapshot().value); as open) {<button type="button" [attr.aria-label]="open.label" [attr.title]="open.label" [attr.aria-disabled]="open.token === null ? 'true' : null" (click)="pressFirst(path, open, $event)"><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path [attr.d]="glyph" /></svg></button>}</ng-template><formancy-error-summary /><formancy-form [layout]="layout" [submitLabel]="label" [fieldAddition]="additionOf(opens)" [fieldBeside]="besideOf(beside)" (submitted)="save($event)" />`,
+  template: `<ng-template #opens let-path let-field="field">@for (choice of choices(path, field.snapshot().value); track choice.form.id) {<button type="button" (click)="press(path, choice, $event)">{{ choice.label }}</button>}</ng-template><ng-template #beside let-path let-field="field">@if (first(path, field.snapshot().value); as open) {<button type="button" [attr.aria-label]="open.label" [attr.title]="open.label" [attr.aria-disabled]="open.token === null ? 'true' : null" (click)="pressFirst(path, open, $event)"><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path [attr.d]="glyph" /></svg></button>}</ng-template><ng-template #steps><div #place></div></ng-template><formancy-error-summary /><formancy-form [layout]="layout" [submitLabel]="label" [fieldAddition]="additionOf(opens, steps)" [fieldBeside]="besideOf(beside)" (submitted)="save($event)" />`,
 })
 export class HostAngularForm {
   private readonly engine = injectEngine()
@@ -46,16 +52,23 @@ export class HostAngularForm {
   protected readonly label = inject(HOST_LABEL)
   protected readonly glyph = OPEN_GLYPH
   private readonly offer = inject(HOST_OFFER)
+  private readonly step = inject(HOST_STEP)
+  private readonly place = viewChild<ElementRef<HTMLElement>>('place')
   private addition: FormancyFieldAddition | undefined
   private beside: FormancyFieldBeside | undefined
 
-  /** The form's field addition, made on first asking and the same function after: the template under each lookup the offer names, nothing under any other field. */
-  protected additionOf(template: TemplateRef<FormancyFieldAdditionContext>): FormancyFieldAddition | undefined {
-    const { offer } = this
-    if (offer === null) return undefined
+  constructor() {
+    effect(() => this.step?.at(this.place()?.nativeElement ?? null))
+    inject(DestroyRef).onDestroy(() => this.step?.at(null))
+  }
+
+  /** The form's field addition, made on first asking and the same function after: `opens` under each lookup the offer names, `steps` under the state the step names, nothing under any other field. */
+  protected additionOf(opens: TemplateRef<FormancyFieldAdditionContext>, steps: TemplateRef<FormancyFieldAdditionContext>): FormancyFieldAddition | undefined {
+    const { offer, step } = this
+    if (offer === null && step === null) return undefined
     if (this.addition === undefined) {
-      const named = new Set(offer.opens.map((each) => each.field))
-      this.addition = (path) => (named.has(path) ? template : null)
+      const named = new Set(offer?.opens.map((each) => each.field))
+      this.addition = (path) => (path === step?.field ? steps : named.has(path) ? opens : null)
     }
     return this.addition
   }

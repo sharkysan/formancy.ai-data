@@ -56,6 +56,21 @@ export function reachedFrom(moves: NonNullable<PublishedForm['moves']>, froms: R
   return [...new Set(froms.flatMap(reaches))]
 }
 
+/**
+ * The state `answers` hold, as the policy spells its states (0127): text, a
+ * whole number as its digits, `null` for none; `undefined` where no field is
+ * held to moves, or the person may not read the one that is.
+ */
+export function stateOf(moves: PublishedForm['moves'], answers: Readonly<Record<string, unknown>>): string | null | undefined {
+  const held = moves === null ? undefined : answers[moves.field]
+  return held === null ? null : typeof held === 'string' || typeof held === 'number' ? String(held) : undefined
+}
+
+/** What a person reads for `state`: its label where the administrator gave one (0129), else the state as its column spells it. */
+export function labelOf(moves: NonNullable<PublishedForm['moves']>, state: string): string {
+  return moves.labels.find((entry) => entry.state === state)?.label ?? state
+}
+
 /** The state field drawn as a choice of `states` by `moves`' labels, or disabled where it `goes` nowhere; `defaults`, a new record's, keeps the field's default. */
 function drawnAs(form: FormSchema, moves: NonNullable<PublishedForm['moves']>, states: readonly string[], goes: boolean, defaults: boolean): FormSchema {
   const field = form.model.fields.find((candidate) => candidate.key === moves.field)
@@ -71,8 +86,7 @@ function drawnAs(form: FormSchema, moves: NonNullable<PublishedForm['moves']>, s
     ...(field.description === undefined ? {} : { description: field.description }),
     ...(field.required === undefined ? {} : { required: field.required }),
     ...(defaults && field.default !== undefined ? { default: field.default } : {}),
-    // Each by its label where the administrator gave one (0129), else as its column spells it.
-    options: states.map((state) => ({ value: state, label: moves.labels.find((entry) => entry.state === state)?.label ?? state })),
+    options: states.map((state) => ({ value: state, label: labelOf(moves, state) })),
   }
   return { ...form, model: { ...form.model, fields: form.model.fields.map((candidate) => (candidate === field ? choice : candidate)) } }
 }

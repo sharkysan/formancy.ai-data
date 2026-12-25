@@ -101,6 +101,9 @@ export type SaveResult =
   | { kind: 'invalid'; message: string; declined?: true }
   | { kind: 'unknown'; message: string; unknown: UnknownWrite }
 
+/** What the page says while a save is unanswered. */
+export const SAVING = 'Saving…'
+
 /** What a press says while the previous save is unanswered. */
 export const BUSY = 'The previous save has not been answered yet. This press sent nothing: press Save again once it has.'
 
@@ -374,6 +377,13 @@ export function createSession({ client, formId, definition, renderer, namespace,
     return { record: state.record ?? null, version: state.version ?? null, answers: structuredClone(baseline) as FormRecord['answers'] }
   }
 
+  const subscribe = (listener: () => void): (() => void) => {
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }
+
   /** Whether the answers on screen differ from those the form was opened or last saved with. */
   function changed(): boolean {
     const now = (current().engine.value() ?? {}) as Record<string, unknown>
@@ -412,10 +422,14 @@ export function createSession({ client, formId, definition, renderer, namespace,
     saved,
     /** The engine on screen. The same object between opens, so `useSyncExternalStore` can read it. */
     opened: current,
-    subscribe: (listener: () => void): (() => void) => {
-      listeners.add(listener)
+    subscribe,
+    /** Whether a Save now would store work of the person's: an answer changed, or a row saved with the record (0155). What a step of the state says it saves too (0213). */
+    carries: (): boolean => changed() || rows?.carries(state.record) === true,
+    /** `subscribe`, and every change of the rows saved with the record: with the engine's own, everything `carries` is read from. */
+    watch(listener: () => void): () => void {
+      const offs = [subscribe(listener), rows?.subscribe(listener)]
       return () => {
-        listeners.delete(listener)
+        for (const off of offs) off?.()
       }
     },
     state: (): SessionState => ({ ...state }),

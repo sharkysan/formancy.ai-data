@@ -23,6 +23,8 @@ export type RowsHeld = 'busy' | 'held' | null
 export interface WithRows {
   /** Whether the record's next save goes with its rows: a row changed, or a new record a together child requires rows of. */
   carries(record: string | undefined): boolean
+  /** Told of every change of the rows, which `carries` may answer otherwise after (0213). */
+  subscribe(listener: () => void): () => void
   /** Whether a save of the record's rows from any pane holds them now: what the pane that sent it said it holds, asked as the press is made. */
   held(record: string | undefined): RowsHeld
   /** A pane's save of the record's rows sent: `holds` says, each time it is asked, whether that save holds them still. */

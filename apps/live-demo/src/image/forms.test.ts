@@ -100,7 +100,7 @@ describe('the demo forms', () => {
   // A role granted an operation the table does not give it -- or a role
   // the table names left out -- is a persona whose sentence lies.
   test('grant each operation to exactly the roles ROLE_GRANTS gives it on that form', () => {
-    for (const spec of DEMO_FORM_SPECS) {
+    for (const { states: _states, ...spec } of DEMO_FORM_SPECS) {
       const policy = demoPolicy({ ...spec, lookups: [] }, { ...orderBindings(), fields: [] })
       for (const operation of ['read', 'create', 'update', 'delete'] as const) {
         const roles = Object.entries(ROLE_GRANTS)
@@ -230,6 +230,35 @@ describe('the demo forms', () => {
     expect(() => demoPresentation(order, baseOf(without), without)).toThrow(
       'order: the demo\'s view "To ship" names status, and the generated form has no field for it',
     )
+  })
+
+  // Without moves the status is a choice of every value its check lists: a
+  // visitor could take a shipped order back, and the page would offer no
+  // step under it (0213). Chosen by column, as the views are; and an
+  // auditor among them would be refused when the image is built, since they
+  // may write nothing.
+  test("hold an order's status to a clerk's moves, with none from shipped", () => {
+    const bindings = orderBindings()
+    const renamed: FormBindings = {
+      ...bindings,
+      fields: bindings.fields.map((binding) => (binding.kind === 'column' && binding.column === 'status' ? { ...binding, field: 'state' } : binding)),
+    }
+    for (const [given, status] of [
+      [bindings, 'status'],
+      [renamed, 'state'],
+    ] as const) {
+      const { transitions } = demoPolicy(order, given)
+      expect(transitions?.field).toBe(status)
+      expect(transitions?.moves.map(({ from, to, roles }) => `${from ?? 'new'} to ${to}, ${roles.join()}`)).toEqual([
+        'new to draft, clerk',
+        'new to placed, clerk',
+        'draft to placed, clerk',
+        'placed to shipped, clerk',
+        'placed to draft, clerk',
+      ])
+    }
+    const without: FormBindings = { ...bindings, fields: bindings.fields.filter((binding) => binding.field !== 'status') }
+    expect(() => demoPolicy(order, without)).toThrow("order: the demo's state names status, and the generated form has no field for it")
   })
 
   // Since 0137 the generator labels two lookups into one table by their

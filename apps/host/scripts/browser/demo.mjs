@@ -99,19 +99,33 @@ async function signInAsClara(page) {
  * Opens the orders and shows every one, waiting for each list's first page.
  * They open on those to ship (0212) until the visitor shows another view,
  * which their browser keeps (0106): on a later visit, `again`, they open on
- * every record, as the visit before left them.
+ * every record, as the visit before left them. `onThoseToShip` is done
+ * while those to ship are shown.
  */
-async function openOrders(page, { again = false } = {}) {
+async function openOrders(page, { again = false, onThoseToShip = async () => {} } = {}) {
   await page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: 'Order order', exact: true }).click()
   const views = records(page).getByRole('toolbar', { name: 'Views', exact: true })
   const every = views.getByRole('button', { name: 'All records', exact: true })
   if (!again) {
     await says(records(page), /^Rows 1–\d+\. Filtered by Status\.$/)
     await views.getByRole('button', { name: 'To ship', exact: true, pressed: true }).waitFor(WITHIN)
+    await onThoseToShip()
     await every.click()
   }
   await says(records(page), /^Rows 1–50; more follow\.$/)
   await views.getByRole('button', { name: 'All records', exact: true, pressed: true }).waitFor(WITHIN)
+}
+
+/** The order that has waited longest, opened: the next step of its status asks before it is taken (0213), and is kept as it is. Null, or what it said. */
+async function asksBeforeShipping(page) {
+  await grid(records(page), 'Records').getByRole('gridcell').first().click()
+  const order = paper(detail(page, /^Order k1:\d+$/), 'Order')
+  await order.getByRole('button', { name: 'Mark as shipped', exact: true }).click()
+  const question = order.getByRole('region', { name: /Mark as shipped\?$/ })
+  await question.getByRole('button', { name: 'Keep it', exact: true }).click(WITHIN)
+  await question.waitFor({ state: 'detached', ...WITHIN })
+  const status = await order.getByRole('combobox', { name: 'Status' }).inputValue()
+  return status === 'placed' ? null : `kept, its status says ${status}`
 }
 
 /**
@@ -171,8 +185,10 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await timed('Browser: Enter on Sign in as Clara, to the menu of forms', () => signInAsClara(page))
     check('signed in, the keyboard is on Forms', (await focusedName(page)) === 'h2 "Forms"' ? null : `it is on ${await focusedName(page)}`)
 
-    // The orders, paged and searched.
-    await openOrders(page)
+    // The orders to ship, the first of them asked about; then every order, paged and searched.
+    await openOrders(page, {
+      onThoseToShip: async () => check('an order to ship offers Mark as shipped, which asks first', await asksBeforeShipping(page)),
+    })
     await records(page).getByRole('button', { name: 'Next rows' }).click()
     await says(records(page), /^Rows 51–100; more follow\.$/)
     await searchFor(page, 'dock')

@@ -5,6 +5,7 @@ import { ErrorSummary, FormancyForm, FormancyProvider, OptionsSourcesProvider, u
 import type { OptionsSources, SubmitOutcome } from '@formancy/react'
 import { besideChoice, besideOpen, OPEN_GLYPH, underOpens } from './lookup-opens.js'
 import type { LookupOffer } from './lookup-opens.js'
+import type { StepPlace } from './state-step.js'
 
 /**
  * The React renderer's half of a pane: the error summary, then the form, with
@@ -27,6 +28,10 @@ import type { LookupOffer } from './lookup-opens.js'
  * content that comes and goes draws the box again and takes the keyboard
  * from a person in it (formancy.ai 0237).
  *
+ * Under the field `step` names, the record's state, an empty element the
+ * page draws the record's next steps into (0213): one thing drawn once,
+ * whichever renderer keeps the place for it.
+ *
  * `sources` is `lookupSources(...)` from `@formancy/data-client`, typed here as
  * this renderer's own `OptionsSources`: this file's type check is the one that
  * fails when that stops fitting (0029).
@@ -35,6 +40,7 @@ export function ReactForm({
   engine,
   sources,
   offer,
+  step,
   submitLabel = 'Save',
   onSubmit,
 }: {
@@ -42,16 +48,19 @@ export function ReactForm({
   sources: OptionsSources
   /** Open under each lookup it names (0141); none where the pane offers none. */
   offer?: LookupOffer | undefined
+  /** Where the steps of the record's state are drawn (0213); none where it offers none. */
+  step?: StepPlace | undefined
   /** What the submit says: Save, or a together row's Done, which sends nothing (0155). */
   submitLabel?: string
   onSubmit: (outcome: SubmitOutcome) => void
 }): ReactElement {
   const layout = engine.schema().layouts?.[0]?.name
   const fieldAddition = useMemo(() => {
-    if (offer === undefined) return undefined
-    const named = new Set(offer.opens.map((each) => each.field))
-    return (path: string): ReactNode => (named.has(path) ? <LookupOpens path={path} offer={offer} /> : null)
-  }, [offer])
+    if (offer === undefined && step === undefined) return undefined
+    const named = new Set(offer?.opens.map((each) => each.field))
+    return (path: string): ReactNode =>
+      path === step?.field ? <div ref={step.at} /> : offer !== undefined && named.has(path) ? <LookupOpens path={path} offer={offer} /> : null
+  }, [offer, step])
   const fieldBeside = useMemo(() => {
     if (offer === undefined) return undefined
     const named = new Set(offer.opens.filter((each) => besideOpen(offer.opens, each.field, null) !== null).map((each) => each.field))

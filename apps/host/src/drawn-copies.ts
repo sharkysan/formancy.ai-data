@@ -1,6 +1,6 @@
 import type { FormRecord, PublishedForm } from '@formancy/data-client'
 import type { FormSchema } from '@formancy/spec'
-import { withMoves } from './moves.js'
+import { stateOf, withMoves } from './moves.js'
 import { disableFields } from './widgets.js'
 
 /*
@@ -76,23 +76,14 @@ export function drawnCopies(definition: PublishedForm, fixed: readonly string[] 
   /** Whether `record` is a version that has ended: history, drawn as nothing to write (0113). */
   const ended = (record: FormRecord): boolean => definition.versions !== null && (record.answers[definition.versions.to] ?? null) !== null
 
-  /**
-   * The state a record holds, as the policy spells its states (0127): text,
-   * a whole number as its digits, `null` for none; `undefined` where the
-   * person may not read the field, whose choice is then left as it is.
-   */
-  function stateOf(record: FormRecord): string | null | undefined {
-    const held = definition.moves === null ? undefined : record.answers[definition.moves.field]
-    return held === null ? null : typeof held === 'string' || typeof held === 'number' ? String(held) : undefined
-  }
-
   return {
     unwritten,
     of(record, isNext) {
       if (isNext) return following
       if ((record?.record ?? null) === null || record === undefined) return withMoves(forCreate, definition.moves, null)
       if (!definition.operations.includes('update') || ended(record)) return readOnly
-      const from = stateOf(record)
+      // A state the person may not read leaves the choice as it is.
+      const from = stateOf(definition.moves, record.answers)
       return from === undefined ? forUpdate : withMoves(forUpdate, definition.moves, from)
     },
   }

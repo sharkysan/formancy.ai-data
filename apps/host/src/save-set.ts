@@ -390,6 +390,7 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
   }
 
   const withRows: WithRows = {
+    subscribe: set.subscribe,
     carries(record) {
       if (under(record).some((child) => set.pending(child))) return true
       // A new record a together child requires rows of goes as one save, its bound said by the server where none were added.

@@ -11,8 +11,11 @@ import type { LeaveRequest } from './leave.js'
 import type { LookupOffer } from './lookup-opens.js'
 import { ReactForm } from './react-form.js'
 import { ServerDid } from './server-did.js'
+import { SAVING } from './session.js'
 import type { SaveResult, Session, Submitted } from './session.js'
+import type { StepPlace } from './state-step.js'
 import { useSteadyOffer } from './steady-offer.js'
+import { StepRegion, stepsNow } from './step-region.js'
 import { UnknownNotice } from './unknown-notice.js'
 import { DECLINED_BY, NoticeHeading } from './words.js'
 
@@ -21,9 +24,6 @@ const NAMES = { react: 'React', angular: 'Angular' } as const
 
 /** What the notice says beside the server's sentence after a stale save: the draft is not lost. */
 export const DRAFT_KEPT = 'Your changes are still in the form.'
-
-/** What the saved line says while a save is unanswered. */
-export const SAVING = 'Saving…'
 
 /** What the saved line says once "Load the saved record" has replaced the draft. */
 export const DISCARDED = 'Loaded the saved record. Your changes were discarded.'
@@ -100,6 +100,11 @@ type Notice = { kind: 'stale' | 'refused' | 'declined' | 'unknown'; message: str
  * keyboard from the grid, whose line says what to do -- and every save
  * this pane answers, from either, told to the grid. F2 on a cell the form
  * edits puts the keyboard on that field here, its tab shown first.
+ *
+ * A saved record whose state its person may move to one or two others
+ * offers each as a button under the state's control, in the paper (0213,
+ * step-region.tsx): drawn by the page into an element the renderer keeps
+ * for it, and, once its question is answered, saved as Save saves.
  */
 export function Pane({
   session,
@@ -291,6 +296,12 @@ function PaneBody({
     setNotice({ kind, message, n: opened.current, ...(keep ? { keep: true as const } : {}), ...(quiet ? { quiet: true as const } : {}) })
   }
   const [sheet, setSheet] = useState<HTMLFormElement | null>(null)
+  // Where the steps of the record's state are drawn (0213): decided as the form is opened, like the choice its state is drawn as (0127).
+  const [stepsIn, setStepsIn] = useState<HTMLElement | null>(null)
+  const place = useMemo<StepPlace | undefined>(() => {
+    const steps = stepsNow(session, engine)
+    return steps === null ? undefined : { field: steps.field, at: setStepsIn }
+  }, [session, engine])
   const noticeRef = useRef<HTMLDivElement>(null)
   const noticeId = `${headingId}-notice`
 
@@ -356,22 +367,39 @@ function PaneBody({
     return result
   }
 
+  /** The form submitted as its Save submits it, by something else that saves: a grid's row (0179), or a step (0213). */
+  const submitted = useCallback((): Submitted => (engine.submit().ok ? { ok: true, data: engine.value() } : { ok: false }), [engine])
+
+  /**
+   * A step of the record's state (0213): the state set in the form and the
+   * form submitted, so that what goes, and what each answer does, are what
+   * choosing it and pressing Save send and do. Where nothing was sent --
+   * the form refused its answers, or a row's did, or Save is held -- the
+   * form is put back as it was: a state left moved in it would be stored by
+   * the next Save, which nobody asked about.
+   */
+  async function step(field: string, answer: string | number): Promise<void> {
+    const before = structuredClone(engine.value())
+    const out = session.isSaving()
+    engine.setValue([field], answer)
+    const answered = submit(submitted())
+    if (out || !session.isSaving()) engine.setValue([], before)
+    await answered
+  }
+
   // What a record grid's open row asks of this pane (0179): its save, sent as Save sends it, and a field of its form.
   const submitNow = useRef(submit)
   submitNow.current = submit
   const reach = useMemo(
     () => ({
-      save: () => {
-        const outcome = engine.submit()
-        return submitNow.current(outcome.ok ? { ok: true, data: engine.value() } : { ok: false }, 'grid')
-      },
+      save: () => submitNow.current(submitted(), 'grid'),
       goTo: (field: string) => {
         const focus = (): void => focusField(engine, field)
         if (toShow.current?.() === true) after(focus)
         else focus()
       },
     }),
-    [engine, after],
+    [engine, after, submitted],
   )
   usePaneReach(session, reach)
 
@@ -437,11 +465,12 @@ function PaneBody({
         ref={setSheet}
       >
         {session.renderer === 'react' ? (
-          <ReactForm engine={engine} sources={session.sources} offer={offer} onSubmit={(outcome) => void submit(outcome)} />
+          <ReactForm engine={engine} sources={session.sources} offer={offer} step={place} onSubmit={(outcome) => void submit(outcome)} />
         ) : (
-          <AngularForm sheet={sheet} engine={engine} sources={session.sources} offer={offer} onSubmit={(outcome) => void submit(outcome)} />
+          <AngularForm sheet={sheet} engine={engine} sources={session.sources} offer={offer} step={place} onSubmit={(outcome) => void submit(outcome)} />
         )}
       </form>
+      {stepsIn === null ? null : <StepRegion session={session} engine={engine} place={stepsIn} named={named} idBase={`${headingId}-step`} onStep={step} />}
     </>
   )
 }

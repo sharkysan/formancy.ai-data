@@ -68,13 +68,10 @@
 //     deleted", a record the delete could not find, "It may have been
 //     deleted" before and after its check, and the keyboard on the Records
 //     heading once the record is gone, the grid saying so;
-//   - Download CSV (0080): while the file is made the button is
-//     aria-disabled with the keyboard on it and pressing it again sends
-//     nothing; once it is made, Playwright's download event gives the file
-//     as <form id>.csv, the byte-order mark first and every byte what the
-//     server answers for the request the page sent, with no anchor of it
-//     left in the document -- the Records' file and an order's lines' --
-//     and a refusal is the server's sentence on the button's line;
+//   - Download CSV (0080), the Records' and an order's lines': while the
+//     file is made the button is aria-disabled, the keyboard on it, and a
+//     press sends nothing; then the browser saves <form id>.csv, every byte
+//     the server's, no anchor left behind; a refusal is on the button's line;
 //   - a grid's filter (0104, 0205): a funnel in a column's header, or
 //     Alt+Down on it in every browser, opens the column's panel with the
 //     keyboard in it, sorting nothing, inside the window at every width with
@@ -122,6 +119,10 @@
 //     it from the keyboard, the keyboard then on what the server did and
 //     the order closed in the database; and "Not run" in the deployment's
 //     words, said as its own;
+//   - a record's next step beside its state (0213): its button in each
+//     paper; a double press on it asking and taking nothing; its question
+//     taking the keyboard, Keep it the next Tab; and the step taken from the
+//     keyboard with a note typed, both in the database after one save;
 //   - an action over the records chosen (0166): on the action order, the
 //     Records grid's column of boxes first and the bar above it, measured
 //     with a record chosen; a row's box reached by the arrow keys, a real
@@ -271,14 +272,9 @@
 // never screenshots -- the colours inside a grid are read from the pixels
 // the browser painted, which is a number too.
 //
-// One module per reason to change, under scripts/browser/: the plane, the
-// server of the built page, the stylesheet's reads, the measurements, the
-// workspace's states, the record's journey, a delete's states, Download
-// CSV's, an order's lines saved with it, an action's, an action over the
-// records chosen, the open record edited in its row, the filter's, the views', the rows
-// kept while the next are asked for, the columns', Drill down's, a column's
-// width, records created from a CSV file, the density, a customer list that goes on, Stacked's line and the short window,
-// the Open beside a lookup's box, and the policy's allowance.
+// One module per reason to change, under scripts/browser/, each saying at
+// its head what it measures: the plane, the server of the built page, the
+// stylesheet's reads, the measurements, and a journey for each subject above.
 //
 // `pnpm test:browser`, which builds first, runs it once per browser
 // scripts/browsers.mjs names through recordedPerBrowser -- Chromium, Firefox
@@ -326,6 +322,7 @@ import { moreJourney } from './browser/more.mjs'
 import { startPlane } from './browser/plane.mjs'
 import { DIST, POLICY, serve } from './browser/serve.mjs'
 import { SHORT, shortJourney } from './browser/stacked.mjs'
+import { stepJourney } from './browser/stepping.mjs'
 import { togetherJourney } from './browser/together.mjs'
 import { widths } from './browser/styles.mjs'
 import { viewJourney } from './browser/viewing.mjs'
@@ -487,6 +484,8 @@ async function run(gate, browser) {
           ...togetherJourney(plane, hop, gate, run),
           // Back on the orders' Records at its end, which the filter's states begin from.
           ...actionJourney(plane, gate, run),
+          // On an action order of its own, and back on the orders' Records at its end too.
+          ...stepJourney(plane, gate, run),
           // On the action order's records, and back on the orders' Records at its end too.
           ...choosingJourney(plane, gate, run),
           // On the orders' Records, an order edited in its row, its draft discarded at the end.
@@ -593,7 +592,7 @@ async function run(gate, browser) {
   // A failed check fails the run in recordedPerBrowser, which says so.
   if (gate.failures().length > 0) return
   console.log(
-    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
+    `browser checks passed: the host page's workspace, journey, deletes, downloads, an order's lines saved with it, an action, a record's next step, an action over the records chosen, a record edited in its row, filter, views, columns, Drill down, widths, records from a CSV file, the densities and a list that goes on at ${String(new Set(list.map(({ width }) => width)).size)} widths, one of them also with the web fonts refused, and Stacked in ${SHORT.label}, against the real server on PostgreSQL, in ${String(Math.round((Date.now() - started) / 1000))} s`,
   )
 }
 

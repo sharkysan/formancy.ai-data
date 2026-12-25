@@ -1120,6 +1120,12 @@ and when Tab from an order's Customer does not land on its Open in either
 renderer, unavailable on a new order and available on a loaded one
 (`apps/host/scripts/browser/beside.mjs`,
 [0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)).
+It fails when a double press on a step under a record's state takes it,
+when the step's question does not take the keyboard or its next Tab is not
+Keep it, when a rule of `host.css` reaches a paper with a step on it, and
+when a step taken with a note typed does not leave both in the database and
+the keyboard on the state (`apps/host/scripts/browser/stepping.mjs`,
+[0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
 The studio's fails when the Choose step is not measured clean at every
 width with a rowversion order's touch column chosen, an order's lines
 saved with it and a delivery's pin refused under the box; when a touch

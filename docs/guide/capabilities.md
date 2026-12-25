@@ -146,6 +146,9 @@ get*](../../README.md#what-you-get) is the short version, and
   each state by the label the Presentation step's State labels gives it,
   else as its column spells it
   ([0129](../decisions/0129-an-administrator-labels-a-state-fields-states.md)).
+  One or two moves are buttons under it too, "Mark as shipped", which ask
+  first and save the record, with whatever is typed into it
+  ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)).
 - **Keeps presentation as a patch over the generated form** -- labels,
   help text, order, full width, a field moved to another generated
   section, and a field's starting value -- carried through a regeneration

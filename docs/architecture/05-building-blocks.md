@@ -697,7 +697,13 @@ the Angular half handed them through
 `src/angular-offer.ts`, and each pane handing its renderers one offer
 while its Opens say the same through `src/steady-offer.ts`
 ([0141](../decisions/0141-a-lookups-record-opens-below-the-record.md),
-[0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)); `src/download.tsx` is Download CSV in the head of the Records
+[0157](../decisions/0157-a-lookups-first-open-sits-beside-its-field.md)); `src/state-step.ts` is which
+steps a record's state offers and every word of them, and
+`src/step-region.tsx` draws their buttons and the question each asks, once
+for both renderers, through a portal into the element each keeps under the
+state's control -- the Angular half told where through `src/angular-step.ts`,
+and the second press of a double press passed over by `src/second-press.ts` -- while `src/pane.tsx` saves a step as its Save saves
+([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md)); `src/download.tsx` is Download CSV in the head of the Records
 panel and of each child section, and `src/save-file.ts` hands the file to
 the browser through an object URL and a clicked `<a download>`
 ([0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md)); `src/guard.ts` and `src/leave.ts` are one guard over every way
