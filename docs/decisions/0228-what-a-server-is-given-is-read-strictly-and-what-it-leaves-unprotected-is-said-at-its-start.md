@@ -9,7 +9,9 @@
   TLS or with any certificate taken is said once. `packages/data-identity/src/identity-keys.test.ts`:
   a PEM of a short RSA key, of an exponent of 1 and of a point of small order is refused.
   `packages/data-postgres/src/connect.test.ts`: a client's options are the same with every
-  `PG` variable of theirs set. `apps/studio/src/api.test.ts`: a name of `..` and a redirect.
+  `PG` variable of theirs set. `packages/data-server/src/config-store.test.ts`: an id that
+  ends in a dot is refused. `apps/studio/src/api.test.ts`: that the studio says so of the same
+  ids, a name of `..`, and a redirect.
   Each was watched failing without its rule.
 
 ## Context
@@ -27,6 +29,9 @@ no secret, so the key alone keeps the trail from naming the record.
 
 **A file of connections that is no JSON is named by where it stops being so**, and none of
 its text is said.
+
+**A form id does not end in a dot.** Windows finds `order.` at `order`, so one form would
+answer under two names there and stand in the trail under either.
 
 **A PostgreSQL connection is what its entry says.** The driver reads a `PG` variable for
 every option left out; none is left out now but `target_session_attrs`, for which it has no
@@ -47,6 +52,8 @@ it, and not in an answer months later.
 - A server with a short audit key, or with a PEM key a set would be refused for, does not
   start after the upgrade until it has another. A new audit key names every record anew, so
   a trail is followed across the change by time and form alone.
+- A form published under an id that ends in a dot, which no other rule kept anybody from, is
+  not served any more: it is published anew under another.
 - `PGMAX` and its like no longer tune the driver, where somebody did so.
 - The composed stack logs two warnings at each start, for its two connections on one
   machine.

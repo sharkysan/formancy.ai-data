@@ -95,7 +95,7 @@ describe('the file configuration store', () => {
   // on a case-insensitive filesystem Sales-Order and sales-order are one
   // directory, and one form would silently read the other's bundle.
   test('refuses ids that are not plain names, and versions that are not whole positive numbers', async () => {
-    for (const id of ['..', '../etc', 'a/b', 'a\\b', '.hidden', '', 'x'.repeat(129), 'Sales-Order']) {
+    for (const id of ['..', '../etc', 'a/b', 'a\\b', '.hidden', '', 'x'.repeat(129), 'Sales-Order', 'order.', 'a..']) {
       await expect(store.latest(id)).rejects.toThrow(/not a configuration id/)
       await expect(store.publish(id, null, {})).rejects.toThrow(/not a configuration id/)
     }

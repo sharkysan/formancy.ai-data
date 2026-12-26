@@ -438,6 +438,7 @@ describe("the studio's form id rule", () => {
       'sales order',
       '-order',
       '.hidden',
+      'order.',
       '_x',
       'ordér',
       ...[99, 100, 101, 128, 129].map((length) => 'x'.repeat(length)),
