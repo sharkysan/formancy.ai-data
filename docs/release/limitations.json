@@ -6514,7 +6514,7 @@
       ]
     },
     "0230": {
-      "reviewed": "sha256:fff42b314d4ef56f3c1e3f5cd6dbc0581c4d97c188b349839a46689e7d276b00",
+      "reviewed": "sha256:e3fa392ef005f0f0bc48acfb15ad2d614deed1d267b0bc907157a5b177f677d5",
       "none": "How a release shows npm who it is, and which of its jobs does what: the packages npm serves, the image, their signatures and their provenance are as before, but for the publisher npm names."
     }
   }

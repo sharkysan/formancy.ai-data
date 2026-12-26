@@ -14,8 +14,9 @@
   - **`scripts/release-report/verify-publish.test.mjs`.** A signature written again
     between the jobs is refused.
 
-  The workflow's cases were watched failing on the workflow as it was. What no test
-  holds is that npm agrees: only a tag's run can ask, and no release had run these jobs
+  The workflow's cases were watched failing on the workflow as it was, and twenty
+  faults planted one at a time in it, the scripts and the command were each caught.
+  What no test holds is that npm agrees: only a tag's run can ask, and no release had run these jobs
   by 26 December 2026.
 
 ## Context
