@@ -60,6 +60,11 @@ export function demoFull(message: string): Response {
   return jsonAnswer(503, { code: 'demo-full', message })
 }
 
+/** This visitor's connection holds as many places as one may (0227): a refusal the page says as it says any, and waits for nothing, since other visitors are let in. */
+export function connectionFull(message: string): Response {
+  return jsonAnswer(429, { code: 'demo-connection-full', message })
+}
+
 /** A forward that threw: it may have reached the server, so it says nothing data-client could read as "nothing was saved". */
 export function forwardFailed(): Response {
   return new Response(null, { status: 502, headers: WORKER_HEADERS })

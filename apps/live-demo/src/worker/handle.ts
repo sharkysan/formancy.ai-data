@@ -7,6 +7,7 @@
  * cookie and the headers are these.
  */
 import { forwardedRequest, forwardFailed, jsonAnswer, methodNotAllowed, notFound, notRunning, pageSafe } from './answers.js'
+import { connectionOf } from './connection.js'
 import { instanceNameOf, newInstanceName } from './cookie.js'
 import { routeOf } from './routes.js'
 import { readSignIn, sessionIndex, signInAnswer } from './session.js'
@@ -15,8 +16,8 @@ import type { PlacesNow } from './places.js'
 
 /** A visitor's own server, as the Worker reaches it. */
 export interface DemoInstance {
-  /** Starts the server when none runs, and signs a token for `persona` with the key it runs with. */
-  signIn(persona: string): Promise<SignInResult>
+  /** Starts the server when none runs, unless `connection` has as many as one may (0227), and signs a token for `persona` with the key it runs with. */
+  signIn(persona: string, connection?: string): Promise<SignInResult>
   /** The request sent to the running server; the server's not-running answer when none runs. Never starts one. */
   fetch(request: Request): Promise<Response>
 }
@@ -33,6 +34,12 @@ async function index(request: Request, places: PlacesLook): Promise<Response> {
   return jsonAnswer(200, sessionIndex(now))
 }
 
+/** The connection `request` came from, by the header Cloudflare writes over whatever a client sent; undefined where nothing wrote it. */
+function connectionNamed(request: Request): string | undefined {
+  const address = request.headers.get('cf-connecting-ip')?.trim()
+  return address === undefined || address === '' ? undefined : connectionOf(address)
+}
+
 async function signIn(request: Request, named: InstanceNamed): Promise<Response> {
   const read = await readSignIn(request)
   if (!read.ok) return read.answer
@@ -40,7 +47,7 @@ async function signIn(request: Request, named: InstanceNamed): Promise<Response>
   const name = known ?? newInstanceName()
   let result: SignInResult
   try {
-    result = await named(name).signIn(read.persona.id)
+    result = await named(name).signIn(read.persona.id, connectionNamed(request))
   } catch {
     // The Durable Object itself failed: nothing was started for this visitor.
     result = { ok: false }

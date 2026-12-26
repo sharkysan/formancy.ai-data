@@ -380,7 +380,10 @@ start in any case, by the object's alarm
 ([0225](../decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)),
 and with it the visitor's data, key and write ids. A second Durable Object, one for everybody,
 `DemoPlaces`, counts who holds one of the ten places: a sign-in takes one before
-anything starts, a server in use says so once a minute, and while none is free the
+anything starts, three at most for one internet connection, which it knows by a mark
+made of its address and kept with the place
+([0227](../decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)),
+a server in use says so once a minute, and while none is free the
 list of people says when the next is, which the sign-in page shows and asks again
 for ([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).
 

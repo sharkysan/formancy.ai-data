@@ -1169,9 +1169,12 @@ out by a meta in each page and no header
 
 **The live demo.** Accepted rather than fixed, for a demo that is not a
 deployment of the product: it costs the rightsholder money while anybody
-uses it, bounded only by its cap, and one visitor can take every place, for an
-hour at a time
-([0225](../decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md));
+uses it, bounded only by its cap; one internet connection can take three of the ten
+places, for an hour at a time
+([0225](../decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md),
+[0227](../decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)),
+so that somebody with several can still take them all, and the fourth person of an
+office cannot sign in;
 every change goes when a visitor's container sleeps, at the end of that hour or
 when a deploy changes the image; it shows PostgreSQL alone; Cloudflare runs its code on formancy.ai's
 zone and holds what a visitor types until their container stops; the

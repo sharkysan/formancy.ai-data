@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:aaa8750ac6fb7a6726628b77438d984d526ee32969ed67a7a14ecdb0c6d451c9",
+      "reviewed": "sha256:844c285ce1b7a2dfd6ffbae976a09a6760c712e7f2f4b8967c58db8687668fb2",
       "limitations": [
         {
           "area": "operations",
@@ -2271,7 +2271,7 @@
         },
         {
           "area": "operations",
-          "says": "Anybody can start a live demo server and one visitor can take every one of the ten places, after which nobody else can sign in until a server stops, which the sign-in page says, with when to expect it (0221); a rate limiting rule of the zone on the sign-in is the operator's to add, and nothing here sets or reads it."
+          "says": "Anybody can start a live demo server, and an internet connection can take three of the ten places (0227), each for an hour at most (0225): somebody with several connections can still take them all, after which nobody else can sign in until a server stops, which the sign-in page says, with when to expect it (0221)."
         },
         {
           "area": "operations",
@@ -6433,7 +6433,7 @@
       ]
     },
     "0221": {
-      "reviewed": "sha256:0e8ef615edd141554ad1236472930032af3b44c4aeefbf7991ddc2d8b82500a3",
+      "reviewed": "sha256:a9595d0da5f46a270f4c171fdc5a3b3a331c5fdcffe1471947fb5b9f984305d3",
       "limitations": [
         {
           "area": "operations",
@@ -6485,11 +6485,11 @@
       ]
     },
     "0225": {
-      "reviewed": "sha256:a9e6dcc0c8b626336f1f8db712a25d62848273578150aa1a31db6d39611fb92d",
+      "reviewed": "sha256:6b923813ae8113cfd669f3bc794aef8ae08cf7054093a2ebabae1a5ea3093b62",
       "limitations": [
         {
           "area": "operations",
-          "says": "A live demo server ends an hour after its start in the middle of whatever its visitor does, said before the sign-in and not again; and one visitor may still take every place, for an hour at a time, unless the zone limits sign-ins.",
+          "says": "A live demo server ends an hour after its start in the middle of whatever its visitor does, said before the sign-in and not again.",
           "heldBy": "apps/host/src/persona-sign-in.test.tsx"
         }
       ]
@@ -6497,6 +6497,21 @@
     "0226": {
       "reviewed": "sha256:ced0c78dda132966648017c229c0ebef1ebc805e97b4b7dba5730274c5e28986",
       "none": "Its costs -- a pull request more now and then for an action's commit, and a release of an older line refused until the rule is changed -- fall on the maintainer; what a user installs is the same bytes."
+    },
+    "0227": {
+      "reviewed": "sha256:1dc7e8f0e246156112160879a4b5c8aff6dbaa7f06e6f462d80cbe497e6fbc70",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "The fourth person to sign in to the live demo from one internet connection, an office's or a train's, is refused while three servers run for it, though places are free.",
+          "heldBy": "apps/live-demo/src/worker/places.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "While a live demo place is held, the Worker keeps a code made of the address it was taken from, under a secret of its own: whoever runs the demo's Cloudflare account could try addresses until one makes that code.",
+          "heldBy": "apps/live-demo/src/worker/connection.test.ts"
+        }
+      ]
     }
   }
 }

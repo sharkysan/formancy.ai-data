@@ -71,6 +71,8 @@ export function PersonaSignIn({
   const first = useRef<HTMLButtonElement>(null)
   /** A place came free while this page waited for one. */
   const [freed, setFreed] = useState(false)
+  /** Where the page says what becomes of a sign-in. */
+  const outcome = useRef<HTMLDivElement>(null)
   const full = index?.full ?? null
   const waiting = full !== null
 
@@ -107,6 +109,11 @@ export function PersonaSignIn({
     if (focus && index !== null) first.current?.focus()
   }, [focus, index])
 
+  // A press on the last of the people is below what it is answered with.
+  useEffect(() => {
+    if (asking === 'starting' || refusal !== null) outcome.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [asking, refusal])
+
   async function signInAs(persona: PersonaCard): Promise<void> {
     if (asking !== null || waiting) return
     setAsking('starting')
@@ -139,12 +146,25 @@ export function PersonaSignIn({
         Sign in
       </h2>
       {index === null ? null : (
-        <>
-          <p className="lede">
-            Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work
-            in. They stop {index.idleMinutes} minutes after your last request, and {index.serverMinutes} minutes after they started at the latest, and
-            everything you changed goes with them.
+        <p className="lede">
+          Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work in.
+          They stop {index.idleMinutes} minutes after your last request, and {index.serverMinutes} minutes after they started at the latest, and everything you
+          changed goes with them.
+        </p>
+      )}
+      {/* Above the people: under them and the small print it was off the screen it answers. */}
+      <div ref={outcome}>
+        <p role="status" className="hint">
+          {asking === null ? (freed && !waiting ? FREE : '') : ASKING[asking]}
+        </p>
+        {refusal === null ? null : (
+          <p role="alert" className="problem-box">
+            {refusal}
           </p>
+        )}
+      </div>
+      {index === null ? null : (
+        <>
           {/* There before it speaks, and polite: it says another number of minutes as they pass. */}
           <div aria-live="polite">
             {full === null ? null : (
@@ -177,18 +197,15 @@ export function PersonaSignIn({
             own addresses, no script can read it, and your browser keeps it no longer than its session. The token for the person you choose is held in this
             tab&rsquo;s memory and sent only in the Authorization header; reloading the page signs you out, and your server keeps your changes until it stops.
           </p>
+          <p className="hint">
+            Each internet connection can run {index.connectionServers} demo servers at once. To count them, the demo keeps a code made from your IP address and
+            deletes it a little over an hour after your server starts at the latest. It never stores the address itself, but whoever runs the demo could work it
+            out from the code until then.
+          </p>
           <p className="standing">
             Formancy Data is source-available: <a href={REPOSITORY}>sharkysan/formancy.ai-data</a> on GitHub.
           </p>
         </>
-      )}
-      <p role="status" className="hint">
-        {asking === null ? (freed && !waiting ? FREE : '') : ASKING[asking]}
-      </p>
-      {refusal === null ? null : (
-        <p role="alert" className="problem-box">
-          {refusal}
-        </p>
       )}
     </section>
   )
