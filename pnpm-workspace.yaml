@@ -76,7 +76,7 @@ catalog:
 # adopted after its first day needs none, and the list is empty. Nothing
 # outside upstream is exempt, and an exemption for a version the lockfile no
 # longer installs is removed: scripts/upstream-deps.mjs refuses either.
-minimumReleaseAgeExclude: [ '@formancy/angular@0.17.0', '@formancy/builder-core@0.17.0', '@formancy/code-style@0.17.0', '@formancy/conformance@0.17.0', '@formancy/core@0.17.0', '@formancy/expressions@0.17.0', '@formancy/react@0.17.0', '@formancy/spec@0.17.0', '@formancy/themes@0.17.0' ]
+minimumReleaseAgeExclude: [ '@formancy/angular@0.18.0', '@formancy/builder-core@0.18.0', '@formancy/code-style@0.18.0', '@formancy/conformance@0.18.0', '@formancy/core@0.18.0', '@formancy/expressions@0.18.0', '@formancy/react@0.18.0', '@formancy/spec@0.18.0', '@formancy/themes@0.18.0' ]
 
 # Vulnerable versions a dependency pins, each taken at a fixed one until that
 # dependency moves. @angular/build 22.2.6 pins vite at exactly 8.3.5, whose
