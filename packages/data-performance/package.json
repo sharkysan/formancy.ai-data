@@ -24,7 +24,7 @@
     "@types/mssql": "^12.3.0",
     "jose": "^6.2.12",
     "mssql": "^12.0.0",
-    "postgres": "^3.4.9"
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
