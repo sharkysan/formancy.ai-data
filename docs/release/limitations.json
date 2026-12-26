@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:844c285ce1b7a2dfd6ffbae976a09a6760c712e7f2f4b8967c58db8687668fb2",
+      "reviewed": "sha256:8487fb704f25e13e8abcd70cfa9bd4aaaef60235f90946fb3de39f60b4fc8033",
       "limitations": [
         {
           "area": "operations",
@@ -6512,6 +6512,10 @@
           "heldBy": "apps/live-demo/src/worker/connection.test.ts"
         }
       ]
+    },
+    "0229": {
+      "reviewed": "sha256:27b6f1b8626bf60584b991fd7766601e59b06fc81f3f8c4ac826ddc593b7927f",
+      "none": "The demo's own image alone: what its log leaves out concerns whoever runs the demo, and no user, integrator or operator of a release."
     }
   }
 }
