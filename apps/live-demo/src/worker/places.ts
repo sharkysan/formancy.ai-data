@@ -92,5 +92,6 @@ export function release(held: Held, who: string, now: number): Held {
 export function fullSaid({ freeInMinutes, yours }: Full): string {
   const soon = `in about ${freeInMinutes === 1 ? 'a minute' : `${String(freeInMinutes)} minutes`}`
   if (yours !== true) return `All ${String(MAX_INSTANCES)} demo servers are in use. The next is free ${soon}.`
-  return `${String(MAX_PER_CONNECTION)} demo servers run for your internet connection, as many as one may have. The next is free ${soon}. The browser you signed in with before still reaches its own.`
+  // Each use holds a place anew, and the page does not look again for this one: both are said.
+  return `Your internet connection already has ${String(MAX_PER_CONNECTION)} demo servers, the most it can run at once. Others on your network count too. If nobody is using them, the first is free ${soon}: press the button again then. If one is yours and still running, sign in from the browser you started it in.`
 }

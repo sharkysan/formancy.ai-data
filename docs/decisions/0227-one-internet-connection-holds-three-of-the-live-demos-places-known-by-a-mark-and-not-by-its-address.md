@@ -12,7 +12,8 @@
   before ended gives back no place taken since, and a place the count had given up comes
   back as its connection's (each watched failing without its rule).
   `apps/live-demo/src/worker/places.test.ts` holds the rule alone and
-  `connection.test.ts` what a connection is and its mark. Not held: that Cloudflare
+  `connection.test.ts` what a connection is and its mark, and
+  `apps/host/src/persona-refusal.test.tsx` where the page says a refusal. Not held: that Cloudflare
   writes `cf-connecting-ip` over whatever a client sent, and that nothing else reaches
   the count while a mark is made, both its documentation's word.
 
@@ -41,11 +42,14 @@ hundreds of /64s or more: counted by the /64, each would hold three places.
 of the count's own, made with the first place taken. The count forgets the mark with the
 place, a few minutes after the server was last used and little more than an hour after it
 started, and the secret with the last place. The visitor's own Durable Object holds the
-mark too, to say it with each use, and forgets it when its server ends. The address
+mark too, to say it with each use, and forgets it when it hears that its server ended, or
+at the hour every server ends at. The address
 is in no log of the Worker's and reaches no container, as before.
 
-**The page says so before a sign-in**: how many servers a connection may have, and what is
-kept for it.
+**The page says so before a sign-in**: how many servers a connection may have, what is
+kept for it, and that whoever runs the demo could work the address out while it is. What
+becomes of a sign-in is said above the people and brought into view, since under them and
+the small print it was off the screen.
 
 **An address nobody wrote is held to nothing.** Without Cloudflare in front there is none.
 

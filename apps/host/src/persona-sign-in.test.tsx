@@ -115,8 +115,8 @@ describe('signed out, the demo', () => {
     expect(said).toContain(`${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after they started at the latest`)
     expect(said).toMatch(/One cookie holds a random name for your server and nothing else/)
     // What is kept of a visitor beside it, said before anybody signs in (0227).
-    expect(said).toContain(`one internet connection may have ${String(MAX_PER_CONNECTION)}`)
-    expect(said).toMatch(/a code made of your address, .* and never the address itself/)
+    expect(said).toContain(`Each internet connection can run ${String(MAX_PER_CONNECTION)} demo servers at once`)
+    expect(said).toMatch(/a code made from your IP address .* could work it out from the code until then/)
     expect(within(card).getByRole('link', { name: 'sharkysan/formancy.ai-data' }).getAttribute('href')).toBe(REPOSITORY)
     expect(await floor('the people')).toEqual(CLEAN('the people'))
   })

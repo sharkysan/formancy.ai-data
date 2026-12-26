@@ -128,7 +128,7 @@ describe('what a visitor reads', () => {
   test('says when the next place is free, a minute at the least', () => {
     expect(fullSaid({ freeInMinutes: 4 })).toBe(`All ${String(MAX_INSTANCES)} demo servers are in use. The next is free in about 4 minutes.`)
     expect(fullSaid({ freeInMinutes: 4, yours: true })).toBe(
-      `${String(MAX_PER_CONNECTION)} demo servers run for your internet connection, as many as one may have. The next is free in about 4 minutes. The browser you signed in with before still reaches its own.`,
+      `Your internet connection already has ${String(MAX_PER_CONNECTION)} demo servers, the most it can run at once. Others on your network count too. If nobody is using them, the first is free in about 4 minutes: press the button again then. If one is yours and still running, sign in from the browser you started it in.`,
     )
     const last = look(crowded(), undefined, NOW + 3 * MINUTE - 1000)
     expect(last).toEqual({ freeInMinutes: 1 })
