@@ -456,7 +456,7 @@ describe('where a request may go', () => {
   // with the name only encoded: a request was sent.
   test('a name that addresses another route is refused before anything is sent', async () => {
     const sent: string[] = []
-    const client = createAdminClient({ token: TOKENS.admin, fetch: async (input) => (sent.push(String(input)), Response.json({})) })
+    const client = createAdminClient({ token: TOKENS.admin, fetch: async (input) => (sent.push(input as string), Response.json({})) })
     for (const name of ['', '.', '..']) {
       expect(await client.test(name)).toEqual({
         ok: false,

@@ -11,7 +11,7 @@
   `packages/data-postgres/src/connect.test.ts`: a client's options are the same with every
   `PG` variable of theirs set. `packages/data-server/src/routes/admin.test.ts`: a copied
   directory is not served. `apps/studio/src/api.test.ts`: a name of `..` and a redirect.
-  Each was watched failing without its rule but the server's start, whose cases say so.
+  Each was watched failing without its rule.
 
 ## Context
 
