@@ -6499,7 +6499,7 @@
       "none": "Its costs -- a pull request more now and then for an action's commit, and a release of an older line refused until the rule is changed -- fall on the maintainer; what a user installs is the same bytes."
     },
     "0227": {
-      "reviewed": "sha256:3bd09b6a8ebd7507e063c0b5b616643b00451ce2c5552a8917dd2cf87b1c208e",
+      "reviewed": "sha256:1dc7e8f0e246156112160879a4b5c8aff6dbaa7f06e6f462d80cbe497e6fbc70",
       "limitations": [
         {
           "area": "operations",
