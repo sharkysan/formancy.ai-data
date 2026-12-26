@@ -10,7 +10,7 @@
 // Tab from each renderer's Customer lands on the Open beside it (0157).
 
 import { recordKey } from '@formancy/data-client'
-import { fromTheTop, lostCreate } from '../../../../scripts/browser-gate.mjs'
+import { answerTo, fromTheTop, lostCreate } from '../../../../scripts/browser-gate.mjs'
 import { CUSTOMER_OPEN, tabsOnto } from './beside.mjs'
 import { carryOn, demo } from './workspace.mjs'
 import { describeFocus, focusedOn, until, WITHIN } from './measure.mjs'
@@ -188,7 +188,7 @@ export function recordJourney(plane, hop, { check, measure, asked }, run) {
         let lost = 0
         await page.route('**/v1/forms/*/records/update', async (route) => {
           lost += 1
-          await route.fetch()
+          await answerTo(route)
           await route.abort('connectionreset')
         })
         try {
@@ -310,7 +310,7 @@ export function recordJourney(plane, hop, { check, measure, asked }, run) {
         // confirmation, drawn in the browser, with the keyboard on its answer.
         await newOrder(page, `lost and confirming ${String(run.customer)} ${String(Date.now())}`)
         await page.route('**/v1/forms/*/records/create', async (route) => {
-          await route.fetch()
+          await answerTo(route)
           await route.abort('connectionreset')
         })
         try {
