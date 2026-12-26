@@ -18,6 +18,11 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0225](docs/decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)),
   and what was changed goes with it, as the sign-in page says. One request every few
   minutes held one of the ten places for good.
+- **Every `@formancy/*` dependency is at 0.18.0**, whose engine puts a bound on what one
+  form may cost to check; the forms generated here need no change and stay in their spec.
+  Buttons under a field stand eight pixels apart in the four themes. A host with rules or
+  documents of its own reads formancy's
+  [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) first.
 
 ## 0.8.1 — 2026-12-25
 

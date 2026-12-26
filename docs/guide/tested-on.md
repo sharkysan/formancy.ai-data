@@ -22,14 +22,14 @@ says.
 | `@types/mssql`, by `@formancy/data-sqlserver` | 12.3.0 | `^12.3.0` |
 | `mssql`, by `@formancy/data-sqlserver` | 12.7.4 | `^12.0.0` |
 | `tedious`, under `mssql` | 20.6.0 | `^19.2.2 \|\| ^20.0.0`, by `mssql` |
-| `@formancy/angular` | 0.17.0 | `0.17.0` |
-| `@formancy/builder-core` | 0.17.0 | `0.17.0` |
-| `@formancy/conformance` | 0.17.0 | `0.17.0` |
-| `@formancy/core` | 0.17.0 | `0.17.0` |
-| `@formancy/expressions` | 0.17.0 | `0.17.0` |
-| `@formancy/react` | 0.17.0 | `0.17.0` |
-| `@formancy/spec` | 0.17.0 | `0.17.0` |
-| `@formancy/themes` | 0.17.0 | `0.17.0` |
+| `@formancy/angular` | 0.18.0 | `0.18.0` |
+| `@formancy/builder-core` | 0.18.0 | `0.18.0` |
+| `@formancy/conformance` | 0.18.0 | `0.18.0` |
+| `@formancy/core` | 0.18.0 | `0.18.0` |
+| `@formancy/expressions` | 0.18.0 | `0.18.0` |
+| `@formancy/react` | 0.18.0 | `0.18.0` |
+| `@formancy/spec` | 0.18.0 | `0.18.0` |
+| `@formancy/themes` | 0.18.0 | `0.18.0` |
 | Node, the workspace |  | `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
 | Node, the server image | `node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33`, every stage |  |
 | Node, CI | ^26.15.1, and the install gate 22 |  |
