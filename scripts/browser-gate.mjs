@@ -77,6 +77,17 @@ export function isForeign(address, origins) {
 }
 
 /**
+ * The server's answer to a request a gate holds back, for it to change or to
+ * lose. Playwright sends it from Node over a connection it keeps, and the
+ * gate's origin closes one that stood idle for five seconds, Node's default:
+ * where the two meet, the request fails with "socket hang up", as in the
+ * host's gate in Chromium on 2026-12-26 (CI run 51882702378), which Playwright
+ * sends again only where it is told to. A write sent twice is made once, by
+ * the id it carries (0031).
+ */
+export const answerTo = (route) => route.fetch({ maxRetries: 2 })
+
+/**
  * Every request `page` makes, from its first, routed (0072): one to an
  * origin not in `origins` is aborted, so the answer is the same with no
  * network and the runner tells nobody anything, and kept for the pass to

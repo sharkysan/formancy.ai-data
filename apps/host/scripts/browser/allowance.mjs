@@ -8,7 +8,7 @@
 // fails then, so the allowance goes with the need for it.
 
 import { contentSecurityPolicy, POLICY } from '../../../../scripts/demo-headers.mjs'
-import { hearPolicy, violationsHeard } from '../../../../scripts/browser-gate.mjs'
+import { answerTo, hearPolicy, violationsHeard } from '../../../../scripts/browser-gate.mjs'
 import { WITHIN } from './measure.mjs'
 import { FORM, TOKENS } from './plane.mjs'
 
@@ -22,7 +22,7 @@ export async function allowanceProblem(browser, origin) {
   try {
     await hearPolicy(page)
     await page.route(`${origin}/`, async (route) => {
-      const original = await route.fetch()
+      const original = await answerTo(route)
       await route.fulfill({ response: original, headers: { ...original.headers(), 'content-security-policy': contentSecurityPolicy(POLICY) } })
     })
     await page.goto(`${origin}/`, { waitUntil: 'load' })

@@ -30,7 +30,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { ACCESSIBILITY_TAGS } from '@formancy/conformance'
 import { contentSecurityPolicy, POLICY } from '../../../../scripts/demo-headers.mjs'
-import { foreignProblem, guardRequests } from '../../../../scripts/browser-gate.mjs'
+import { answerTo, foreignProblem, guardRequests } from '../../../../scripts/browser-gate.mjs'
 import { LIVE_POLICY } from '../../../../scripts/live-demo-headers.mjs'
 import { dataRows, searchFor } from './measure.mjs'
 
@@ -291,7 +291,7 @@ export async function demoPass({ origin, prefix, check, timed }) {
     // The one allowance, watched being needed: the page under the examples
     // page's policy, signed in again on the same server, its grid drawn.
     await page.route(address, async (route) => {
-      const original = await route.fetch()
+      const original = await answerTo(route)
       await route.fulfill({ response: original, headers: { ...original.headers(), 'content-security-policy': contentSecurityPolicy(POLICY) } })
     })
     await page.goto(address)
