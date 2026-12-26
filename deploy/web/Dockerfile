@@ -54,7 +54,7 @@ RUN pnpm --filter @formancy/data-host exec vite build --base=/host/
 # behind Cloudflare (0037), which nothing publishes. An exact release, so a
 # rebuild next month serves with the nginx this one was checked against. The
 # publisher moved the image to nginx/; nginxinc/ gets no release after 1.30.6.
-FROM nginx/nginx-unprivileged:1.30.9-alpine AS runtime
+FROM nginx/nginx-unprivileged:1.31.11-alpine AS runtime
 
 COPY LICENSE.md NOTICE /usr/share/formancy-data/
 COPY --from=build /repo/apps/studio/dist/ /usr/share/formancy-data/studio/
