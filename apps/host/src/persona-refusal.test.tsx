@@ -25,7 +25,7 @@ afterEach(() => {
 /** The page in front of a Worker that lists the people and answers each sign-in with `result`, once `after` is over. */
 async function page(result: SignInResult, after: Promise<void> = Promise.resolve()): Promise<HTMLElement> {
   // jsdom has no layout and so no scrollIntoView: what is asked of a browser is what a case can see.
-  Element.prototype.scrollIntoView = scrolled as unknown as Element['scrollIntoView']
+  Element.prototype.scrollIntoView = scrolled
   const fetch: typeof globalThis.fetch = async (_input, init) => {
     if (init?.method !== 'POST') return Response.json(sessionIndex({ free: 7, full: null }))
     await after
