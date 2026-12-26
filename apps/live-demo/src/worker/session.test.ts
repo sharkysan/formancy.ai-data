@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { createIdentityVerifier } from '@formancy/data-server'
 import { describe, expect, test } from 'vitest'
 import { COOKIE_NAME, instanceCookie } from './cookie.js'
-import { IDLE_MINUTES, SERVER_MINUTES, SIGN_IN_BYTES } from './limits.js'
+import { IDLE_MINUTES, MAX_PER_CONNECTION, SERVER_MINUTES, SIGN_IN_BYTES } from './limits.js'
 import { PERSONAS } from '../personas.js'
 import { fullSaid } from './places.js'
 import { claimsFor, readSignIn, sessionIndex, signInAnswer } from './session.js'
@@ -42,6 +42,7 @@ describe('the session', () => {
       personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
       idleMinutes: IDLE_MINUTES,
       serverMinutes: SERVER_MINUTES,
+      connectionServers: MAX_PER_CONNECTION,
       free: null,
       full: null,
     })

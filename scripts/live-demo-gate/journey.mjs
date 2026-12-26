@@ -12,6 +12,7 @@ import {
   COOKIE_NAME,
   IDLE_MINUTES,
   MAX_INSTANCES,
+  MAX_PER_CONNECTION,
   NOT_RUNNING,
   PAGE_SAFE_HEADERS,
   PER_TENANT,
@@ -216,6 +217,7 @@ export async function apiJourney({ origin, stand, check, timed }) {
         personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
         idleMinutes: IDLE_MINUTES,
         serverMinutes: SERVER_MINUTES,
+        connectionServers: MAX_PER_CONNECTION,
         free: MAX_INSTANCES,
         full: null,
       })
