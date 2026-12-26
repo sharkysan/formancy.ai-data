@@ -1,6 +1,6 @@
 # 0226 — A release runs actions pinned to commits, from a commit main has, and no checkout keeps its token
 
-- **Status:** accepted; amends [0035](0035-a-release-report-is-derived-from-the-run-that-gated-it.md): GitHub's own actions are pinned to a commit in `release.yml` as third-party ones are, and the release refuses a tag on a commit `main` does not have
+- **Status:** accepted; amends [0035](0035-a-release-report-is-derived-from-the-run-that-gated-it.md): GitHub's own actions are pinned to a commit in `release.yml` as third-party ones are, and the release refuses a tag on a commit `main` does not have; npm's trusted publishing, which it names as the better end, prepared by [0230](0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/release-report/workflows.test.mjs` -- every action

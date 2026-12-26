@@ -65,17 +65,21 @@ made in a job of its own, `sbom`. A third, `check-sbom`, which cdxgen never ran
 in, holds it to a lockfile npm writes there of the same tarballs, and to the
 report through its dependency graph
 ([0211](../decisions/0211-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)).
-Only then does `publish`, the one job with write permissions, push the image
-with build provenance, sign it with cosign keylessly, by digest -- the
-version the workflow names
-([0207](../decisions/0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md)) --, attach the
-CycloneDX SBOM as an attestation, and publish the tarballs. The report labels
+Only then does anything permanent happen, in four jobs one after the other,
+each with the permission it needs and no other
+([0230](../decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+`sign` signs the SBOM and the report with cosign keylessly, the version the
+workflow names
+([0207](../decisions/0207-the-release-names-the-cosign-it-signs-with-and-stays-on-2.md)).
+`image` pushes the image with build provenance, signs it by digest and
+attaches the CycloneDX SBOM as an attestation. `publish` publishes the
+tarballs, and `github-release` makes the release. Beside the gates npm is
+asked whether it takes the workflow's own identity for each package; where it
+does not, the package is published with the stored token. The report labels
 the `container` job's image as the gate's, never as the published one.
 
 `CHANGELOG.md`'s 0.1.0 section, dated 2026-10-16, names the released image
-`ghcr.io/sharkysan/formancy-data-server:v0.1.0`. `RELEASING.md` still says
-the publish job has never run, a sentence written before the `v0.1.0` tag;
-nothing fails on the difference.
+`ghcr.io/sharkysan/formancy-data-server:v0.1.0`.
 
 **The web image is never released**: the studio is private
 ([0024](../decisions/0024-the-studio-speaks-only-the-admin-plane.md)) and the

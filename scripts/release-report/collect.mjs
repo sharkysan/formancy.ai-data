@@ -109,7 +109,7 @@ function workspaceWith(root, keep) {
   return found
 }
 const browserApps = (root) => workspaceWith(root, (path, manifest) => path.startsWith('apps/') && manifest.scripts?.['test:browser'] !== undefined)
-const publishedPackages = (root) => workspaceWith(root, (path, manifest) => path.startsWith('packages/') && manifest.private !== true)
+export const publishedPackages = (root) => workspaceWith(root, (path, manifest) => path.startsWith('packages/') && manifest.private !== true)
 
 /** Each connection the getting-started journey runs on, with its engine: scripts/getting-started/journey.json's forms, through deploy/connections.json. */
 function journeyConnections(root) {

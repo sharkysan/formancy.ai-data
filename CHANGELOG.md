@@ -23,6 +23,11 @@ which are kept unchanged under a heading of their own below it (0171).
   Buttons under a field stand eight pixels apart in the four themes. A host with rules or
   documents of its own reads formancy's
   [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) first.
+- **A release asks npm to take its own identity in the token's place**
+  ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
+  and says for which packages npm does not. The token stays until one release has gone out
+  without it. Signing, the image, npm and the GitHub release are a job each. What is
+  published is as before; npm will name `GitHub Actions` as its publisher.
 - **One internet connection may have three live demo servers**
   ([0227](docs/decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)),
   where one visitor could take all ten. The demo knows a connection by a code made of its
