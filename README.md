@@ -193,11 +193,11 @@ repository, which does not publish it ([*Studio*](./docs/guide/studio.md)).
 
 ## Status
 
-**0.8.1, released on 2026-12-25, is the latest release**, a security release: every
-version from 0.4.0 to 0.8.0 lets a person move a record's state past the policy's
-moves, and 0.7.0's server image has a critical flaw besides. This page
+**0.9.0, released on 2026-12-27, is the latest release.** Every version from 0.4.0 to
+0.8.0 lets a person move a record's state past the policy's moves, which 0.8.1 mended,
+and 0.7.0's server image has a critical flaw besides. This page
 describes `main`, which the examples page and the live demo are deployed
-from; [the status page](./docs/guide/status.md) says what 0.8.1 mended, what 0.8.0 added and
+from; [the status page](./docs/guide/status.md) says what 0.9.0 and 0.8.0 added, what 0.8.1 mended and
 what is not yet measured, and [`CHANGELOG.md`](./CHANGELOG.md)'s
 *Unreleased* what `main` has added since.
 

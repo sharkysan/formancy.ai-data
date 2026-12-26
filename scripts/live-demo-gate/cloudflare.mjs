@@ -211,6 +211,12 @@ export class DockerContainer {
     return [...owned.split('\n').filter((line) => line !== ''), ...(wrote ? ['/app/dist/main.mjs, which it wrote'] : [])]
   }
 
+  /** The environment PostgreSQL runs with inside the running container, `NAME=value` each: its first process's, read as its own user, which every session's process is made from. */
+  async databaseEnvironment() {
+    const environ = await docker(['exec', '--user', 'postgres', this.name, 'sh', '-c', 'cat "/proc/$(head -n 1 "$PGDATA/postmaster.pid")/environ"'])
+    return environ.split('\0').filter((entry) => entry !== '')
+  }
+
   /**
    * A variable of the server's environment inside the running container,
    * read as the server's own user: root in the container may not read

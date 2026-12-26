@@ -394,7 +394,10 @@ the two building services firms' schemas and rows
 ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md),
 [0222](../decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)), and publishes
 the forms through the real administrator's plane under a build-only
-key; `deploy/demo/start.sh` gives the demo's account a new password and
+key; `deploy/demo/start.sh` starts PostgreSQL without the visitor's
+identity key, and logging what stops it and nothing less
+([0229](../decisions/0229-the-live-demos-database-runs-without-the-visitors-key-and-logs-nothing-they-typed.md)),
+gives the demo's account a new password and
 runs the server with the runtime plane alone, its lookup deadline the
 default over the instance's quarter of a CPU.
 
