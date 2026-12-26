@@ -46,5 +46,13 @@ async function checked(store: ConfigurationStore, id: string, version: number, l
     log.error({ form: id, version, problems: validation.problems }, 'a published bundle failed validation')
     return { ok: false, status: 500, code: 'corrupt-bundle', message: `Version ${String(version)} of ${id} no longer validates and is not served.` }
   }
+  // Published under its own id alone (publishing.ts), and served so: a
+  // directory renamed or copied, or one a file system finds under a second
+  // name, as Windows finds `order.` at `order`, would be a form the trail
+  // and a person's views know by another name.
+  if (validation.bundle.form.id !== id) {
+    log.error({ form: id, version, holds: validation.bundle.form.id }, 'a stored version is another form')
+    return { ok: false, status: 500, code: 'corrupt-bundle', message: `Version ${String(version)} of ${id} is not a version of ${id} and is not served.` }
+  }
   return { ok: true, version, bundle: validation.bundle }
 }

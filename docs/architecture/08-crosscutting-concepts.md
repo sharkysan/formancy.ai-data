@@ -143,7 +143,7 @@ person, is validation in that sense: a check that cannot answer refuses.
 | A form with no proof against lost updates | create-only, saying why | [0009](../decisions/0009-generation-is-deterministic-and-says-what-it-chose.md) | `packages/data-core/src/generate/generate.test.ts` |
 | A routine an action binds that is gone, changed in what a call rests on, no longer executable, out of sight, or not recorded by the snapshot review is against | the action blocked by review, and only it; a run planned over a routine whose call shape differs from the one the bindings' snapshot holds, or over a root whose change stops the action, refused `drift` -- what a request does when it finds no routine to describe is the route's, a later record's | [0159](../decisions/0159-a-form-binds-a-database-routine-as-an-action-over-the-open-record.md) | `packages/data-core/src/drift/routines.test.ts`, `packages/data-core/src/actions/plan.test.ts` |
 | A run whose record is not where its person read it, or whose root or routine is not the one it was decided over | rolled back with nothing called: `not-found`, `stale`, `version-ended` or `schema-changed`; a routine's error of any kind but what passes is the deployment's, `declined` or `refused`, never a 500 | [0160](../decisions/0160-an-action-runs-in-one-transaction-that-locks-the-record-moves-its-version-and-calls-the-routine-guarded-and-never-retried.md) | `packages/data-postgres/src/actions.integration.test.ts`, `packages/data-sqlserver/src/actions.integration.test.ts` |
-| A published bundle, on every read | refused with a reason unless it validates | [0019](../decisions/0019-a-published-form-is-checked-every-time-it-is-read.md) | `bundle.test.ts` |
+| A published bundle, on every read | refused with a reason unless it validates, and unless it is the form asked for | [0019](../decisions/0019-a-published-form-is-checked-every-time-it-is-read.md), [0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md) | `bundle.test.ts`, `routes/admin.test.ts` |
 | Drift that blocks an operation | 409 `drift`, nothing written | [0041](../decisions/0041-the-runtime-refuses-what-drift-blocks.md), [0010](../decisions/0010-drift-is-classified-against-the-bindings.md) | `routes/runtime-drift.integration.test.ts` |
 | A grant whose key now names another column | 422 `keys-reassigned`, nothing written, until someone decides | [0039](../decisions/0039-a-publish-says-what-happens-to-the-grants-of-reassigned-keys.md) | `routes/admin-keys-reassigned.integration.test.ts`, `routes/admin-evolution.test.ts` |
 | A route with no audit name | its registration throws, or 500 `unaudited-route` | [0033](../decisions/0033-the-administrator-plane-is-audited.md) | `routes/admin-audit.test.ts` |
@@ -733,7 +733,9 @@ page's bound answers `too-many`.
 [0033](../decisions/0033-the-administrator-plane-is-audited.md)): the actor,
 the operation, the form, the published version, the status and the outcome
 code, and never a value. A record is named only by a keyed hash of its token
-under the audit key, and is `null` without one. A connection is recorded only
+under the audit key, which is 32 bytes at least
+([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)),
+and is `null` without one. A connection is recorded only
 when the allowlist knows it, and a form id only when it has the store's
 shape. A route registered without an audit name stops its registration, and
 one registered above the hooks is refused 500 `unaudited-route`. A sink that

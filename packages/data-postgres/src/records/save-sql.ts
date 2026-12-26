@@ -91,7 +91,7 @@ export function countStatement(
   const statement = new Statement()
   const where = located(statement, pin, terms, through)
   const limit = statement.as(String(max + 1), 'pg_catalog.int8')
-  return { text: `select count(*)::pg_catalog.text\nfrom (${selectFrom(table, [], where)}\nlimit ${limit}) as "c"`, params: statement.params }
+  return { text: `select pg_catalog.count(*)::pg_catalog.text\nfrom (${selectFrom(table, [], where)}\nlimit ${limit}) as "c"`, params: statement.params }
 }
 
 /**

@@ -1,6 +1,6 @@
 # 0059 — The host identity key is a set selected by kid, read again from its file on SIGHUP, and nothing is fetched
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0228](0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md): a PEM's key is held to what a set's is
 - **Date:** 2026-10-13
 - **Deciders:** Daniel Bacher
 - **Verified by:**

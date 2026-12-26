@@ -785,7 +785,7 @@ are turned on by configuration:
 | `FORMANCY_DATA_ADMIN_ROLES` | The administrator's plane, for tokens holding one of these comma-separated roles. Needs the two above. Its requests are audited to the same log as the runtime's, one `audit` line per event, told apart by `audit.plane`. |
 | `FORMANCY_DATA_PUBLISHER_ROLES` | Review of publication, for tokens holding one of these comma-separated roles, each also one of the administrator roles: nobody publishes alone, and a publisher approves another administrator's draft. Needs the administrator's plane. Unset, no review. See *Publication under review*, below ([0065](../../docs/decisions/0065-with-publisher-roles-set-a-draft-is-published-only-when-a-publisher-who-did-not-submit-it-approves-it.md)). |
 | `FORMANCY_DATA_BROWSE_ROLES` | Reading rows, for tokens holding one of these comma-separated roles, each also one of the administrator roles: any table or view the connection's account can see, a page at a time. Needs the administrator's plane. Unset, nobody browses. See *Browsing rows*, below ([0099](../../docs/decisions/0099-a-browse-role-reads-any-table-or-views-rows-as-the-connections-account-does.md)). |
-| `FORMANCY_DATA_AUDIT_KEY` | Records named in the audit trail by a keyed hash. A secret reference. Without it, no record is named. |
+| `FORMANCY_DATA_AUDIT_KEY` | Records named in the audit trail by a keyed hash. A secret reference to at least 32 bytes; a shorter key stops the process. Without it, no record is named. |
 
 Without the store and the allowlist the server verifies tokens and nothing
 else, which is how a host is wired in before any form exists.
@@ -897,7 +897,7 @@ The host's identity is set by exactly one of three settings, beside
 | Variable | Key |
 | --- | --- |
 | `FORMANCY_DATA_IDENTITY_SECRET` | A shared secret, HS256, as a secret reference. `FORMANCY_DATA_IDENTITY_ALGORITHM` is not read. |
-| `FORMANCY_DATA_IDENTITY_PUBLIC_KEY_FILE` | A PEM public key, with `FORMANCY_DATA_IDENTITY_ALGORITHM` RS256, ES256 or EdDSA. HS256 beside it stops the process: a public key's text is never a shared secret. |
+| `FORMANCY_DATA_IDENTITY_PUBLIC_KEY_FILE` | A PEM public key, with `FORMANCY_DATA_IDENTITY_ALGORITHM` RS256, ES256 or EdDSA, held to what a set's key is. HS256 beside it stops the process: a public key's text is never a shared secret. |
 | `FORMANCY_DATA_IDENTITY_KEYS_FILE` | The absolute path of a JSON Web Key Set, with `FORMANCY_DATA_IDENTITY_ALGORITHM` RS256, ES256, EdDSA or HS256 for every key in it, read again on SIGHUP. |
 
 `src/identity-settings.test.ts` holds what these accept and refuse. The two

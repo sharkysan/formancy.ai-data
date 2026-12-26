@@ -27,6 +27,15 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0227](docs/decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)),
   where one visitor could take all ten. The demo knows a connection by a code made of its
   address, kept with the server's place and never the address itself.
+- **Breaking, if your audit key is shorter than 32 bytes, or your PEM public key is one a key
+  set would be refused for: the server does not start with it**
+  ([0228](docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+  Name a longer random key in `FORMANCY_DATA_AUDIT_KEY`; the trail names every record anew
+  from then on.
+- **Changed: a PostgreSQL connection takes nothing from `PG` variables but
+  `PGTARGETSESSIONATTRS`**, a connection without TLS is said at every start, a file of
+  connections that is no JSON is named by line and never quoted, and a stored version is
+  served only under its own form's id (0228).
 
 ## 0.8.1 — 2026-12-25
 

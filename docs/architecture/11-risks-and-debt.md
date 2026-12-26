@@ -49,6 +49,10 @@ builds it, and a host that builds it from a request body defeats every
 check (0011). Equality is all a row filter can say: an actor in two tenants
 at once is not expressible, nor a rule two foreign-key hops away. A child's
 tenant rule restates its parent's, and nothing checks that the two agree.
+A refusal by the database's own constraint names the field it is about, so
+where a unique key leaves the tenant out, somebody who may write learns that
+a value is taken, though not where: a key over a tenant's rows holds the
+tenant's column.
 On PostgreSQL an update or a delete that waits for its row while another
 transaction moves the row's parent out of scope is carried out, where SQL
 Server answers not found (0043,

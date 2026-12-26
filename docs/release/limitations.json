@@ -217,7 +217,7 @@
       ]
     },
     "0014": {
-      "reviewed": "sha256:5795da09c26aadb61e2d8748d62889ddf28b4c29bc5384e3599649092e085006",
+      "reviewed": "sha256:9949b3bec708ab83ff0f64219500e356e865d96227c588b57d0c9fda7ebeae6b",
       "limitations": [
         {
           "area": "operations",
@@ -365,7 +365,7 @@
       ]
     },
     "0019": {
-      "reviewed": "sha256:894742002e97ed49ea2040b74809aa8f5e2b0a298673716b8378f6f8beb991cd",
+      "reviewed": "sha256:9a682aba3f347b9acc60c68eba8d07b8a12077136e618f58ebd2003067d995a1",
       "limitations": [
         {
           "area": "operations",
@@ -417,7 +417,7 @@
       ]
     },
     "0023": {
-      "reviewed": "sha256:c2985a4c0d6d45614bbe720600dc0d418c15345d7fbf8ad717c5bd8c2a6684c6",
+      "reviewed": "sha256:3d123d9706f0fd4f9e0e8dea266df6a9179f48675bdd0aa45eca9b148d5c9f55",
       "limitations": [
         {
           "area": "operations",
@@ -1746,7 +1746,7 @@
       ]
     },
     "0059": {
-      "reviewed": "sha256:43a8465e5d1dbd0ea16534c49a7bcd526a511252e0403133114933882db84c95",
+      "reviewed": "sha256:666a0eeec0ffe9320dbbd8eb5a085559e99677ae7595a2da664b339ad9790025",
       "limitations": [
         {
           "area": "operations",
@@ -6510,6 +6510,21 @@
           "area": "operations",
           "says": "While a live demo place is held, the Worker keeps a code made of the address it was taken from, under a secret of its own: whoever runs the demo's Cloudflare account could try addresses until one makes that code.",
           "heldBy": "apps/live-demo/src/worker/connection.test.ts"
+        }
+      ]
+    },
+    "0228": {
+      "reviewed": "sha256:f28a2d354fd2ce1b43ac1b9a93e95bc19e8d17c14d464667b4e18701275e8263",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "A server whose audit key is shorter than 32 bytes, or whose PEM public key is weak, does not start after the upgrade; a new audit key names every record anew in the trail.",
+          "heldBy": "packages/data-server/src/audit.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "No `PG` variable tunes a PostgreSQL connection any more: `PGMAX` and its like are not read, `PGTARGETSESSIONATTRS` alone still is.",
+          "heldBy": "packages/data-postgres/src/connect.test.ts"
         }
       ]
     }

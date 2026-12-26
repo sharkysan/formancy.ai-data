@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createSnapshot, EMPTY_PRESENTATION, serverStanding } from '@formancy/data-core'
@@ -676,6 +676,20 @@ describe('the administrator plane', () => {
     const response = await app.inject({ method: 'GET', url: '/v1/forms/employee/versions/latest', headers: as('admin') })
     expect(response.statusCode).toBe(500)
     expect(response.json()).toMatchObject({ code: 'corrupt-bundle' })
+  })
+
+  // A form is published under its own id alone, so a directory under another
+  // name is a copy somebody made, or one a file system finds under a second
+  // name: served, the trail would name a form that is not the one read.
+  test('a version under another form’s name is refused, not served', async () => {
+    await publish()
+    await cp(join(root, 'employee'), join(root, 'employee.copy'), { recursive: true })
+    const response = await app.inject({ method: 'GET', url: '/v1/forms/employee.copy/versions/latest', headers: as('admin') })
+    expect([response.statusCode, response.json()]).toEqual([
+      500,
+      { code: 'corrupt-bundle', message: 'Version 1 of employee.copy is not a version of employee.copy and is not served.' },
+    ])
+    expect((await app.inject({ method: 'GET', url: '/v1/forms/employee/versions/latest', headers: as('admin') })).statusCode).toBe(200)
   })
 
   // Drift compares the published snapshot with the database now, through the
