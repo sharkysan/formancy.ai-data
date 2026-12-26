@@ -335,7 +335,11 @@ describe('key kinds', () => {
   // was taken.
   test('a PEM holds no key a set would be refused for', async () => {
     const pem = (jwk: JsonWebKey): string => createPublicKey({ key: jwk, format: 'jwk' }).export({ type: 'spki', format: 'pem' }).toString()
-    const short = generateKeyPairSync('rsa', { modulusLength: 1024 }).publicKey.export({ format: 'jwk' })
+    // 1024 bits, the first and the last of them set, as a modulus' are: no key is made, and only its length is asked about.
+    const modulus = randomBytes(128)
+    modulus[0] = 0xc1
+    modulus[127] = 0x01
+    const short = { kty: 'RSA', e: 'AQAB', n: modulus.toString('base64url') }
     for (const [jwk, algorithm, says] of [
       [{ ...rsa(), e: 'AQ' }, 'RS256', /^the identity public key's RSA public exponent is not an odd number of at least 65537/],
       [short, 'RS256', /^the identity public key is an RSA key of fewer than 2048 bits/],

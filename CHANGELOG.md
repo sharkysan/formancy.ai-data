@@ -33,9 +33,8 @@ which are kept unchanged under a heading of their own below it (0171).
   Name a longer random key in `FORMANCY_DATA_AUDIT_KEY`; the trail names every record anew
   from then on.
 - **Changed: a PostgreSQL connection takes nothing from `PG` variables but
-  `PGTARGETSESSIONATTRS`**, a connection without TLS is said at every start, a file of
-  connections that is no JSON is named by line and never quoted, and a stored version is
-  served only under its own form's id (0228).
+  `PGTARGETSESSIONATTRS`**, a connection without TLS is said at every start, and a file
+  of connections that is no JSON is named by line and never quoted (0228).
 
 ## 0.8.1 — 2026-12-25
 
