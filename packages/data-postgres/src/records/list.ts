@@ -140,7 +140,10 @@ export function countStatement(request: ListRequest, terms: ListTerms, atMost: n
   ]
     .filter((part) => part !== '')
     .join(' ')
-  return { text: `select ${columns.join(', ')}, (select pg_catalog.count(*) from (${rows}) as "c")::pg_catalog.text as "counted"\nfrom ${from}`, params: statement.params }
+  return {
+    text: `select ${columns.join(', ')}, (select pg_catalog.count(*) from (${rows}) as "c")::pg_catalog.text as "counted"\nfrom ${from}`,
+    params: statement.params,
+  }
 }
 
 /** The alias of the row a page continues after, and the name of its value of the seek's term at `index`. */

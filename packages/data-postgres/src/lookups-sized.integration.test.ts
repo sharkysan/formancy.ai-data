@@ -381,7 +381,9 @@ describe('a page of the sized customers deep in key order (0108)', () => {
       console.log(`a count, ${name}: ${String(answer.count)} in ${ms.toFixed(0)} ms, read ${String(rowsRead(cost).read)} by ${JSON.stringify(shape(cost))}`)
       expect({ name, count: answer.count }).toEqual({ name, count: Math.min(matched, COUNTED_TO) })
       for (const scan of customerScans(cost)) expect(scan['Actual Loops'], 'a scan on customer ran more than once').toBe(1)
-      expect(nodes(cost.Plan).map((node) => node['Node Type'])).not.toContain('Sort')
+      // The description beside the count sorts the catalog's rows; the table's own are never sorted.
+      const sorts = nodes(cost.Plan).filter((node) => node['Node Type'].endsWith('Sort'))
+      expect(sorts.flatMap(nodes).filter((node) => node['Relation Name'] === 'customer')).toEqual([])
       if (search === '') expect(rowsRead(cost).read).toBe(COUNTED_TO)
       else expect(rowsRead(cost).read).toBeLessThanOrEqual(TENANT_ROWS)
       if (matched < COUNTED_TO) expect(rowsRead(cost).read).toBe(TENANT_ROWS)

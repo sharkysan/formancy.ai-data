@@ -321,11 +321,11 @@ describe('a page of the sized customers deep in key order (0108)', () => {
   })
 
   // A count stops with the last row it counts (0236), so what it reads is
-  // about the bound where nothing narrows the list, however many rows the
+  // the bound where nothing narrows the list, however many rows the
   // tenant has, and every row of the tenant where fewer match than the
   // bound: no index serves a contains, and only the last row says there is
   // no other. That is the cost the count's deadline is for.
-  test('a count reads about as many rows as it counts, and every row of the tenant where too few match', async () => {
+  test('a count reads as many rows as it counts, and every row of the tenant where too few match', async () => {
     const { sales, bindings } = await generated()
     for (const [name, search, matched] of [
       ['nothing narrowed', '', TENANT_ROWS],
@@ -347,11 +347,9 @@ describe('a page of the sized customers deep in key order (0108)', () => {
       )
       expect({ name, count: cost.answer.count }).toEqual({ name, count: Math.min(matched, COUNTED_TO) })
       expect(cost.access).toEqual(['Clustered Index Seek'])
-      if (search === '') {
-        expect(cost.read).toBeGreaterThanOrEqual(COUNTED_TO)
-        // Threads of a parallel plan read a little past the last row counted.
-        expect(cost.read).toBeLessThan(2 * COUNTED_TO)
-      } else expect(cost.read).toBeLessThanOrEqual(TENANT_ROWS)
+      // On one thread, on every release measured: 2019, 2022 and 2025, on 2026-12-27.
+      if (search === '') expect(cost.read).toBe(COUNTED_TO)
+      else expect(cost.read).toBeLessThanOrEqual(TENANT_ROWS)
       if (matched < COUNTED_TO) expect(cost.read).toBe(TENANT_ROWS)
     }
   })

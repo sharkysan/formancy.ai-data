@@ -106,8 +106,11 @@ after this one.
   see**, once more than the page itself did, up to the deadline. The
   figures time a lookup's search that no customer matches, which reads the
   same hundred thousand rows and sorts none, at 44 ms on PostgreSQL and
-  40 ms on SQL Server (median, [performance.md](../performance.md)); a
-  count was not timed there.
+  40 ms on SQL Server (median, [performance.md](../performance.md)). A
+  count is not among them. The sized suites print how long one took on a
+  CI runner, once and cold: on 2026-12-27, 17 ms on PostgreSQL and 86 ms on
+  SQL Server for the ten thousand of a list nothing narrows, and 356 ms on
+  SQL Server for a search nobody matches, which it ran on one thread.
 - **A count holds a connection of the lists' client** on PostgreSQL, and of
   the one pool on SQL Server, for as long as it runs, so many slow counts
   at once make pages wait, for the deadline at most.

@@ -1,5 +1,15 @@
 import { deleteTerms, listTerms, reachesPast, rowFilterTerms, throughTerms } from '@formancy/data-core'
-import type { CountOutcome, DeleteOutcome, DescribedRead, InsertRequest, ListOutcome, ListRequest, RecordAdapter, RecordFailure, RecordOutcome } from '@formancy/data-core'
+import type {
+  CountOutcome,
+  DeleteOutcome,
+  DescribedRead,
+  InsertRequest,
+  ListOutcome,
+  ListRequest,
+  RecordAdapter,
+  RecordFailure,
+  RecordOutcome,
+} from '@formancy/data-core'
 import type { Sql } from 'postgres'
 import { stopIfAborted } from '../sql/cancel.js'
 import { run } from '../sql/statement.js'
