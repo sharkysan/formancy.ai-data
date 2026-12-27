@@ -124,8 +124,9 @@ export function Workspace({
       write(next, push)
       setOpened({ entry: chosen, state: 'asking' })
       // Asked for at once: a child's definition waits for nothing this form's says (0231).
-      const asked = childFormsOf(client, menu, chosen)
-      const definition = await client.form(id)
+      const itself = client.form(id)
+      const asked = childFormsOf(client, menu, chosen, itself)
+      const definition = await itself
       // Another form was chosen while this one was asked for: its answer, a refusal included, is not what main shows.
       if (asking.current !== mine) return
       if (!definition.ok) {

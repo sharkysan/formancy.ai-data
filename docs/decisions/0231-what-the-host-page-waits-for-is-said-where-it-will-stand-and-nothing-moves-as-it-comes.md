@@ -8,13 +8,14 @@
   `apps/host/src/form-opening.test.tsx`: the words, the list's lines at the rows' height, no
   ring under reduced motion, and a refusal in the same place.
   `apps/host/src/persona-refusal.test.tsx`: the pressed button is busy, its row says what is
-  waited for, and the others are unavailable. `apps/host/scripts/browser/demo.mjs`: in a
+  waited for, and the others are unavailable. `apps/host/src/races.test.tsx`: a form that is
+  its own child is one request. `apps/host/scripts/browser/demo.mjs`: in a
   narrow window nothing stands empty between the forms and the page. That the words come a
   third of a second late is seen by nobody but a reader of the stylesheet.
 
 ## Context
 
-On the live demo, filmed on 2026-12-27, a press on *Sign in as Clara* took 3.9 s and changed
+On the live demo, filmed on 2026-12-27, a press on _Sign in as Clara_ took 3.9 s and changed
 one grey line, which moved every button under it; and a form chosen under Forms took 1.5 s to
 its first row, for most of which the page was white but for its title and a line, in the
 corner, both of which moved as the form came. The second is the server's first look at a
@@ -23,7 +24,7 @@ form's tables ([0041](0041-the-runtime-refuses-what-drift-blocks.md)), on a quar
 ## Decision
 
 **A wait is said where what is waited for will stand.** A form on its way has its title in
-the bar, where its own will be, *Opening Order…* under it, and the lines of a list at the
+the bar, where its own will be, _Opening Order…_ under it, and the lines of a list at the
 rows' height, fading out: how many rows come is not known, nor are the columns, so neither
 is drawn.
 
@@ -36,11 +37,13 @@ buttons are unavailable until it is over.
 **Nothing is said in the first third of a second.** An answer that quick would make it a
 flash. Chosen, not measured.
 
-**A form's children are asked for with it** and not after it.
+**A form's children are asked for with it** and not after it, and a form that is its own
+child, as an employee's reports are employees, is asked for once.
 
 ## Consequences
 
 **What it costs.**
+
 - A form that is refused has had its children asked for, for nothing.
 - The first opening is no quicker for it: the demo took 1.5 s before and after, since the
   server looks at every one of those tables on the same quarter of a CPU. Where its

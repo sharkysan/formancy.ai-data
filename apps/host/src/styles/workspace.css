@@ -530,11 +530,12 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
 }
 
 /* The lines of a list whose rows are not known yet (form-opening.tsx), fading out
-   down the page: how many there will be is not known either. */
+   down the page: how many there will be is not known either. A mask reads how
+   opaque a colour is and never which, so it is the room's own text here. */
 .opening-rows {
   height: 20rem;
   background-image: linear-gradient(to top, var(--edge) 1px, transparent 1px);
-  mask-image: linear-gradient(to bottom, black, transparent);
+  mask-image: linear-gradient(to bottom, var(--text), transparent);
 }
 
 /* What is waited for, a third of a second late: quicker, it would only flash. */
