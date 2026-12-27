@@ -20,6 +20,8 @@
 // nothing, a name on every control, and Display's keyboard.
 
 import { focusedOn, until, WITHIN } from './measure.mjs'
+import { FORM, SAVED_ORDER } from './plane.mjs'
+import { carryOn, toForm } from './workspace.mjs'
 
 /** How far down the first record begins at compact, in CSS pixels: 90 measured in Chromium on 2026-12-24, the bar and a header whose label wraps. */
 const HEAD = 100
@@ -32,6 +34,17 @@ const display = (page) => page.getByRole('button', { name: 'Display', exact: tru
 const panel = (page) => page.getByRole('dialog', { name: 'Display', exact: true })
 const grid = (page) => page.getByRole('grid', { name: 'Records', exact: true })
 const choice = (page) => page.getByRole('button', { name: 'Everyday page', exact: true })
+
+/** The link to a form under Forms, by the id it carries. */
+const formLink = (page, id) => page.getByRole('navigation', { name: 'Forms' }).locator(`a[data-form="${id}"]`).first()
+/** Where the open form's title is written, and that one is: its first words' own box, whatever holds them. */
+const titleAt = (page) =>
+  page.locator('#form-heading').evaluate((heading) => {
+    const range = document.createRange()
+    range.selectNodeContents(document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode() ?? heading)
+    const { left, top } = range.getBoundingClientRect()
+    return { left: Math.round(left), top: Math.round(top) }
+  })
 
 /** Where the page's parts stand: DOM reads, said above. */
 const drawn = (page) =>
@@ -102,6 +115,40 @@ export function everydayJourney({ check }) {
         check('Escape with the keyboard nowhere closes Display: it is back on its button', await focusedOn(page, display(page)))
         await grid(page).getByRole('gridcell').first().click()
         await page.getByRole('region', { name: 'React', exact: true }).getByRole('form').waitFor(WITHIN)
+      },
+    ],
+    [
+      'A form on its way, and come (everyday)',
+      async (page) => {
+        if (page.viewportSize().width <= SIDEBAR) return
+        // The form's definition held back, as the first asking of a server that has slept takes a second and more (0231).
+        let letGo = () => {}
+        const held = new Promise((resolve) => (letGo = resolve))
+        const definition = `**/v1/forms/${SAVED_ORDER}`
+        await page.route(definition, async (route) => {
+          await held
+          await route.continue()
+        })
+        let waiting
+        try {
+          await carryOn(page, formLink(page, SAVED_ORDER))
+          await page
+            .getByRole('status')
+            .filter({ hasText: /^Opening Order…$/ })
+            .waitFor(WITHIN)
+          waiting = await titleAt(page)
+        } finally {
+          letGo()
+          await page.unroute(definition, { behavior: 'wait' })
+        }
+        await grid(page).getByRole('gridcell').first().waitFor(WITHIN)
+        const come = await titleAt(page)
+        const moved = Math.max(Math.abs(come.left - waiting.left), Math.abs(come.top - waiting.top))
+        check(
+          'a form on its way has its title where the form’s own is then',
+          moved <= 1 ? null : `it moved from ${JSON.stringify(waiting)} to ${JSON.stringify(come)}`,
+        )
+        await toForm(page, formLink(page, FORM))
       },
     ],
     [

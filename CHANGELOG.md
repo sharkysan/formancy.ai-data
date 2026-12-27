@@ -14,6 +14,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **On the host page a wait is seen where what is waited for will stand**
+  ([0231](docs/decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)):
+  a form on its way has its title in place over a list's empty lines, and the live demo's
+  pressed button turns a ring. The page was white for a second and more. In a narrow window
+  the demo no longer leaves a band of nothing between the forms and the page.
 - **A release asks npm to take its own identity in the token's place**
   ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
   and says for which packages npm does not. The token stays until one release has gone out

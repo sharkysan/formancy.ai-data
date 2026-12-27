@@ -8,6 +8,7 @@ import { DISPLAY_BUTTON } from './display.js'
 import { childFormsOf, levelFormOf } from './child-forms.js'
 import type { ChildForm } from './children.js'
 import { linkedForms } from './form-list.js'
+import { FormOpening } from './form-opening.js'
 import { FormView } from './form-view.js'
 import { FormsNav, PAGE_CHOICE } from './forms-nav.js'
 import { GuardContext, useGuard } from './guard.js'
@@ -122,7 +123,10 @@ export function Workspace({
       setPlace(next)
       write(next, push)
       setOpened({ entry: chosen, state: 'asking' })
-      const definition = await client.form(id)
+      // Asked for at once: a child's definition waits for nothing this form's says (0231).
+      const itself = client.form(id)
+      const asked = childFormsOf(client, menu, chosen, itself)
+      const definition = await itself
       // Another form was chosen while this one was asked for: its answer, a refusal included, is not what main shows.
       if (asking.current !== mine) return
       if (!definition.ok) {
@@ -130,7 +134,7 @@ export function Workspace({
         if (focus) after(() => formHeading.current?.focus())
         return
       }
-      const children = await childFormsOf(client, menu, chosen)
+      const children = await asked
       if (asking.current !== mine) return
       setOpened({ entry: chosen, state: 'open', definition: definition.value, children })
       if (focus) after(() => formHeading.current?.focus())
@@ -264,20 +268,9 @@ export function Workspace({
             </DensityContext.Provider>
           </FrameContext.Provider>
         ) : (
-          <section className="panel nothing" aria-labelledby="form-heading">
-            <h2 id="form-heading" className="form-title" tabIndex={-1} ref={formHeading}>
-              <span>{opened.entry.title}</span> <code>{opened.entry.id}</code>
-            </h2>
-            {opened.state === 'asking' ? (
-              <p role="status" className="status" data-kind="loading">
-                Asking the server for the form…
-              </p>
-            ) : (
-              <p role="alert" className="problem-box">
-                {opened.message}
-              </p>
-            )}
-          </section>
+          <DensityContext.Provider value={density}>
+            <FormOpening entry={opened.entry} headingRef={formHeading} refusal={opened.state === 'refused' ? opened.message : null} />
+          </DensityContext.Provider>
         )}
       </main>
     </div>

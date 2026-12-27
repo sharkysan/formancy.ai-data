@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fullSaid, PERSONAS, PREFIX, sessionIndex, signInAnswer } from '@formancy/data-live-demo/worker'
 import type { Full, SignInResult } from '@formancy/data-live-demo/worker'
@@ -42,7 +42,7 @@ describe('what became of a sign-in', () => {
   // It stood under the people and three paragraphs of small print, 1135 px
   // down a window of 768 as measured on 2026-12-26: a press on a button at
   // 398 seemed to do nothing. Watched failing with it under them.
-  test('is said above the people and brought into view, a refusal and a start alike', async () => {
+  test('is said above the people and brought into view where it is refused, and in the pressed person’s row while their server starts', async () => {
     let answer = (): void => undefined
     const held = new Promise<void>((resolve) => (answer = resolve))
     const full: Full = { freeInMinutes: 4, yours: true }
@@ -52,11 +52,19 @@ describe('what became of a sign-in', () => {
     const status = screen.getByRole('status')
     expect(status.textContent).toMatch(/^Starting your own server/)
     expect(before(status, people)).toBe(true)
-    expect(scrolled.mock.contexts.map((element) => element.contains(status))).toEqual([true])
+    // The start is seen where the press was, and moves nothing: nothing is scrolled for it (0231).
+    const pressed = screen.getByRole('button', { name: `Sign in as ${LAST}` })
+    expect([pressed.getAttribute('aria-busy'), pressed.closest('li')?.textContent]).toEqual(['true', expect.stringContaining(status.textContent)])
+    const others = within(people)
+      .getAllByRole('button')
+      .filter((button) => button !== pressed)
+    expect(others.map((button) => [button.getAttribute('aria-disabled'), button.getAttribute('aria-busy')])).toEqual(others.map(() => ['true', null]))
+    expect(scrolled).not.toHaveBeenCalled()
     answer()
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(fullSaid(full))
     expect(before(alert, people)).toBe(true)
+    expect(pressed.getAttribute('aria-busy')).toBeNull()
     expect(scrolled.mock.contexts.at(-1)?.contains(alert)).toBe(true)
     expect(scrolled.mock.calls.every(([options]) => options?.block === 'nearest')).toBe(true)
   })
