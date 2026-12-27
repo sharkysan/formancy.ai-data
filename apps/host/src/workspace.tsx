@@ -20,7 +20,7 @@ import { browserStorage, readForm, readLayout, readRenderer, readShare, writeFor
 import type { Axis, RendererChoice, Shares } from './prefs.js'
 import type { SignedIn } from './sign-in.js'
 import { UnsavedNotice } from './unsaved-notice.js'
-import { useMedia } from './use-media.js'
+import { PHONE, useMedia } from './use-media.js'
 import { OwnViewsScope } from './use-own-views.js'
 
 /** The form open in main: asked for, refused, or open with its children. */
@@ -67,7 +67,7 @@ export function Workspace({
   const storage = useMemo(browserStorage, [])
   const ids = useMemo(() => menu.forms.map((form) => form.id), [menu])
   const narrow = useMedia('(max-width: 56rem)')
-  const phone = useMedia('(max-width: 40rem)')
+  const phone = useMedia(PHONE)
   /** Forms is a band over the page (narrow.css). */
   const banded = useMedia('(max-width: 80rem)')
   const { density, choose: chooseDensity } = useDensity()
@@ -79,7 +79,7 @@ export function Workspace({
     arrival({
       hash: window.location.hash,
       menu: ids,
-      phone: typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 40rem)').matches,
+      phone: typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches,
       kept: readLayout(storage),
       last: readForm(storage),
       start,
