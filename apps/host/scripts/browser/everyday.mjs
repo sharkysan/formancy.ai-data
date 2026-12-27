@@ -21,7 +21,7 @@
 
 import { dataRows, focusedOn, until, WITHIN } from './measure.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
-import { carryOn, toForm } from './workspace.mjs'
+import { carryOn, demo, toForm } from './workspace.mjs'
 
 /** How far down the first record begins at compact, in CSS pixels: 90 measured in Chromium on 2026-12-24, the bar and a header whose label wraps. */
 const HEAD = 100
@@ -75,6 +75,8 @@ const drawn = (page) =>
   })
 
 export function everydayJourney({ check }) {
+  /** Whether the demo's controls were shown before the everyday page was, as the states after find them. */
+  let shown = false
   return [
     [
       'The everyday page (Records)',
@@ -117,11 +119,19 @@ export function everydayJourney({ check }) {
         await page.keyboard.press('Enter')
         await panel(page).waitFor(WITHIN)
         await panel(page).getByRole('button', { name: 'Columns', exact: true }).click()
+        // One renderer from here to the classic page again, as a person has it: with Both, which the gate walks with, each paper has its
+        // renderer's name over it (0239).
+        shown = (await panel(page).getByRole('button', { name: 'For the demo', exact: true }).getAttribute('aria-expanded')) === 'true'
+        await demo(page, true)
+        await panel(page).getByRole('radio', { name: 'React', exact: true }).check()
         const inside = await panel(page).evaluate((element) => {
           const box = element.getBoundingClientRect()
           return { left: box.left, over: box.right - document.documentElement.clientWidth, below: box.bottom - window.innerHeight }
         })
-        check('Display, its columns open, is inside the window', inside.left >= 0 && inside.over <= 0 && inside.below <= 0 ? null : JSON.stringify(inside))
+        check(
+          'Display, its columns and the demo’s controls open, is inside the window',
+          inside.left >= 0 && inside.over <= 0 && inside.below <= 0 ? null : JSON.stringify(inside),
+        )
       },
     ],
     [
@@ -245,6 +255,9 @@ export function everydayJourney({ check }) {
         await panel(page).getByRole('radio', { name: 'Classic', exact: true }).click()
         await page.getByRole('heading', { level: 3, name: 'Records', exact: true }).waitFor(WITHIN)
         check('the classic page chosen: the keyboard is on Everyday page, the way back', await focusedOn(page, choice(page)))
+        await demo(page, true)
+        await page.getByRole('radio', { name: 'Both', exact: true }).check()
+        await demo(page, shown)
       },
     ],
   ]
