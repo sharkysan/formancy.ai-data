@@ -114,7 +114,7 @@ async function freshOrder(formId: string, notes?: string): Promise<string> {
 // the first thing a keyboard meets after the skip link is the token.
 test('signed out, the page asks for a token alone, and passes the floor', async () => {
   mount(plane.fetch)
-  expect(screen.getByRole('heading', { level: 1, name: 'Published forms, in both renderers' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Formancy Data' })).toBeTruthy()
   screen.getByRole('link', { name: 'Skip to the workspace' })
   screen.getByLabelText('Host token')
   expect(screen.queryByRole('textbox', { name: 'Form id' })).toBeNull()

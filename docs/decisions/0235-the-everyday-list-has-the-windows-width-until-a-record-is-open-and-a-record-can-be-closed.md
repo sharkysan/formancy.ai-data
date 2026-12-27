@@ -1,6 +1,6 @@
 # 0235 — The everyday list has the window's width until a record is open, and a record can be closed
 
-- **Status:** accepted; amends [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md): side by side, the record's lane is there only for a record; amends [0217](0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md): under the list of the everyday page the last save's line has its height from the first save on
+- **Status:** accepted; amends [0210](0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md): side by side, the record's lane is there only for a record; amends [0217](0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md): under the list of the everyday page the last save's line has its height from the first save on; amended by [0239](0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md): Close is the last on the row of the record's tabs
 - **Date:** 2026-12-27
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/host/src/leave.test.ts`: Close drops what New record drops, and the

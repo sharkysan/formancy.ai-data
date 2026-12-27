@@ -244,14 +244,16 @@ describe('signing in as a person', () => {
   })
 })
 
-// The demo is the owner's own page, and says whose the name is (0219); a
-// host application's foot is not theirs to be written in.
-test('says whose the name is, signed out and in, where a host application’s page does not', async () => {
-  const mark = '“formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.'
+// The demo is the owner's own page, and says what the name is (0219), with
+// the way to who that is beside it (0240); a host application's foot is not
+// theirs to be written in.
+test('says that the name is a trademark, signed out and in, where a host application’s page does not', async () => {
+  const mark = '“formancy” is a trademark registered in Switzerland and applied for in the European Union.'
   const foot = (): string[] => paragraphs(screen.getByRole('contentinfo'))
   const { user } = demoPage()
   await screen.findByRole('button', { name: `Sign in as ${PERSONAS[0]?.name ?? ''}` }, ARRIVES_WITHIN)
   expect(foot()).toContain(mark)
+  expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Legal notice' }).getAttribute('href')).toBe('https://formancy.ai/legal/')
   await signInAs(user, PERSONAS[0]?.name ?? '')
   await screen.findByRole('navigation', { name: 'Forms' }, ARRIVES_WITHIN)
   expect(foot()).toContain(mark)

@@ -33,6 +33,11 @@ keeps in three places: Density, Layout, and the grid's Columns.
 On a phone the everyday page keeps two rows over the list and two under it, its pages in
 sight as it opens, and *Filter as text* is in Display
 ([0238](../decisions/0238-on-a-phone-the-everyday-page-gives-the-window-to-the-list-and-its-pages-are-in-sight.md)).
+There each thing is said once: a record's tabs are its title, and Duplicate, Delete and Close
+stand at the end of their row; Forms names a form by its title, with its id only where two have
+one title, and has no "Linked to"; and For the demo is the last of Display. A screen reader
+still hears the record's heading, and that a record was opened
+([0239](../decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)).
 
 Sign in with a host token, and the page opens the form you opened last in
 this browser, or the only one you may read, or the first you may read of

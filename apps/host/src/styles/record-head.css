@@ -1,0 +1,96 @@
+/*
+ * The everyday page's record, headed by its own tabs (0239): one row that
+ * says which record it is, what else there is of it, and what may be done
+ * with it. The heading is heard, and takes the keyboard as a record is
+ * opened, which its tab then shows.
+ */
+.tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+.tab-row > .tabs {
+  flex: 1 1 auto;
+  border-bottom: 0;
+}
+
+.record-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.125rem;
+  margin-inline-start: auto;
+}
+
+/* Beside the tabs a button is words, and an outline comes with the pointer. */
+.detail[data-compact] :is(.record-tools, .title-row) .button:not(.back) {
+  padding-inline: 0.625rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.detail[data-compact] :is(.record-tools, .title-row) .button:not(.back):hover {
+  border-color: var(--edge-strong);
+}
+
+.detail[data-compact] .record-tools > .detail-close {
+  position: static;
+  padding: 0;
+}
+
+.detail[data-compact] .unseen {
+  left: auto;
+}
+
+/* The header above that row holds what a press on it asks, and what is said of the record: with neither it takes no room. */
+.detail[data-compact] > .detail-head:has(~ .tab-row) {
+  display: contents;
+}
+
+.detail-head:has(> .title-row > .record-name:focus-visible) ~ .tabs > .tab:first-child,
+.detail-head:has(> .title-row > .record-name:focus-visible) ~ .tab-row > .tabs > .tab:first-child {
+  outline: 2px solid var(--server);
+  outline-offset: -2px;
+}
+
+/* One renderer's paper needs no name over it, but where the keyboard is put on it. */
+.detail[data-compact] .panes[data-count='1'] .pane-heading:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* With no name in it the line over the paper is there for what it says, and takes no room before. */
+.detail[data-compact] .panes[data-count='1'] .pane-top {
+  min-height: 0;
+}
+
+.detail[data-compact] .panes[data-count='1'] .pane:has(> .pane-top > .saved:empty) {
+  gap: 0;
+}
+
+/* Who is signed in, over the way out. */
+.forms-who {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The page's name is one line, and "Forms" under it says what the list shows: heard. */
+.workspace[data-page='everyday'] .forms:not(.forms-sheet) > .forms-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

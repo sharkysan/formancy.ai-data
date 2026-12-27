@@ -658,7 +658,10 @@ which the session saves with `supersede`
 `src/form-head.tsx` is an open form's header, and `src/detail.tsx` the
 open record's, which ends in `src/demo-tools.tsx`, the demo's controls --
 the renderer switch and `src/record-bar.tsx`'s opening by token -- behind
-one disclosure kept per viewer (0146);
+one disclosure kept per viewer (0146), and which on the everyday page is
+the end of Display, the record's header the row of its tabs, as
+`src/styles/record-head.css` draws it
+([0239](../decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md));
 `src/children.tsx` lists a record's child rows, and `src/one-child.tsx`
 draws a child that is a section of the record -- its one row in a form, or
 Add -- shown by `src/section.ts` while the record as stored holds its

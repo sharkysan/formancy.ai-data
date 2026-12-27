@@ -139,7 +139,7 @@ export function PersonaSignIn({
     const client = createDataClient({ token: () => held, fetch, base })
     setAsking('forms')
     const menu = await client.forms()
-    const refused = menu.ok ? await onSignedIn({ client, menu: menu.value }) : menu.message
+    const refused = menu.ok ? await onSignedIn({ client, menu: menu.value, name: persona.name }) : menu.message
     setAsking(null)
     setRefusal(refused)
   }

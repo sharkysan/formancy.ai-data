@@ -7,13 +7,16 @@ import type { Layout } from './layout.js'
 export interface FormLinking {
   current: string | null
   layout: Layout
+  /** Named by its title alone, but for a twin (0239): the everyday page's. */
+  plain?: boolean
   /** A form chosen; `from` is what the keyboard goes back to if the person keeps their unsaved work. */
   onChoose: (formId: string, from: HTMLElement) => void
 }
 
 /**
  * One form's link in the list of forms (0047, 0144): named by its title,
- * then its id, then whatever `children` say -- how a linked form is linked.
+ * then its id -- on the everyday page only where another form has the same
+ * title (0239) -- then whatever `children` say -- how a linked form is linked.
  * It carries the form's fragment, so "open in a new tab" works; a press
  * goes through the unsaved-changes guard instead of navigating. The open
  * form's is marked. `data-form` is how the list finds a form's link again.
@@ -21,6 +24,7 @@ export interface FormLinking {
 export function FormLink({
   form,
   twin = false,
+  plain = false,
   current,
   layout,
   onChoose,
@@ -43,7 +47,13 @@ export function FormLink({
         onChoose(form.id, event.currentTarget)
       }}
     >
-      <span>{form.title}</span> <code>{form.id}</code>
+      <span>{form.title}</span>
+      {plain && !twin ? null : (
+        <>
+          {' '}
+          <code>{form.id}</code>
+        </>
+      )}
       {children}
     </a>
   )

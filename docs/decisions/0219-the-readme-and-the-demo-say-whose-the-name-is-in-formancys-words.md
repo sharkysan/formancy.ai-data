@@ -1,6 +1,6 @@
 # 0219 — The README and the demo say whose the name is, in formancy's words
 
-- **Status:** accepted; applies formancy.ai 0295 here
+- **Status:** accepted; applies formancy.ai 0295 here; amended by [0240](0240-the-demos-foot-says-formancy-is-a-trademark-and-its-owner-is-named-in-the-legal-notice.md): the demo's foot names no owner, whom the legal notice it links names
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/trademark.test.mjs` -- the README and the live

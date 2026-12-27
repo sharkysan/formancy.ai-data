@@ -28,6 +28,8 @@ const HEAD = 100
 /** And on a phone, where the forms' row and a bar of two rows stand over it (0238): 185 measured at 360 to 640 wide on 2026-12-27 and 212 at 320, where the views wrap; it was 299. */
 const PHONE_HEAD = 260
 const PHONE = 640
+/** How far under the top of its lane a record's form begins, its tabs over it (0239), where the forms are beside the page: MEASURED. */
+const PAPER = 110
 /** From main to the list, in presses of Tab: the views, Search, As text, Display and New, and room for one more. */
 const STOPS = 7
 /** Wider than the tier that puts the forms above the page (narrow.css, 80rem). */
@@ -145,6 +147,15 @@ export function everydayJourney({ check }) {
             page.viewportSize().width <= SIDEBAR || (Math.abs(beside.short) <= 1 && Math.abs(beside.under) <= 1)
               ? null
               : `it is ${String(beside.short)} pixels short, the record ${String(beside.under)} below it`,
+          )
+          const paper = await form.evaluate((element) =>
+            Math.round(element.getBoundingClientRect().top - (document.querySelector('#detail')?.getBoundingClientRect().top ?? 0)),
+          )
+          check(
+            'the everyday page: a record’s form begins under one row, its tabs',
+            page.viewportSize().width <= SIDEBAR || paper <= PAPER
+              ? null
+              : `it begins ${String(paper)} pixels under the top of its lane, past ${String(PAPER)}`,
           )
           const customer = form.getByRole('combobox', { name: /^Customer/ })
           // Named in the frame after the one it is drawn in: the renderer asks its source once it is there.

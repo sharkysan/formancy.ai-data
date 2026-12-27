@@ -83,7 +83,7 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   position: static;
   box-sizing: border-box;
   height: 100dvh;
-  padding: 4.5rem 0.75rem 7rem;
+  padding: 3.25rem 0.75rem 7rem;
 }
 
 /* The demo's foot says whose the name is too (0219), in three lines more. */

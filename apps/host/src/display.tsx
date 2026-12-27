@@ -1,4 +1,4 @@
-import { useContext, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DENSITIES, DENSITY_LABELS } from './density.js'
@@ -15,6 +15,8 @@ export interface Laying {
   onLayout: (layout: Layout) => void
   /** The window draws Side by side stacked, which Display says. */
   note: boolean
+  /** The demo's controls, last in Display (0239): what tries the module out, and no way the page is drawn. */
+  demo: ReactNode
 }
 
 /** The id of the button, which the keyboard goes to when the page becomes Everyday. */
@@ -27,7 +29,9 @@ const WIDEST = 560
  * Display (0210): how the everyday page is drawn, in one place -- which page
  * it is, how close together, how the records and the record are laid out,
  * and what the records add: their columns, and a tree where the form has
- * one. Each takes effect as it is chosen, so there is no Done.
+ * one. Last the demo's controls (0239), whose Load moves the keyboard to
+ * the record it opens: Display is then done with. Each takes effect as it
+ * is chosen.
  */
 export function Display({ laying, children }: { laying: Laying; children?: ReactNode }): ReactElement {
   const button = useRef<HTMLButtonElement>(null)
@@ -76,6 +80,15 @@ function DisplayPanel({
   const panel = useRef<HTMLDivElement>(null)
   const { page, onPage, density, onDensity } = useContext(FrameContext)
   const { place, keyDown } = useOver({ panel, anchor, widest: WIDEST, fills: true, onClose })
+  const done = useRef(onClose)
+  done.current = onClose
+  useEffect(() => {
+    const moved = (event: FocusEvent): void => {
+      if (event.target instanceof Node && panel.current?.contains(event.target) === false && !anchor.contains(event.target)) done.current('left')
+    }
+    document.addEventListener('focusin', moved)
+    return () => document.removeEventListener('focusin', moved)
+  }, [anchor])
   useLayoutEffect(() => {
     panel.current?.querySelector<HTMLElement>('input:checked')?.focus()
   }, [])
@@ -121,6 +134,7 @@ function DisplayPanel({
         value={page}
         onChange={onPage}
       />
+      {laying.demo}
       <div className="actions">
         <button type="button" className="button" onClick={() => onClose('back')}>
           Done

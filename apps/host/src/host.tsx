@@ -25,8 +25,8 @@ const workspace = () =>
 /** What is said where it does not come: a page half loaded, or its files replaced since. */
 export const NOT_LOADED = 'You are signed in, but the rest of this page could not be loaded. Reload the page and sign in again.'
 
-/** Whose the name is, as formancy.ai's TRADEMARK.md says it (0219): by country, and by no sign, since a mark applied for is not registered. */
-const TRADEMARK = '“formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.'
+/** That the name is a trademark (0219): by country, and by no sign, since a mark applied for is not registered. Its owner is named in the legal notice beside it (0240). */
+const TRADEMARK = '“formancy” is a trademark registered in Switzerland and applied for in the European Union.'
 
 /**
  * The host page: what a host application's people see of the forms published
@@ -38,7 +38,7 @@ const TRADEMARK = '“formancy” is a trademark of Daniel Bacher, registered in
  * Every request goes through the one client the sign-in made, to this page's
  * own origin, under `base` -- `''` unless the live demo's build gives its
  * path (0070), where `session` also replaces the token with the demo's
- * people, and the foot says whose the name is: the demo is its owner's own. The token lives in that client's closure and nowhere else, so
+ * people, and the foot says that the name is a trademark: the demo is its owner's own. The token lives in that client's closure and nowhere else, so
  * signing out -- or reloading -- forgets it.
  *
  * The skip link puts the keyboard on main and does nothing else: it does not
@@ -94,8 +94,8 @@ export function Host({
           Skip to the workspace
         </a>
         <header className={signedIn === null ? 'masthead' : 'masthead appbar'}>
-          <p className="eyebrow">Formancy Data &middot; host</p>
-          <h1>Published forms, in both renderers</h1>
+          {signedIn === null ? <p className="eyebrow">The host page</p> : null}
+          <h1>Formancy Data</h1>
           {signedIn === null ? (
             <p className="lead">
               What a host application&rsquo;s people see: the forms they may read, their records in a grid, and each record drawn by{' '}

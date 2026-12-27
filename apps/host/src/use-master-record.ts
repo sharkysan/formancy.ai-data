@@ -5,6 +5,7 @@ import type { ChildForm } from './children.js'
 import { recordName } from './crumbs.js'
 import type { Demo } from './demo-tools.js'
 import type { MasterOpen } from './detail.js'
+import { DISPLAY_BUTTON } from './display.js'
 import { copiedLine, copyOf, leftOut } from './duplicate.js'
 import { useGuardContext } from './guard.js'
 import type { Said } from './leave.js'
@@ -58,6 +59,8 @@ export interface MasterRecordOptions {
   /** The demo's controls, shown where a Load is refused (0146). */
   demo: Demo
   /** The detail shown, with the keyboard on its heading. */
+  /** The demo's controls are in Display, over the page (0239): a record loaded from there takes the keyboard, and Display is put away. */
+  over: boolean
   toDetail: () => void
   /** The detail holds something else now: every Drill down level below the record is dropped (use-drill.ts). */
   dropLevels: () => void
@@ -124,6 +127,7 @@ export function useMasterRecord({
   grid,
   after,
   demo,
+  over,
   toDetail,
   dropLevels,
 }: MasterRecordOptions): MasterRecord {
@@ -305,24 +309,28 @@ export function useMasterRecord({
   function load(token: string): void {
     setLoadRefusal(null)
     const request = { kind: 'load', record: token } as const
-    const toLoad = (): void => loadRef.current?.focus()
+    // Display is put away as the question is asked (0239): its button is where the keyboard came from then.
+    const toLoad = (): void => (loadRef.current ?? document.getElementById(DISPLAY_BUTTON))?.focus()
     const since = sinceNow()
     ask(
       request,
       (discarded) => {
         const made = since()
         opening.read(request, token, discarded, {
-          opened: (now) =>
+          opened: (now) => {
             opened(now.token, [
               ...made,
               ...(now.discarded ? DISCARDED : []),
               'Loaded record ',
               { record: token },
               both ? ' into both forms.' : ' into the form.',
-            ]),
+            ])
+            if (over) toDetail()
+          },
           refused: (message) => {
             setLoadRefusal(message)
             demo.reveal()
+            if (loadRef.current === null) say([message], 'refused')
           },
           back: toLoad,
         })

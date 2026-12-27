@@ -241,7 +241,11 @@ export function Workspace({
       menu={menu}
       current={place.form}
       layout={place.layout}
-      linked={opened?.state === 'open' ? { title: opened.entry.title, forms: linkedForms(menu, opened.entry, opened.definition.opens) } : null}
+      who={signedIn.name}
+      // The everyday page has them as the record's tabs, and as Open beside a lookup (0239).
+      linked={
+        opened?.state === 'open' && page !== 'everyday' ? { title: opened.entry.title, forms: linkedForms(menu, opened.entry, opened.definition.opens) } : null
+      }
       headingRef={formsHeading}
       signOutRef={signOutRef}
       frame={frame}

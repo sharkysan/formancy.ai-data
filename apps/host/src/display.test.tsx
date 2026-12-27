@@ -46,6 +46,7 @@ function Page_({ otherwise = 'everyday', laid = [], note = false }: { otherwise?
               setLayout(next)
             },
             note,
+            demo: null,
           }}
         >
           <button type="button">Columns</button>
