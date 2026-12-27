@@ -12,6 +12,14 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **On the host page a wait is seen where what is waited for will stand**
+  ([0231](docs/decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)):
+  a form on its way has its title in place over a list's empty lines, and the live demo's
+  pressed button turns a ring. The page was white for a second and more. In a narrow window
+  the demo no longer leaves a band of nothing between the forms and the page.
+
 ## 0.9.0 — 2026-12-27
 
 **The ninth release of Formancy Data: a stricter start, on formancy 0.18.0.**

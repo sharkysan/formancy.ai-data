@@ -346,6 +346,9 @@ line (0059).
    (`apps/host/src/use-grid-line.ts`) in the room's teal for a moment
    (`apps/host/src/server-did.tsx`,
    [0146](../decisions/0146-the-page-says-what-the-server-did.md)). A form
+   on its way is asked for with its children at once, and has its title in
+   place meanwhile, over a list's empty lines
+   ([0231](../decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)). A form
    that is its own child can show its records as a tree instead
    (`apps/host/src/record-tree.tsx`): each level the same list with
    `parent`, the roots with `record: null`, the field's columns NULL

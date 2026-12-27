@@ -1,6 +1,6 @@
 # 0227 — One internet connection holds three of the live demo's places, known by a mark and not by its address
 
-- **Status:** accepted; amends [0221](0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md): a place is refused to a connection that holds three, however many are free; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): the Worker keeps something made of a visitor's address while their server runs, where it kept nothing of it
+- **Status:** accepted; amends [0221](0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md): a place is refused to a connection that holds three, however many are free; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): the Worker keeps something made of a visitor's address while their server runs, where it kept nothing of it; extended by [0231](0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md): a start is seen in the pressed person's row, a refusal alone above the people
 - **Date:** 2026-12-26
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/live-demo-gate/worker.test.mjs`, over the Worker's own

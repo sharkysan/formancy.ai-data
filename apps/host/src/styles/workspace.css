@@ -523,7 +523,28 @@ main.workspace-main:where(:not(.sheet *, .grid-bench *)) {
   align-content: start;
 }
 
-.nothing {
+.nothing,
+.opening {
   display: grid;
   gap: 0.25rem;
+}
+
+/* The lines of a list whose rows are not known yet (form-opening.tsx), fading out
+   down the page: how many there will be is not known either. */
+.opening-rows {
+  height: 20rem;
+  background-image: linear-gradient(to top, var(--edge) 1px, transparent 1px);
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+/* What is waited for, a third of a second late: quicker, it would only flash. */
+.opening-said,
+.opening-rows {
+  animation: opening 0.3s step-end;
+}
+
+@keyframes opening {
+  from {
+    opacity: 0;
+  }
 }

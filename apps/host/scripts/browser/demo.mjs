@@ -185,6 +185,16 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await timed('Browser: Enter on Sign in as Clara, to the menu of forms', () => signInAsClara(page))
     check('signed in, the keyboard is on Forms', (await focusedName(page)) === 'h2 "Forms"' ? null : `it is on ${await focusedName(page)}`)
 
+    // Under 80rem the forms are a band over the page. The room their foot keeps for the demo's own lines beside a wide page
+    // was left there too: 184 pixels of nothing between Sign out and the page, on every phone (0231).
+    await page.setViewportSize({ width: 1024, height: 768 })
+    const between = await page.evaluate(() => {
+      const [out, main] = ['.forms-foot', '#host-main'].map((part) => document.querySelector(part)?.getBoundingClientRect())
+      return Math.round((main?.top ?? Number.NaN) - (out?.bottom ?? Number.NaN))
+    })
+    check('in a narrow window nothing stands empty between the forms and the page', between <= 32 ? null : `${String(between)} pixels do`)
+    await page.setViewportSize({ width: 1280, height: 900 })
+
     // The orders to ship, the first of them asked about; then every order, paged and searched.
     await openOrders(page, {
       onThoseToShip: async () => check('an order to ship offers Mark as shipped, which asks first', await asksBeforeShipping(page)),

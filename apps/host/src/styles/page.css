@@ -140,6 +140,21 @@ h1:where(:not(.sheet *, .grid-bench *)) {
   margin: 0;
 }
 
+/* What a person may do and, while their server starts, what is waited for in
+   its place (0231): both in one cell as tall as the first, so that nobody
+   under them moves. */
+.person-said {
+  display: grid;
+}
+
+.person-said > * {
+  grid-area: 1 / 1;
+}
+
+.person-said [data-over] {
+  visibility: hidden;
+}
+
 /* What the page is, for a visitor who reached the demo without the README:
    the examples page's line, and its link -- violet underline, text as
    bright as the page's own. */

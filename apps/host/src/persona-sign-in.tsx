@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { createDataClient } from '@formancy/data-client'
+import { Ring } from './ring.js'
 import type { DemoSession, PersonaCard, SessionIndex } from './demo.js'
 import type { SignedIn } from './sign-in.js'
 
@@ -67,6 +68,8 @@ export function PersonaSignIn({
 }): ReactElement {
   const [index, setIndex] = useState<SessionIndex | null>(null)
   const [asking, setAsking] = useState<Asking>('people')
+  /** Whose button was pressed, while a sign-in is under way. */
+  const [pressed, setPressed] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const first = useRef<HTMLButtonElement>(null)
   /** A place came free while this page waited for one. */
@@ -109,14 +112,15 @@ export function PersonaSignIn({
     if (focus && index !== null) first.current?.focus()
   }, [focus, index])
 
-  // A press on the last of the people is below what it is answered with.
+  // A press on the last of the people is below what it is refused with.
   useEffect(() => {
-    if (asking === 'starting' || refusal !== null) outcome.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [asking, refusal])
+    if (refusal !== null) outcome.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [refusal])
 
   async function signInAs(persona: PersonaCard): Promise<void> {
     if (asking !== null || waiting) return
     setAsking('starting')
+    setPressed(persona.id)
     setRefusal(null)
     setFreed(false)
     const started = await session.signIn(persona.id)
@@ -154,7 +158,9 @@ export function PersonaSignIn({
       )}
       {/* Above the people: under them and the small print it was off the screen it answers. */}
       <div ref={outcome}>
-        <p role="status" className="hint">
+        {/* Seen in the pressed person's own row while a sign-in is under way (0231), and heard from here. */}
+        <p role="status" className={asking === null || asking === 'people' ? 'hint' : 'unseen'}>
+          {asking === 'people' ? <Ring /> : null}
           {asking === null ? (freed && !waiting ? FREE : '') : ASKING[asking]}
         </p>
         {refusal === null ? null : (
@@ -174,23 +180,34 @@ export function PersonaSignIn({
             )}
           </div>
           <ul className="personas" aria-label="People">
-            {index.personas.map((persona, at) => (
-              <li key={persona.id}>
-                <button
-                  ref={at === 0 ? first : undefined}
-                  type="button"
-                  className="primary"
-                  aria-disabled={waiting ? 'true' : undefined}
-                  aria-describedby={waiting ? `demo-full persona-${persona.id}` : `persona-${persona.id}`}
-                  onClick={() => void signInAs(persona)}
-                >
-                  Sign in as {persona.name}
-                </button>
-                <p className="hint" id={`persona-${persona.id}`}>
-                  {persona.description}
-                </p>
-              </li>
-            ))}
+            {index.personas.map((persona, at) => {
+              const under = asking !== null && pressed === persona.id
+              return (
+                <li key={persona.id}>
+                  <button
+                    ref={at === 0 ? first : undefined}
+                    type="button"
+                    className="primary"
+                    aria-disabled={waiting || (asking !== null && !under) ? 'true' : undefined}
+                    aria-busy={under ? 'true' : undefined}
+                    aria-describedby={waiting ? `demo-full persona-${persona.id}` : `persona-${persona.id}`}
+                    onClick={() => void signInAs(persona)}
+                  >
+                    {under ? <Ring /> : null}Sign in as {persona.name}
+                  </button>
+                  <div className="person-said">
+                    <p className="hint" id={`persona-${persona.id}`} data-over={under ? '' : undefined}>
+                      {persona.description}
+                    </p>
+                    {under ? (
+                      <p className="hint" aria-hidden="true">
+                        {ASKING[asking]}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
           <p className="hint">
             One cookie holds a random name for your server and nothing else. Whoever holds it can sign in to your server, so it goes only to this demo&rsquo;s

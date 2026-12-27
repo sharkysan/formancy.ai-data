@@ -62,6 +62,8 @@ sentence, Previous rows and Next rows waiting for a refused search,
 filter or sort; the grid's line says what the server answered in the room's teal
 for a moment, as a form's "Saved." does, and is muted after
 ([0146](../decisions/0146-the-page-says-what-the-server-did.md)).
+A form on its way has its title in place already, *Opening Order…* under it over the lines
+of a list with nothing in them ([0231](../decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)).
 Space or a press opens a row under the grid, or beside it, Enter opens it and
 moves there; in Separate views, one at a time as a phone shows them, a press
 moves there too
