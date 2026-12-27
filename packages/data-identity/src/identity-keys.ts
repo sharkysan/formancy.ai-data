@@ -173,21 +173,26 @@ function importKey(entry: Entry, algorithm: KeySetAlgorithm, kid: string): KeyOb
   } catch {
     throw new KeySetRefusal(`key ${name} does not import as ${VERIFIES[algorithm].kind} public key`)
   }
+  return sound(key, algorithm, `key ${name}`)
+}
+
+/** `key`, a public key of `algorithm`'s kind, where only its private half signs under it: refused by `name` otherwise. Asked of every public key, whether a set or a PEM file gave it. */
+function sound(key: KeyObject, algorithm: Exclude<KeySetAlgorithm, 'HS256'>, name: string): KeyObject {
   if (algorithm === 'RS256') {
     const details = key.asymmetricKeyDetails
     if ((details?.modulusLength ?? 0) < MIN_RSA_BITS)
-      throw new KeySetRefusal(`key ${name} is an RSA key of fewer than ${String(MIN_RSA_BITS)} bits, which RS256 refuses`)
+      throw new KeySetRefusal(`${name} is an RSA key of fewer than ${String(MIN_RSA_BITS)} bits, which RS256 refuses`)
     const exponent = details?.publicExponent ?? 0n
     if (exponent < MIN_RSA_EXPONENT || exponent % 2n === 0n) {
       throw new KeySetRefusal(
-        `key ${name}'s RSA public exponent is not an odd number of at least ${String(MIN_RSA_EXPONENT)}: under an exponent of 1 anyone signs any token`,
+        `${name}'s RSA public exponent is not an odd number of at least ${String(MIN_RSA_EXPONENT)}: under an exponent of 1 anyone signs any token`,
       )
     }
   }
   if (algorithm === 'EdDSA') {
-    const point = ed25519Point(Buffer.from(String(entry['x']), 'base64url'))
-    if (point === 'no point') throw new KeySetRefusal(`key ${name} does not import as ${VERIFIES[algorithm].kind} public key`)
-    if (point === 'small order') throw new KeySetRefusal(`key ${name} is an Ed25519 point of small order, under which a signature nobody made verifies`)
+    const point = ed25519Point(Buffer.from(String(key.export({ format: 'jwk' }).x), 'base64url'))
+    if (point === 'no point') throw new KeySetRefusal(`${name} does not import as ${VERIFIES[algorithm].kind} public key`)
+    if (point === 'small order') throw new KeySetRefusal(`${name} is an Ed25519 point of small order, under which a signature nobody made verifies`)
   }
   return key
 }
@@ -311,6 +316,7 @@ export class KeySet {
       // jose's message is about its argument ("spki" must be...), not the setting.
       throw new KeySetRefusal(`the identity public key is not an SPKI PEM public key for ${algorithm}`)
     }
+    sound(createPublicKey(pem), algorithm, 'the identity public key')
     return new KeySet(BUILD, algorithm, [], [], key)
   }
 

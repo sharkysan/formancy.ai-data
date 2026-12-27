@@ -51,7 +51,7 @@ export interface Choice {
 export const FORM_ID_MAX = 128
 
 export function isFormId(id: string): boolean {
-  return id.length <= FORM_ID_MAX && /^[a-z0-9][a-z0-9._-]*$/.test(id)
+  return id.length <= FORM_ID_MAX && /^[a-z0-9][a-z0-9._-]*(?<!\.)$/.test(id)
 }
 
 export function describeRef(ref: ObjectRef): string {
@@ -68,7 +68,7 @@ export function formIdFor(ref: ObjectRef): string {
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, '-')
     .replace(/^[^a-z0-9]+/, '')
-  return id.slice(0, FORM_ID_MAX)
+  return id.slice(0, FORM_ID_MAX).replace(/\.+$/, '')
 }
 
 /** `order_line` becomes `Order line`, the way the generator writes a label. */

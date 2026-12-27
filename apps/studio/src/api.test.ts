@@ -438,6 +438,7 @@ describe("the studio's form id rule", () => {
       'sales order',
       '-order',
       '.hidden',
+      'order.',
       '_x',
       'ordér',
       ...[99, 100, 101, 128, 129].map((length) => 'x'.repeat(length)),
@@ -447,5 +448,36 @@ describe("the studio's form id rule", () => {
       expect(isFormId(id), `${id} (${String(id.length)})`).toBe(!answer.ok && answer.code === 'invalid-bundle')
     }
     expect(isFormId('')).toBe(false)
+  })
+})
+
+describe('where a request may go', () => {
+  // `fetch` resolves `..` before it sends, so a connection of that name
+  // would ask another route, with the administrator's token. Watched failing
+  // with the name only encoded: a request was sent.
+  test('a name that addresses another route is refused before anything is sent', async () => {
+    const sent: string[] = []
+    const client = createAdminClient({ token: TOKENS.admin, fetch: async (input) => (sent.push(input as string), Response.json({})) })
+    for (const name of ['', '.', '..']) {
+      expect(await client.test(name)).toEqual({
+        ok: false,
+        status: 0,
+        code: 'invalid-name',
+        message: 'A name that is empty, "." or ".." cannot address a route.',
+      })
+    }
+    expect(sent).toEqual([])
+    await client.test('a/../b')
+    expect(sent).toEqual(['/v1/connections/a%2F..%2Fb/test'])
+  })
+
+  // Followed, a redirect carries the token to wherever it points; the
+  // administrator plane answers none.
+  test('a redirect is not followed', async () => {
+    const modes: Array<string | undefined> = []
+    const client = createAdminClient({ token: TOKENS.admin, fetch: async (_input, init) => (modes.push(init?.redirect), Response.json({})) })
+    await client.whoami()
+    await client.propose(ORDER)
+    expect(modes).toEqual(['manual', 'manual'])
   })
 })

@@ -5,9 +5,9 @@
 # and nothing a visitor changed.
 #
 # PostgreSQL runs beside the server as a daemon, on 127.0.0.1, logging to
-# the container's output. On SIGTERM the server closes its pools and exits,
-# and PostgreSQL stops with the container, uncleanly: nothing on that disk
-# outlives it.
+# the container's output what stops it and nothing less (build.sh). On
+# SIGTERM the server closes its pools and exits, and PostgreSQL stops with
+# the container, uncleanly: nothing on that disk outlives it.
 set -eu
 
 # PostgreSQL's socket directory, which build.sh made under /run: Cloudflare
@@ -16,14 +16,16 @@ set -eu
 mkdir -p /run/postgresql
 chown postgres:postgres /run/postgresql
 
-gosu postgres pg_ctl -D "$PGDATA" -w -s start
+# Without the identity key, which is the server's alone: every process of
+# PostgreSQL's keeps the environment it was started with (0229).
+env -u FORMANCY_DATA_DEMO_IDENTITY_SECRET gosu postgres pg_ctl -D "$PGDATA" -w -s start
 
 # A new password for the demo's account, known to this start alone: in the
 # environment of psql, which reads it in password.sql, and of the server,
 # which deploy/demo/connections.json points at it.
 FORMANCY_DEMO_DB_PASSWORD=$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")
 export FORMANCY_DEMO_DB_PASSWORD
-gosu postgres psql -X -q -v ON_ERROR_STOP=1 -d formancy_demo -1 -f /demo/password.sql
+env -u FORMANCY_DATA_DEMO_IDENTITY_SECRET gosu postgres psql -X -q -v ON_ERROR_STOP=1 -d formancy_demo -1 -f /demo/password.sql
 
 # The identity key is FORMANCY_DATA_DEMO_IDENTITY_SECRET, which whoever
 # starts the container sets: the Worker's Durable Object, a new key on

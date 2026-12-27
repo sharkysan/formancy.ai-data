@@ -85,6 +85,12 @@ if [ "$nulled" != t ]; then
   exit 1
 fi
 
+# From the next start on, what stops PostgreSQL or a session and nothing
+# less: a statement it refuses is logged with its text, and the refusal
+# with the value it is about, which here is what a visitor typed (0229).
+# Here and not above, so that a build that fails still says why.
+printf 'log_min_messages = fatal\nlog_min_error_statement = panic\n' >>"$PGDATA/postgresql.conf"
+
 # A clean shutdown, so a start replays nothing, and no build log in the image.
 gosu postgres pg_ctl -D "$PGDATA" -w -s -m fast stop
 rm -f "$PG_LOG" "$SERVER_LOG"

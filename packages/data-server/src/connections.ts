@@ -195,6 +195,35 @@ export function parseConnections(document: unknown): { ok: true; connections: Co
 }
 
 /**
+ * The allowlist file's text as JSON, for `parseConnections`. A file that is
+ * no JSON is named by where it stops being so and never quoted: the
+ * parser's own message repeats the text around the fault, which in this
+ * file may be a password somebody wrote where a reference belongs.
+ */
+export function readConnections(text: string): { ok: true; value: unknown } | { ok: false; problem: string } {
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown }
+  } catch (error) {
+    const at = /\(line (\d+) column (\d+)\)$/.exec(error instanceof Error ? error.message : '')
+    return { ok: false, problem: at === null ? 'is not JSON' : `is not JSON from line ${String(at[1])}, column ${String(at[2])} on` }
+  }
+}
+
+/**
+ * The sentences main.ts logs at start for each connection the deployment
+ * lets go to its database unprotected: without TLS, or to whoever answers.
+ * Both are the entry's to say, as a stack on one machine does; said once at
+ * each start, so that neither stays on unseen.
+ */
+export function unprotected(connections: readonly ConnectionConfig[]): string[] {
+  return connections.flatMap(({ id, tls }) => {
+    if (tls?.enabled === false) return [`Connection ${id} does not use TLS: every row it reads and writes crosses the network as it is.`]
+    if (tls?.trustServerCertificate === true) return [`Connection ${id} takes any certificate: whoever answers at its address is taken for the database.`]
+    return []
+  })
+}
+
+/**
  * The sentence main.ts logs at start for each connection that logs in as an
  * Entra principal, naming the connection and nothing of the principal: no
  * test of this release logs in as one (0074).

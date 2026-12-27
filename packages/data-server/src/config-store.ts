@@ -71,10 +71,11 @@ export class UnparsableVersionError extends Error {
  * **Lower case only**, because NTFS and APFS are case-insensitive: there,
  * `Order` and `order` are one directory, and reading one id would silently
  * return the other's bundle. Found by this suite on Windows; Linux CI would
- * never have shown it.
+ * never have shown it. **No dot at its end** for the same reason: Windows
+ * finds `order.` at `order` (0228).
  */
 export const CONFIGURATION_ID_MAX_LENGTH = 128
-export const CONFIGURATION_ID = new RegExp(`^[a-z0-9][a-z0-9._-]{0,${String(CONFIGURATION_ID_MAX_LENGTH - 1)}}$`)
+export const CONFIGURATION_ID = new RegExp(`^[a-z0-9][a-z0-9._-]{0,${String(CONFIGURATION_ID_MAX_LENGTH - 1)}}(?<!\\.)$`)
 const VERSION_FILE = /^([1-9][0-9]*)\.json$/
 /** Where a store keeps its drafts (0065): a name `CONFIGURATION_ID` refuses, so no form can be called it. */
 const DRAFTS = '.drafts'
