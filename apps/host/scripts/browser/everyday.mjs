@@ -113,8 +113,30 @@ export function everydayJourney({ check }) {
         await page.keyboard.press('Escape')
         // The state's measuring took the focus away, as a press on a button does in Safari.
         check('Escape with the keyboard nowhere closes Display: it is back on its button', await focusedOn(page, display(page)))
-        await grid(page).getByRole('gridcell').first().click()
-        await page.getByRole('region', { name: 'React', exact: true }).getByRole('form').waitFor(WITHIN)
+        // Every name asked for held back: what the list calls a customer, the form over its row has without asking (0232).
+        let letGo = () => {}
+        const held = new Promise((resolve) => (letGo = resolve))
+        const names = `**/v1/forms/${FORM}/lookups/*/resolve`
+        await page.route(names, async (route) => {
+          await held
+          await route.continue()
+        })
+        try {
+          await grid(page).getByRole('gridcell').first().click()
+          const form = page.getByRole('region', { name: 'React', exact: true }).getByRole('form')
+          await form.waitFor(WITHIN)
+          const customer = form.getByRole('combobox', { name: /^Customer/ })
+          // Named in the frame after the one it is drawn in: the renderer asks its source once it is there.
+          await until(async () => /^(?!k1:|\d+, \d+$)./.test(await customer.inputValue()), 'never').catch(() => undefined)
+          const said = await customer.inputValue()
+          check(
+            'a record opened from the list has its customer’s name with no name asked for',
+            /^(k1:|\d+, \d+$|$)/.test(said) ? `it says ${JSON.stringify(said)}` : null,
+          )
+        } finally {
+          letGo()
+          await page.unroute(names, { behavior: 'wait' })
+        }
       },
     ],
     [

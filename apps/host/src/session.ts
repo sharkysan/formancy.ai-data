@@ -17,6 +17,7 @@ import { recordOutcome } from './with-rows.js'
 import type { Stored, TakenRows, WithRows } from './with-rows.js'
 import { clearedSince } from './cleared.js'
 import { drawnForm } from './drawn-form.js'
+import { forgetNames, namesOf, readNamed } from './names.js'
 import { storedInto } from './stored-answers.js'
 
 /*
@@ -238,7 +239,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
   }
 
   /** Read through a getter, so moving from create to update needs no new map -- in Angular, no new application. */
-  const sources = lookupSources(client, formId, form, () => state.operation)
+  const sources = namesOf(client, formId).over(lookupSources(client, formId, form, () => state.operation))
 
   /** A new engine, over `record`, or over nothing for a new one (drawn-form.ts). */
   function open(record?: FormRecord, follows?: SessionState['follows'], prefill?: Record<string, unknown>): FormEngine {
@@ -309,6 +310,8 @@ export function createSession({ client, formId, definition, renderer, namespace,
       engine.applyServerErrors(problems)
       return { kind: 'invalid', message: outcome.message, ...(outcome.code === 'declined' ? { declined: true as const } : {}) }
     }
+    // It may have renamed a record other forms look up (0232).
+    forgetNames(client)
     const before = baseline
     const newer = take(engine, submitted, outcome.value)
     const { record, version } = outcome.value
@@ -437,7 +440,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
      */
     async reload(): Promise<string | null> {
       if (state.record === undefined) return 'There is no saved record to load: this form has not been saved yet.'
-      const read = await client.read(formId, state.record)
+      const read = await readNamed(client, formId, form, state.record)
       if (!read.ok) return read.message
       open(read.value)
       // The rows saved with it, as stored too: their drafts went with the record's (0155).
@@ -460,7 +463,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
     async keepRows(): Promise<string | null> {
       const token = state.record
       if (token === undefined || rows === undefined) return 'There is no saved record to read again.'
-      const read = await client.read(formId, token)
+      const read = await readNamed(client, formId, form, token)
       if (!read.ok) return read.message
       open(read.value)
       await rows.keep(token)

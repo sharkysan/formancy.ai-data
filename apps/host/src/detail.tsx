@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ReactElement, ReactNode, RefObject } from 'react'
 import type { ActionFlow } from './action-flow.js'
 import { ActionButtons, ActionRegion } from './action-region.js'
@@ -114,6 +115,9 @@ export function Detail({
 }): ReactElement {
   const separate = layout === 'separate'
   const shown = renderersOf(renderer)
+  // No form is drawn before there is a record to draw (0233): empty and hidden, each asked its lookups for a page nobody could see.
+  const [begun, setBegun] = useState(open !== null)
+  if (open !== null && !begun) setBegun(true)
   const heading: Said =
     open === null
       ? ['No record open']
@@ -199,7 +203,7 @@ export function Detail({
         (show) => (
           <div className="panes" data-count={shown.length} hidden={open === null}>
             {sessions
-              .filter((session) => shown.includes(session.renderer))
+              .filter((session) => begun && shown.includes(session.renderer))
               .map((session) => (
                 <Pane
                   key={session.renderer}

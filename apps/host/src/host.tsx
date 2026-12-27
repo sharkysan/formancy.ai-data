@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import type { MouseEvent, ReactElement } from 'react'
 import type { DemoSession } from './demo.js'
 import type { Page } from './page.js'
@@ -8,11 +8,22 @@ import { SignIn } from './sign-in.js'
 import type { SignedIn } from './sign-in.js'
 
 /**
- * The workspace, AG Grid with it, is a chunk of its own, loaded once the
- * person has signed in: the sign-in page does not wait for a grid it does
- * not draw (0047).
+ * The workspace, AG Grid with it, is a chunk of its own: the sign-in page
+ * does not wait for a grid it does not draw (0047). It is asked for as the
+ * person signs in, while the server is asked who they are, and the sign-in
+ * page stays until it is there (0233): drawn by `lazy`, it came a third of
+ * a second after it was loaded, which is how long React keeps a fallback.
+ * Asked for once, and again after it did not come.
  */
-const Workspace = lazy(() => import('./workspace.js').then((module) => ({ default: module.Workspace })))
+let loading: Promise<typeof import('./workspace.js')> | undefined
+const workspace = () =>
+  (loading ??= import('./workspace.js').catch((error: unknown) => {
+    loading = undefined
+    throw error
+  }))
+
+/** What is said where it does not come: a page half loaded, or its files replaced since. */
+export const NOT_LOADED = 'You are signed in, but the rest of this page could not be loaded. Reload the page and sign in again.'
 
 /** Whose the name is, as formancy.ai's TRADEMARK.md says it (0219): by country, and by no sign, since a mark applied for is not registered. */
 const TRADEMARK = '“formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.'
@@ -52,10 +63,21 @@ export function Host({
   /** The page the workspace is drawn as until a person chooses (0210): Classic, but for the live demo's build. */
   page?: Page | undefined
 }): ReactElement {
-  const [signedIn, setSignedIn] = useState<SignedIn | null>(null)
+  const [signedIn, setSignedIn] = useState<(SignedIn & Pick<Awaited<ReturnType<typeof workspace>>, 'Workspace'>) | null>(null)
   // Signed out from the workspace, rather than arrived: the question takes
   // the keyboard then, and only then -- on arrival the skip link is first.
   const [signedOut, setSignedOut] = useState(false)
+
+  /** Signed in once the workspace is there to draw; the sentence to say where it is not. */
+  const enter = async (as: SignedIn): Promise<string | null> => {
+    try {
+      const { Workspace } = await workspace()
+      setSignedIn({ ...as, Workspace })
+      return null
+    } catch {
+      return NOT_LOADED
+    }
+  }
 
   const skip = (event: MouseEvent<HTMLAnchorElement>): void => {
     event.preventDefault()
@@ -82,27 +104,24 @@ export function Host({
 
         {signedIn === null ? (
           <main id="host-main" tabIndex={-1}>
-            <SignIn fetch={fetch} base={base} session={session} onSignedIn={setSignedIn} focus={signedOut} />
+            <SignIn
+              fetch={fetch}
+              base={base}
+              session={session}
+              onSigningIn={() => void workspace().catch(() => undefined)}
+              onSignedIn={enter}
+              focus={signedOut}
+            />
           </main>
         ) : (
-          <Suspense
-            fallback={
-              <main id="host-main" tabIndex={-1}>
-                <p role="status" className="hint">
-                  Opening the workspace…
-                </p>
-              </main>
-            }
-          >
-            <Workspace
-              signedIn={signedIn}
-              {...(page === undefined ? {} : { page })}
-              onSignOut={() => {
-                setSignedIn(null)
-                setSignedOut(true)
-              }}
-            />
-          </Suspense>
+          <signedIn.Workspace
+            signedIn={signedIn}
+            {...(page === undefined ? {} : { page })}
+            onSignOut={() => {
+              setSignedIn(null)
+              setSignedOut(true)
+            }}
+          />
         )}
 
         <footer className="colophon">

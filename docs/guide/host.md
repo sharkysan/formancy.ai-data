@@ -158,6 +158,9 @@ record's token, `k1:38` or `k1:1,2`. Record token is where you type one, and
 two more places show one, since they read it back: a filter written as
 text, where the page has no label for a lookup's record, and a CSV file
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
+A record you open has the names its list shows, of its customer say, from the
+start; a name the list does not show is asked for first, for a second at most
+([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)).
 
 Drill down, the fourth layout, shows one level at a time: the records, the
 record, a child row of it with its own children in tabs beside it, and so

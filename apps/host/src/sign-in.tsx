@@ -18,7 +18,10 @@ export const TOKEN_KEPT =
 /** What signing in is given: the page's `fetch`, the base its routes are under, and, on the live demo's build, its session. */
 interface SignInProps {
   fetch: typeof globalThis.fetch
-  onSignedIn: (signedIn: SignedIn) => void
+  /** The person asked to be signed in: what they will need is got ready while the server is asked (0233). */
+  onSigningIn: () => void
+  /** Signed in: null once the page has moved on, or why it could not. */
+  onSignedIn: (signedIn: SignedIn) => Promise<string | null>
   focus?: boolean
   /** Prefixed to every route (DataClientOptions.base): `''`, the page's own origin, unless the live demo's build says otherwise. */
   base?: string
@@ -49,7 +52,7 @@ export function SignIn({ session, base = '', focus = false, ...rest }: SignInPro
  * `focus` takes the keyboard to the token when the question comes back after
  * Sign out, whose button went with the workspace it was on.
  */
-function TokenSignIn({ fetch, onSignedIn, focus, base }: Required<Omit<SignInProps, 'session'>>): ReactElement {
+function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<Omit<SignInProps, 'session'>>): ReactElement {
   const tokenField = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (focus) tokenField.current?.focus()
@@ -64,16 +67,14 @@ function TokenSignIn({ fetch, onSignedIn, focus, base }: Required<Omit<SignInPro
     if (asking) return
     setAsking(true)
     setRefusal(null)
+    onSigningIn()
     const held = token.trim()
     const client = createDataClient({ token: () => held, fetch, base })
     const menu = await client.forms()
+    if (menu.ok) setToken('')
+    const refused = menu.ok ? await onSignedIn({ client, menu: menu.value }) : menu.message
     setAsking(false)
-    if (!menu.ok) {
-      setRefusal(menu.message)
-      return
-    }
-    setToken('')
-    onSignedIn({ client, menu: menu.value })
+    setRefusal(refused)
   }
 
   return (

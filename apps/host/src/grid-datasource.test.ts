@@ -253,6 +253,42 @@ function datasource(client: ListClient, hooks: DatasourceHooks): ReturnType<type
   return createDatasource({ client, formId: 'pg-order', columns: COLUMNS, search: '', parent: null, filter: [], sort: [], hooks })
 }
 
+// No row is drawn before every lookup's names are here, and each column's
+// waited for the one before it: three lookups were three waits (0233)
+// (watched failing with one asked after the other: the first alone was).
+test("a page's lookups are named at once, and a name that does not come leaves its rows their tokens", async () => {
+  const asked: string[] = []
+  const answers: Array<() => void> = []
+  const client: ListClient = {
+    list: () =>
+      Promise.resolve({
+        ok: true,
+        value: { rows: [{ record: 'k1:1', version: '1', answers: { customer: 'k1:7', clerk: 'k1:8' } }], hasMore: false, next: null },
+      }),
+    resolve: (_formId, source, { tokens }) =>
+      new Promise((resolve) => {
+        asked.push(source)
+        answers.push(() =>
+          resolve(
+            source === 'staff'
+              ? { ok: false, status: 503, code: 'unavailable', message: 'The database cannot be reached.' }
+              : { ok: true, value: tokens.map((token) => ({ token, label: 'Muster AG' })) },
+          ),
+        )
+      }),
+  }
+  const lookup = (key: string, source: string): GridColumn => ({ key, label: key, sortable: false, source })
+  const columns = [lookup('customer', 'customers'), lookup('clerk', 'staff')]
+  const source = createDatasource({ client, formId: 'pg-order', columns, search: '', parent: null, filter: [], sort: [], hooks: told().hooks })
+  const first = block(0)
+  source.getRows(first.params)
+  await settled()
+  expect({ asked, got: first.got }).toEqual({ asked: ['customers', 'staff'], got: null })
+  for (const answer of answers.reverse()) answer()
+  await settled()
+  expect(first.got).toMatchObject({ rows: [{ labels: { customer: 'Muster AG' }, answers: { clerk: 'k1:8' } }] })
+})
+
 describe('the rows on screen while the next are asked for (0146)', () => {
   // Next rows asks the server before AG Grid is shown the page, so the rows
   // shown stay until it answers: the page asked for after the row the page

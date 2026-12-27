@@ -30,7 +30,7 @@ type Opened =
   | { entry: FormMenuEntry; state: 'open'; definition: PublishedForm; children: ChildForm[] }
 
 /**
- * The host page's workspace (0047), the chunk loaded after sign-in, AG Grid
+ * The host page's workspace (0047), a chunk loaded as the person signs in, AG Grid
  * with it: the Forms the person may read, and the open form in main. It
  * holds what spans forms -- the address, the layout, the renderer choice,
  * the shares of Side by side's split and Stacked's line, the density

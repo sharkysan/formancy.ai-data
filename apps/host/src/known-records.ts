@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DataClient, ListFilterTerm, LookupRow, PublishedForm } from '@formancy/data-client'
 import type { GridColumn, GridRow } from './grid-datasource.js'
+import { namesOf } from './names.js'
 
 /*
  * The records a grid has heard of, for each of its lookup fields (0135):
@@ -47,7 +48,15 @@ function withHeard(known: Known, field: string, rows: readonly LookupRow[]): Kno
 export function useKnownRecords(client: DataClient, formId: string, definition: PublishedForm, filter: readonly ListFilterTerm[]): KnownRecords {
   const sources = useMemo(() => sourcesOf(definition), [definition])
   const [known, setKnown] = useState<Known>(new Map())
-  const heard = useCallback((field: string, rows: readonly LookupRow[]) => setKnown((before) => withHeard(before, field, rows)), [])
+  const heard = useCallback(
+    (field: string, rows: readonly LookupRow[]) => {
+      // And by the forms opened over these rows, which then ask for none of them (0232).
+      const source = sources.get(field)
+      if (source !== undefined) namesOf(client, formId).heard(source, rows)
+      setKnown((before) => withHeard(before, field, rows))
+    },
+    [client, formId, sources],
+  )
 
   // The filter's records the page has no label for: a view's, a person's own view's.
   const unheard = filter.flatMap((term) => {
