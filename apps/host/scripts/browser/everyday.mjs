@@ -86,10 +86,10 @@ export function everydayJourney({ check }) {
         )
         check('the everyday page: beside the sidebar the window does not scroll', !wide || at.scrolls <= 0 ? null : `it scrolls ${String(at.scrolls)} pixels`)
         check(
-          'the everyday page: its bar lies over the list and the record both',
-          !wide || (Math.abs(at.short) <= 1 && Math.abs(at.under) <= 1)
+          'the everyday page: its bar lies over all there is, and the list is as wide',
+          !wide || (Math.abs(at.short) <= 1 && Math.abs((await lists(page)).short) <= 1)
             ? null
-            : `it is ${String(at.short)} pixels short, the record ${String(at.under)} below it`,
+            : `it is ${String(at.short)} pixels short, the list ${String((await lists(page)).short)}`,
         )
         await page.locator('#host-main').focus()
         let stops = 0
@@ -132,6 +132,13 @@ export function everydayJourney({ check }) {
           await grid(page).getByRole('gridcell').first().click()
           const form = page.getByRole('region', { name: 'React', exact: true }).getByRole('form')
           await form.waitFor(WITHIN)
+          const beside = await drawn(page)
+          check(
+            'the everyday page: its bar lies over the list and the record both',
+            page.viewportSize().width <= SIDEBAR || (Math.abs(beside.short) <= 1 && Math.abs(beside.under) <= 1)
+              ? null
+              : `it is ${String(beside.short)} pixels short, the record ${String(beside.under)} below it`,
+          )
           const customer = form.getByRole('combobox', { name: /^Customer/ })
           // Named in the frame after the one it is drawn in: the renderer asks its source once it is there.
           await until(async () => /^(?!k1:|\d+, \d+$)./.test(await customer.inputValue()), 'never').catch(() => undefined)

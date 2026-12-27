@@ -159,8 +159,10 @@ export function Workspace({
   )
 
   // Arriving: the form to open (0234) with the keyboard on its title, as
-  // when it is chosen, or the keyboard on the list of forms; and the entry the page arrived on marked as its own --
-  // an address it does not read written over.
+  // when it is chosen, or the keyboard on the list of forms; and the entry
+  // the page arrived on marked as its own -- an address it does not read
+  // written over. Leaving: a form still asked for is nobody's, neither to
+  // draw nor to come back to.
   useEffect(() => {
     if (first.form !== null) {
       formHeading.current?.focus()
@@ -168,6 +170,9 @@ export function Workspace({
     } else {
       formsHeading.current?.focus()
       write(placeRef.current, false)
+    }
+    return () => {
+      asking.current += 1
     }
     // Once, on arrival: what the address said when the person signed in.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs once on arrival, for what the address said when the person signed in

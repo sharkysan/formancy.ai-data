@@ -125,8 +125,9 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     await user.click(await formLink(engine.formId))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: `Order ${engine.formId}` })), { timeout: 15_000 })
     expect(screen.getByRole('main', { name: `Order ${engine.formId}` })).toBeTruthy()
+    // Asked for again: the list stood in main while no form was open, and stands beside it now (0234).
     expect(
-      within(nav)
+      within(screen.getByRole('navigation', { name: 'Forms' }))
         .getByRole('link', { name: `Order ${engine.formId}` })
         .getAttribute('aria-current'),
     ).toBe('page')
