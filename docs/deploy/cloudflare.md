@@ -359,7 +359,7 @@ ingress:
         audTag:
           - '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
   - hostname: app.example.com
-    path: '^(?:/v1/forms|/v1/forms/[^/]+|/v1/forms/[^/]+/actions/[^/]+/run|/v1/forms/[^/]+/lookups/[^/]+/query|/v1/forms/[^/]+/lookups/[^/]+/resolve|/v1/forms/[^/]+/records/check-lines|/v1/forms/[^/]+/records/create|/v1/forms/[^/]+/records/create-lines|/v1/forms/[^/]+/records/create-lines-answer|/v1/forms/[^/]+/records/delete|/v1/forms/[^/]+/records/delete-chosen|/v1/forms/[^/]+/records/export|/v1/forms/[^/]+/records/list|/v1/forms/[^/]+/records/read|/v1/forms/[^/]+/records/save|/v1/forms/[^/]+/records/supersede|/v1/forms/[^/]+/records/update|/v1/forms/[^/]+/records/update-chosen|/v1/forms/[^/]+/views/remove|/v1/forms/[^/]+/views/save)$'
+    path: '^(?:/v1/forms|/v1/forms/[^/]+|/v1/forms/[^/]+/actions/[^/]+/run|/v1/forms/[^/]+/lookups/[^/]+/query|/v1/forms/[^/]+/lookups/[^/]+/resolve|/v1/forms/[^/]+/records/check-lines|/v1/forms/[^/]+/records/count|/v1/forms/[^/]+/records/create|/v1/forms/[^/]+/records/create-lines|/v1/forms/[^/]+/records/create-lines-answer|/v1/forms/[^/]+/records/delete|/v1/forms/[^/]+/records/delete-chosen|/v1/forms/[^/]+/records/export|/v1/forms/[^/]+/records/list|/v1/forms/[^/]+/records/read|/v1/forms/[^/]+/records/save|/v1/forms/[^/]+/records/supersede|/v1/forms/[^/]+/records/update|/v1/forms/[^/]+/records/update-chosen|/v1/forms/[^/]+/views/remove|/v1/forms/[^/]+/views/save)$'
     service: http://web:8081
   - service: http_status:404
 ```
@@ -396,6 +396,7 @@ that does, so they hold either way:
 | `POST` | `/v1/forms/:id/lookups/:source/query` | runtime | behind Access | forwarded |
 | `POST` | `/v1/forms/:id/lookups/:source/resolve` | runtime | behind Access | forwarded |
 | `POST` | `/v1/forms/:id/records/check-lines` | runtime | behind Access | forwarded |
+| `POST` | `/v1/forms/:id/records/count` | runtime | behind Access | forwarded |
 | `POST` | `/v1/forms/:id/records/create` | runtime | behind Access | forwarded |
 | `POST` | `/v1/forms/:id/records/create-lines` | runtime | behind Access | forwarded |
 | `POST` | `/v1/forms/:id/records/create-lines-answer` | runtime | behind Access | forwarded |
@@ -421,7 +422,7 @@ that does, so they hold either way:
 The runtime door forwards a path only when it matches this pattern, which setup writes into the tunnel’s configuration and checks against cloudflared:
 
 ```text
-^(?:/v1/forms|/v1/forms/[^/]+|/v1/forms/[^/]+/actions/[^/]+/run|/v1/forms/[^/]+/lookups/[^/]+/query|/v1/forms/[^/]+/lookups/[^/]+/resolve|/v1/forms/[^/]+/records/check-lines|/v1/forms/[^/]+/records/create|/v1/forms/[^/]+/records/create-lines|/v1/forms/[^/]+/records/create-lines-answer|/v1/forms/[^/]+/records/delete|/v1/forms/[^/]+/records/delete-chosen|/v1/forms/[^/]+/records/export|/v1/forms/[^/]+/records/list|/v1/forms/[^/]+/records/read|/v1/forms/[^/]+/records/save|/v1/forms/[^/]+/records/supersede|/v1/forms/[^/]+/records/update|/v1/forms/[^/]+/records/update-chosen|/v1/forms/[^/]+/views/remove|/v1/forms/[^/]+/views/save)$
+^(?:/v1/forms|/v1/forms/[^/]+|/v1/forms/[^/]+/actions/[^/]+/run|/v1/forms/[^/]+/lookups/[^/]+/query|/v1/forms/[^/]+/lookups/[^/]+/resolve|/v1/forms/[^/]+/records/check-lines|/v1/forms/[^/]+/records/count|/v1/forms/[^/]+/records/create|/v1/forms/[^/]+/records/create-lines|/v1/forms/[^/]+/records/create-lines-answer|/v1/forms/[^/]+/records/delete|/v1/forms/[^/]+/records/delete-chosen|/v1/forms/[^/]+/records/export|/v1/forms/[^/]+/records/list|/v1/forms/[^/]+/records/read|/v1/forms/[^/]+/records/save|/v1/forms/[^/]+/records/supersede|/v1/forms/[^/]+/records/update|/v1/forms/[^/]+/records/update-chosen|/v1/forms/[^/]+/views/remove|/v1/forms/[^/]+/views/save)$
 ```
 
 <!-- end generated -->
@@ -666,6 +667,7 @@ pass  POST https://formancy.example.com/v1/forms/order/imports  Access answered 
 pass  POST https://formancy.example.com/v1/forms/order/lookups/customer/query  Access answered first
 pass  POST https://formancy.example.com/v1/forms/order/lookups/customer/resolve  Access answered first
 pass  POST https://formancy.example.com/v1/forms/order/records/check-lines  Access answered first
+pass  POST https://formancy.example.com/v1/forms/order/records/count  Access answered first
 pass  POST https://formancy.example.com/v1/forms/order/records/create  Access answered first
 pass  POST https://formancy.example.com/v1/forms/order/records/create-lines  Access answered first
 pass  POST https://formancy.example.com/v1/forms/order/records/create-lines-answer  Access answered first
@@ -688,7 +690,7 @@ pass  POST https://formancy.example.com/v1/forms/order/views/remove  Access answ
 pass  POST https://formancy.example.com/v1/forms/order/views/save  Access answered first
 pass  GET https://formancy.example.com/v1/whoami  Access answered first
 pass  GET http://formancy.example.com/studio/  redirected to HTTPS
-44 requests, 44 as expected, 0 not.
+45 requests, 45 as expected, 0 not.
 ```
 
 <!-- end generated -->

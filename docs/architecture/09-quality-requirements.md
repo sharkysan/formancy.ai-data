@@ -29,7 +29,8 @@ Formancy Data
 ├── Performance
 │   ├── rows read and round trips pinned, never a clock       ← 0034
 │   ├── a lookup stops when it is abandoned or late           ← 0061
-│   └── a page of records stops when it is abandoned          ← 0198
+│   ├── a page of records stops when it is abandoned          ← 0198
+│   └── a count reads no further than its bound               ← 0236
 ├── Operability
 │   ├── the guide runs as written from a clean checkout       ← 0032
 │   └── the image starts, or says which setting it needs
@@ -274,6 +275,11 @@ Formancy Data
   A page of records it abandons stops as well, held by the same server
   suite and each adapter's `list-limits.integration.test.ts`
   ([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
+  So does a count of them, which has the deadline too, 503 `count-timeout`,
+  and where nothing narrows the list reads no more of the sized table than
+  it counts, held by those and each adapter's
+  `lookups-sized.integration.test.ts`
+  ([0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
 - **Q32. The default lookup deadline, after a re-measurement.**
   `packages/data-performance/src/deadline.test.ts` fails until it equals the
   slowest lookup answer the committed results hold

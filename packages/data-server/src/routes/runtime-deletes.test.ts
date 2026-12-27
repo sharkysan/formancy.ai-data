@@ -179,6 +179,7 @@ function registry(): ConnectionRegistry {
       record: { values: { id: '7', tenant_id: '1', note: 'n' }, version: VERSION },
     }),
     list: refused('lists'),
+    count: refused('counts'),
     insert: refused('inserts'),
     update: refused('updates'),
     supersede: refused('changes from a date'),

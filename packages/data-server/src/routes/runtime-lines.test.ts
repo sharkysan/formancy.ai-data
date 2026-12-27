@@ -219,6 +219,7 @@ function registry(): ConnectionRegistry {
     },
     read: refused('read a record'),
     list: refused('list'),
+    count: refused('count'),
     insert: async (request) => {
       const values = new Map(request.values.map((value) => [value.name, value.value]))
       const title = String(values.get('title'))

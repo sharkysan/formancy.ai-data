@@ -1,4 +1,4 @@
-import { buildLookupConfig, encodeKeyToken, generateForm, listCursor, NEVER_STOPPED, planList, recordPage } from '@formancy/data-core'
+import { buildLookupConfig, COUNTED_TO, encodeKeyToken, generateForm, listCursor, NEVER_STOPPED, planCount, planList, recordPage } from '@formancy/data-core'
 import type { FormPolicy, LookupConfig, LookupResult, PolicyContext, RowFilters } from '@formancy/data-core'
 import type { PostgresFixture } from '@formancy/data-fixtures'
 import {
@@ -20,8 +20,8 @@ import { createPostgresLookups, createPostgresRecords, discoverPostgres } from '
 const NEVER = new AbortController().signal
 
 /**
- * What a lookup, and a page of records deep in key order (0108), cost
- * PostgreSQL on the sized `sales.customer` (0034): a
+ * What a lookup, a page of records deep in key order (0108) and a count of
+ * them (0236) cost PostgreSQL on the sized `sales.customer` (0034): a
  * million customers, a tenth of them the writer's tenant. Held without a
  * clock, by what the plan of each statement the adapter actually sent says:
  *
@@ -325,7 +325,7 @@ describe('a page of the sized customers deep in key order (0108)', () => {
     const after = listCursor(bindings.identity as string[], { tenant_id: String(deep.anchor.tenantId), customer_no: String(deep.anchor.customerNo) })
     const plan = planList(sales, bindings, POLICY, CLERK, { search: '', sort: [], parent: null, filter: [], after, limit: deep.size })
     if (!plan.ok) throw new Error(plan.message)
-    return { bindings, plan }
+    return { sales, bindings, plan }
   }
 
   // After a row, a page in key order is a range of the key's index from
@@ -356,5 +356,35 @@ describe('a page of the sized customers deep in key order (0108)', () => {
     // PostgreSQL 15's window reads one row past the page and its extra row, under either way (VERSION_FACTS.windowReadsAhead).
     const ahead = versionFact('windowReadsAhead', fixture.server) ? 1 : 0
     expect({ after: rowsRead(after).read, offset: rowsRead(atOffset).read }).toEqual({ after: deep.read.after + ahead, offset: deep.read.offset + ahead })
+  })
+
+  // A count stops with the last row it counts (0236), so what it reads is
+  // the bound where nothing narrows the list, however many rows the tenant
+  // has, and every row of the tenant where fewer match than the bound: no
+  // index serves a contains, and only the last row says there is no other.
+  // That is the cost the count's deadline is for. The rows are read in no
+  // order, so nothing is sorted for a number.
+  test('a count reads as many rows as it counts, and every row of the tenant where too few match', async () => {
+    const { sales, bindings } = await planned()
+    for (const [name, search, matched] of [
+      ['nothing narrowed', '', TENANT_ROWS],
+      ['a search many customers match', TERMS.common, sizedLookupPage(1, TERMS.common, 1).matched],
+      ['a search nobody matches', TERMS.absent, 0],
+    ] as const) {
+      const plan = planCount(sales, bindings, POLICY, CLERK, { search, parent: null, filter: [] })
+      if (!plan.ok) throw new Error(plan.message)
+      const started = performance.now()
+      const { answer, statement } = await capture(() => createPostgresRecords(writer).count(plan.request, COUNTED_TO, NEVER_STOPPED))
+      const ms = performance.now() - started
+      if (!answer.ok) throw new Error(answer.message)
+      const cost = await explain(statement, 'serial')
+      console.log(`a count, ${name}: ${String(answer.count)} in ${ms.toFixed(0)} ms, read ${String(rowsRead(cost).read)} by ${JSON.stringify(shape(cost))}`)
+      expect({ name, count: answer.count }).toEqual({ name, count: Math.min(matched, COUNTED_TO) })
+      for (const scan of customerScans(cost)) expect(scan['Actual Loops'], 'a scan on customer ran more than once').toBe(1)
+      expect(nodes(cost.Plan).map((node) => node['Node Type'])).not.toContain('Sort')
+      if (search === '') expect(rowsRead(cost).read).toBe(COUNTED_TO)
+      else expect(rowsRead(cost).read).toBeLessThanOrEqual(TENANT_ROWS)
+      if (matched < COUNTED_TO) expect(rowsRead(cost).read).toBe(TENANT_ROWS)
+    }
   })
 })

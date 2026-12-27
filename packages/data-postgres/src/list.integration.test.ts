@@ -1,6 +1,7 @@
 import {
   browsePage,
   browseRelations,
+  COUNTED_TO,
   cursorRefusal,
   driftRefusal,
   exportColumns,
@@ -12,6 +13,7 @@ import {
   listTerms,
   NEVER_STOPPED,
   planBrowse,
+  planCount,
   planList,
   planRead,
   recordPage,
@@ -32,6 +34,7 @@ import type {
   ObjectRef,
   PolicyContext,
   RecordAdapter,
+  RecordCountQuery,
   RecordList,
   RecordListQuery,
 } from '@formancy/data-core'
@@ -223,6 +226,8 @@ async function listed(
   return { ...recordPage(bindings, plan, outcome.rows), outcome }
 }
 
+/** Tenant 1's customers in key order, by customer_no. */
+const KEYS: readonly string[] = LIST_PARITY.read.customers
 /** The customer numbers of a page, in its order. */
 const numbers = (page: RecordList): string[] => page.rows.map((row) => String(row.answers['customer_no']))
 /** The line tokens of a page, in its order. */
@@ -352,6 +357,71 @@ describe('a page after a row', covers('postgres', listCase('after')), () => {
       rows: 0,
       refused: LIST_PARITY.after.theirs.refused,
     })
+  })
+})
+
+describe('a page at a place', covers('postgres', listCase('place')), () => {
+  // A page turned to by its number is the one Next would reach (0236): the
+  // same rows, from anywhere in the list, with nothing past its end. An
+  // offset off by one would show a row of the page before again, or skip
+  // one, and no single page would show it.
+  test('is the page a walk reaches there, and goes on by its cursor', async () => {
+    const { pages, size } = LIST_PARITY.place
+    for (const { skip, keys, hasMore } of pages) {
+      const page = await listed(customers, CUSTOMER_POLICY, { skip, limit: size })
+      expect({ skip, keys: numbers(page), hasMore: page.hasMore }).toEqual({ skip, keys: [...keys], hasMore })
+      if (page.next !== null) expect(numbers(await listed(customers, CUSTOMER_POLICY, { after: page.next, limit: size }))).toEqual(KEYS.slice(skip + size))
+    }
+  })
+
+  // The place is one of the order the person chose, NULLs and ties
+  // included: under any other, page 3 turned to and page 3 walked to would
+  // hold different rows.
+  test('is a place in the order the list has', async () => {
+    for (const sort of LIST_PARITY.after.sorts) {
+      const whole = numbers(await listed(customers, CUSTOMER_POLICY, { sort: [...sort] }))
+      for (let skip = 1; skip < whole.length; skip += 2) {
+        const page = await listed(customers, CUSTOMER_POLICY, { sort: [...sort], skip, limit: 2 })
+        expect(numbers(page), JSON.stringify({ sort, skip })).toEqual(whole.slice(skip, skip + 2))
+      }
+    }
+  })
+})
+
+describe('a count', covers('postgres', listCase('count')), () => {
+  /** What `planCount` plans for Clara, counted by the adapter to `atMost`. */
+  async function counted(bindings: FormBindings, policy: FormPolicy, change: Partial<RecordCountQuery>, atMost = COUNTED_TO): Promise<number> {
+    const plan = planCount(snapshot, bindings, policy, CLARA, { search: '', parent: null, filter: [], ...change })
+    if (!plan.ok) throw new Error(`expected a count, got ${plan.code}: ${plan.message}`)
+    const outcome = await records.count(plan.request, atMost, NEVER_STOPPED)
+    if (!outcome.ok) throw new Error(`expected a count, got ${outcome.code}: ${outcome.message}`)
+    // The table it was decided over is its own statement's, as a page's is (0041).
+    expect({ ok: true, described: outcome.described }).toEqual(await records.describe(bindings.root))
+    return outcome.count
+  }
+
+  // "Of 7" over a list that shows six is worse than no number: the count
+  // stands under the tenant's filter, a line's through, its parent and what
+  // the person typed, exactly as the pages do, or it says how many rows of
+  // somebody else's there are.
+  test('is how many rows the pages show', async () => {
+    for (const [change, expected] of LIST_PARITY.count.customers) {
+      const query = structuredClone(change) as unknown as Partial<RecordCountQuery>
+      expect({ change, count: await counted(customers, CUSTOMER_POLICY, query) }).toEqual({ change, count: expected })
+      expect((await listed(customers, CUSTOMER_POLICY, query)).rows, JSON.stringify(change)).toHaveLength(expected)
+    }
+    for (const [order, expected] of LIST_PARITY.count.lines) {
+      const parent = order === null ? null : { field: 'order', record: `k1:${order}` }
+      expect({ order, count: await counted(lines, LINE_POLICY, { parent }) }).toEqual({ order, count: expected })
+      expect((await listed(lines, LINE_POLICY, { parent })).rows, String(order)).toHaveLength(expected)
+    }
+  })
+
+  // The statement stops where it is told to: told one past a bound, the
+  // server knows there are more without reading them.
+  test('counts no further than it is asked to', async () => {
+    for (const [atMost, expected] of LIST_PARITY.count.atMost)
+      expect({ atMost, count: await counted(customers, CUSTOMER_POLICY, {}, atMost) }).toEqual({ atMost, count: expected })
   })
 })
 

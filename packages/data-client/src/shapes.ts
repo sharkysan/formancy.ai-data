@@ -11,6 +11,7 @@ import type {
   LookupRow,
   OwnViews,
   PublishedForm,
+  RecordCount,
   RecordDeleted,
   RecordList,
 } from '@formancy/data-core'
@@ -379,6 +380,11 @@ export function isRecordList(body: unknown): body is RecordList {
   if (!isRecord(body) || !Array.isArray(body['rows']) || !body['rows'].every(isFormRecord) || typeof body['hasMore'] !== 'boolean') return false
   // A cursor exactly when more follow (0108): a page from a server that pages by offset has none, and a host could never ask for the next.
   return body['hasMore'] ? typeof body['next'] === 'string' && body['next'] !== '' : body['next'] === null
+}
+
+/** A count (0236): a whole number, and whether there are more than it. */
+export function isRecordCount(body: unknown): body is RecordCount {
+  return isRecord(body) && Number.isInteger(body['count']) && (body['count'] as number) >= 0 && typeof body['more'] === 'boolean'
 }
 
 export function isLookupResult(body: unknown): body is LookupResult {

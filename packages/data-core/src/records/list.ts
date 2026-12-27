@@ -400,7 +400,13 @@ export function planList(snapshot: MetadataSnapshot, bindings: FormBindings, pol
  * person is told a number exactly where they are shown the rows, and it is
  * the number of those rows.
  */
-export function planCount(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy, context: PolicyContext, query: RecordCountQuery): PlannedList {
+export function planCount(
+  snapshot: MetadataSnapshot,
+  bindings: FormBindings,
+  policy: FormPolicy,
+  context: PolicyContext,
+  query: RecordCountQuery,
+): PlannedList {
   return planList(snapshot, bindings, policy, context, { ...query, sort: [], after: null, limit: LIST_PAGE_SIZE })
 }
 

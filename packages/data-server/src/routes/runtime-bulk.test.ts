@@ -146,6 +146,7 @@ function registry(): ConnectionRegistry {
     },
     read: refused('reads'),
     list: refused('lists'),
+    count: refused('counts'),
     insert: refused('inserts'),
     update: refused('updates'),
     supersede: refused('changes from a date'),

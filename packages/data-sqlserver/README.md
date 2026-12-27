@@ -404,7 +404,11 @@ request is abandoned
 ([0198](../../docs/decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)),
 on the pool the writes use, held by `list-limits.integration.test.ts`. The
 server gives it no deadline, so mssql's 15 seconds are what ends a page
-somebody waits for.
+somebody waits for. `records.count` stops the same way: one statement,
+`TOP` in a derived table, that counts the rows of a list to the number it
+is given and no further, beside the table's description
+([0236](../../docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
+
 How long a stop takes was measured once, on 2026-10-14, not held by a
 test: 30 searches waiting on that lock, after one warm-up, on an i9-10900K
 Windows 11 workstation under Docker 28.3.3, the 2022 image

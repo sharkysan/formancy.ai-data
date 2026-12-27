@@ -534,8 +534,12 @@ is shown to the second and a time to the minute on both engines
 ([0040](../decisions/0040-instants-and-times-are-read-to-the-shape-and-an-unedited-one-is-never-written.md)).
 Lookup labels are not unique and not localised, and a key too long for a
 token, or a boolean, time or timestamp key, cannot be offered as a lookup
-(0012, 0028). A list has no total and is walked a page at a time, never
-jumped to; a page continues after where its row is now, so that row edited
+(0012, 0028). A list is counted to ten thousand rows and no further, and a
+page is asked for by its place within them and not past them, where a row
+stored or deleted before it since moves what it holds
+([0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md));
+the host page asks for neither yet, and walks its lists. A page continues
+after where its row is now, so that row edited
 between two pages in a sorted column moves the next page with it, and that
 row deleted starts the grid again at its first page
 ([0108](../decisions/0108-a-forms-list-pages-after-the-last-row-it-showed-found-again-by-its-key.md)).
@@ -1056,7 +1060,9 @@ the same moment can both succeed (0065). A page of records stops when its
 request is abandoned and has no deadline while somebody waits for it, and
 PostgreSQL's lists have a client of their own, the fourth pool per
 allowlisted database
-([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)). A file of records is refused past
+([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md)).
+A count of a list runs on that client too, so many slow ones make pages
+wait, for the lookups' deadline at most (0236). A file of records is refused past
 16 MiB or 30 s, a budget and a derivation from nginx's default read
 timeout, and one is made at a time per allowlisted connection in each
 process; on PostgreSQL a page past nginx's 60 s gets the person a 504

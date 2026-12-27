@@ -132,7 +132,9 @@ function skipOf(skip: unknown, after: string | null): { ok: true; skip: number }
 export function validateListQuery(query: unknown): ListQueryCheck {
   if (!isRecord(query)) return malformed('A list query is an object.')
   if (others(query, LIST_PROPERTIES).length > 0)
-    return malformed('A list query has a search, a sort, a parent, a filter, a cursor to continue after or a number of rows to skip, and a limit, and nothing else.')
+    return malformed(
+      'A list query has a search, a sort, a parent, a filter, a cursor to continue after or a number of rows to skip, and a limit, and nothing else.',
+    )
   const selected = selection(query)
   if (!selected.ok) return selected
   const after = afterOf(query['after'])

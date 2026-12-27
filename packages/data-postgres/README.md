@@ -522,7 +522,10 @@ is not READ COMMITTED, where a page is asked again behind the table's lock
 (0041), the cancel ends whichever statement of that transaction is running,
 and the transaction rolls back. `NEVER_STOPPED`, from
 `@formancy/data-core`, is the signal of a caller that never gives up.
-`list-limits.integration.test.ts` holds each.
+`list-limits.integration.test.ts` holds each. `records.count` runs and stops
+the same way: one statement that counts the rows of a list to the number it
+is given and no further, with no order, beside the table's description
+([0236](../../docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
 
 Measured on 2026-10-14 by a throwaway copy of `lookups-limits.integration.test.ts`
 on a Windows 11 workstation (Intel i9-10900K, Docker 28.3.3, Node 24.21.0)

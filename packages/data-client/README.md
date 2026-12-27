@@ -46,7 +46,8 @@ only for an abort the caller asked for, with the AbortError it raised.
 | `forms(signal?)` | `GET /v1/forms` → `{ forms: [{ id, title, operations, children }] }` |
 | `form(formId)` | `GET /v1/forms/:id` → `{ form, operations, readable, list, deleting, copied, versions, writable, moves, opens, together, actions, bulk }` |
 | `read(formId, record)` | `POST /v1/forms/:id/records/read` |
-| `list(formId, query?, signal?)` | `POST /v1/forms/:id/records/list` → `{ rows, hasMore }` |
+| `list(formId, query?, signal?)` | `POST /v1/forms/:id/records/list` → `{ rows, hasMore, next }` |
+| `count(formId, query?, signal?)` | `POST /v1/forms/:id/records/count` → `{ count, more }`: how many records `list` pages through, exact up to `COUNT_BOUND` (0236) |
 | `exportRecords(formId, query?, signal?)` | `POST /v1/forms/:id/records/export` → `{ file, name }`, a `Blob` of CSV and `<form id>.csv` |
 | `create(formId, answers)` | `POST /v1/forms/:id/records/create` |
 | `update(formId, { record, version, answers })` | `POST /v1/forms/:id/records/update` |
@@ -116,12 +117,18 @@ but a date. So is a list without `views`, as from a server older than
 views, or with a view a page could not send: no name, a condition with no
 field or an operator data-core does not name, a direction other than `asc`
 or `desc`, or a `default` other than `true`. `list` sends exactly `search`, `sort`, `parent`,
-`filter`, `after` and `limit` in a POST body, each left out the server's
+`filter`, `after`, `skip` and `limit` in a POST body, each left out the server's
 default, so the search and a filter's values are in no URL. A page
 answers `next`, the cursor of its last row when more follow, which the
 page after it is asked for as `after` (0108); a page without one, from a
 server older than that, is `unexpected`, and a page after a row that is
-gone is refused `cursor-gone`, the first page being where to start again. `filter` is a
+gone is refused `cursor-gone`: ask for it by its place, or start again at
+the first page. `skip` is that place, how many rows come before the page,
+up to `COUNT_BOUND` and never beside `after`
+([0236](../../docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
+`count` sends `search`, `parent` and `filter` alone and answers how many
+records the pages hold; ask it once for a list whose first page has more,
+and leave the page as it is where the count is refused `count-timeout`. `filter` is a
 list of `{ field, op, … }`, each field once, every condition holding:
 `{ op: 'equals', value }`, `{ op: 'any-of', values }` for one of several
 (0206), at most `ANY_OF_MAX_VALUES` in the whole filter,

@@ -277,10 +277,14 @@ function registry(): ConnectionRegistry {
       const described = description(request.target.table)
       return described.ok ? { ok: true, described: described.described, record: { values: outcome.values, version: outcome.version } } : described
     },
-    // Lists are runtime-lists.test.ts's; here the port only has to be whole.
+    // Lists are runtime-lists.test.ts's and counts runtime-counts.test.ts's; here the port only has to be whole.
     list: async (request) => {
       const described = description(request.target.table)
       return described.ok ? { ok: true, described: described.described, rows: [], after: null } : described
+    },
+    count: async (request) => {
+      const described = description(request.target.table)
+      return described.ok ? { ok: true, described: described.described, count: 0 } : described
     },
     insert: async (request) => {
       calls.inserts.push(request)

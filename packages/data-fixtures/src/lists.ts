@@ -87,6 +87,17 @@ const KEY_ORDER = ['1001', '2001', '2002', '2003', '2004', '2005', '2006']
  *   once that row is deleted, has no place to start and is refused; so is
  *   one after tenant 2's customer, which tenant 1 may not read, though it
  *   is there.
+ * - `place`: a page asked for by how many rows come before it (0236) is the
+ *   one a walk reaches there: the pages of `pages`, one that starts within
+ *   one of them, the last row alone, and none past it -- and under each of
+ *   `after`'s orders the rows at that place of the one page of every row.
+ *   It goes on by its `next`, as a page after a row does.
+ * - `count`: how many rows a list holds (0236) is how many its pages show:
+ *   tenant 1's customers with nothing narrowed and under a search and a
+ *   filter; its lines, of its orders alone, and of one order; and none of
+ *   tenant 2's order. Counted to `atMost`, it is that and no more, so one
+ *   past a bound says there are more. It carries the table as `describe`
+ *   reads it, as a page does.
  * - `collated`: a table the suite creates, whose `label` is a varchar under
  *   the database's collation -- SQL_Latin1_General_CP1_CI_AS on SQL Server,
  *   which orders a varchar by that collation's own rules and an nvarchar
@@ -149,6 +160,40 @@ export const LIST_PARITY = {
     gone: { first: ['1001', '1500'], refused: 'cursor-gone' },
     /** Tenant 2's customer 1001, `tenant_id` and `customer_no`: there, and not one tenant 1 may read. */
     theirs: { key: ['2', '1001'], refused: 'cursor-gone' },
+  },
+  place: {
+    size: 3,
+    /** How many rows come before the page, its customers, and whether more follow. */
+    pages: [
+      { skip: 3, keys: KEY_ORDER.slice(3, 6), hasMore: true },
+      { skip: 5, keys: KEY_ORDER.slice(5), hasMore: false },
+      { skip: 6, keys: ['2006'], hasMore: false },
+      { skip: 7, keys: [], hasMore: false },
+    ],
+  },
+  count: {
+    /** What tenant 1's customers are narrowed by, and how many are left. */
+    customers: [
+      [{}, 7],
+      [{ search: '%' }, 1],
+      [{ search: 'trading' }, 2],
+      [{ filter: [{ field: 'credit_limit', op: 'null' }] }, 2],
+      [{ search: 'trading', filter: [{ field: 'credit_limit', op: 'range', from: '0', to: null }] }, 1],
+      [{ search: 'nobody is called this' }, 0],
+    ],
+    /** The order tenant 1's lines are narrowed to, or null, and how many are left. */
+    lines: [
+      [null, 3],
+      [SECOND, 2],
+      [THEIRS, 0],
+    ],
+    /** What seven customers are counted to, and what comes of it. */
+    atMost: [
+      [1, 1],
+      [6, 6],
+      [7, 7],
+      [8, 7],
+    ],
   },
   collated: {
     /** `code`, `label`: hyphens, an apostrophe, a space and a capital, which a word sort and a string sort place apart. */

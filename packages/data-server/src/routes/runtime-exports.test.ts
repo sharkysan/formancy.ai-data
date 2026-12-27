@@ -255,6 +255,9 @@ function registry(): ConnectionRegistry {
       const answered = await beforePage(request, signal)
       return answered ?? pageOf(request)
     },
+    count: async () => {
+      throw new Error('an export never counts')
+    },
     insert: async () => {
       throw new Error('an export never inserts')
     },

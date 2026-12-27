@@ -1,4 +1,4 @@
-import { buildLookupConfig, encodeKeyToken, generateForm, listCursor, NEVER_STOPPED, planList, recordPage } from '@formancy/data-core'
+import { buildLookupConfig, COUNTED_TO, encodeKeyToken, generateForm, listCursor, NEVER_STOPPED, planCount, planList, recordPage } from '@formancy/data-core'
 import type { FormPolicy, LookupConfig, LookupResult, PolicyContext, RowFilters } from '@formancy/data-core'
 import type { SqlServerFixture } from '@formancy/data-fixtures'
 import { loadSizedCustomers, sizedListPage, sizedLookupPage, sizedResolveKeys, sizedRowsRead, sizedTerms, startSqlServerFixture } from '@formancy/data-fixtures'
@@ -8,8 +8,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { connectSqlServer, createSqlServerLookups, createSqlServerRecords, discoverSqlServer } from './index.js'
 
 /**
- * What a lookup, and a page of records deep in key order (0108), cost SQL
- * Server on the sized `sales.customer` (0034): a
+ * What a lookup, a page of records deep in key order (0108) and a count of
+ * them (0236) cost SQL Server on the sized `sales.customer` (0034): a
  * million customers, a tenth of them the writer's tenant. Held without a
  * clock, by the actual plan of each statement the adapter ran as the writer,
  * through a pool `connectSqlServer` opened (0025):
@@ -277,14 +277,8 @@ describe('a page of the sized customers deep in key order (0108)', () => {
     lookups: { country: [] },
   }
 
-  // After a row, a page in key order is a seek of the key's clustered index
-  // from that row: the row found by its key, then the page and its extra
-  // row -- whatever the page's depth. The same request at the offset that
-  // reaches the same page, as a list was paged before 0108, reads every row
-  // of the tenant before it and discards them. Watched failing with the
-  // tenant compared in the seek too: the page read the tenant's rows from
-  // the first to the anchor, as the offset does.
-  test('reads the row it continues after and the page, where the offset reads every row before it', async () => {
+  /** The customer form a deployment generates, over what discovery reports. */
+  const generated = async () => {
     const sales = await discoverSqlServer(owner, { schemas: ['sales'] })
     const { bindings } = generateForm(sales, {
       connection: 'test',
@@ -294,6 +288,18 @@ describe('a page of the sized customers deep in key order (0108)', () => {
       lookups: [{ foreignKey: 'fk_customer_country', display: ['name'] }],
       pinned: ['tenant_id'],
     })
+    return { sales, bindings }
+  }
+
+  // After a row, a page in key order is a seek of the key's clustered index
+  // from that row: the row found by its key, then the page and its extra
+  // row -- whatever the page's depth. The same request at the offset that
+  // reaches the same page, as a list was paged before 0108, reads every row
+  // of the tenant before it and discards them. Watched failing with the
+  // tenant compared in the seek too: the page read the tenant's rows from
+  // the first to the anchor, as the offset does.
+  test('reads the row it continues after and the page, where the offset reads every row before it', async () => {
+    const { sales, bindings } = await generated()
     const after = listCursor(bindings.identity as string[], { tenant_id: String(deep.anchor.tenantId), customer_no: String(deep.anchor.customerNo) })
     const plan = planList(sales, bindings, POLICY, CLERK, { search: '', sort: [], parent: null, filter: [], after, limit: deep.size })
     if (!plan.ok) throw new Error(plan.message)
@@ -312,5 +318,41 @@ describe('a page of the sized customers deep in key order (0108)', () => {
     )
     expect({ after: keyset.read, offset: offset.read }).toEqual(deep.read)
     expect(keyset.access).toEqual(['Clustered Index Seek'])
+  })
+
+  // A count stops with the last row it counts (0236), so what it reads is
+  // about the bound where nothing narrows the list, however many rows the
+  // tenant has, and every row of the tenant where fewer match than the
+  // bound: no index serves a contains, and only the last row says there is
+  // no other. That is the cost the count's deadline is for.
+  test('a count reads about as many rows as it counts, and every row of the tenant where too few match', async () => {
+    const { sales, bindings } = await generated()
+    for (const [name, search, matched] of [
+      ['nothing narrowed', '', TENANT_ROWS],
+      ['a search many customers match', TERMS.common, sizedLookupPage(1, TERMS.common, 1).matched],
+      ['a search nobody matches', TERMS.absent, 0],
+    ] as const) {
+      const plan = planCount(sales, bindings, POLICY, CLERK, { search, parent: null, filter: [] })
+      if (!plan.ok) throw new Error(plan.message)
+      let ms = Number.NaN
+      const cost = await costOf(async () => {
+        const started = performance.now()
+        const answer = await createSqlServerRecords(writer).count(plan.request, COUNTED_TO, NEVER_STOPPED)
+        ms = performance.now() - started
+        return answer
+      })
+      if (!cost.answer.ok) throw new Error(cost.answer.message)
+      console.log(
+        `a count, ${name}: ${String(cost.answer.count)} in ${ms.toFixed(0)} ms, read ${String(cost.read)} by ${JSON.stringify(cost.access)} at degree ${cost.dop}`,
+      )
+      expect({ name, count: cost.answer.count }).toEqual({ name, count: Math.min(matched, COUNTED_TO) })
+      expect(cost.access).toEqual(['Clustered Index Seek'])
+      if (search === '') {
+        expect(cost.read).toBeGreaterThanOrEqual(COUNTED_TO)
+        // Threads of a parallel plan read a little past the last row counted.
+        expect(cost.read).toBeLessThan(2 * COUNTED_TO)
+      } else expect(cost.read).toBeLessThanOrEqual(TENANT_ROWS)
+      if (matched < COUNTED_TO) expect(cost.read).toBe(TENANT_ROWS)
+    }
   })
 })

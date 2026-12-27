@@ -1,7 +1,7 @@
 /*
  * The browser's side of Formancy Data's runtime plane (0029): a client of the
  * forms a person may read (0045), a published form's records -- one by its
- * token, or a page at a time (0044), or every page as one CSV file (0079),
+ * token, or a page at a time (0044), counted up to a bound (0236), or every page as one CSV file (0079),
  * created, updated and deleted (0050), the chosen records of a page deleted
  * (0173) or changed (0175) each on its own -- and the views a person keeps of a
  * form (0126), a record saved with the rows of its together children in
@@ -87,6 +87,8 @@ export type {
   OwnViews,
   PublishedForm,
   RangeExclusive,
+  RecordCount,
+  RecordCountQuery,
   RecordDeleted,
   RecordExportQuery,
   RecordList,
@@ -104,6 +106,7 @@ export {
   ANY_OF_MAX_VALUES,
   completeFilterLine,
   conditionText,
+  COUNT_BOUND,
   csvHeader,
   csvRecord,
   EXPORT_MAX_BYTES,

@@ -143,6 +143,7 @@ function registry(): ConnectionRegistry {
     },
     // Lists are runtime-lists.test.ts's; here the port only has to be whole.
     list: async () => ({ ok: true, described, rows: [], after: null }),
+    count: async () => ({ ok: true, described, count: 0 }),
     insert: async (request) => {
       calls.inserts.push(request)
       return { ok: true, values: { ...STORED }, version: VERSION }

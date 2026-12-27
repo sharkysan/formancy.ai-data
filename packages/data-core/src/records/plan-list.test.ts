@@ -4,8 +4,9 @@ import type { ColumnMeta, NormalizedType, ObjectMeta } from '../metadata.js'
 import type { FormPolicy } from '../policy/types.js'
 import { unscopedLookups } from '../policy/through.js'
 import { validatePolicy } from '../policy/validate.js'
+import { COUNT_BOUND } from '../runtime.js'
 import type { RecordListQuery } from '../runtime.js'
-import { CURSOR_GONE, cursorRefusal, listable, listColumns, planList, recordPage } from './list.js'
+import { COUNTED_TO, CURSOR_GONE, cursorRefusal, listable, listColumns, planCount, planList, recordCount, recordPage } from './list.js'
 import { listTerms } from './list-terms.js'
 import { planRead } from './plan.js'
 import type { DescribedTable } from './types.js'
@@ -843,5 +844,43 @@ describe('a page after a cursor', () => {
     expect(cursorRefusal({ ok: true, described, rows: [], after: 'gone' })).toEqual({ ok: false, code: 'cursor-gone', message: CURSOR_GONE })
     expect(cursorRefusal({ ok: true, described, rows: [], after: 'found' })).toBeUndefined()
     expect(cursorRefusal({ ok: true, described, rows: [], after: null })).toBeUndefined()
+  })
+})
+
+describe('a page at a place, and a count (0236)', () => {
+  // The place is the port's offset, of the one order the pages have: under
+  // another order, page 3 turned to would not be the page two after the
+  // first.
+  test('a page at a place is the same list, that many rows on', () => {
+    const sort = [{ field: 'status', direction: 'desc' as const }]
+    const first = planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query({ sort }))
+    const third = planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query({ sort, skip: 100 }))
+    if (!first.ok || !third.ok) throw new Error('expected both to plan')
+    expect(first.request.offset).toBe(0)
+    expect(third).toEqual({ ...first, request: { ...first.request, offset: 100 } })
+  })
+
+  // What decides which rows a list holds decides which are counted: one
+  // left out of a count's request is a number of rows the pages do not
+  // show, a filter of the policy's among them.
+  test('a count is planned as the list it counts, and refused as that list is', () => {
+    const narrowed = { search: 'Muster', parent: null, filter: [{ field: 'status', op: 'equals' as const, value: 'open' }] }
+    const count = planCount(PG, PG_ORDER, ORDER_POLICY, CLERK, narrowed)
+    expect(count).toEqual(planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query(narrowed)))
+    expect(count).toMatchObject({ ok: true, request: { filters: TENANT_ONE } })
+    expect(planCount(PG, PG_ORDER, ORDER_POLICY, INTAKE, { search: '', parent: null, filter: [] })).toMatchObject({ ok: false, code: 'operation-denied' })
+  })
+
+  // Counted to the bound and no further, a list of exactly the bound and
+  // one of a million would answer alike: the one row past it tells them
+  // apart.
+  test('a count is exact up to the bound, and says there are more past it', () => {
+    expect(COUNTED_TO).toBe(COUNT_BOUND + 1)
+    expect([0, 1, COUNT_BOUND, COUNTED_TO].map(recordCount)).toEqual([
+      { count: 0, more: false },
+      { count: 1, more: false },
+      { count: COUNT_BOUND, more: false },
+      { count: COUNT_BOUND, more: true },
+    ])
   })
 })
