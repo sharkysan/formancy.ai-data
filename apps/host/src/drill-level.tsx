@@ -110,7 +110,7 @@ export function DrillLevel({
     [sessions, owner, title],
   )
   useRegistered(entries)
-  const opening = useOpening({ client, formId, owner, sessions })
+  const opening = useOpening({ client, formId, form: definition.form, owner, sessions })
   const canDelete = menu.operations.includes('delete') && definition.operations.includes('delete') && definition.deleting !== null
   const removal = useDeleteFlow({
     client,

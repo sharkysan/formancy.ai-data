@@ -1,7 +1,9 @@
 import { useRef } from 'react'
 import type { DataClient, FormRecord, Outcome } from '@formancy/data-client'
+import type { FormSchema } from '@formancy/spec'
 import { useGuardContext } from './guard.js'
 import type { LeaveRequest } from './leave.js'
+import { readNamed } from './names.js'
 import type { SaveResult, Session, SessionState } from './session.js'
 
 /*
@@ -76,7 +78,20 @@ export interface Opening {
   answered(result: SaveResult, from: Session, opened: (opened: Opened) => void): void
 }
 
-export function useOpening({ client, formId, owner, sessions }: { client: DataClient; formId: string; owner: string; sessions: readonly Session[] }): Opening {
+export function useOpening({
+  client,
+  formId,
+  form,
+  owner,
+  sessions,
+}: {
+  client: DataClient
+  formId: string
+  /** The published form, whose lookups' records are named before one opens (0232). */
+  form: FormSchema
+  owner: string
+  sessions: readonly Session[]
+}): Opening {
   const guard = useGuardContext()
   // How many times the detail has been asked to show something else: an
   // answer for an earlier request is not the person's latest.
@@ -92,7 +107,7 @@ export function useOpening({ client, formId, owner, sessions }: { client: DataCl
   ): void {
     asked.current += 1
     const mine = asked.current
-    void client.read(formId, token).then((answer) => {
+    void readNamed(client, formId, form, token).then((answer) => {
       if (asked.current !== mine || guard.waiting()) return
       openAnswer(request, token, answer, discarded, then, as, follows)
     })
@@ -100,7 +115,7 @@ export function useOpening({ client, formId, owner, sessions }: { client: DataCl
 
   function readAgain(request: LeaveRequest, token: string, then: ReadHandlers & { dropped: () => void }): void {
     const mine = asked.current
-    void client.read(formId, token).then((answer) => {
+    void readNamed(client, formId, form, token).then((answer) => {
       guard.afterWaiting(() => {
         if (asked.current !== mine || sessions[0]?.state().record !== token) then.dropped()
         else openAnswer(request, token, answer, false, then, undefined, undefined, then.dropped)

@@ -19,6 +19,11 @@ which are kept unchanged under a heading of their own below it (0171).
   a form on its way has its title in place over a list's empty lines, and the live demo's
   pressed button turns a ring. The page was white for a second and more. In a narrow window
   the demo no longer leaves a band of nothing between the forms and the page.
+- **A record opened on the host page has its lookups' names at once**
+  ([0232](docs/decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)):
+  the form is told what the list beside it calls a customer and asks for nothing the list has
+  said. It showed the key a program sends, `k1:1,1001`, until the name came. A name not heard
+  yet is waited for, a second at most, and a record without one says its key, "1, 1001".
 - **A release asks npm to take its own identity in the token's place**
   ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
   and says for which packages npm does not. The token stays until one release has gone out

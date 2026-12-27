@@ -756,6 +756,10 @@ needs a token types it from the key by an example; two composite keys that
 hold commas can read the same, and what a sentence written later calls a
 record is held by review
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
+A form over a record shows its lookups' tokens for the one frame before its
+renderer asks for their names, and a record somebody else renamed keeps the
+name the list shows until that is read again
+([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)).
 A record is never in the page's address, and a reload or a closed tab does
 not ask before leaving unsaved work
 ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).

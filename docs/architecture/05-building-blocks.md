@@ -633,6 +633,8 @@ a list nothing matches
 `src/known-records.ts` the records a grid has heard of, by which the line,
 the chips and the panels say a lookup's condition
 ([0135](../decisions/0135-a-lookup-field-filters-by-the-record-it-refers-to.md)),
+and `src/names.ts` keeps for the forms opened over them
+([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)),
 `src/cell-example.tsx` a cell's value kept as its column's condition
 ([0133](../decisions/0133-a-cell-filters-by-its-value.md)),
 and `src/use-header-filters.ts` a grid's side of the headers and the cells

@@ -6367,7 +6367,7 @@
       ]
     },
     "0218": {
-      "reviewed": "sha256:dacd48921efd72f7e92223004f22e86ff8d1f529e8d9319df57ac27fc26ded1c",
+      "reviewed": "sha256:95d0d1f531a340065175d85db53ac8e2764ddc23e755244106895a4e8d73e44e",
       "limitations": [
         {
           "area": "host",
@@ -6543,6 +6543,16 @@
           "area": "host",
           "says": "The first time a form is opened after a server has slept, the host page waits for the server to look at the form's tables, a second and more on the live demo, and says so in the list's place.",
           "heldBy": "apps/host/src/form-opening.test.tsx"
+        }
+      ]
+    },
+    "0232": {
+      "reviewed": "sha256:ecb4e83594a1dbed4b97569c07e1a4721841b653fd091bc2df2deac5437d22be",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A record somebody else has renamed keeps the name the host page's list shows, in the list and in a form opened from it, until the list is read again.",
+          "heldBy": "apps/host/src/names.test.ts"
         }
       ]
     }

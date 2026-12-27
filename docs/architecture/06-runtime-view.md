@@ -460,6 +460,10 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    description it is decided over (0041). One outside the filters is 404,
    as one that does not exist
    ([0015](../decisions/0015-a-record-operation-is-one-guarded-statement.md)).
+   The host page names the record's lookups before it draws the form
+   (`apps/host/src/names.ts`): from what its lists have called them, and
+   the rest by one `lookups/:source/resolve` each, waited for a second at
+   most ([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)).
 2. A save in the host's session (`apps/host/src/session.ts`) sends the
    client's `create` or `update` with a new `formancy-write-id`
    ([0031](../decisions/0031-an-answer-lost-after-a-write-is-unknown.md)),
