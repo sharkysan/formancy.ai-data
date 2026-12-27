@@ -24,6 +24,11 @@ which are kept unchanged under a heading of their own below it (0171).
   the form is told what the list beside it calls a customer and asks for nothing the list has
   said. It showed the key a program sends, `k1:1,1001`, until the name came. A name not heard
   yet is waited for, a second at most, and a record without one says its key, "1, 1001".
+- **A list on the host page is there sooner**
+  ([0233](docs/decisions/0233-a-list-is-on-the-screen-sooner-since-nothing-waits-that-need-not-and-nothing-unseen-is-asked-for.md)):
+  1.4 seconds after the press and not 2.0 on the live demo, and the page itself 0.3 seconds
+  after the sign-in and not 0.6. A page's lookups are named at once, and a form nobody has
+  opened a record in is not drawn, nor its lookups searched.
 - **A release asks npm to take its own identity in the token's place**
   ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
   and says for which packages npm does not. The token stays until one release has gone out

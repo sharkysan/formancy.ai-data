@@ -298,19 +298,22 @@ export function createDatasource({
     const page = await client.list(formId, query, signal)
     if (!page.ok) return { refused: page.message, code: page.code }
     const rows = rowsOf(page.value.rows, start)
-    // One resolve per lookup column for the whole page; a label it does not
-    // give is shown as the stored token.
-    for (const column of lookups) {
-      const tokens = [...new Set(rows.map((row) => row.answers[column.key]).filter((value): value is string => typeof value === 'string' && value !== ''))]
-      if (tokens.length === 0) continue
-      const named = await client.resolve(formId, column.source as string, { operation: 'read', tokens }, signal)
-      if (!named.ok) continue
-      const labels = new Map(named.value.map((row) => [row.token, row.label]))
-      for (const row of rows) {
-        const label = labels.get(String(row.answers[column.key]))
-        if (label !== undefined) row.labels = { ...row.labels, [column.key]: label }
-      }
-    }
+    // One resolve per lookup column for the whole page, all of them at once
+    // (0233), since no row is drawn before the last is here; a label it does
+    // not give is shown as the stored token.
+    await Promise.all(
+      lookups.map(async (column) => {
+        const tokens = [...new Set(rows.map((row) => row.answers[column.key]).filter((value): value is string => typeof value === 'string' && value !== ''))]
+        if (tokens.length === 0) return
+        const named = await client.resolve(formId, column.source as string, { operation: 'read', tokens }, signal)
+        if (!named.ok) return
+        const labels = new Map(named.value.map((row) => [row.token, row.label]))
+        for (const row of rows) {
+          const label = labels.get(String(row.answers[column.key]))
+          if (label !== undefined) row.labels = { ...row.labels, [column.key]: label }
+        }
+      }),
+    )
     return { rows, hasMore: page.value.hasMore, next: page.value.next }
   }
 

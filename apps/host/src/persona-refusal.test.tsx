@@ -31,7 +31,16 @@ async function page(result: SignInResult, after: Promise<void> = Promise.resolve
     await after
     return signInAnswer(result)
   }
-  render(<PersonaSignIn session={demoSession(fetch, PREFIX)} fetch={fetch} base={PREFIX} onSignedIn={() => undefined} focus={false} />)
+  render(
+    <PersonaSignIn
+      session={demoSession(fetch, PREFIX)}
+      fetch={fetch}
+      base={PREFIX}
+      onSigningIn={() => undefined}
+      onSignedIn={() => Promise.resolve(null)}
+      focus={false}
+    />,
+  )
   return screen.findByRole('list', { name: 'People' })
 }
 

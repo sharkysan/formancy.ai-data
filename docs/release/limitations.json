@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:3f3953c4b59b055b50d5eb12e16cdbfe1583b69d9e995aac57874779ce895083",
+      "reviewed": "sha256:905414e4ba6a7a947077a78a58c23db0a180a665d26dbbd208d1b2b9f8d8245e",
       "limitations": [
         {
           "area": "host",
@@ -6537,7 +6537,7 @@
       "none": "How a release shows npm who it is, and which of its jobs does what: the packages npm serves, the image, their signatures and their provenance are as before, but for the publisher npm names."
     },
     "0231": {
-      "reviewed": "sha256:abf9f42e3dae1e11c72bfe69105a5f051c39d753d5d95ee6cce7ebba679bf36f",
+      "reviewed": "sha256:83b5db08a0d40bc7b437e6f6fbbe9660b5f702f791ef197790b987bcca2ee304",
       "limitations": [
         {
           "area": "host",
@@ -6553,6 +6553,16 @@
           "area": "host",
           "says": "A record somebody else has renamed keeps the name the host page's list shows, in the list and in a form opened from it, until the list is read again.",
           "heldBy": "apps/host/src/names.test.ts"
+        }
+      ]
+    },
+    "0233": {
+      "reviewed": "sha256:ae6b9aa2137a9dc9f489d8544a809622fd70c32ec5108ab4041e13923f391c17",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A page of a list with several lookups asks for the names of all of them at once, so it holds as many of the lookups' connections for that moment.",
+          "heldBy": "apps/host/src/grid-datasource.test.ts"
         }
       ]
     }

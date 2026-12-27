@@ -748,9 +748,6 @@ typeahead it says so only while the list is open, on a line every
 reference theme of formancy 0.6.0 to 0.18.0 draws the open list over: a screen
 reader hears it, the eye does not
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
-A form the person may only read, chosen with no record open, holds each
-renderer's empty form hidden, whose lookups each ask for their first page
-(found while 0085 was written, and not changed by it).
 The host page says a record's key and shows its token nowhere, so whoever
 needs a token types it from the key by an example; two composite keys that
 hold commas can read the same, and what a sentence written later calls a

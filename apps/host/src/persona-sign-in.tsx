@@ -57,13 +57,15 @@ export function PersonaSignIn({
   session,
   fetch,
   base,
+  onSigningIn,
   onSignedIn,
   focus,
 }: {
   session: DemoSession
   fetch: typeof globalThis.fetch
   base: string
-  onSignedIn: (signedIn: SignedIn) => void
+  onSigningIn: () => void
+  onSignedIn: (signedIn: SignedIn) => Promise<string | null>
   focus: boolean
 }): ReactElement {
   const [index, setIndex] = useState<SessionIndex | null>(null)
@@ -123,6 +125,7 @@ export function PersonaSignIn({
     setPressed(persona.id)
     setRefusal(null)
     setFreed(false)
+    onSigningIn()
     const started = await session.signIn(persona.id)
     if (!started.ok) {
       // The last place went since the page last looked: it waits for the next.
@@ -136,12 +139,9 @@ export function PersonaSignIn({
     const client = createDataClient({ token: () => held, fetch, base })
     setAsking('forms')
     const menu = await client.forms()
+    const refused = menu.ok ? await onSignedIn({ client, menu: menu.value }) : menu.message
     setAsking(null)
-    if (!menu.ok) {
-      setRefusal(menu.message)
-      return
-    }
-    onSignedIn({ client, menu: menu.value })
+    setRefusal(refused)
   }
 
   return (
