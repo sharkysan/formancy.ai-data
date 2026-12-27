@@ -366,6 +366,11 @@ export async function startPlane() {
         })
       return record
     },
+    /** `count` orders of tenant 1's, for its first customer, noted `<notes> <n>`, written by the owner: more than a page. */
+    insertOrders: (count, notes) =>
+      sql`insert into sales."order" (tenant_id, customer_no, order_date, status, amount, notes) select 1, 1001, date '2026-10-08', 'placed', 1, ${notes} || ' ' || n from generate_series(1, ${count}) as n`,
+    /** Those orders gone again. */
+    deleteOrders: (notes) => sql`delete from sales."order" where notes like ${notes + ' %'}`,
     insertCustomer: (no, name) => sql`insert into sales.customer (tenant_id, customer_no, name) values (1, ${no}, ${name})`,
     /** A parity order of tenant 1's noted `note`, with `lines` lines numbered from 1, written by the owner: its token. */
     savedOrder: async (note, lines) => {

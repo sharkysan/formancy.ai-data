@@ -30,7 +30,7 @@ function list(narrowing: string): { source: GridSource; asked: AbortSignal[]; an
 }
 
 function hook() {
-  const heard = vi.fn<(total: Total) => void>()
+  const heard = vi.fn<(total: Total | null) => void>()
   const { result, unmount } = renderHook(() => useListTotal(heard))
   const page = (of: { source: GridSource }, start: number, rows: number, hasMore: boolean): Total | null => {
     let said: Total | null = null
@@ -132,10 +132,16 @@ describe('how many rows a list holds', () => {
     page(orders, 0, 50, true)
     await orders.answer(null)
     expect(page(orders, 50, 50, true)).toBeNull()
-    expect({ asked: orders.asked.length, total: total(), heard: heard.mock.calls }).toEqual({ asked: 1, total: null, heard: [] })
+    expect({ asked: orders.asked.length, total: total(), heard: heard.mock.calls }).toEqual({ asked: 1, total: null, heard: [[null]] })
     changed()
     page(orders, 50, 50, true)
     expect(orders.asked).toHaveLength(2)
+    await orders.answer(of(420))
+    // Refused after a change, the number from before it is not said on.
+    changed()
+    expect(page(orders, 0, 50, true)).toEqual(of(420))
+    await orders.answer(null)
+    expect({ total: total(), heard: heard.mock.calls.at(-1), next: page(orders, 50, 50, true) }).toEqual({ total: null, heard: [null], next: null })
   })
 
   // The grid gone, its count is for nobody, and the database is told so (0198).

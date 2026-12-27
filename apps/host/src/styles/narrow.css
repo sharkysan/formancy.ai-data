@@ -246,6 +246,16 @@
     font-size: 1rem;
   }
 
+  .pages .page-way {
+    min-width: 2.75rem;
+  }
+
+  /* As tall as the ways beside it, with its border: its box is its content's (pages.css). */
+  .page-at input:where(:not(.sheet *, .grid-bench *)) {
+    height: calc(2.75rem - 2px);
+    font-size: 1rem;
+  }
+
   .segment {
     min-height: calc(2.75rem - 8px);
   }
@@ -333,5 +343,21 @@
 
   .sheet {
     padding: 0.875rem;
+  }
+}
+
+/* The narrowest phones: the pages on one row, the number's name heard and not seen. */
+@media (max-width: 22rem) {
+  .pages .page-way {
+    min-width: 2.5rem;
+  }
+
+  .page-at label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

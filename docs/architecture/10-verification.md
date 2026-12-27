@@ -1200,6 +1200,11 @@ database and the keyboard on the line, and when Ctrl+Z on Save does not take
 the save back
 (`apps/host/scripts/browser/taking-back.mjs`,
 [0217](../decisions/0217-the-last-save-is-said-in-sight-of-who-made-it-and-an-ordinary-second-save-takes-it-back.md)).
+It fails when the pages of a list of three do not stand on one row, when the
+page's number is not chosen whole as its page comes, so that the next one
+typed would stand beside it, and when they move as a page comes
+(`apps/host/scripts/browser/paging.mjs`,
+[0237](../decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)).
 The studio's fails when the Choose step is not measured clean at every
 width with a rowversion order's touch column chosen, an order's lines
 saved with it and a delivery's pin refused under the box; when a touch

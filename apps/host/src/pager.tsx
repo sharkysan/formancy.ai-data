@@ -34,6 +34,7 @@ export interface Status {
 export function Pager({
   status,
   page,
+  going = null,
   hasMore,
   total,
   waits = false,
@@ -47,6 +48,8 @@ export function Pager({
   status: Status
   /** The page shown, from 0, and whether rows follow it. */
   page: number
+  /** The page turned to, while it is asked for. */
+  going?: number | null
   hasMore: boolean
   /** How many rows the list holds, where that is known. */
   total: Total | null
@@ -98,9 +101,7 @@ export function Pager({
           </button>
         ) : null}
       </div>
-      {page === 0 && !hasMore ? null : (
-        <Pages page={page} hasMore={hasMore} total={total} waits={waits} settled={status.kind !== 'loading'} describedBy={why} onPage={onPage} />
-      )}
+      {page === 0 && !hasMore ? null : <Pages page={page} going={going} hasMore={hasMore} total={total} waits={waits} describedBy={why} onPage={onPage} />}
     </div>
   )
 }

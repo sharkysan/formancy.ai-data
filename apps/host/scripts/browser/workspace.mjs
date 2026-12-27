@@ -327,9 +327,19 @@ export function workspaceJourney(plane, { check }, run) {
         await page.getByRole('tab', { name: 'Order line', exact: true }).click()
         await answered(page.getByRole('region', { name: 'Order line', exact: true }), /^Order line rows 1–2\./)
 
-        // One Tab stop: from Next page into the grid, on the open row, then out to the separator.
-        const next = records(page).getByRole('button', { name: 'Next page' })
-        await next.focus()
+        // One Tab stop: from the last control before the grid -- a list on one page has no pages to turn (0237) -- into it, on
+        // the open row, then out to the separator.
+        await page.getByRole('grid', { name: 'Records', exact: true }).evaluate((grid) => {
+          const controls = [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex="0"]')]
+          const before = controls.filter(
+            (each) =>
+              !grid.contains(each) &&
+              (each.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+              each.tabIndex >= 0 &&
+              each.checkVisibility(),
+          )
+          before.at(-1)?.focus()
+        })
         await page.keyboard.press('Tab')
         const into = await page.evaluate(() => document.activeElement?.getAttribute('role'))
         check(

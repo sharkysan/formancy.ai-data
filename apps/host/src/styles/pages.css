@@ -59,6 +59,12 @@
   box-shadow: none;
 }
 
+/* Read and not typed over: the number of the page, in the place of the field. */
+.page-at input:where(:not(.sheet *, .grid-bench *)):read-only {
+  border-color: transparent;
+  background: transparent;
+}
+
 /* Room for how many pages there are, which comes after the first of them: the ways to turn do not move as it does. */
 .page-of {
   min-width: 2.5rem;

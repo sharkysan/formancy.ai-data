@@ -34,8 +34,8 @@ export interface ListTotal {
   changed: (by?: number) => void
 }
 
-/** `heard` is told a number that was asked for, once it is there. */
-export function useListTotal(heard: (total: Total) => void): ListTotal {
+/** `heard` is told a number that was asked for, once it is there, or null where it was refused. */
+export function useListTotal(heard: (total: Total | null) => void): ListTotal {
   const [total, setTotal] = useState<Total | null>(null)
   const known = useRef<{ of: string; total: Total } | null>(null)
   const asking = useRef<{ of: string; controller: AbortController } | null>(null)
@@ -63,6 +63,9 @@ export function useListTotal(heard: (total: Total) => void): ListTotal {
         asking.current = null
         if (counted === null) {
           refused.current = of
+          known.current = null
+          setTotal(null)
+          hear.current(null)
           return
         }
         settle(of, counted)

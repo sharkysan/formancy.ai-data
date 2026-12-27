@@ -529,6 +529,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
       alone={props.alone === true}
       status={status}
       page={pager.page}
+      going={held.going}
       hasMore={pager.hasMore}
       total={total}
       waits={held.standing}

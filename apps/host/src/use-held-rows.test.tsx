@@ -139,6 +139,27 @@ describe('the rows on screen while the next are asked for (0146)', () => {
     expect(shown.asked).toHaveLength(1)
   })
 
+  // The page asked for last is the one the person wants: pressed on before
+  // the first has come, Next goes to the one after it, and the first's
+  // answer moves nothing. The same page twice is asked for once (0237).
+  // Watched failing with the second turn dropped, as it was before.
+  test('goes to the page turned to last, and asks for one page once', async () => {
+    const { api, at } = grid(9)
+    const shown = list()
+    const { result } = renderHook(() => useHeldRows(api, shown.source, quiet))
+    act(() => result.current.turn(1))
+    act(() => result.current.turn(1))
+    act(() => result.current.turn(2))
+    expect({ asked: shown.asked, going: result.current.going }).toEqual({ asked: [LIST_PAGE_SIZE, 2 * LIST_PAGE_SIZE], going: 2 })
+    await shown.answer('dropped')
+    expect({ page: at(), going: result.current.going }).toEqual({ page: 0, going: 2 })
+    await shown.answer('ready')
+    expect({ page: at(), going: result.current.going }).toEqual({ page: 2, going: null })
+    act(() => result.current.turn(5))
+    await shown.answer('refused')
+    expect({ page: at(), going: result.current.going }).toEqual({ page: 2, going: null })
+  })
+
   // Ask again asks for what was refused last: once AG Grid has asked for a
   // block of its own, or a block has answered, a page refused before is
   // not that, and asking for it again would move the person to it (watched
