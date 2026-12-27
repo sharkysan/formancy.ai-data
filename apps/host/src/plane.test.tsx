@@ -370,10 +370,12 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     // deletion, a change or a create of a file's lines --
     // apps/live-demo/src/image/forms.ts writes no `bulk` -- so the page
     // there never offers Delete the chosen…, Change the chosen… or Import
-    // CSV.
-    const UNSENT: ReadonlySet<string> = new Set(
-      door === undefined ? [] : ['supersede', 'delete-chosen', 'update-chosen', 'check-lines', 'create-lines', 'create-lines-answer'],
-    )
+    // CSV. A count of a list (0236) is sent on neither: the page has no
+    // use for one until it has a pager, whose change takes this out.
+    const UNSENT: ReadonlySet<string> = new Set([
+      'count',
+      ...(door === undefined ? [] : ['supersede', 'delete-chosen', 'update-chosen', 'check-lines', 'create-lines', 'create-lines-answer']),
+    ])
     expect(
       ROUTES.filter(({ matches, operation }) => !UNSENT.has(operation) && !sent.some((request) => matches.test(line(request)))).map(
         ({ operation }) => operation,
