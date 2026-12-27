@@ -7,19 +7,23 @@ import type { TypedSearch } from './use-typed-search.js'
  * once by Enter, never per keystroke. What it looks in -- the server's
  * `list.searchable`, by their labels -- is said under the box, or, in the
  * everyday page's bar (0210), heard with it and shown by nothing: the bar
- * is one row.
+ * is one row. On a phone its name stands in the box, until something is
+ * typed there (0238).
  */
 export function RecordsSearch({
   box,
   searchable,
   searchRef,
   bar = false,
+  phone = false,
 }: {
   box: TypedSearch
   searchable: readonly string[]
   searchRef: RefObject<HTMLInputElement | null>
   /** Drawn in the everyday page's bar. */
   bar?: boolean
+  /** Drawn there on a phone: its label is heard and not seen. */
+  phone?: boolean
 }): ReactElement {
   return (
     <div className="search-block">
@@ -39,6 +43,7 @@ export function RecordsSearch({
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="search"
+          placeholder={phone ? 'Search' : undefined}
           aria-describedby="search-hint"
           ref={searchRef}
           value={box.typed}

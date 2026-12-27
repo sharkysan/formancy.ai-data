@@ -23,6 +23,10 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **On a phone the everyday page gives the window to the list**
+  ([0238](docs/decisions/0238-on-a-phone-the-everyday-page-gives-the-window-to-the-list-and-its-pages-are-in-sight.md)):
+  two rows stand over it and two under it, where there were five and three, and its pages are
+  in sight as it opens. The filter as text is in Display there. A wider window is as it was.
 - **A list on the host page has a pager**
   ([0237](docs/decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)):
   the line says "Rows 151–200 of 420", and any page is its number and Enter away, the first and

@@ -820,8 +820,10 @@ places its controls as the classic page or the everyday one does, the grid at
 one place of the tree in both; `src/everyday-bar.tsx` is the everyday page's
 bar, `src/display.tsx` its Display, a dialog whose place and keys are
 `src/use-over.ts`'s, as a column's filter panel's are, `src/page-choice.tsx`
-the classic page's way to it, and `src/styles/everyday.css` its look
-([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)),
+the classic page's way to it, and `src/styles/everyday.css` its look, on a phone
+`src/styles/phone.css`'s
+([0238](../decisions/0238-on-a-phone-the-everyday-page-gives-the-window-to-the-list-and-its-pages-are-in-sight.md);
+[0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)),
 the record's lane out of sight while `src/form-view.tsx` holds no record
 ([0235](../decisions/0235-the-everyday-list-has-the-windows-width-until-a-record-is-open-and-a-record-can-be-closed.md));
 `src/styles/start.css` is the forms as the page, where none is open

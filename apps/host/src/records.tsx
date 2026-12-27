@@ -20,6 +20,7 @@ import { Segmented } from './segmented.js'
 import { SelectionBar } from './selection-bar.js'
 import type { Selection } from './selection-bar.js'
 import type { GridEdit } from './grid-edit-api.js'
+import { PHONE, useMedia } from './use-media.js'
 import { useRecords } from './use-records.js'
 import { useViewPicker } from './view-picker.js'
 
@@ -144,9 +145,12 @@ export function Records({
   /** The line the filter is typed in, shown: the everyday page's bar holds its button. */
   const typed = useState(false)
   const everyday = bar !== undefined
+  /** Where the everyday page's bar has no room for As text, which is then in Display (0238). */
+  const phone = useMedia(PHONE)
   const filters = panelShown(filterable, filter)
 
-  const searchTool = searchable.length === 0 ? null : <RecordsSearch box={box} searchable={searchable} searchRef={searchRef} bar={everyday} />
+  const searchTool =
+    searchable.length === 0 ? null : <RecordsSearch box={box} searchable={searchable} searchRef={searchRef} bar={everyday} phone={everyday && phone} />
   const columnsTool = (
     <ColumnsPanel
       idBase="records-columns"
@@ -212,6 +216,19 @@ export function Records({
             display={
               <>
                 {shape}
+                {phone && !treeShown && filters ? (
+                  <Segmented
+                    legend="Filter as text"
+                    name="records-typed"
+                    className="display-choice"
+                    options={[
+                      { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' },
+                    ]}
+                    value={typed[0] ? 'on' : 'off'}
+                    onChange={(value) => typed[1](value === 'on')}
+                  />
+                ) : null}
                 {treeShown ? null : columnsTool}
               </>
             }
@@ -219,7 +236,7 @@ export function Records({
           >
             {treeShown ? null : views?.row}
             {treeShown ? null : searchTool}
-            {treeShown || !filters ? null : <AsText idBase="records-filter" open={typed[0]} onToggle={typed[1]} />}
+            {treeShown || !filters || phone ? null : <AsText idBase="records-filter" open={typed[0]} onToggle={typed[1]} />}
           </EverydayBar>
           <span id="records-heading" className="unseen">
             Records

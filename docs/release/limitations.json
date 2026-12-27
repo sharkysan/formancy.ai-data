@@ -6107,7 +6107,7 @@
       "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     },
     "0205": {
-      "reviewed": "sha256:f4d5574c7a74559cd17f1b3d10216d58a35a07b512ac74b9a2f72d9cbd77dc32",
+      "reviewed": "sha256:22f902bd3341cd7f877057e73eab6aae444f2f6fffc07f1dd9011d9085a2bfdf",
       "limitations": [
         {
           "area": "host",
@@ -6219,7 +6219,7 @@
       ]
     },
     "0210": {
-      "reviewed": "sha256:1048f955a878b9f181fe33c9481d46d6b37ce5fa3afefda0d8ff8aaac92e52fe",
+      "reviewed": "sha256:be692841cc9ecd82df4a4a3a2849152d8ce22585f765343243ecb0b4774c4530",
       "limitations": [
         {
           "area": "host",
@@ -6631,6 +6631,19 @@
         {
           "area": "host",
           "says": "A screen reader hears the line of a list with more than a page twice as it opens: once with its first page, and once with how many records there are."
+        }
+      ]
+    },
+    "0238": {
+      "reviewed": "sha256:d9a9e6db38f6511079a4faaab69dc21f018bf2704b5d97bccace1dbdf015b9a0",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "On a phone's everyday page the buttons over and under the list are 40 pixels tall, under the 44 and 48 that phone makers ask of a touch target and over the 24 of WCAG 2.2 AA."
+        },
+        {
+          "area": "host",
+          "says": "At 320 pixels wide, with two rows of conditions, or with a line about the last save, the last row under a phone's list is reached by scrolling the page."
         }
       ]
     }

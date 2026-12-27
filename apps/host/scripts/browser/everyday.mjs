@@ -25,6 +25,9 @@ import { carryOn, toForm } from './workspace.mjs'
 
 /** How far down the first record begins at compact, in CSS pixels: 90 measured in Chromium on 2026-12-24, the bar and a header whose label wraps. */
 const HEAD = 100
+/** And on a phone, where the forms' row and a bar of two rows stand over it (0238): 185 measured at 360 to 640 wide on 2026-12-27 and 212 at 320, where the views wrap; it was 299. */
+const PHONE_HEAD = 260
+const PHONE = 640
 /** From main to the list, in presses of Tab: the views, Search, As text, Display and New, and room for one more. */
 const STOPS = 7
 /** Wider than the tier that puts the forms above the page (narrow.css, 80rem). */
@@ -83,6 +86,10 @@ export function everydayJourney({ check }) {
         check(
           `the everyday page: the first record begins within ${String(HEAD)} pixels of the window’s top`,
           !wide || at.row <= HEAD ? null : `it begins at ${String(at.row)}`,
+        )
+        check(
+          `the everyday page: on a phone it begins within ${String(PHONE_HEAD)}`,
+          page.viewportSize().width > PHONE || at.row <= PHONE_HEAD ? null : `it begins at ${String(at.row)}`,
         )
         check('the everyday page: beside the sidebar the window does not scroll', !wide || at.scrolls <= 0 ? null : `it scrolls ${String(at.scrolls)} pixels`)
         check(
