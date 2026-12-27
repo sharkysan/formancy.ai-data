@@ -193,7 +193,9 @@ describe.each(ENGINES)('the record grid on $engine', (engine) => {
       await signIn(user, TOKENS.clerk)
       await chooseForm(user, formId)
       await searchFor(user, notes)
-      await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), { timeout: 15_000 })
+      await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`), {
+        timeout: 15_000,
+      })
       return user
     }
     const user = await searched()
@@ -206,10 +208,14 @@ describe.each(ENGINES)('the record grid on $engine', (engine) => {
     expect(columnsSaid('Records')).toBe(`Notes is ${String(wide)} pixels wide.`)
     expect(keptFor(RECORDS_GRID, formId)?.widths).toEqual([{ field: 'notes', width: wide }])
 
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)}.`), {
-      timeout: 15_000,
-    })
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next page' }))
+    await waitFor(
+      () =>
+        expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)} of ${String(LIST_PAGE_SIZE + 3)}.`),
+      {
+        timeout: 15_000,
+      },
+    )
     expect(headerWidth('Records', 'Notes')).toBe(wide)
 
     // The separator let go from the keyboard sizes every column again, a task later, and AG Grid's own a task after that.

@@ -30,6 +30,7 @@ describe('every write the page sends', () => {
       'form',
       'read',
       'list',
+      'count',
       'exportRecords',
       'reconcile',
       'reconcileChosen',

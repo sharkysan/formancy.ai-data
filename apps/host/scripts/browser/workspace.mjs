@@ -327,8 +327,8 @@ export function workspaceJourney(plane, { check }, run) {
         await page.getByRole('tab', { name: 'Order line', exact: true }).click()
         await answered(page.getByRole('region', { name: 'Order line', exact: true }), /^Order line rows 1–2\./)
 
-        // One Tab stop: from Next rows into the grid, on the open row, then out to the separator.
-        const next = records(page).getByRole('button', { name: 'Next rows' })
+        // One Tab stop: from Next page into the grid, on the open row, then out to the separator.
+        const next = records(page).getByRole('button', { name: 'Next page' })
         await next.focus()
         await page.keyboard.press('Tab')
         const into = await page.evaluate(() => document.activeElement?.getAttribute('role'))

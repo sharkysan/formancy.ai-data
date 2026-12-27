@@ -1,7 +1,8 @@
 import type { IDatasource, IGetRowsParams, SortModelItem } from 'ag-grid-community'
 import type { DataClient, FormRecord, ListFilterTerm, ListSortTerm, PublishedForm, RecordListQuery } from '@formancy/data-client'
 import { sameSort } from './views.js'
-import { fieldHeading, recordKey } from '@formancy/data-client'
+import { COUNT_BOUND, fieldHeading, recordKey } from '@formancy/data-client'
+import type { Total } from './use-list-total.js'
 
 /*
  * What a record grid asks the runtime plane for, and what it says about the
@@ -47,10 +48,10 @@ export const REFUSED_FILTER_HELP = 'Change the condition in Filter and press Ent
 
 /**
  * What the line adds when a new list -- a search, a filter, a view, a sort
- * -- is refused and the last list's rows stay on screen (0146): Previous
- * rows and Next rows wait for the list asked for, which they would not page.
+ * -- is refused and the last list's rows stay on screen (0146): its pages
+ * wait for the list asked for, which they would not page.
  */
-export const STANDING_HELP = 'The rows shown are the list before this one. Previous rows and Next rows wait until Ask again lists it.'
+export const STANDING_HELP = 'The rows shown are the list before this one, and stay until Ask again lists the new one.'
 
 /** The readable fields of `definition`, in the form's order, without the parent's field in a child grid. */
 export function columnsOf(definition: PublishedForm, parentField: string | null): GridColumn[] {
@@ -69,13 +70,14 @@ export function sortOfModel(sortModel: readonly SortModelItem[]): ListSortTerm[]
   return sortModel.map((item) => ({ field: item.colId, direction: item.sort }))
 }
 
-/** The list request for one block: the applied search, the section's sort (0105), the parent, the applied filter (0104), and the block as the cursor it continues after and its size (0108). */
+/** The list request for one block: the applied search, the section's sort (0105), the parent, the applied filter (0104), and the block as the cursor it continues after (0108), or as its place where no answer gave it one (0236), and its size. */
 export function listQuery({
   search,
   sort,
   parent,
   filter,
   after,
+  skip,
   size,
 }: {
   search: string
@@ -83,6 +85,8 @@ export function listQuery({
   parent: RecordListQuery['parent']
   filter: readonly ListFilterTerm[]
   after: string | null
+  /** How many rows come before the block, in the place of `after`. */
+  skip?: number
   size: number
 }): RecordListQuery {
   return {
@@ -91,6 +95,7 @@ export function listQuery({
     parent,
     filter: [...filter],
     after,
+    ...(skip === undefined ? {} : { skip }),
     limit: size,
   }
 }
@@ -120,7 +125,11 @@ export function cellText(row: GridRow | undefined, column: GridColumn): string {
       : JSON.stringify(value)
 }
 
-const range = (from: number, to: number): string => `${String(from)}–${String(to)}`
+/** A number of rows as the page writes one: 1,240. The page's words are English. */
+const COUNT = new Intl.NumberFormat('en')
+export const grouped = (n: number): string => COUNT.format(n)
+
+const range = (from: number, to: number): string => `${grouped(from)}–${grouped(to)}`
 
 /** `['Order number', 'Status', 'Notes']` as "Order number, Status and Notes". */
 export function listed(words: readonly string[]): string {
@@ -133,7 +142,8 @@ export function loading(start: number, size: number, noun?: string): string {
 }
 
 /**
- * What the line says once a block has answered: the range, whether more
+ * What the line says once a block has answered: the range, of how many
+ * where that is known and the block is not all of them (0237), or that more
  * follow, the fields its filter is on (0104), and the help and recovery that
  * belong to it. A list nothing matches says what narrowed it -- the search,
  * the filter or both -- so "No records." never reads as an empty table when
@@ -143,6 +153,7 @@ export function answered({
   start,
   count,
   hasMore,
+  total = null,
   search,
   filtered = [],
   untokened,
@@ -152,6 +163,8 @@ export function answered({
   start: number
   count: number
   hasMore: boolean
+  /** How many rows the list holds, where that is known. */
+  total?: Total | null
   search: string
   /** The labels of the fields the block's filter has a condition on, in its order. */
   filtered?: readonly string[]
@@ -170,11 +183,21 @@ export function answered({
   }
   const shown = noun === undefined ? `Rows ${range(start + 1, start + count)}` : `${noun} rows ${range(start + 1, start + count)}`
   const narrowed = filtered.length === 0 ? '' : ` Filtered by ${listed(filtered)}.`
+  // All of them on one page need no number beside the last row's, and a page past what was counted has none.
+  const of =
+    total === null || (start === 0 && !hasMore) || start + count > total.count
+      ? hasMore
+        ? '; more follow'
+        : ''
+      : ` of ${total.more ? 'more than ' : ''}${grouped(total.count)}`
   const tail = untokened > 0 ? ` ${String(untokened)} of these rows cannot be opened.` : ''
-  return { text: `${shown}${hasMore ? '; more follow.' : '.'}${narrowed}${tail}`, help: null, clear: false }
+  return { text: `${shown}${of}.${narrowed}${tail}`, help: null, clear: false }
 }
 
-/** What the line says before the first page, once a page had nowhere to start (0108). */
+/** What the line says before a page asked for by its place, since the row it was to come after is gone (0237): the rows after that one moved up, one of them onto the page before. */
+export const MOVED_UP = 'The record before these rows is gone, so the rows after it have moved up.'
+
+/** What the line says before the first page, once a page had nowhere to start (0108): past the rows a page can be asked for by its place in. */
 export const STARTED_AGAIN = 'The record those rows came after is gone, so the list starts again at its first page.'
 
 /**
@@ -189,14 +212,16 @@ export interface DatasourceHooks {
   answered(start: number, rows: readonly GridRow[], hasMore: boolean, filter: readonly ListFilterTerm[], from: GridSource): void
   /** A block refused, in the server's sentence, and its code: a filter the server cannot apply is not one to ask for again (0104). `ahead` as `loading` has it. */
   refused(message: string, code: string, ahead: boolean, from: GridSource): void
-  /** A block with nowhere to start: the row it comes after is gone (0108), and the first page is where the list starts again. */
+  /** A block asked for by its place, the row it was to come after gone (0237): said before its sentence. */
+  moved?(from: GridSource): void
+  /** A block with nowhere to start: the row it comes after is gone (0108), too far in to be asked for by its place, and the first page is where the list starts again. */
   restart(from: GridSource): void
   /** Whether AG Grid shows the page that starts at `start`, read as a block is asked for: every block is, where this is not given. */
   shows?(start: number): boolean
 }
 
-/** What a datasource asks the runtime plane: a page of records, and the labels of a page's lookups. */
-export type ListClient = Pick<DataClient, 'list' | 'resolve'>
+/** What a datasource asks the runtime plane: a page of records, the labels of a page's lookups, and how many the list holds -- which a set the page itself holds never needs. */
+export type ListClient = Pick<DataClient, 'list' | 'resolve'> & Partial<Pick<DataClient, 'count'>>
 
 /** How a page asked first ended: kept for the grid, refused and said, or dropped -- abandoned for a newer ask, or nowhere to start. */
 export type AskedFirst = 'ready' | 'refused' | 'dropped'
@@ -209,6 +234,10 @@ export interface GridSource extends IDatasource {
    * block next, is answered from what came, asking nothing again.
    */
   askFirst(start: number, end: number): Promise<AskedFirst>
+  /** What the list is narrowed by, as one text: two lists of one narrowing hold the same rows, whatever their order. */
+  readonly narrowing: string
+  /** How many rows the list holds (0236), or null where the server does not say; the page on its way is asked for all the same. */
+  count(signal: AbortSignal): Promise<Total | null>
   /** What was asked first and not taken dropped: AG Grid was not moved to it, and the block it asks for there later asks the server. */
   drop(): void
   abort(): void
@@ -230,10 +259,12 @@ export interface GridSource extends IDatasource {
  * each answered block's `next` is kept by the row the block after it
  * starts at, the first block's by row 0 as none, and every answer of a block
  * -- asked again after a save, a delete or Ask again -- keeps it anew.
- * The pager only steps a page at a time, so the block asked for is one
- * whose start an answer gave. A block whose start no answer gave, or whose
- * row the server found gone (`cursor-gone`), has nowhere to start; it is
- * answered as failed and the grid starts again at the first page.
+ * A block whose start no answer gave -- a page turned to by its number, or
+ * a page before one -- is asked for by how many rows come before it (0236),
+ * and so is one whose row the server found gone (`cursor-gone`), the grid
+ * told that the rows moved up (`moved`, 0237). Past `COUNT_BOUND` rows a
+ * block has no such place: it is answered as failed and the grid starts
+ * again at the first page.
  *
  * A page the person turns to, and the first page of a new list, are asked
  * for first (`askFirst`, 0146), so AG Grid, which draws a block's rows empty
@@ -295,7 +326,11 @@ export function createDatasource({
     query: RecordListQuery,
     signal: AbortSignal,
   ): Promise<{ rows: GridRow[]; hasMore: boolean; next: string | null } | { refused: string; code: string }> {
-    const page = await client.list(formId, query, signal)
+    let page = await client.list(formId, query, signal)
+    if (!page.ok && page.code === 'cursor-gone' && start <= COUNT_BOUND) {
+      page = await client.list(formId, { ...query, after: null, skip: start }, signal)
+      if (page.ok) hooks.moved?.(self)
+    }
     if (!page.ok) return { refused: page.message, code: page.code }
     const rows = rowsOf(page.value.rows, start)
     // One resolve per lookup column for the whole page, all of them at once
@@ -325,10 +360,11 @@ export function createDatasource({
   ): { controller: AbortController; answer: Promise<Awaited<ReturnType<typeof rowsFor>> | 'aborted'> } | null {
     current?.abort()
     const after = cursors.get(start)
-    if (after === undefined) return null
+    if (after === undefined && start > COUNT_BOUND) return null
     const controller = new AbortController()
     current = controller
-    const query = listQuery({ search, sort, parent, filter, after, size: end - start })
+    const at = after === undefined ? { after: null, skip: start } : { after }
+    const query = listQuery({ search, sort, parent, filter, ...at, size: end - start })
     hooks.loading(start, end, ahead, self)
     const answer = rowsFor(start, query, controller.signal).then(
       (answered) => {
@@ -349,6 +385,16 @@ export function createDatasource({
   }
 
   const self: GridSource = {
+    narrowing: JSON.stringify([search, parent, filter]),
+    async count(signal) {
+      try {
+        const counted = await client.count?.(formId, { search, parent, filter: [...filter] }, signal)
+        return counted?.ok === true ? counted.value : null
+      } catch {
+        // Given up on: nobody's number.
+        return null
+      }
+    },
     getRows(params) {
       // A block of a page AG Grid does not show: of its own lookups, never the page's (above).
       if (hooks.shows?.(params.startRow) === false) {

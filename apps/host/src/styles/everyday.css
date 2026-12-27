@@ -394,8 +394,10 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   font-size: 0.875rem;
 }
 
+/* Beside the list's own buttons as long as the pages and a few words of the line have room: the line takes a second row before they do. */
 .list-line .pager {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: min(100%, 24rem);
 }
 
 .list-foot .button {

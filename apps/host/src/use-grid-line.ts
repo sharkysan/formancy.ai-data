@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { LIST_PAGE_SIZE } from '@formancy/data-client'
-import { CANNOT_OPEN, loading, REFUSED_FILTER_HELP, STANDING_HELP, STARTED_AGAIN } from './grid-datasource.js'
+import { CANNOT_OPEN, loading, MOVED_UP, REFUSED_FILTER_HELP, STANDING_HELP, STARTED_AGAIN } from './grid-datasource.js'
 import type { Said } from './leave.js'
 import type { Status } from './pager.js'
 
@@ -20,7 +20,11 @@ import type { Status } from './pager.js'
  * A record gone from the grid (0053) -- deleted, or not found by a delete
  * and closed -- is said once, before the sentence of the page asked for
  * again, and so is a list started again at its first page because the row
- * it came after is gone (0108).
+ * it came after is gone (0108), or a page asked for by its place for that
+ * reason (0237).
+ *
+ * How many rows the list holds comes after its first page, and takes its
+ * place in that page's sentence, where the line still says it (0237).
  *
  * A filter the server refuses is said in the server's sentence with what
  * to do instead of Ask again, which would be refused the same; a new list
@@ -42,6 +46,10 @@ export interface PagerAt {
 export interface LineSays {
   /** A page asked for, rows `start` to `end`; `ahead`, asked before AG Grid is shown it, while the rows on screen stay (0146). */
   loading(start: number, end: number, ahead: boolean): void
+  /** The number of rows of the list the line is on, come after its page (0237): the page's sentence with it, where the line still says that sentence. */
+  counted(text: string): void
+  /** The page asked for is another than it was, since a row before it is gone (0237): said before that page's sentence. */
+  moved(): void
   /** A page answered from `start` in the sentence `said`: true where it is Ask again's answer and the keyboard is still on Ask again. */
   answered(start: number, said: { text: string; help: string | null; clear: boolean }, hasMore: boolean): boolean
   /** A page refused, in the server's sentence and its code; `stands`, a new list refused over the last list's rows. */
@@ -139,9 +147,25 @@ export function useGridLine({
         const fromRetry = retrying.current && document.activeElement === retryRef.current
         retrying.current = false
         answers.current += 1
-        setStatus({ kind: 'answer', text: first([said.text]), help: said.help, clear: said.clear, retry: false, said: answers.current })
+        const before = removedLine.current
+        const text = first([said.text])
+        setStatus({
+          kind: 'answer',
+          text,
+          help: said.help,
+          clear: said.clear,
+          retry: false,
+          said: answers.current,
+          before: before === null ? [] : [...before, ' '],
+        })
         setPager({ page: Math.floor(start / LIST_PAGE_SIZE), hasMore })
         return fromRetry
+      },
+      counted: (text) => {
+        setStatus((now) => (now.before === undefined ? now : { ...now, text: [...now.before, text] }))
+      },
+      moved: () => {
+        removedLine.current ??= [MOVED_UP]
       },
       refused: (message, code, ahead, stands) => {
         retrying.current = false

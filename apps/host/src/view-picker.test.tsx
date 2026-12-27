@@ -494,7 +494,7 @@ describe.each(ENGINES)("a form's list views on $engine", (engine) => {
     await waitFor(() => expect(shownView('Records')).toBe(NEWEST.name), ARRIVES)
     plane.sent.length = 0
     await pickView(user, 'Records', 'All records')
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow)?\.$/), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow| of [\d,]+)?\.$/), ARRIVES)
     expect(asked(plane.sent, engine.formId)).toEqual([firstPage({ filter: [], sort: [] })])
     expect(applied('Records')).toEqual([])
     expect(sortOf('Records', 'Id')).toBeNull()
@@ -516,7 +516,7 @@ describe.each(ENGINES)("a form's list views on $engine", (engine) => {
     await signIn(user, TOKENS.clerk)
     plane.sent.length = 0
     await chooseForm(user, engine.withheld)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow)?\.$/), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow| of [\d,]+)?\.$/), ARRIVES)
     expect(asked(plane.sent, engine.withheld)).toEqual([firstPage({ filter: [], sort: [] })])
     expect(viewButtons('Records')).toEqual(['All records', NEWEST.name])
     expect(shownView('Records')).toBe('All records')

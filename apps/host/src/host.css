@@ -37,6 +37,7 @@
 @import './styles/panes.css';
 @import './styles/workspace.css';
 @import './styles/records.css';
+@import './styles/pages.css';
 @import './styles/filter.css';
 @import './styles/filter-panel.css';
 @import './styles/columns.css';

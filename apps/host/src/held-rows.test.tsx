@@ -106,7 +106,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     return { held, holding }
   }
 
-  // Next rows asks for the next page before the grid is shown it: the rows
+  // Next page asks for the next page before the grid is shown it: the rows
   // on screen stay, the well marked waiting -- which the stylesheet dims --
   // while the line says what is asked; then the next rows, and nothing
   // waiting. That AG Grid says it is busy meanwhile is the browser gate's
@@ -118,18 +118,18 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const notes = stamp('held')
     const { held, holding } = await pages(notes)
     const user = await searched(held.fetch, engine.formId, notes)
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     const before = shown()
     expect(before).toHaveLength(LIST_PAGE_SIZE)
     holding.on = true
-    await user.click(button('Next rows'))
+    await user.click(button('Next page'))
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     expect(gridStatus('Records')?.textContent).toBe(`Loading rows ${String(LIST_PAGE_SIZE + 1)}–${String(2 * LIST_PAGE_SIZE)}.`)
     expect(shown()).toEqual(before)
     expect(waiting()).toBe(true)
     holding.on = false
     await held.pass()
-    await lineSays(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)}.`)
+    await lineSays(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     expect(shown()).toHaveLength(3)
     expect(waiting()).toBe(false)
   })
@@ -143,9 +143,9 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const notes = stamp('again')
     const { held, holding } = await pages(notes)
     const user = await searched(held.fetch, engine.formId, notes)
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     holding.on = true
-    await user.click(button('Next rows'))
+    await user.click(button('Next page'))
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await held.fail()
     await lineSays('The data server could not be reached.')
@@ -154,10 +154,10 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     holding.on = false
     await held.pass()
-    await lineSays(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)}.`)
+    await lineSays(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 3)} of ${String(LIST_PAGE_SIZE + 3)}.`)
   })
 
-  // Next rows pressed again while the next page is asked for sends nothing:
+  // Next page pressed again while the next page is asked for sends nothing:
   // the answer coming is the one the person waits for, and a page asked
   // after it would have no row to start from (0108) (to be watched failing
   // in CI with the second press asking again: two requests held).
@@ -165,11 +165,11 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const notes = stamp('twice')
     const { held, holding } = await pages(notes)
     const user = await searched(held.fetch, engine.formId, notes)
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     holding.on = true
-    await user.click(button('Next rows'))
+    await user.click(button('Next page'))
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
-    await user.click(button('Next rows'))
+    await user.click(button('Next page'))
     // A few ticks, by when a second request would be on its way.
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(held.held).toHaveLength(1)
@@ -199,27 +199,27 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     expect(waiting()).toBe(false)
   })
 
-  // A new search refused stands over the last list's rows: Previous rows
-  // and Next rows wait for it, said why by the line and its help, and a press
-  // of Next rows sends nothing -- paging the last list would list rows the
+  // A new search refused stands over the last list's rows: Previous page
+  // and Next page wait for it, said why by the line and its help, and a press
+  // of Next page sends nothing -- paging the last list would list rows the
   // search box no longer names, as though the search were applied (to be
-  // watched failing in CI with the pager left to the last list: Next rows
+  // watched failing in CI with the pager left to the last list: Next page
   // was not aria-disabled).
-  test('waits with Previous rows and Next rows while a new search refused stands', async () => {
+  test('waits with Previous page and Next page while a new search refused stands', async () => {
     const notes = stamp('stands')
     const { held, holding } = await pages(notes)
     const user = await searched(held.fetch, engine.formId, notes)
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     holding.on = true
     await searchFor(user, ' 5')
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await held.fail()
     await lineSays('The data server could not be reached.')
-    for (const name of ['Previous rows', 'Next rows']) {
+    for (const name of ['Previous page', 'Next page']) {
       expect(button(name).getAttribute('aria-disabled'), name).toBe('true')
       expect(computeAccessibleDescription(button(name)), name).toBe(`The data server could not be reached. ${STANDING_HELP}`)
     }
-    await user.click(button('Next rows'))
+    await user.click(button('Next page'))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(held.held).toHaveLength(0)
     expect(button('Ask again')).toBeTruthy()
@@ -236,9 +236,9 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     const notes = stamp('last')
     const { held, holding } = await pages(notes)
     const user = await searched(held.fetch, engine.formId, notes)
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     holding.on = true
-    await user.click(button('Next rows'))
+    await user.click(button('Next page'))
     await waitFor(() => expect(held.held).toHaveLength(1), ARRIVES)
     await held.fail()
     await lineSays('The data server could not be reached.')
@@ -249,7 +249,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await answer(user, 'React', 'Notes', `${notes} changed`)
     await save(user, 'React')
     await said('React', /^Saved\.$/)
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
     holding.on = true
     await answer(user, 'React', 'Notes', `${notes} again`)
     await save(user, 'React')
@@ -258,7 +258,7 @@ describe.each(ENGINES)('what the server did, on $engine', (engine) => {
     await lineSays('The data server could not be reached.')
     holding.on = false
     await user.click(button('Ask again'))
-    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`)
+    await lineSays(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 3)}.`)
   })
 
   // A save while a new sort is on its way lists that sort again, so what
