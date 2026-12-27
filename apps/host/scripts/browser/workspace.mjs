@@ -328,13 +328,15 @@ export function workspaceJourney(plane, { check }, run) {
         await answered(page.getByRole('region', { name: 'Order line', exact: true }), /^Order line rows 1–2\./)
 
         // One Tab stop: from the last control before the grid -- a list on one page has no pages to turn (0237) -- into it, on
-        // the open row, then out to the separator.
+        // the open row, then out to the separator. Before its well: AG Grid keeps Tab stops of its own around the grid in there,
+        // and the keyboard put on one has come into the grid.
         await page.getByRole('grid', { name: 'Records', exact: true }).evaluate((grid) => {
+          const well = grid.closest('.grid-bench')
           const controls = [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex="0"]')]
           const before = controls.filter(
             (each) =>
-              !grid.contains(each) &&
-              (each.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+              !well.contains(each) &&
+              (each.compareDocumentPosition(well) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
               each.tabIndex >= 0 &&
               each.checkVisibility(),
           )

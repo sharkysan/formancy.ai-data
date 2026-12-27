@@ -256,6 +256,16 @@
     margin-inline: 0;
   }
 
+  /* Heard and not seen: the number between the ways to turn says what it is of. */
+  .page-at label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* As tall as the ways beside it, with its border: its box is its content's (pages.css). */
   .page-at input:where(:not(.sheet *, .grid-bench *)) {
     height: calc(2.75rem - 2px);
