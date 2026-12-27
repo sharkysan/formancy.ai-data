@@ -12,7 +12,7 @@ import '@formancy/themes/blueprint.css'
 // The admin's palette, from formancy rather than copied (0096).
 import '@formancy/themes/room.css'
 import './host.css'
-import { demoBase, demoSession } from './demo.js'
+import { DEMO_START, demoBase, demoSession } from './demo.js'
 import { Host } from './host.js'
 
 const root = document.getElementById('root')
@@ -33,6 +33,12 @@ const base = demo ? demoBase(window.location.pathname) : ''
 
 createRoot(root).render(
   <StrictMode>
-    <Host fetch={fetch} base={base} session={demo ? demoSession(fetch, base) : undefined} page={demo ? 'everyday' : undefined} />
+    <Host
+      fetch={fetch}
+      base={base}
+      session={demo ? demoSession(fetch, base) : undefined}
+      page={demo ? 'everyday' : undefined}
+      start={demo ? DEMO_START : undefined}
+    />
   </StrictMode>,
 )

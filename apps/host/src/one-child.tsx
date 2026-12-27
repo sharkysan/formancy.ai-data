@@ -93,7 +93,7 @@ export function OneChild({
     [sessions, owner, title],
   )
   useRegistered(entries)
-  const opening = useOpening({ client, formId: child.form, owner, sessions })
+  const opening = useOpening({ client, formId: child.form, form: definition.form, owner, sessions })
 
   // The record's row, if it has one: asked once, for this record, when the section mounts.
   const parentToken = parent.kind === 'record' ? parent.token : null

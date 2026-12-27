@@ -21,8 +21,10 @@ The workspace is drawn as one of two pages, and each person chooses
 The classic page has every tool in sight, each grid and the record in a
 panel, and is what a host application gets. The everyday page is for
 working through a list: one bar with the views, Search, As text, Display and
-New record; under it the list and the record side by side, filling the
-window; and at the list's foot what was saved last, its line, Previous and
+New record; under it the list, as wide as the window until you open a
+record beside it, which Close, the cross in its corner, puts away again
+([0235](../decisions/0235-the-everyday-list-has-the-windows-width-until-a-record-is-open-and-a-record-can-be-closed.md));
+and at the list's foot what was saved last, its line, Previous and
 Next rows, Download and Import CSV, and, once records are chosen, what may be
 done with them. Everyday page, at the foot of Forms, goes there, and Page in
 Display goes back. What is open, typed, chosen and scrolled to stays, and the
@@ -30,10 +32,17 @@ server is asked for nothing. Both are one workspace, so what follows holds on ei
 names a place, it is the classic page's. Display holds what the classic page
 keeps in three places: Density, Layout, and the grid's Columns.
 
-Sign in with a host token, and Forms lists the published forms you may read
+Sign in with a host token, and the page opens the form you opened last in
+this browser, or the only one you may read, or the first you may read of
+those the deployment starts with, `start` of `apps/host/src/host.tsx`. An
+address that names a form comes before all of them. With none of these your
+forms are the page, to choose one from
+([0234](../decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)).
+Beside an open form, Forms lists the published forms you may read
 ([0045](../decisions/0045-the-runtime-plane-lists-the-forms-a-person-may-read-and-nothing-about-the-others.md)),
-under their groups' headings in alphabetical order, the forms in no group
-last under "Forms", and no headings where no form is in a group
+under their groups' headings in alphabetical order, each group by its
+forms' titles, the forms in no group last under "Forms", and no headings
+where no form is in a group
 ([0143](../decisions/0143-a-form-is-listed-in-a-group.md)).
 A form's definition names, under each lookup, the forms you may read its
 record in
@@ -158,6 +167,9 @@ record's token, `k1:38` or `k1:1,2`. Record token is where you type one, and
 two more places show one, since they read it back: a filter written as
 text, where the page has no label for a lookup's record, and a CSV file
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
+A record you open has the names its list shows, of its customer say, from the
+start; a name the list does not show is asked for first, for a second at most
+([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)).
 
 Drill down, the fourth layout, shows one level at a time: the records, the
 record, a child row of it with its own children in tabs beside it, and so

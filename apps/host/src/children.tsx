@@ -177,7 +177,7 @@ export function ChildSection({
     [sessions, owner, title],
   )
   useRegistered(entries)
-  const opening = useOpening({ client, formId: child.form, owner, sessions })
+  const opening = useOpening({ client, formId: child.form, form: definition.form, owner, sessions })
   const columns = useMemo(() => columnsOf(definition, child.field), [definition, child.field])
   const offers = useMemo(() => panelFields(definition), [definition])
   /** Whether the grid's first page under the filter came back with no rows. */

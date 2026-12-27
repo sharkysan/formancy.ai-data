@@ -62,7 +62,7 @@ async function arrived(): Promise<User> {
   const user = mount(plane.fetch)
   await signIn(user, TOKENS.clerk)
   await screen.findByRole('navigation', { name: 'Forms' }, ARRIVES)
-  await waitFor(() => expect(focusedName()).toBe('Forms'), ARRIVES)
+  await waitFor(() => expect(focusedName()).toBe('Choose a form'), ARRIVES)
   return user
 }
 
@@ -79,13 +79,13 @@ describe('the list of forms', () => {
     expect(names(within(within(nav()).getByRole('list', { name: 'Parity' })).getAllByRole('link'))).toEqual(['Price ms-price', 'Price pg-price'])
     expect(names(within(within(nav()).getByRole('list', { name: 'Sales' })).getAllByRole('link'))).toEqual([
       'Employee ms-employee',
-      'Order ms-order',
-      'Order line ms-order-line',
-      'Order ms-order-staff',
       'Employee pg-employee',
+      'Order ms-order',
+      'Order ms-order-staff',
       'Order pg-order',
-      'Order line pg-order-line',
       'Order pg-order-staff',
+      'Order line ms-order-line',
+      'Order line pg-order-line',
     ])
     await user.tab()
     expect(focusedName()).toBe('Find a form')
@@ -114,7 +114,7 @@ describe('the list of forms', () => {
     const user = await arrived()
     await user.type(box(), 'pg-order{Enter}')
     expect(saying()).toMatch(/^3 of \d+ forms match\.$/)
-    expect(screen.getByRole('heading', { level: 2, name: 'No form open' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Choose a form' })).toBeTruthy()
     expect(focusedName()).toBe('Find a form')
     await user.keyboard('-line')
     expect(saying()).toMatch(/^1 of \d+ forms matches\. Enter opens it\.$/)

@@ -228,8 +228,12 @@ moment can both succeed, and nothing deletes a draft (0065).
    record opens in: those over its target keyed by what its foreign key
    references, the child rule read the other way
    ([0140](../decisions/0140-a-form-names-the-forms-each-lookups-record-opens-in.md)).
-4. The workspace arrives on the address's form when the menu names it, in
-   the address's layout, else the one the person last chose in the Layout
+4. The workspace arrives on the address's form when the menu names it, and
+   where the address names none on the only form of the menu, the one kept
+   in this browser or the first of the deployment's `start` the menu names;
+   with none of these Forms is what main holds
+   ([0234](../decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)).
+   It arrives in the address's layout, else the one the person last chose in the Layout
    group, which `apps/host/src/prefs.ts` keeps in their browser, else in
    Stacked, or Separate views on a phone (`arrival` in
    `apps/host/src/layout.ts`); an address's layout is shown and not kept,
@@ -460,6 +464,10 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    description it is decided over (0041). One outside the filters is 404,
    as one that does not exist
    ([0015](../decisions/0015-a-record-operation-is-one-guarded-statement.md)).
+   The host page names the record's lookups before it draws the form
+   (`apps/host/src/names.ts`): from what its lists have called them, and
+   the rest by one `lookups/:source/resolve` each, waited for a second at
+   most ([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)).
 2. A save in the host's session (`apps/host/src/session.ts`) sends the
    client's `create` or `update` with a new `formancy-write-id`
    ([0031](../decisions/0031-an-answer-lost-after-a-write-is-unknown.md)),

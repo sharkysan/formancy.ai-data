@@ -26,7 +26,7 @@ export function FormGroups({ list, ...linking }: FormLinking & { list: FormList 
             <ul className="forms-list" aria-labelledby={list.headed ? heading : undefined}>
               {group.forms.map((form) => (
                 <li key={form.id}>
-                  <FormLink form={form} {...linking} />
+                  <FormLink form={form} twin={list.twins.has(form.id)} {...linking} />
                 </li>
               ))}
             </ul>

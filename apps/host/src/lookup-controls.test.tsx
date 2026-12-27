@@ -149,8 +149,8 @@ describe.each(ENGINES)('the control a lookup is drawn as on $engine', (engine) =
   // matches, so the server refuses every typed search of it
   // (lookup/query.ts, 400 not-searchable). The generator writes it as a
   // plain select of its first page, which asks only the empty search: every
-  // query the page sends for the form searches for '' -- a choice then asks
-  // /resolve for its label, with tokens and no search. Chosen there, the line
+  // query the page sends for the form searches for '' -- a choice is called
+  // what that search called it (0232). Chosen there, the line
   // is created under that order. A box over it would answer only the search
   // it asks on mount and refuse every one typed (watched failing with the
   // page's rewrite kept: an INPUT, and one character typed into it was

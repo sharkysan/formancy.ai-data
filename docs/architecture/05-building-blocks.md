@@ -633,6 +633,8 @@ a list nothing matches
 `src/known-records.ts` the records a grid has heard of, by which the line,
 the chips and the panels say a lookup's condition
 ([0135](../decisions/0135-a-lookup-field-filters-by-the-record-it-refers-to.md)),
+and `src/names.ts` keeps for the forms opened over them
+([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)),
 `src/cell-example.tsx` a cell's value kept as its column's condition
 ([0133](../decisions/0133-a-cell-filters-by-its-value.md)),
 and `src/use-header-filters.ts` a grid's side of the headers and the cells
@@ -815,8 +817,13 @@ one place of the tree in both; `src/everyday-bar.tsx` is the everyday page's
 bar, `src/display.tsx` its Display, a dialog whose place and keys are
 `src/use-over.ts`'s, as a column's filter panel's are, `src/page-choice.tsx`
 the classic page's way to it, and `src/styles/everyday.css` its look
-([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)). `src/host.tsx`
-loads the workspace, AG Grid with it, only after sign-in.
+([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)),
+the record's lane out of sight while `src/form-view.tsx` holds no record
+([0235](../decisions/0235-the-everyday-list-has-the-windows-width-until-a-record-is-open-and-a-record-can-be-closed.md));
+`src/styles/start.css` is the forms as the page, where none is open
+([0234](../decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)). `src/host.tsx`
+loads the workspace, AG Grid with it, only as a person signs in
+([0233](../decisions/0233-a-list-is-on-the-screen-sooner-since-nothing-waits-that-need-not-and-nothing-unseen-is-asked-for.md)).
 `src/plane.test.tsx` reads every request off the wire against the server's
 own `ROUTE_OPERATIONS`, fails on any other and on any it never sent; the
 suites run against the real server on both engines. Its demo build, `build:demo`, is the live

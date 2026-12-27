@@ -150,13 +150,13 @@ export function workspaceJourney(plane, { check }, run) {
       async (page) => {
         await page.getByLabel('Host token').fill(TOKENS.clerk)
         await page.getByRole('button', { name: 'Sign in' }).click()
-        await page.getByRole('heading', { level: 2, name: 'No form open' }).waitFor(WITHIN)
         // The workspace moves the keyboard in an effect after it is drawn, so
         // a check at the first sight of it can be early: once in WebKit, in
         // the 0.2.0 release run.
-        const forms = page.getByRole('heading', { name: 'Forms', exact: true })
+        const forms = page.getByRole('heading', { level: 2, name: 'Choose a form', exact: true })
+        await forms.waitFor(WITHIN)
         check(
-          'signed in: the keyboard is on Forms',
+          'signed in: the keyboard is on Choose a form',
           await until(async () => (await focusedOn(page, forms)) === null, 'never').then(
             () => null,
             async () => focusedOn(page, forms),

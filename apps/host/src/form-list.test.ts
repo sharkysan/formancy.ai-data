@@ -67,17 +67,33 @@ describe('formList', () => {
     const menu = [entry('a', 'Note', NO_GROUP), entry('b', 'Order', 'Sales'), entry('c', 'Memo', null)]
     expect(drawn(menu)).toEqual([
       ['Sales', ['b']],
-      [NO_GROUP, ['a', 'c']],
+      [NO_GROUP, ['c', 'a']],
     ])
   })
 
-  // Within a group the forms keep the menu's order, the order of their
-  // ids, which is how every other list of forms on the page names them
-  // (the record's tabs, Open's choices). Sorted by title, two forms titled
-  // alike would swap whenever one was renamed.
-  test("keeps the menu's order within a group", () => {
-    const menu = [entry('pg-order', 'Order', 'Sales'), entry('pg-customer', 'Customer', 'Sales'), entry('pg-address', 'Address', 'Sales')]
-    expect(drawn(menu)).toEqual([['Sales', ['pg-order', 'pg-customer', 'pg-address']]])
+  // The menu is in the order of the forms' ids, which nobody sees on the
+  // start (0234): "What the firm holds", whose id begins with a c, stood
+  // between Article and Customer. Two forms of one title are in the order of
+  // their ids, so that neither moves when the menu does.
+  test('lists a group by the titles, and forms of one title by their ids', () => {
+    const menu = [
+      entry('ms-order', 'order', 'Sales'),
+      entry('pg-contents', 'What we hold', 'Sales'),
+      entry('pg-order', 'Order', 'Sales'),
+      entry('pg-x', 'Address', 'Sales'),
+    ]
+    expect(drawn(menu)).toEqual([['Sales', ['pg-x', 'ms-order', 'pg-order', 'pg-contents']]])
+    expect(drawn([...menu].reverse())).toEqual(drawn(menu))
+  })
+
+  // The id is a program's name for a form, and the start draws it only
+  // where it is needed (0234): two forms called the same, whatever the case,
+  // in one group or two, and whether or not a search has left both.
+  test('says which forms share a title, of the whole menu', () => {
+    const menu = [entry('a', 'Order', 'Sales'), entry('b', 'order', 'Firm'), entry('c', 'Order line', 'Sales')]
+    expect([...formList(menu, '').twins]).toEqual(['a', 'b'])
+    expect([...formList(menu, 'line').twins]).toEqual(['a', 'b'])
+    expect([...formList(menu.slice(1), '').twins]).toEqual([])
   })
 
   // Where no form of the menu is in a group -- most databases' tables are
@@ -98,7 +114,7 @@ describe('formList', () => {
   // one that minded the case, would find nothing for two of them.
   test('matches what is typed anywhere in a title, in any case', () => {
     const menu = [entry('a', 'Order line', 'Sales'), entry('b', 'Order', 'Sales'), entry('c', 'Lineage', 'Sales')]
-    for (const typed of ['line', 'Line', 'LINE']) expect({ typed, ids: formList(menu, typed).matched.map(({ id }) => id) }).toEqual({ typed, ids: ['a', 'c'] })
+    for (const typed of ['line', 'Line', 'LINE']) expect({ typed, ids: formList(menu, typed).matched.map(({ id }) => id) }).toEqual({ typed, ids: ['c', 'a'] })
   })
 
   // Two forms of one title, "Order" over the orders and over the staff's

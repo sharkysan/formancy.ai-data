@@ -5,6 +5,7 @@ import {
   lineLimits,
   PREFERENCES,
   readDemo,
+  readForm,
   readLayout,
   readPreference,
   readRenderer,
@@ -14,6 +15,7 @@ import {
   SPLITS,
   stepShare,
   writeDemo,
+  writeForm,
   writeLayout,
   writePreference,
   writeRenderer,
@@ -208,6 +210,20 @@ describe('the layout', () => {
     const storage = memory()
     storage.setItem(PREFERENCES.layout, 'sideways')
     expect(readLayout(storage)).toBeNull()
+  })
+})
+
+describe('the form', () => {
+  // Nothing kept until one was opened, then the last: what the next arrival
+  // opens (0234), where the browser keeps anything at all.
+  test('is nothing until one was opened, and the last one after', () => {
+    const storage = memory()
+    expect(readForm(storage)).toBeNull()
+    writeForm(storage, 'pg-order')
+    writeForm(storage, 'pg-customer')
+    expect(readForm(storage)).toBe('pg-customer')
+    writeForm(refusing, 'pg-order')
+    expect(readForm(refusing)).toBeNull()
   })
 })
 

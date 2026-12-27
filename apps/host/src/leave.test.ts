@@ -30,6 +30,7 @@ describe('what each way of leaving a form discards', () => {
   test.each<LeaveRequest>([
     { kind: 'row', record: 'k1:2' },
     { kind: 'new' },
+    { kind: 'close', record: 'k1:1' },
     { kind: 'load', record: 'k1:3' },
     { kind: 'duplicate', record: 'k1:4' },
     { kind: 'change', record: 'k1:4' },
@@ -347,6 +348,8 @@ describe('what the notice says', () => {
     const text = (request: LeaveRequest) => saidText(lead(request))
     expect(text({ kind: 'row', record: 'k1:1004' })).toBe('Opening 1004 closes these forms:')
     expect(text({ kind: 'new' })).toBe('Starting a new record closes these forms:')
+    expect(text({ kind: 'close', record: 'k1:1004' })).toBe('Closing 1004 closes these forms:')
+    expect(text({ kind: 'close', record: null })).toBe('Closing the new record closes these forms:')
     expect(text({ kind: 'load', record: 'k1:1999' })).toBe('Loading 1999 closes these forms:')
     expect(text({ kind: 'duplicate', record: 'k1:1004' })).toBe('Copying 1004 into a new record closes these forms:')
     expect(text({ kind: 'change', record: 'k1:1,7,2026-01-01' })).toBe('Starting the next version of 1, 7, 2026-01-01 closes these forms:')

@@ -60,6 +60,6 @@ export function useMasterPanes({
     [sessions, title, open],
   )
   useRegistered(entries)
-  const opening = useOpening({ client, formId, owner: 'master', sessions })
+  const opening = useOpening({ client, formId, form: definition.form, owner: 'master', sessions })
   return { saveSet, sessions, opening }
 }

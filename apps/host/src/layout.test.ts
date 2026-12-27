@@ -122,6 +122,26 @@ describe('arriving with an address', () => {
     })
   })
 
+  // A page that opened on "No form open" had everybody choose the same form
+  // every morning (0234). An address's form comes first and none in its
+  // place, or a link to a form this person may not read would show them
+  // another's records under it; then what they left open, before what the
+  // deployment says; and a form no menu names is never asked for.
+  test('opens the only form, the form opened last, or the first of the deployment’s the person may read', () => {
+    const from = (given: Partial<Parameters<typeof arrival>[0]>): string | null => arrival({ hash: '', menu, phone: false, kept: null, ...given }).form
+    const start = ['pg-secret', 'pg-order']
+    expect(from({})).toBeNull()
+    expect(from({ menu: ['pg-order'] })).toBe('pg-order')
+    expect(from({ last: 'pg-customer', start })).toBe('pg-customer')
+    expect(from({ last: 'pg-gone', start })).toBe('pg-order')
+    expect(from({ last: 'pg-gone' })).toBeNull()
+    expect(from({ hash: '#form=pg-order', last: 'pg-customer' })).toBe('pg-order')
+    expect(from({ hash: '#form=pg-secret', last: 'pg-customer', start })).toBeNull()
+    expect(from({ hash: '#form=pg-secret', menu: ['pg-order'] })).toBeNull()
+    expect(from({ hash: '#layout=stacked', last: 'pg-customer' })).toBe('pg-customer')
+    expect(from({ menu: [], last: 'pg-customer', start })).toBeNull()
+  })
+
   // The layout the fragment names wins; otherwise a phone starts in Separate
   // views (UX-SPEC D14) and every other window stacked, the records above
   // the record, as the design of finding records has a person see first

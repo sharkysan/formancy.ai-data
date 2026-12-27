@@ -1,6 +1,6 @@
 # 0231 — What the host page waits for is said where it will stand, and nothing moves as it comes
 
-- **Status:** accepted; extends [0146](0146-the-page-says-what-the-server-did.md), which keeps the rows on screen while the next are asked for: here there are none yet; amends [0227](0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md): a start is seen in the pressed person's row, and a refusal alone above the people
+- **Status:** accepted; extends [0146](0146-the-page-says-what-the-server-did.md), which keeps the rows on screen while the next are asked for: here there are none yet; amends [0227](0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md): a start is seen in the pressed person's row, and a refusal alone above the people; extended by [0233](0233-a-list-is-on-the-screen-sooner-since-nothing-waits-that-need-not-and-nothing-unseen-is-asked-for.md): the sign-in page stays until the workspace is there
 - **Date:** 2026-12-27
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/host/scripts/browser/everyday.mjs`, in each browser: with a form's

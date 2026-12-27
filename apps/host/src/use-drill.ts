@@ -12,6 +12,7 @@ import { levelOf } from './leave.js'
 import type { LeaveRequest, PaneWork, Said } from './leave.js'
 import { openRefused } from './lookup-opens.js'
 import type { LookupOffer, NamedOpen, OpenChoice } from './lookup-opens.js'
+import { namesOf, readNamed } from './names.js'
 
 /*
  * Drill down's levels (0090), as one open form holds them: level 0 is its
@@ -311,7 +312,7 @@ export function useDrill({
           show(from.level + 1, false)
           return
         }
-        void client.read(from.form.child.form, wanted.token).then((answer) => {
+        void readNamed(client, from.form.child.form, from.form.definition.form, wanted.token).then((answer) => {
           if (asked.current !== mine || guard.waiting()) return
           if (!answer.ok) {
             back.refused(answer.message)
@@ -364,31 +365,37 @@ export function useDrill({
           if (discarded) after(back.toButton)
         }
         // The form's definition is asked as Open is pressed, beside the read: a page opens no form for a lookup it never follows.
-        void Promise.all([formOf(target.id), client.read(target.id, token)]).then(([form, answer]) => {
-          if (asked.current !== mine || guard.waiting()) return
-          if (!form.ok) {
-            refuse(form.message)
-            return
-          }
-          if (!answer.ok) {
-            refuse(openRefused(target.title, answer))
-            return
-          }
-          const record = answer.value
-          guard.askOnAnswer(
-            request,
-            (again) => {
-              place(level, form.form, { kind: 'lookup', field, from: from.owner }, record, [
-                ...(discarded || again ? DISCARDED : []),
-                'Opened ',
-                { record: record.record ?? token },
-                '.',
-              ])
-              showBelow(level)
-            },
-            back.toButton,
-          )
-        })
+        void Promise.all([formOf(target.id), client.read(target.id, token)])
+          .then(async ([form, answer]) => {
+            // Named once both are here (0232): which of its answers are lookups is the definition's to say.
+            if (form.ok && answer.ok) await namesOf(client, target.id).learn(form.form.definition.form, answer.value.answers)
+            return [form, answer] as const
+          })
+          .then(([form, answer]) => {
+            if (asked.current !== mine || guard.waiting()) return
+            if (!form.ok) {
+              refuse(form.message)
+              return
+            }
+            if (!answer.ok) {
+              refuse(openRefused(target.title, answer))
+              return
+            }
+            const record = answer.value
+            guard.askOnAnswer(
+              request,
+              (again) => {
+                place(level, form.form, { kind: 'lookup', field, from: from.owner }, record, [
+                  ...(discarded || again ? DISCARDED : []),
+                  'Opened ',
+                  { record: record.record ?? token },
+                  '.',
+                ])
+                showBelow(level)
+              },
+              back.toButton,
+            )
+          })
       },
       back.toButton,
     )

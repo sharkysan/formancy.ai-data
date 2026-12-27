@@ -748,14 +748,19 @@ typeahead it says so only while the list is open, on a line every
 reference theme of formancy 0.6.0 to 0.18.0 draws the open list over: a screen
 reader hears it, the eye does not
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
-A form the person may only read, chosen with no record open, holds each
-renderer's empty form hidden, whose lookups each ask for their first page
-(found while 0085 was written, and not changed by it).
 The host page says a record's key and shows its token nowhere, so whoever
 needs a token types it from the key by an example; two composite keys that
 hold commas can read the same, and what a sentence written later calls a
 record is held by review
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
+A form over a record shows its lookups' tokens for the one frame before its
+renderer asks for their names, and a record somebody else renamed keeps the
+name the list shows until that is read again
+([0232](../decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)).
+The form the page opens is the browser's to remember and not the person's,
+so on a shared computer the next person arrives on the last one's list,
+where they may read it
+([0234](../decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)).
 A record is never in the page's address, and a reload or a closed tab does
 not ask before leaving unsaved work
 ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).

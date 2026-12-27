@@ -96,7 +96,10 @@ export function usualLayout(page: Page, phone: boolean): Layout {
 
 /**
  * Where a person arrives after signing in: the fragment's form when the menu
- * names it, and never otherwise -- a form outside the menu is not asked for;
+ * names it, and never otherwise -- a form outside the menu is not asked for,
+ * and no other opens in its place. Where the fragment names none (0234): the
+ * only form of a menu of one, the form opened last in this browser, or the
+ * first of the deployment's `start` the menu names; none of these, no form;
  * the fragment's layout, else the one the viewer chose last in this browser
  * (0145), else the page's and the window's (`usualLayout`); and the records view,
  * since no record is open yet. The workspace writes this place over the
@@ -108,16 +111,23 @@ export function arrival({
   menu,
   phone,
   kept,
+  last = null,
+  start = [],
   page = 'classic',
 }: {
   hash: string
   menu: readonly string[]
   phone: boolean
   kept: Layout | null
+  /** The form opened last in this browser. */
+  last?: string | null
+  /** The forms this deployment opens on, the first a person may read. */
+  start?: readonly string[]
   page?: Page
 }): Place {
   const asked = readFragment(hash)
-  const form = asked.form !== null && menu.includes(asked.form) ? asked.form : null
+  const usual = asked.form !== null ? [asked.form] : menu.length === 1 ? menu : [...(last === null ? [] : [last]), ...start]
+  const form = usual.find((id) => menu.includes(id)) ?? null
   const layout = asked.layout ?? kept ?? usualLayout(page, phone)
   return { form, layout, view: 'records' }
 }

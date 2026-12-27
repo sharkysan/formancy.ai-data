@@ -20,7 +20,7 @@ export const SHORT = { label: 'a short window, 844x390', width: 844, height: 390
 export async function signedIn(page) {
   await page.getByLabel('Host token').fill(TOKENS.clerk)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.getByRole('heading', { level: 2, name: 'No form open' }).waitFor(WITHIN)
+  await page.getByRole('heading', { level: 2, name: 'Choose a form' }).waitFor(WITHIN)
 }
 
 /** The order form chosen under Forms, its grid answered, and the keyboard on its heading. */

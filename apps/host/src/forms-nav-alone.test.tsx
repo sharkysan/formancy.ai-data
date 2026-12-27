@@ -1,4 +1,4 @@
-import { createRef } from 'react'
+import { createRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -41,16 +41,30 @@ const LINKED: Linked = {
 }
 
 /** The list as the workspace draws it with Order open; every form chosen is kept in `chosen`. */
-function Nav({ linked = LINKED, chosen = [] }: { linked?: Linked | null; chosen?: string[] }): ReactElement {
+function Nav({
+  linked = LINKED,
+  chosen = [],
+  menu = MENU,
+  sheet = false,
+}: {
+  linked?: Linked | null
+  chosen?: string[]
+  menu?: FormMenu
+  sheet?: boolean
+}): ReactElement {
+  const [search, setSearch] = useState('')
   return (
     <FormsNav
-      menu={MENU}
-      current="pg-order"
+      menu={menu}
+      sheet={sheet}
+      current={sheet ? null : 'pg-order'}
       layout="stacked"
       linked={linked}
       headingRef={createRef()}
       signOutRef={createRef()}
       frame={{ page: 'classic', onPage: () => {}, density: 'compact', onDensity: () => {} }}
+      search={search}
+      onSearch={setSearch}
       onChoose={(id) => void chosen.push(id)}
       onSignOut={() => {}}
     />
@@ -112,6 +126,58 @@ describe('the list', () => {
           passed: true,
           focused: 'Customer pg-customer',
         })
+  })
+})
+
+describe('the list as the page, with no form open (0234)', () => {
+  const sheet = (forms: FormMenuEntry[]): void => {
+    cleanup()
+    render(<Nav sheet linked={null} menu={{ forms }} />)
+  }
+
+  // Four forms with a box over them to find one in is a page that looks
+  // like more work than it is; past what is read at a glance it is needed.
+  test('has a box to find a form in from nine forms on', () => {
+    const nine = Array.from({ length: 9 }, (_, index) => entry(`f${String(index)}`, `Form ${String(index)}`))
+    sheet(nine.slice(1))
+    expect(within(nav()).queryByRole('textbox')).toBeNull()
+    expect(within(nav()).getAllByRole('link')).toHaveLength(8)
+    sheet(nine)
+    expect(box()).toBeTruthy()
+  })
+
+  // The keyboard on the first form with no box over it: Up went to a box
+  // that is not there, and the key was taken from the browser all the same.
+  test('keeps the keyboard on the first form where there is no box above it', () => {
+    sheet([CUSTOMER, ORDER])
+    const [first, second] = within(nav()).getAllByRole('link')
+    first?.focus()
+    fireEvent.keyDown(first as HTMLElement, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(second)
+    fireEvent.keyDown(second as HTMLElement, { key: 'ArrowUp' })
+    fireEvent.keyDown(first as HTMLElement, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(first)
+  })
+
+  // A form's id is drawn only beside another form of its title. The
+  // attribute the stylesheet reads, since a name says the id either way.
+  test('marks the forms called the same', () => {
+    sheet([ORDER, LINE, entry('ms-order', 'Order')])
+    expect(
+      within(nav())
+        .getAllByRole('link')
+        .map((link) => link.dataset['twin'] !== undefined),
+    ).toEqual([true, true, false])
+  })
+
+  // "No forms you may read" in grey under a box to find one in, and
+  // nothing a person could do about it.
+  test('says who can help where the person may read no form', () => {
+    sheet([])
+    expect(within(nav()).getByRole('heading', { level: 2 }).textContent).toBe('No forms you may read')
+    expect(within(nav()).getByRole('status').textContent).toBe('Ask your administrator for access, then sign in again.')
+    expect(within(nav()).queryByRole('textbox')).toBeNull()
+    expect(within(nav()).getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })
 })
 

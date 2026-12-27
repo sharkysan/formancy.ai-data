@@ -128,7 +128,7 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     await signIn(user, TOKENS.clerk)
     await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: `Order line ${engine.lines}` })).toBeTruthy(), ARRIVES)
     await answeredOnce('Records')
-    expect(focusedName()).toBe('Forms')
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${engine.lines}`))
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Stacked' }).checked).toBe(true)
     expect(window.location.hash).toBe(`#form=${engine.lines}&layout=stacked&view=records`)
     cleanup()
@@ -137,7 +137,7 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
     const sent = plane.sent.length
     const again = mount(plane.fetch)
     await signIn(again, TOKENS.clerk)
-    await screen.findByRole('heading', { level: 2, name: 'No form open' }, ARRIVES)
+    await screen.findByRole('heading', { level: 2, name: 'Choose a form' }, ARRIVES)
     expect(
       plane.sent
         .slice(sent)
@@ -145,6 +145,30 @@ describe.each(ENGINES)('the address on $engine', (engine) => {
         .filter((path) => path.includes('-secret')),
     ).toEqual([])
     await waitFor(() => expect(window.location.hash).toBe('#layout=stacked&view=records'))
+  })
+
+  // The form opened last in this browser is where the person was, and what
+  // they come back to (0234): its address written, as if chosen, and no
+  // sheet of forms to choose the same one from again. A form the menu does
+  // not name for the next person is not asked for.
+  test('opens the form opened last in this browser, and the deployment’s where there is none', async () => {
+    const user = mount(plane.fetch, { start: ['no-such-form', engine.lines] })
+    await signIn(user, TOKENS.clerk)
+    await screen.findByRole('heading', { level: 2, name: `Order line ${engine.lines}` }, ARRIVES)
+    await answeredOnce('Records')
+    await waitFor(() => expect(focusedName()).toBe(`Order line ${engine.lines}`))
+    await user.click(await formLink(engine.formId))
+    await screen.findByRole('heading', { level: 2, name: `Order ${engine.formId}` }, ARRIVES)
+    await answeredOnce('Records')
+    cleanup()
+
+    window.history.replaceState(null, '', '/')
+    const again = mount(plane.fetch, { start: ['no-such-form', engine.lines] })
+    await signIn(again, TOKENS.clerk)
+    await screen.findByRole('heading', { level: 2, name: `Order ${engine.formId}` }, ARRIVES)
+    await answeredOnce('Records')
+    expect(window.location.hash).toBe(`#form=${engine.formId}&layout=stacked&view=records`)
+    expect(plane.sent.filter(({ path }) => path.includes('no-such-form'))).toEqual([])
   })
 
   // The skip link puts the keyboard on main and does nothing else: the

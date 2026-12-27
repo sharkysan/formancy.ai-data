@@ -109,13 +109,13 @@ async function freshOrder(formId: string, notes: string, token: string = TOKENS.
 
 describe.each(ENGINES)('the workspace on $engine', (engine) => {
   // The menu is the server's: the forms this clerk may read, by title and
-  // id, and nothing else. Signing in puts the keyboard on Forms, and
+  // id, and nothing else. Signing in puts the keyboard on their heading, and
   // choosing a form on its heading, which names main.
   test('lists the forms the person may read, and choosing one puts the keyboard on its heading', async () => {
     const user = mount(plane.fetch)
     await signIn(user, TOKENS.clerk)
     const nav = await screen.findByRole('navigation', { name: 'Forms' }, { timeout: 15_000 })
-    await waitFor(() => expect(focusedName()).toBe('Forms'))
+    await waitFor(() => expect(focusedName()).toBe('Choose a form'))
     const links = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent)
@@ -123,15 +123,20 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
       expect.arrayContaining([`Order ${engine.formId}`, `Order line ${engine.lines}`, `Employee ${engine.employees}`, `Order ${engine.staff}`]),
     )
     await user.click(await formLink(engine.formId))
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: `Order ${engine.formId}` })), { timeout: 15_000 })
+    // The heading the wait shows is not the form's own (0231), and the list pressed is gone (0234): the keyboard is on the one, then on the other.
+    const onHeading = () => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: `Order ${engine.formId}` }))
+    await waitFor(onHeading, { timeout: 15_000 })
+    const operations = await screen.findByRole('list', { name: 'Operations' }, { timeout: 15_000 })
+    await waitFor(onHeading)
     expect(screen.getByRole('main', { name: `Order ${engine.formId}` })).toBeTruthy()
+    // Asked for again: the list stood in main while no form was open, and stands beside it now (0234).
     expect(
-      within(nav)
+      within(screen.getByRole('navigation', { name: 'Forms' }))
         .getByRole('link', { name: `Order ${engine.formId}` })
         .getAttribute('aria-current'),
     ).toBe('page')
     expect(
-      within(screen.getByRole('list', { name: 'Operations' }))
+      within(operations)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['Read', 'Create', 'Update'])

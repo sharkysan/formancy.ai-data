@@ -245,18 +245,18 @@ describe.each(ENGINES)('a lookup whose list goes on, on $engine', (engine) => {
   // asks only for the name of what it holds (formancy 0.6.0 to 0.15.0): tenant 3's
   // order shows First 01, the page sends no lookup search for the form once
   // it is open, and neither pane says the list goes on, though it does --
-  // nobody can choose from it. Before a record is open the page holds each
-  // renderer's empty form, hidden, whose Customer asks for the first page;
-  // the case waits those out first, so what it counts is the record's.
+  // nobody can choose from it. Before a record is open no form is drawn
+  // (0233): the page held each renderer's empty form, hidden, whose Customer
+  // asked for a first page nobody could see.
   // Watched failing on both engines with the page drawing a record it may
   // not update with the editable form: React's Customer was not disabled,
   // and with that check left out, the renderers searched "" twice once the
   // record was open.
   test('says nothing of the list under a field nobody can change, and searches nothing', async () => {
     const record = PAGED.orders[engine.connection]
+    const from = plane.sent.length
     const user = await workspace(engine.read, 'Both')
     await new Promise((resolve) => setTimeout(resolve, PAST_THE_DEBOUNCE_MS))
-    const from = plane.sent.length
     await load(user, record)
     await loaded(record)
     for (const renderer of RENDERERS) {

@@ -19,7 +19,7 @@
 // that the page changes under a record half typed and asks the server for
 // nothing, a name on every control, and Display's keyboard.
 
-import { focusedOn, until, WITHIN } from './measure.mjs'
+import { dataRows, focusedOn, until, WITHIN } from './measure.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
 import { carryOn, toForm } from './workspace.mjs'
 
@@ -44,6 +44,13 @@ const titleAt = (page) =>
     range.selectNodeContents(document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode() ?? heading)
     const { left, top } = range.getBoundingClientRect()
     return { left: Math.round(left), top: Math.round(top) }
+  })
+
+/** How much narrower the list is than the bar over it, in CSS pixels. */
+const lists = (page) =>
+  grid(page).evaluate(() => {
+    const [bar, list] = ['.bar', '.master > .list'].map((part) => document.querySelector(part)?.getBoundingClientRect())
+    return { short: Math.round((bar?.width ?? 0) - (list?.width ?? 0)) }
   })
 
 /** Where the page's parts stand: DOM reads, said above. */
@@ -79,10 +86,10 @@ export function everydayJourney({ check }) {
         )
         check('the everyday page: beside the sidebar the window does not scroll', !wide || at.scrolls <= 0 ? null : `it scrolls ${String(at.scrolls)} pixels`)
         check(
-          'the everyday page: its bar lies over the list and the record both',
-          !wide || (Math.abs(at.short) <= 1 && Math.abs(at.under) <= 1)
+          'the everyday page: its bar lies over all there is, and the list is as wide',
+          !wide || (Math.abs(at.short) <= 1 && Math.abs((await lists(page)).short) <= 1)
             ? null
-            : `it is ${String(at.short)} pixels short, the record ${String(at.under)} below it`,
+            : `it is ${String(at.short)} pixels short, the list ${String((await lists(page)).short)}`,
         )
         await page.locator('#host-main').focus()
         let stops = 0
@@ -113,8 +120,68 @@ export function everydayJourney({ check }) {
         await page.keyboard.press('Escape')
         // The state's measuring took the focus away, as a press on a button does in Safari.
         check('Escape with the keyboard nowhere closes Display: it is back on its button', await focusedOn(page, display(page)))
-        await grid(page).getByRole('gridcell').first().click()
-        await page.getByRole('region', { name: 'React', exact: true }).getByRole('form').waitFor(WITHIN)
+        // Every name asked for held back: what the list calls a customer, the form over its row has without asking (0232).
+        let letGo = () => {}
+        const held = new Promise((resolve) => (letGo = resolve))
+        const names = `**/v1/forms/${FORM}/lookups/*/resolve`
+        await page.route(names, async (route) => {
+          await held
+          await route.continue()
+        })
+        try {
+          await grid(page).getByRole('gridcell').first().click()
+          const form = page.getByRole('region', { name: 'React', exact: true }).getByRole('form')
+          await form.waitFor(WITHIN)
+          const beside = await drawn(page)
+          check(
+            'the everyday page: its bar lies over the list and the record both',
+            page.viewportSize().width <= SIDEBAR || (Math.abs(beside.short) <= 1 && Math.abs(beside.under) <= 1)
+              ? null
+              : `it is ${String(beside.short)} pixels short, the record ${String(beside.under)} below it`,
+          )
+          const customer = form.getByRole('combobox', { name: /^Customer/ })
+          // Named in the frame after the one it is drawn in: the renderer asks its source once it is there.
+          await until(async () => /^(?!k1:|\d+, \d+$)./.test(await customer.inputValue()), 'never').catch(() => undefined)
+          const said = await customer.inputValue()
+          check(
+            'a record opened from the list has its customer’s name with no name asked for',
+            /^(k1:|\d+, \d+$|$)/.test(said) ? `it says ${JSON.stringify(said)}` : null,
+          )
+        } finally {
+          letGo()
+          await page.unroute(names, { behavior: 'wait' })
+        }
+      },
+    ],
+    [
+      'A record closed again (everyday)',
+      async (page) => {
+        const wide = page.viewportSize().width > SIDEBAR
+        // The record opened is the first row's.
+        const row = dataRows(grid(page), page).first()
+        const top = () => row.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+        const beside = await lists(page)
+        const at = await top()
+        await page.getByRole('button', { name: 'Close record', exact: true }).click()
+        const inRow = () => row.evaluate((element) => element.contains(document.activeElement))
+        check(
+          'a record closed: the keyboard is on its row',
+          await until(inRow, 'never').then(
+            () => null,
+            () => 'it is not',
+          ),
+        )
+        const alone = await lists(page)
+        const now = await top()
+        check(
+          'a record closed: the list has both lanes again, and had one beside it',
+          !wide || (alone.short <= 1 && beside.short > 100) ? null : `${JSON.stringify(beside)}, then ${JSON.stringify(alone)}`,
+        )
+        check('a record closed: its row has not moved', !wide || Math.abs(now - at) <= 1 ? null : `it was at ${String(at)} and is at ${String(now)}`)
+        const left = await page
+          .locator('#detail')
+          .evaluate((element) => [...element.querySelectorAll('button, a, input')].filter((each) => each.checkVisibility()).length)
+        check('a record closed: nothing out of sight takes the keyboard', left === 0 ? null : `${String(left)} controls in its lane do`)
       },
     ],
     [

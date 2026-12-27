@@ -442,8 +442,9 @@ describe.each(ENGINES)('Download CSV on $engine', (engine) => {
     cleanup()
 
     // The menu is read at sign-in, naming Order line under Order; the lines' form then hides Line no, half its key.
-    // Arriving on no form: with the fragment the first mount left, sign-in would open the order form, its children read, before the publish.
+    // Arriving on no form: with the fragment the first mount left, or the form it kept, sign-in would open the order form, its children read, before the publish.
     window.history.replaceState(null, '', '/')
+    localStorage.clear()
     const order = await freshOrder(engine, stamp('unlisted'), [1])
     const reader = mount(plane.fetch)
     await signIn(reader, TOKENS.clerk)
