@@ -271,9 +271,10 @@ get*](../../README.md#what-you-get) is the short version, and
 - **A list can be counted, and a page asked for by its place.** A host asks
   how many records a list holds, under the person's search and filter and
   exact up to 10,000, by a request of its own that no page waits for, and
-  asks for the page after any number of rows up to that. The host page here
-  does not use either yet
-  ([0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
+  asks for the page after any number of rows up to that. The host page says
+  *Rows 151–200 of 420.* by it, and goes to any page by its number
+  ([0237](../decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md),
+  [0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
 - **A lookup may offer only some rows to pick.** A generation request
   gives a lookup a condition on its target's columns -- "active customers
   only", an equality, a yes/no or an empty column, the same for every

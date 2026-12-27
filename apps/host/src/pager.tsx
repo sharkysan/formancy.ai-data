@@ -1,7 +1,9 @@
-import { useId } from 'react'
 import type { ReactElement, RefObject } from 'react'
+import { useId } from 'react'
 import type { Said } from './leave.js'
+import { Pages } from './pages.js'
 import { ServerDid } from './server-did.js'
+import type { Total } from './use-list-total.js'
 import { Words } from './words.js'
 
 /** What a grid's status line says, and the help and recovery that belong to it. */
@@ -17,40 +19,48 @@ export interface Status {
   said: number | null
   /** The how-manyth sentence about the open row's save (0179): drawn as a new element, so one said again is heard again. */
   fresh?: number
+  /** Where the line says a page: what it said before the page's own sentence, whose number of rows may come after it (0237). */
+  before?: Said
 }
 
 /**
  * A grid's pager (UX-SPEC §5.8): the status line, read as one unit with its
- * help and its one recovery, then Previous rows and Next rows. The buttons
- * are `aria-disabled` at either end, never `disabled`, which would drop the
- * keyboard (0029); so is Ask again while it is asking. While a refused new
- * list stands (`waits`, 0146) both are `aria-disabled` and described by the
+ * help and its one recovery, then the list's pages (pages.tsx, 0237), which
+ * a list that fits on one has none of. Ask again is `aria-disabled` while it
+ * is asking, never `disabled`, which would drop the keyboard (0029). While a
+ * refused new list stands (`waits`, 0146) the pages wait, described by the
  * line and its help, which say why: the rows shown are the list before.
  */
 export function Pager({
   status,
-  first,
-  last,
+  page,
+  going = null,
+  hasMore,
+  total,
   waits = false,
   asking,
   retryRef,
   onClear,
   onRetry,
-  onPrevious,
-  onNext,
+  onPage,
   alone = false,
 }: {
   status: Status
-  first: boolean
-  last: boolean
-  /** A refused new list stands: both buttons wait for it. */
+  /** The page shown, from 0, and whether rows follow it. */
+  page: number
+  /** The page turned to, while it is asked for. */
+  going?: number | null
+  hasMore: boolean
+  /** How many rows the list holds, where that is known. */
+  total: Total | null
+  /** A refused new list stands: the pages wait for it. */
   waits?: boolean
   asking: boolean
   retryRef: RefObject<HTMLButtonElement | null>
   onClear: (() => void) | undefined
   onRetry: () => void
-  onPrevious: () => void
-  onNext: () => void
+  /** A page turned to, from 0. */
+  onPage: (page: number) => void
   /** A set the page holds, one page of it (0155): no pager, the section's own line saying what it holds. */
   alone?: boolean
 }): ReactElement | null {
@@ -91,14 +101,7 @@ export function Pager({
           </button>
         ) : null}
       </div>
-      <div className="actions">
-        <button type="button" className="button" aria-disabled={first || waits ? 'true' : 'false'} aria-describedby={why} onClick={onPrevious}>
-          Previous rows
-        </button>
-        <button type="button" className="button" aria-disabled={last || waits ? 'true' : 'false'} aria-describedby={why} onClick={onNext}>
-          Next rows
-        </button>
-      </div>
+      {page === 0 && !hasMore ? null : <Pages page={page} going={going} hasMore={hasMore} total={total} waits={waits} describedBy={why} onPage={onPage} />}
     </div>
   )
 }

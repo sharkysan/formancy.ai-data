@@ -24,6 +24,8 @@ import type { RowVoiceHandle } from './row-voice.js'
 import { focusAt, placeOf, rowNode } from './grid-rows.js'
 import { useFilterPanel } from './use-filter-panel.js'
 import { useGridLine } from './use-grid-line.js'
+import { useListTotal } from './use-list-total.js'
+import type { Total } from './use-list-total.js'
 import { useGridSizing } from './use-grid-sizing.js'
 import type { GridEdit } from './grid-edit-api.js'
 import { useGridSort } from './use-grid-sort.js'
@@ -76,7 +78,7 @@ export type { OpenHow } from './grid-keys.js'
  * shown them (use-held-rows.ts), and the well is marked `data-waiting`,
  * which the room's stylesheet dims, while the line says what is asked; the
  * grid hears only the list shown and the list asked for. While a refused
- * new list stands, Previous rows and Next rows wait, and a reload asks for
+ * new list stands, the pager waits, and a reload asks for
  * that list. A page left empty that is not the first -- its last record
  * gone (0053) -- says nothing, and AG Grid shows the page before it.
  *
@@ -264,6 +266,16 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
   const { showSort, sorted } = useGridSort(api, sort, (told) => props.onSort(told))
   const { status, pager, asking, retryRef, line } = useGridLine({ quiet, parent: parent?.record, noun: props.noun })
 
+  /** The sentence of the page on the line, with the number of rows of its list. */
+  const pageSaid = useRef<(total: Total | null) => ReturnType<typeof answered>>(null)
+  const {
+    total,
+    page: counting,
+    changed,
+  } = useListTotal((come) => {
+    if (pageSaid.current !== null) line.counted(pageSaid.current(come).text)
+  })
+
   const hooks = useMemo<DatasourceHooks>(
     () => ({
       loading: (start, end, ahead, from) => {
@@ -295,17 +307,12 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         const { noun, canCreate, columns: shownColumns } = latest.current
         // The fields the block's own filter is on, by the labels the grid's headers carry.
         const filtered = asked.map((term) => shownColumns.find((column) => column.key === term.field)?.label ?? term.field)
-        const said = answered({
-          start,
-          count: rows.length,
-          hasMore,
-          search: latest.current.search,
-          filtered,
-          untokened: rows.filter((row) => row.record === null).length,
-          canCreate,
-          ...(noun === undefined ? {} : { noun }),
-        })
-        const fromRetry = line.answered(start, said, hasMore)
+        const { search: searched } = latest.current
+        const untokened = rows.filter((row) => row.record === null).length
+        const said = (of: Total | null) =>
+          answered({ start, count: rows.length, hasMore, total: of, search: searched, filtered, untokened, canCreate, ...(noun === undefined ? {} : { noun }) })
+        pageSaid.current = said
+        const fromRetry = line.answered(start, said(counting(from, start, rows.length, hasMore)), hasMore)
         // The records the page shows, by the labels the line, the chips and the panels then say a lookup's condition by (0135).
         headers.heard(shownColumns, rows)
         latest.current.onFiltered?.(start === 0 && rows.length === 0 && asked.length > 0)
@@ -331,6 +338,9 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         line.refused(message, code, ahead, stands)
         if (!ahead) fit()
       },
+      moved: (from) => {
+        if (ours(from)) line.moved()
+      },
       restart: (from) => {
         if (!ours(from)) return
         // The row the asked page comes after is gone (0108): the first page
@@ -345,7 +355,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         return grid === null || grid.isDestroyed() || grid.paginationGetCurrentPage() * grid.paginationGetPageSize() === start
       },
     }),
-    [applySelection, fit, sizeOnce, sizeWaiting, line, headers],
+    [applySelection, fit, sizeOnce, sizeWaiting, line, headers, counting],
   )
 
   // A new search, another parent, another filter or another sort is a new
@@ -399,6 +409,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         return true
       },
       reload() {
+        changed()
         // A list on its way, or a refused one standing, is the one to list again: the rows shown are the last list's.
         if (heldNow.current?.reload() !== true) api.current?.purgeInfiniteCache()
       },
@@ -410,6 +421,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
       },
       removed(said) {
         line.removed(said)
+        changed(-1)
         if (heldNow.current?.reload() !== true) api.current?.purgeInfiniteCache()
       },
       widthOf(field) {
@@ -430,7 +442,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         if (never.length > 0) sizeColumns(never)
       },
     }),
-    [sizeColumns, line],
+    [sizeColumns, line, changed],
   )
 
   // A row's Delete reads the page's handler when pressed: the column is made once per noun -- and per header and words (0155).
@@ -516,8 +528,10 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
     <Pager
       alone={props.alone === true}
       status={status}
-      first={pager.page === 0}
-      last={!pager.hasMore}
+      page={pager.page}
+      going={held.going}
+      hasMore={pager.hasMore}
+      total={total}
       waits={held.standing}
       asking={asking}
       retryRef={retryRef}
@@ -526,12 +540,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         if (!line.askAgain()) return
         if (!held.again()) api.current?.purgeInfiniteCache()
       }}
-      onPrevious={() => {
-        if (pager.page > 0 && !held.standing) held.turn(-1)
-      }}
-      onNext={() => {
-        if (pager.hasMore && !held.standing) held.turn(1)
-      }}
+      onPage={(to) => held.turn(to)}
     />
   )
   return (

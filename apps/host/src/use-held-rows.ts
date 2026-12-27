@@ -21,16 +21,17 @@ import type { GridRow, GridSource } from './grid-datasource.js'
  * dimmed, with the server's sentence on the line, and Ask again asks for
  * what was refused. A new list refused *stands*: the rows on screen are the
  * last list's, which the search, the filter or the sort on screen no longer
- * name, so nothing pages or asks for that list again -- Previous rows and
- * Next rows wait (`standing`), and a turn, a save's or a delete's reload and
+ * name, so nothing pages or asks for that list again -- the
+ * pager waits (`standing`), and a turn, a save's or a delete's reload and
  * Ask again ask for the refused list, until a list is shown. A refused page
  * is forgotten once AG Grid has asked for a block of its own or a block has
  * answered (`heard`): Ask again is then for what was refused last.
  *
- * A press of Previous rows or Next rows while a page or a list is asked
- * first sends nothing: the answer coming is the one the person waits for,
- * and a second page asked from the first's would have nowhere to start
- * (0108). A reload while a new list is on its way asks for that list
+ * A page turned to while another is on its way takes its place (0237): the
+ * last one asked for is the one the person wants, and the server is told
+ * to stop the other. The same page asked for twice is asked for once, and a
+ * page of the rows on screen while a new list is on its way sends nothing.
+ * A reload while a new list is on its way asks for that list
  * again, so what it shows is what was saved. The grid hears the list shown
  * and the list asked for, and no other (`live`). What has answered is given
  * to AG Grid between presses, never during one (`press`): AG Grid redraws
@@ -65,20 +66,23 @@ function onPage(grid: GridApi<GridRow>, page: number): void {
   if (held !== undefined && held.pageStatus !== 'needsLoading' && held.pageStatus !== 'loading') grid.purgeInfiniteCache()
 }
 
-/** A page asked for first: from which list, from which row, and what shows it once it has answered -- false where AG Grid did not move to it. */
+/** A page asked for first: from which list, from which row, and what shows it once it has answered -- false where AG Grid did not move to it. `page`, the page of the list shown a person turned to. */
 interface Asked {
   source: GridSource
   start: number
+  page?: number
   show: () => boolean
 }
 
 export interface HeldRows {
   /** The list AG Grid is shown: the newest whose first page has answered, or the first. */
   source: GridSource
-  /** A new list was refused and stands: the rows on screen are the last list's, and Previous rows and Next rows wait for it. */
+  /** A new list was refused and stands: the rows on screen are the last list's, and the pager waits for it. */
   standing: boolean
-  /** Previous rows or Next rows: the page asked for first, AG Grid moved to it once it answers; while a refused list stands, that list asked for again. */
-  turn: (by: 1 | -1) => void
+  /** The page a person turned to, while it is asked for; null otherwise. */
+  going: number | null
+  /** A page turned to, by its number from 0: asked for first, AG Grid moved to it once it answers; while a refused list stands, that list asked for again. */
+  turn: (page: number) => void
   /** Ask again for what was refused when asked first; false where nothing was, and AG Grid's own page is to be asked again. */
   again: () => boolean
   /** A save's or a delete's reload: the list on its way, or the refused list that stands, asked for again; false where AG Grid's own page is to be asked again. */
@@ -104,6 +108,7 @@ export function useHeldRows(api: RefObject<GridApi<GridRow> | null>, datasource:
   /** The new list refused that stands, until a list is shown or another asked for. */
   const standingList = useRef<GridSource | null>(null)
   const [standing, setStanding] = useState(false)
+  const [going, setGoing] = useState<number | null>(null)
   const stuck = useRef(onStuck)
   stuck.current = onStuck
   /** A pointer is down on the grid, and what answered while it was, to be shown once it is let go. */
@@ -120,14 +125,17 @@ export function useHeldRows(api: RefObject<GridApi<GridRow> | null>, datasource:
       // A fresh ask, never one already on its way: an answer is known by the ask it is for.
       const asked = { ...ask }
       asking.current = asked
+      setGoing(asked.page ?? null)
       refused.current = null
       deferred.current = null
       if (standingList.current !== null && standingList.current !== asked.source) stand(null)
       void asked.source.askFirst(asked.start, asked.start + LIST_PAGE_SIZE).then((outcome) => {
         if (asking.current !== asked) return
         asking.current = null
+        if (outcome !== 'ready') setGoing(null)
         if (outcome === 'ready') {
           const settle = (): void => {
+            setGoing(null)
             if (asked.show()) return
             asked.source.drop()
             stuck.current()
@@ -211,21 +219,28 @@ export function useHeldRows(api: RefObject<GridApi<GridRow> | null>, datasource:
   return {
     source,
     standing,
-    turn: (by) => {
+    going,
+    turn: (page) => {
       const grid = api.current
-      if (asking.current !== null || grid === null || grid.isDestroyed()) return
+      if (grid === null || grid.isDestroyed()) return
+      // A new list on its way has pages of its own; the page on its way is asked for once.
+      const coming = asking.current
+      if (coming !== null && (coming.page === undefined || coming.page === page)) return
       const list = standingList.current
       if (list !== null) {
         first(listOf(list))
         return
       }
-      const page = grid.paginationGetCurrentPage() + by
-      if (page < 0) return
+      if (page < 0 || (coming === null && page === grid.paginationGetCurrentPage())) return
+      const start = page * LIST_PAGE_SIZE
       first({
         source: shown.current,
-        start: page * LIST_PAGE_SIZE,
+        start,
+        page,
         show: () => {
           if (grid.isDestroyed()) return true
+          // AG Grid counts the rows it was shown and one page more, and goes to no page past them (0237): told of this one, it does. Not the last row, which only a page says.
+          if (grid.paginationGetRowCount() <= start) grid.setRowCount(start + LIST_PAGE_SIZE, false)
           grid.paginationGoToPage(page)
           if (grid.paginationGetCurrentPage() !== page) return false
           onPage(grid, page)

@@ -191,7 +191,7 @@ export function filterJourney(plane, { check }) {
         const clear = control(page, 'button', 'Clear filter')
         await clear.focus()
         await page.keyboard.press('Enter')
-        await until(async () => /^Rows 1–\d+(; more follow)?\.$/.test(await lineOf(page)), 'the grid never listed the records unfiltered')
+        await until(async () => /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/.test(await lineOf(page)), 'the grid never listed the records unfiltered')
         check('a filter cleared: the keyboard is on its Undo', await focusedOn(page, control(page, 'button', 'Undo clearing the filter')))
       },
     ],
@@ -226,7 +226,10 @@ export function filterJourney(plane, { check }) {
       'A filter line chip removed (Records)',
       async (page) => {
         await control(page, 'button', `Remove Notes contains “${words.toUpperCase()}”`).click()
-        await until(async () => /^Rows 1–\d+(; more follow)?\.$/.test(await lineOf(page)), 'the grid never listed the records once the chip was removed')
+        await until(
+          async () => /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/.test(await lineOf(page)),
+          'the grid never listed the records once the chip was removed',
+        )
         check(
           'a chip removed: the keyboard is on its Undo',
           await focusedOn(page, control(page, 'button', `Undo removing Notes contains “${words.toUpperCase()}”`)),
@@ -350,7 +353,10 @@ export function filterJourney(plane, { check }) {
       async (page) => {
         // Cleared again, and the line put away, as the journeys after this one found the filter.
         await control(page, 'button', 'Clear filter').click()
-        await until(async () => /^Rows 1–\d+(; more follow)?\.$/.test(await lineOf(page)), 'the grid never listed the records once the filter was cleared')
+        await until(
+          async () => /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/.test(await lineOf(page)),
+          'the grid never listed the records once the filter was cleared',
+        )
         check('the filters cleared: no funnel says its column is filtered', same(await funnel(page, 'Amount').getAttribute('aria-label'), 'Filter Amount'))
         const asText = control(page, 'button', 'As text')
         await asText.click()

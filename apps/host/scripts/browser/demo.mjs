@@ -116,7 +116,7 @@ async function openOrders(page, { again = false, onThoseToShip = async () => {} 
     await onThoseToShip()
     await every.click()
   }
-  await says(records(page), /^Rows 1–50; more follow\.$/)
+  await says(records(page), /^Rows 1–50 of \d+\.$/)
   await views.getByRole('button', { name: 'All records', exact: true, pressed: true }).waitFor(WITHIN)
 }
 
@@ -207,15 +207,22 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await openOrders(page, {
       onThoseToShip: async () => check('an order to ship offers Mark as shipped, which asks first', await asksBeforeShipping(page)),
     })
-    await records(page).getByRole('button', { name: 'Next rows' }).click()
-    await says(records(page), /^Rows 51–100; more follow\.$/)
+    await records(page).getByRole('button', { name: 'Next page' }).click()
+    await says(records(page), /^Rows 51–100 of \d+\.$/)
+    // Any page is a number and Enter away, and the last a press (0237): both past what the grid has been shown.
+    const pages = records(page).getByRole('group', { name: 'Pages' })
+    await pages.getByRole('textbox', { name: 'Page' }).fill('5')
+    await page.keyboard.press('Enter')
+    await says(records(page), /^Rows 201–250 of \d+\.$/)
+    await pages.getByRole('button', { name: 'Last page' }).click()
+    await says(records(page), /^Rows (\d+)–(\d+) of \2\.$/)
     await searchFor(page, 'dock')
     await says(records(page), /^Rows 1–\d+\.$/)
     // Data rows alone: the header's row is not an order.
     const found = await dataRows(grid(records(page), 'Records'), page).count()
     check('a search narrows the orders to one page', found >= 1 && found <= 50 ? null : `the grid has ${String(found)} rows`)
     await searchFor(page, '')
-    await says(records(page), /^Rows 1–50; more follow\.$/)
+    await says(records(page), /^Rows 1–50 of \d+\.$/)
 
     // An order, its lines and deliveries in the linked grids, and a change saved.
     await grid(records(page), 'Records').getByRole('gridcell', { name: '1', exact: true }).first().click()

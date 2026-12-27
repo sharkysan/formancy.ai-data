@@ -25,13 +25,11 @@
 //     on Save; and in an order line opened alone, Tab into the React paper
 //     lands on its Order, a native select, which ArrowDown moves from
 //     nothing to its first order (0066);
-//   - a customer list that goes on (0085): signed in again as tenant 3's
-//     clerk, whose customers are one lookup page and ten more, Tab reaches
-//     each renderer's Customer and Down opens one page with the renderer's
-//     sentence that there are more under it, the keyboard still on the box,
-//     and the paper passes axe -- colour contrast and target size among
-//     it -- while the list is open and saying so, with nothing past either
-//     edge at any width;
+//   - a customer list that goes on (0085): signed in again as tenant 3's clerk, whose customers are
+//     one lookup page and ten more, Tab reaches each renderer's Customer and Down opens one page
+//     with the renderer's sentence that there are more under it, the keyboard still on the box, and
+//     the paper passes axe -- colour contrast and target size among it -- while the list is open
+//     and saying so, with nothing past either edge at any width;
 //   - the grids' colours, which axe cannot decide behind AG Grid's painted
 //     layers: a header's and a cell's text against what the browser painted
 //     there, the focused cell's teal border at 3:1 on the open row and on
@@ -330,6 +328,7 @@ import { linesJourney } from './browser/lines.mjs'
 import { audit, decide, describeFocus, focusedOn, focusScroll, measureWidth } from './browser/measure.mjs'
 import { moreJourney } from './browser/more.mjs'
 import { ownPasses, walk } from './browser/own-passes.mjs'
+import { pagingJourney } from './browser/paging.mjs'
 import { startPlane } from './browser/plane.mjs'
 import { DIST, POLICY, serve } from './browser/serve.mjs'
 import { stepJourney } from './browser/stepping.mjs'
@@ -503,6 +502,7 @@ async function run(gate, browser) {
           ...editingJourney(plane, gate, run),
           // On the orders' Records too, an order of its own, open with nothing typed at the end.
           ...takingBackJourney(plane, gate, run),
+          ...pagingJourney(plane, gate, run),
           ...filterJourney(plane, gate),
           ...viewJourney(plane, gate),
           ...waitingJourney(plane, gate),

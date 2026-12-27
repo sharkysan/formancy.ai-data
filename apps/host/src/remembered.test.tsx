@@ -174,11 +174,11 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     const user = await workspace(engine.formId)
     await waitFor(() => expect(shownView('Records')).toBe(NEWEST.name), ARRIVES)
     await pickView(user, 'Records', 'All records')
-    await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
+    await says('Records', /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/)
     expect(keptFor(RECORDS_GRID, engine.formId)).toEqual({ version: 1, sort: [] })
 
     const again = await reopen(engine.formId)
-    await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
+    await says('Records', /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/)
     expect(asked(engine.formId)).toEqual([{ filter: [], sort: [], after: null }])
     expect(shownView('Records')).toBe('All records')
     expect(sortOf('Records', 'Id')).toBeNull()
@@ -191,10 +191,10 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     await again.keyboard('{Enter}')
     const byDate: ListSortTerm[] = [{ field: 'order_date', direction: 'asc' }]
     await waitFor(() => expect(keptFor(RECORDS_GRID, engine.formId)).toEqual({ version: 1, sort: byDate }), ARRIVES)
-    await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
+    await says('Records', /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/)
 
     await reopen(engine.formId)
-    await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
+    await says('Records', /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/)
     expect(asked(engine.formId)).toEqual([{ filter: [], sort: byDate, after: null }])
     expect(sortOf('Records', 'Order date')).toBe('ascending')
     expect(shownView('Records')).toBe(OWN)
@@ -218,7 +218,7 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     expect(everythingKept()).not.toContain(VIEWED)
 
     await reopen(engine.formId)
-    await says('Records', /^Rows 1–\d+(; more follow)?\.$/)
+    await says('Records', /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/)
     expect(applied('Records')).toEqual([])
     expect(asked(engine.formId)).toEqual([{ filter: [], sort: NEWEST.sort, after: null }])
     expect(sortOf('Records', 'Id')).toBe('descending')

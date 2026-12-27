@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { computeAccessibleDescription as computeDescription } from 'dom-accessibility-api'
-import { createDataClient, fieldHeading, recordKey } from '@formancy/data-client'
-import { STARTED_AGAIN } from './grid-datasource.js'
+import { createDataClient, fieldHeading, LIST_PAGE_SIZE, recordKey } from '@formancy/data-client'
+import { MOVED_UP } from './grid-datasource.js'
 import { focusedName } from './test-accessible.js'
 import {
   answer,
@@ -326,19 +326,19 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     await plane.db.insertOrders(engine.connection, 53, stamp)
     const user = await workspace(engine.formId)
     await searchFor(user, stamp)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50; more follow.'), { timeout: 15_000 })
-    const previous = within(gridSection('Records')).getByRole('button', { name: 'Previous rows' })
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50 of 53.'), { timeout: 15_000 })
+    const previous = within(gridSection('Records')).getByRole('button', { name: 'Previous page' })
     expect(previous.getAttribute('aria-disabled')).toBe('true')
     const lists = (): Array<Record<string, unknown>> =>
       plane.sent
         .filter((request) => request.path === `/v1/forms/${engine.formId}/records/list`)
         .map((request) => JSON.parse(request.body ?? '{}') as Record<string, unknown>)
     const before = lists().length
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 51–53.'), { timeout: 15_000 })
-    expect(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }).getAttribute('aria-disabled')).toBe('true')
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next page' }))
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 51–53 of 53.'), { timeout: 15_000 })
+    expect(within(gridSection('Records')).getByRole('button', { name: 'Next page' }).getAttribute('aria-disabled')).toBe('true')
     await user.click(previous)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50; more follow.'), { timeout: 15_000 })
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50 of 53.'), { timeout: 15_000 })
     expect(
       lists()
         .slice(before)
@@ -349,26 +349,69 @@ describe.each(ENGINES)('the workspace on $engine', (engine) => {
     ])
   })
 
+  // A list of more than a page is counted once and says of how many rows
+  // each page is (0237), and any page is one step away: by its number, the
+  // last and the first. Each is asked for by how many rows come before it,
+  // since the grid has seen no row it comes after, and goes on from there.
+  // Turning pages counts nothing.
+  test('turns to a page by its number, to the last and back to the first, and counts the list once', async () => {
+    const stamp = `turn${String(Date.now())}`
+    await plane.db.insertOrders(engine.connection, 3 * LIST_PAGE_SIZE + 7, stamp)
+    const user = await workspace(engine.formId)
+    const from = plane.sent.length
+    await searchFor(user, stamp)
+    const says = (text: string) => waitFor(() => expect(gridStatus('Records')?.textContent).toBe(text), { timeout: 15_000 })
+    const pages = within(gridSection('Records'))
+    const notes = (): Array<string | null> => dataRows(records()).map((row) => row.querySelector('[col-id="notes"]')?.textContent ?? null)
+    await says('Rows 1–50 of 157.')
+    const field = pages.getByRole<HTMLInputElement>('textbox', { name: 'Page' })
+    await user.clear(field)
+    await user.type(field, '3{Enter}')
+    await says('Rows 101–150 of 157.')
+    expect({ page: field.value, first: notes()[0], keyboard: document.activeElement === field }).toEqual({ page: '3', first: `${stamp} 101`, keyboard: true })
+    await user.click(pages.getByRole('button', { name: 'Next page' }))
+    await says('Rows 151–157 of 157.')
+    await user.click(pages.getByRole('button', { name: 'First page' }))
+    await says('Rows 1–50 of 157.')
+    await user.click(pages.getByRole('button', { name: 'Last page' }))
+    await says('Rows 151–157 of 157.')
+    expect(notes()).toEqual(Array.from({ length: 7 }, (_, index) => `${stamp} ${String(151 + index)}`))
+    await user.click(pages.getByRole('button', { name: 'Previous page' }))
+    await says('Rows 101–150 of 157.')
+    const asked = plane.sent.slice(from).filter(({ body }) => body?.includes(stamp) === true)
+    expect(asked.filter(({ path }) => path === `/v1/forms/${engine.formId}/records/count`)).toHaveLength(1)
+    const lists = asked
+      .filter(({ path }) => path === `/v1/forms/${engine.formId}/records/list`)
+      .map(({ body }) => JSON.parse(body ?? '{}') as { after: string | null; skip?: number })
+    expect(lists.map(({ after, skip }) => skip ?? (after === null ? 'first' : 'after a row'))).toEqual([
+      'first',
+      100,
+      'after a row',
+      'first',
+      'after a row',
+      100,
+    ])
+  })
+
   // The row the next page comes after, deleted by another application
-  // before Next is pressed, leaves that page nowhere to start (0108): the
-  // grid starts again at the first page and says why, never an empty page
-  // or a refusal with nothing to do. Watched failing with the server's
-  // cursor-gone said as any refusal: the line was the server's sentence,
-  // beside Ask again.
-  test('starts again at the first page when the row the next page comes after is gone', async () => {
+  // before Next is pressed, leaves that page nowhere to start (0108): it is
+  // asked for by its place instead, and the line says that its rows moved
+  // up (0237), rather than sending the person back to the first page.
+  // Watched failing, before, with the server's cursor-gone said as any
+  // refusal: the line was the server's sentence, beside Ask again.
+  test('goes to the next page all the same when the row it comes after is gone, and says so', async () => {
     const stamp = `gone${String(Date.now())}`
     await plane.db.insertOrders(engine.connection, 53, stamp)
     const user = await workspace(engine.formId)
     await searchFor(user, stamp)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50; more follow.'), { timeout: 15_000 })
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50 of 53.'), { timeout: 15_000 })
     const page = await plane.clerk.list(engine.formId, { search: stamp })
     if (!page.ok) throw new Error(page.message)
     await plane.db.deleteOrder(engine.connection, page.value.rows.at(-1)?.record as string)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`${STARTED_AGAIN} Rows 1–50; more follow.`), { timeout: 15_000 })
-    expect(within(gridSection('Records')).getByRole('button', { name: 'Previous rows' }).getAttribute('aria-disabled')).toBe('true')
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 51–52.'), { timeout: 15_000 })
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next page' }))
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`${MOVED_UP} Rows 51–52 of 52.`), { timeout: 15_000 })
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Previous page' }))
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50 of 52.'), { timeout: 15_000 })
   })
 
   // A list the server refuses is said in its words, never AG Grid's, and

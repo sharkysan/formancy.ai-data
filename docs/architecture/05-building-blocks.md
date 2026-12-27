@@ -586,6 +586,9 @@ key or a press does on a cell and what is said of a row (0047), which
 its filter, which its headers show and a press on one tells back
 (`src/use-grid-sort.ts`), and `src/use-grid-line.ts` says each page asked
 for, answered or refused on the grid's line and keeps the pager's place;
+`src/pages.tsx` draws the list's pages, and `src/use-list-total.ts` decides
+when its rows are counted, once after a first page that has more
+([0237](../decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md));
 `src/use-held-rows.ts` asks for a page and a new list's first page before
 AG Grid is shown them, so the rows on screen stay while they are asked,
 and `src/server-did.tsx` draws what the server answered on a line in the

@@ -177,7 +177,7 @@ export function viewJourney(_plane, { check }) {
             await view(page, NOTED.name).focus()
             await page.keyboard.press('Enter')
           },
-          /^Rows 1–\d+(; more follow)?\. Filtered by Notes\.$/,
+          /^Rows 1–\d+(; more follow| of [\d,]+)?\. Filtered by Notes\.$/,
         )
         check('a view shown: one first page, with its filter and its sort', same(sent, [{ filter: NOTED.filter, sort: NOTED.sort, after: null }]))
         check('a view shown: the headers show its two columns', same([await sortOf(page, 'Amount'), await sortOf(page, 'Id')], ['descending', 'ascending']))
@@ -196,7 +196,7 @@ export function viewJourney(_plane, { check }) {
             await header.focus()
             await page.keyboard.press('Enter')
           },
-          /^Rows 1–\d+(; more follow)?\. Filtered by Notes\.$/,
+          /^Rows 1–\d+(; more follow| of [\d,]+)?\. Filtered by Notes\.$/,
         )
         check(
           'a sort of your own: one first page, in the view’s filter and the header’s sort',
@@ -257,7 +257,7 @@ export function viewJourney(_plane, { check }) {
     [
       'All records again (Records)',
       async (page) => {
-        const sent = await listsWhile(page, () => view(page, 'All records').click(), /^Rows 1–\d+(; more follow)?\.$/)
+        const sent = await listsWhile(page, () => view(page, 'All records').click(), /^Rows 1–\d+(; more follow| of [\d,]+)?\.$/)
         check('all records: one first page, with neither a filter nor a sort', same(sent, [{ filter: [], sort: [], after: null }]))
         check('all records: no header sorted', same(await sortOf(page, 'Order date'), null))
         check(

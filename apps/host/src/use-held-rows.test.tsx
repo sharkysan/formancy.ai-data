@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { GridApi } from 'ag-grid-community'
+import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import type { AskedFirst, GridRow, GridSource } from './grid-datasource.js'
 import { useHeldRows } from './use-held-rows.js'
 
@@ -13,15 +14,20 @@ import { useHeldRows } from './use-held-rows.js'
  * do with it is held-rows.test.tsx's, against the real server.
  */
 
-/** AG Grid's pagination as the hook uses it: `pages` pages, a move to any other clamped back, as `adjustCurrentPageIfInvalid` does. */
-function grid(pages: number): { api: { current: GridApi<GridRow> }; at: () => number; purged: () => number } {
+/** AG Grid's pagination as the hook uses it: `pages` pages, a move to any other clamped back, as `adjustCurrentPageIfInvalid` does, unless it is told of more rows -- which one that does not grow does not hear. */
+function grid(pages: number, grows = true): { api: { current: GridApi<GridRow> }; at: () => number; purged: () => number } {
   let page = 0
   let purged = 0
+  let counted = pages
   const api = {
     isDestroyed: () => false,
     paginationGetCurrentPage: () => page,
+    paginationGetRowCount: () => counted * LIST_PAGE_SIZE,
+    setRowCount: (rows: number) => {
+      if (grows) counted = Math.ceil(rows / LIST_PAGE_SIZE)
+    },
     paginationGoToPage: (to: number) => {
-      page = Math.min(Math.max(to, 0), pages - 1)
+      page = Math.min(Math.max(to, 0), counted - 1)
     },
     paginationGoToFirstPage: () => {
       page = 0
@@ -29,6 +35,8 @@ function grid(pages: number): { api: { current: GridApi<GridRow> }; at: () => nu
     purgeInfiniteCache: () => {
       purged += 1
     },
+    // No block of a page it did not show.
+    getCacheBlockState: () => ({}),
   }
   return { api: { current: api as unknown as GridApi<GridRow> }, at: () => page, purged: () => purged }
 }
@@ -41,6 +49,8 @@ function list(): { source: GridSource; asked: number[]; answer: (outcome: AskedF
   const source: GridSource = {
     getRows: () => {},
     abort: () => {},
+    narrowing: '',
+    count: () => Promise.resolve(null),
     drop: () => {
       dropped += 1
     },
@@ -99,7 +109,7 @@ describe('the rows on screen while the next are asked for (0146)', () => {
   // was asked is dropped and the page says so (watched failing with the
   // move taken as made: nothing dropped, the wait left standing).
   test('drops a page AG Grid does not move to, and ends the wait', async () => {
-    const { api, at } = grid(1)
+    const { api, at } = grid(1, false)
     const shown = list()
     let stuck = 0
     const { result } = renderHook(() =>
@@ -110,6 +120,44 @@ describe('the rows on screen while the next are asked for (0146)', () => {
     act(() => result.current.turn(1))
     await shown.answer('ready')
     expect({ page: at(), dropped: shown.dropped(), stuck }).toEqual({ page: 0, dropped: 1, stuck: 1 })
+  })
+
+  // A page turned to by its number is past every row AG Grid was shown, and
+  // it goes to no page it counts no rows for: told of that page's rows
+  // first, it does (0237). Watched failing with it not told: it stayed on
+  // the first page, and what was asked was dropped.
+  test('moves AG Grid to a page far past the rows it was shown', async () => {
+    const { api, at } = grid(2)
+    const shown = list()
+    const { result } = renderHook(() => useHeldRows(api, shown.source, quiet))
+    act(() => result.current.turn(11))
+    expect(shown.asked).toEqual([11 * LIST_PAGE_SIZE])
+    await shown.answer('ready')
+    expect({ page: at(), dropped: shown.dropped() }).toEqual({ page: 11, dropped: 0 })
+    // The page shown is not asked for again by its own number.
+    act(() => result.current.turn(11))
+    expect(shown.asked).toHaveLength(1)
+  })
+
+  // The page asked for last is the one the person wants: pressed on before
+  // the first has come, Next goes to the one after it, and the first's
+  // answer moves nothing. The same page twice is asked for once (0237).
+  // Watched failing with the second turn dropped, as it was before.
+  test('goes to the page turned to last, and asks for one page once', async () => {
+    const { api, at } = grid(9)
+    const shown = list()
+    const { result } = renderHook(() => useHeldRows(api, shown.source, quiet))
+    act(() => result.current.turn(1))
+    act(() => result.current.turn(1))
+    act(() => result.current.turn(2))
+    expect({ asked: shown.asked, going: result.current.going }).toEqual({ asked: [LIST_PAGE_SIZE, 2 * LIST_PAGE_SIZE], going: 2 })
+    await shown.answer('dropped')
+    expect({ page: at(), going: result.current.going }).toEqual({ page: 0, going: 2 })
+    await shown.answer('ready')
+    expect({ page: at(), going: result.current.going }).toEqual({ page: 2, going: null })
+    act(() => result.current.turn(5))
+    await shown.answer('refused')
+    expect({ page: at(), going: result.current.going }).toEqual({ page: 2, going: null })
   })
 
   // Ask again asks for what was refused last: once AG Grid has asked for a

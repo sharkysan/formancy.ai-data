@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { PREFIX } from '@formancy/data-live-demo/worker'
 import { ROUTE_OPERATIONS } from '@formancy/data-server'
-import { recordKey } from '@formancy/data-client'
+import { LIST_PAGE_SIZE, recordKey } from '@formancy/data-client'
 import { demoSession } from './demo.js'
 import { demoDoor } from './test-demo.js'
 import { applyCondition, listsApplied, listsSent } from './test-filter.js'
@@ -26,6 +26,7 @@ import {
   rendered,
   said,
   save,
+  searchFor,
   searchRecords,
   showChild,
   shows,
@@ -266,6 +267,13 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     if (door === undefined) await signIn(user, TOKENS.clerk)
     else await signInAs(user, 'Clara')
     await chooseForm(user, formId)
+    // A list of more than a page, counted, and its last page asked for by its place (0237).
+    const paged = stamp('plane-paged')
+    await plane.db.insertOrders(connection, LIST_PAGE_SIZE + 1, paged)
+    await searchFor(user, paged)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 1–50 of 51.'), { timeout: 15_000 })
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Last page' }))
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe('Rows 51–51 of 51.'), { timeout: 15_000 })
     await chooseRenderer(user)
     await newRecord(user)
     await rendered()
@@ -370,12 +378,11 @@ describe.each(JOURNEYS)('what the page sends on $engine, through $door', ({ conn
     // deletion, a change or a create of a file's lines --
     // apps/live-demo/src/image/forms.ts writes no `bulk` -- so the page
     // there never offers Delete the chosen…, Change the chosen… or Import
-    // CSV. A count of a list (0236) is sent on neither: the page has no
-    // use for one until it has a pager, whose change takes this out.
-    const UNSENT: ReadonlySet<string> = new Set([
-      'count',
-      ...(door === undefined ? [] : ['supersede', 'delete-chosen', 'update-chosen', 'check-lines', 'create-lines', 'create-lines-answer']),
-    ])
+    // CSV. A count (0236) is sent for a list of more than a page since
+    // 0237, through both doors.
+    const UNSENT: ReadonlySet<string> = new Set(
+      door === undefined ? [] : ['supersede', 'delete-chosen', 'update-chosen', 'check-lines', 'create-lines', 'create-lines-answer'],
+    )
     expect(
       ROUTES.filter(({ matches, operation }) => !UNSENT.has(operation) && !sent.some((request) => matches.test(line(request)))).map(
         ({ operation }) => operation,

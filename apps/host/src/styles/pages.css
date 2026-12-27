@@ -1,0 +1,73 @@
+/* The pages of a list, at the end of its line (0237): four ways to turn and
+   the page shown, a number that can be typed over. Quiet beside the list
+   they are of; a way that leads nowhere here stays in its place, faint. */
+.pager .pages {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.pages .page-way {
+  justify-content: center;
+  min-width: var(--control-height);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.pages .page-way:hover {
+  border-color: var(--edge-strong);
+}
+
+.pages .page-way[aria-disabled='true'],
+.pages .page-way[aria-disabled='true']:hover {
+  border-color: transparent;
+  color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+
+.page-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: 0.25rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* As wide as the number of the last page, and no wider: what surrounds it is one line of text. */
+.page-at input:where(:not(.sheet *, .grid-bench *)) {
+  box-sizing: content-box;
+  width: auto;
+  min-height: 0;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.page-at label:where(:not(.sheet *, .grid-bench *)) {
+  font-weight: 400;
+}
+
+/* The ring alone, close to the number: the glow of a field being filled in would lie over the words beside it. */
+.page-at input:where(:not(.sheet *, .grid-bench *)):focus-visible {
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+/* Read and not typed over: the number of the page, in the place of the field. */
+.page-at input:where(:not(.sheet *, .grid-bench *)):read-only {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Room for how many pages there are, which comes after the first of them: the ways to turn do not move as it does. */
+.page-of {
+  min-width: 2.5rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

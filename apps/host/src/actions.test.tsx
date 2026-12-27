@@ -577,7 +577,7 @@ describe.each(ENGINES)('an action over the records chosen on $engine', (engine) 
     await waitFor(() => expect(headers('Records').slice(0, shown.length + 1)).toEqual(['Choose', ...shown]), ARRIVES)
   })
 
-  // A choice is of the page shown: Next rows clears it, and the bar says it
+  // A choice is of the page shown: Next page clears it, and the bar says it
   // did and why -- and the confirmation over it closes, nothing run, since
   // Run it would close the first page's orders while the person looks at
   // the second with nothing chosen; back on the first page, nothing is
@@ -593,19 +593,23 @@ describe.each(ENGINES)('an action over the records chosen on $engine', (engine) 
     await signIn(user, TOKENS.clerk)
     await chooseForm(user, actionForm(engine))
     await searchFor(user, note)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 1)}.`), ARRIVES)
     const firstPage = orders.filter((record) => within(gridSection('Records')).queryByRole('checkbox', { name: `Choose Order ${recordKey(record)}` }) !== null)
     await choose(user, firstPage.slice(0, 2))
     await barSays('2 chosen.')
     const from = plane.sent.length
     await askCloseAll(user, 2, 'never sent')
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 1)}.`), ARRIVES)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next page' }))
+    await waitFor(
+      () =>
+        expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 1)} of ${String(LIST_PAGE_SIZE + 1)}.`),
+      ARRIVES,
+    )
     await barSays(clearedText(2))
     expect(screen.queryByRole('region', { name: /^Close the chosen orders/ })).toBeNull()
     expect(closeAllsSent(plane, from)).toBe(0)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Previous rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Previous page' }))
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 1)}.`), ARRIVES)
     expect(firstPage.slice(0, 2).map((record) => box(record).checked)).toEqual([false, false])
   })
 

@@ -17,12 +17,18 @@ which are kept unchanged under a heading of their own below it (0171).
 - **A list can be counted, and a page asked for by its place**
   ([0236](docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)):
   `client.count` says how many records a list holds under its search and filter, exact up to
-  10,000, and `list` takes `skip`. The host page does not use them yet. An adapter of your own
+  10,000, and `list` takes `skip`. An adapter of your own
   adds `count`, the audit has an operation `count`, and behind a Cloudflare Tunnel
   `tunnel-config` is run again.
 
 ### Changed
 
+- **A list on the host page has a pager**
+  ([0237](docs/decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)):
+  the line says "Rows 151–200 of 420", and any page is its number and Enter away, the first and
+  the last a press. A list that fits on one page has none. Where the row a page comes after was
+  deleted, the page comes all the same and says that its rows moved up; the list started again
+  at its first page.
 - **On the host page a wait is seen where what is waited for will stand**
   ([0231](docs/decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)):
   a form on its way has its title in place over a list's empty lines, and the live demo's

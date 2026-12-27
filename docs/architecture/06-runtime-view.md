@@ -344,8 +344,14 @@ line (0059).
    to the section (`apps/host/src/use-grid-sort.ts`) and answered with the
    rows on screen until the section's new list has answered; a refusal
    leaves the rows, and Ask again asks for what was refused; while a
-   refused new list stands Previous rows and Next rows wait for it, and a
+   refused new list stands the pages wait for it, and a
    save's or a delete's reload asks for it, or for a new list on its way.
+   Once a first page has more after it the list is counted by a request of
+   its own (step 5, `apps/host/src/use-list-total.ts`), and the line says of how many
+   rows the page is; a page turned to by its number (`apps/host/src/pages.tsx`),
+   whose start no answer gave, and one whose row before it is gone are asked
+   for with `skip`, up to `COUNT_BOUND` rows in
+   ([0237](../decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)).
    The line then says what the server answered
    (`apps/host/src/use-grid-line.ts`) in the room's teal for a moment
    (`apps/host/src/server-did.tsx`,

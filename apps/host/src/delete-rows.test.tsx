@@ -228,16 +228,21 @@ describe.each(ENGINES)("a row's Delete on $engine", (engine) => {
     await plane.db.insertOrders(engine.connection, LIST_PAGE_SIZE + 1, notes)
     const user = await workspace(engine.formId)
     await searchFor(user, notes)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)}; more follow.`), ARRIVES)
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 1)}.`), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Rows 1–${String(LIST_PAGE_SIZE)} of ${String(LIST_PAGE_SIZE + 1)}.`), ARRIVES)
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next page' }))
+    await waitFor(
+      () =>
+        expect(gridStatus('Records')?.textContent).toBe(`Rows ${String(LIST_PAGE_SIZE + 1)}–${String(LIST_PAGE_SIZE + 1)} of ${String(LIST_PAGE_SIZE + 1)}.`),
+      ARRIVES,
+    )
     const last = within(gridSection('Records')).getAllByRole('button', { name: /^Delete Order \d/ })
     expect(last).toHaveLength(1)
     const record = (last[0]?.getAttribute('aria-label') ?? '').slice('Delete Order '.length)
     await user.click(last[0] as HTMLElement)
     await user.click(within(screen.getByRole('region', { name: `Delete Order ${recordKey(record)}?` })).getByRole('button', { name: 'Delete it' }))
     await waitFor(() => expect(gridStatus('Records')?.textContent).toBe(`Deleted Order ${recordKey(record)}. Rows 1–${String(LIST_PAGE_SIZE)}.`), ARRIVES)
-    expect(within(gridSection('Records')).getByRole('button', { name: 'Previous rows' }).getAttribute('aria-disabled')).toBe('true')
+    // One page is left, which has no pages to turn (0237).
+    expect(within(gridSection('Records')).queryByRole('group', { name: 'Pages' })).toBeNull()
     expect(await plane.db.countOrders(engine.connection, `${notes} ${String(LIST_PAGE_SIZE + 1)}`)).toBe(0)
   })
 

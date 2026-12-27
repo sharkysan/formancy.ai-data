@@ -1307,11 +1307,11 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:89fad28eefc75a22a36957d4c93fb7ccb4b0f47698ef6f48948e52ff570cd25e",
+      "reviewed": "sha256:e4d9cb01ec4b6f1941ba2e1851a4b18238c12d1719c9f5e0f63f8eefaa229adc",
       "limitations": [
         {
           "area": "host",
-          "says": "The host page's grids are React's, AG Grid Community pinned to one release, and show a page at a time with no total.",
+          "says": "The host page's grids are React's, AG Grid Community pinned to one release, and show a page at a time.",
           "heldBy": "apps/host/src/grid-pin.test.ts"
         },
         {
@@ -3226,7 +3226,7 @@
       ]
     },
     "0108": {
-      "reviewed": "sha256:62920dc244247ee05f9d7c4fb7cb1f199cb24185d2f72f68adc7cb2f485264ea",
+      "reviewed": "sha256:4851ee63fedad0f5af87047a851d0de94c14099ff6b9326b70c4dd5533276f2f",
       "limitations": [
         {
           "area": "forms",
@@ -3235,7 +3235,7 @@
         },
         {
           "area": "host",
-          "says": "When the row the next page comes after has been deleted meanwhile, or is no longer one the person may read, the grid starts again at its first page, and a file of records is refused as moved.",
+          "says": "When the row the next page comes after has been deleted meanwhile, or is no longer one the person may read, the rows after it have moved up and one of them is on the page before, which the grid says and does not name; past 10,000 rows it starts again at its first page; and a file of records is refused as moved.",
           "heldBy": "apps/host/src/workspace.test.tsx"
         },
         {
@@ -4105,11 +4105,11 @@
       ]
     },
     "0146": {
-      "reviewed": "sha256:58e802d0d67b29548948b82f1d5bcdc23e12e1597191125fe6268513cb6ac691",
+      "reviewed": "sha256:2c494d1262e4560cc523fa0f9fa9d5ab7872608da833bb5ff891eac706844e80",
       "limitations": [
         {
           "area": "host",
-          "says": "While a sort or a new search is asked for, the host page's grid shows the last list's rows, dimmed, under headers and a line that already say the new list, and after a new list is refused those rows stay while Previous rows and Next rows wait for it and a save or a delete lists it again.",
+          "says": "While a sort or a new search is asked for, the host page's grid shows the last list's rows, dimmed, under headers and a line that already say the new list, and after a new list is refused those rows stay while their pages wait for it and a save or a delete lists it again.",
           "heldBy": "apps/host/src/held-rows.test.tsx"
         },
         {
@@ -6612,6 +6612,25 @@
         {
           "area": "server",
           "says": "An adapter written outside this repository implements `RecordAdapter.count` before it compiles against this release."
+        }
+      ]
+    },
+    "0237": {
+      "reviewed": "sha256:5082f8e2d63baba7c4b3e4c8f72897a333b51e880c62103e1d6f5085bbed4ff3",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "How many records a list holds is counted after its first page and again after a change made on the page, so what somebody else stores or deletes meanwhile is not in the number, and a page turned to that is no longer there is looked for a page at a time from there back.",
+          "heldBy": "apps/host/src/use-list-total.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "No key turns a page from within the list: the pages are four presses of Tab from it.",
+          "heldBy": "apps/host/src/pages.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A screen reader hears the line of a list with more than a page twice as it opens: once with its first page, and once with how many records there are."
         }
       ]
     }

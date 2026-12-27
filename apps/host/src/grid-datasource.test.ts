@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { IGetRowsParams } from 'ag-grid-community'
 import { answered, CANNOT_OPEN, cellText, columnsOf, createDatasource, listQuery, loading, rowsOf, sortOfModel } from './grid-datasource.js'
 import type { DatasourceHooks, GridColumn, GridRow, ListClient } from './grid-datasource.js'
+import { COUNT_BOUND } from '@formancy/data-client'
 import type { Outcome, PublishedForm, RecordList, RecordListQuery } from '@formancy/data-client'
 
 /*
@@ -35,6 +36,34 @@ describe('the status line', () => {
     })
     expect(answered({ start: 50, count: 23, hasMore: false, search: '', untokened: 0, canCreate: true }).text).toBe('Rows 51–73.')
     expect(answered({ start: 0, count: 5, hasMore: false, search: '', untokened: 1, canCreate: true }).text).toBe('Rows 1–5. 1 of these rows cannot be opened.')
+  })
+
+  // How many rows the list holds takes the place of "more follow" once it
+  // is known (0237): exact, or more than was counted. A list all on one
+  // page has said its number already, and a page past what was counted is
+  // of no number that would tell anything.
+  test('says of how many rows the page is, where that is known', () => {
+    const page = { search: '', untokened: 0, canCreate: true }
+    const said = (start: number, count: number, hasMore: boolean, total: { count: number; more: boolean } | null) =>
+      answered({ ...page, start, count, hasMore, total }).text
+    expect([
+      said(0, 50, true, { count: 1240, more: false }),
+      said(1200, 40, false, { count: 1240, more: false }),
+      said(0, 34, false, { count: 34, more: false }),
+      said(9950, 50, true, { count: 10_000, more: true }),
+      said(10_000, 50, true, { count: 10_000, more: true }),
+      said(50, 50, true, null),
+    ]).toEqual([
+      'Rows 1–50 of 1,240.',
+      'Rows 1,201–1,240 of 1,240.',
+      'Rows 1–34.',
+      'Rows 9,951–10,000 of more than 10,000.',
+      'Rows 10,001–10,050; more follow.',
+      'Rows 51–100; more follow.',
+    ])
+    expect(answered({ ...page, start: 0, count: 50, hasMore: true, total: { count: 88, more: false }, filtered: ['Status'], noun: 'Order' }).text).toBe(
+      'Order rows 1–50 of 88. Filtered by Status.',
+    )
   })
 
   // Nothing at all, and nothing that matches: the second echoes what was
@@ -211,6 +240,10 @@ function told(): { hooks: DatasourceHooks; calls: Array<[string, ...unknown[]]>;
         calls.push(['refused', message, code, ahead])
         from.push(source)
       },
+      moved: (source) => {
+        calls.push(['moved'])
+        from.push(source)
+      },
       restart: (source) => {
         calls.push(['restart'])
         from.push(source)
@@ -289,8 +322,84 @@ test("a page's lookups are named at once, and a name that does not come leaves i
   expect(first.got).toMatchObject({ rows: [{ labels: { customer: 'Muster AG' }, answers: { clerk: 'k1:8' } }] })
 })
 
+describe('a page at its place (0237)', () => {
+  const gone: Outcome<RecordList> = { ok: false, status: 409, code: 'cursor-gone', message: 'The record these rows come after is gone.' }
+  const whole = (from: number): number[] => Array.from({ length: 50 }, (_, index) => from + index)
+
+  // A page turned to by its number has no row to come after that the grid
+  // has seen: it is asked for by how many rows come before it, and the page
+  // after it after its own last row, as any other. Asked for after nothing,
+  // it would be the first page under another page's number.
+  test('is asked for by how many rows come before it, and goes on after its last row', async () => {
+    const { client, asked } = answering([page(whole(551), 'c1:600'), page([601], null)])
+    const source = datasource(client, told().hooks)
+    expect(await source.askFirst(550, 600)).toBe('ready')
+    const drawn = block(550)
+    source.getRows(drawn.params)
+    expect(await source.askFirst(600, 650)).toBe('ready')
+    expect(asked.map(({ after, skip }) => ({ after, skip }))).toEqual([
+      { after: null, skip: 550 },
+      { after: 'c1:600', skip: undefined },
+    ])
+  })
+
+  // The row the page comes after deleted meanwhile, the rows after it are
+  // still there: the page is asked for by its place, and the person told
+  // that they moved up, rather than sent back to the first page.
+  test('is where a page goes whose row before it is gone, and says that the rows moved up', async () => {
+    const { client, asked } = answering([page(whole(1), 'c1:50'), gone, page([52], null)])
+    const { hooks, calls } = told()
+    const source = datasource(client, hooks)
+    source.getRows(block(0).params)
+    await settled()
+    expect(await source.askFirst(50, 100)).toBe('ready')
+    expect(asked.slice(1).map(({ after, skip }) => ({ after, skip }))).toEqual([
+      { after: 'c1:50', skip: undefined },
+      { after: null, skip: 50 },
+    ])
+    expect(calls.map(([name]) => name)).toEqual(['loading', 'answered', 'loading', 'moved'])
+  })
+
+  // Past the rows a page can be asked for by its place in (0236), the
+  // server would refuse it: the list starts again at its first page, as
+  // every list did.
+  test('is not asked for past the bound: the list starts again', async () => {
+    const { client, asked } = answering([])
+    const { hooks, calls } = told()
+    expect(await datasource(client, hooks).askFirst(COUNT_BOUND + 50, COUNT_BOUND + 100)).toBe('dropped')
+    expect({ asked, calls }).toEqual({ asked: [], calls: [['restart']] })
+  })
+
+  // Counted by the search, the parent and the filter the pages are listed
+  // by, and nothing a count is refused for (0236); two lists that differ in
+  // their order alone hold the same rows, and are counted once between them.
+  test('its list is counted by what narrows it, whatever its order', async () => {
+    const counts: unknown[] = []
+    const client: ListClient = {
+      ...answering([]).client,
+      count: (_formId, query) => {
+        counts.push(query)
+        return Promise.resolve(
+          counts.length === 1 ? { ok: true, value: { count: 88, more: false } } : { ok: false, status: 503, code: 'count-timeout', message: '' },
+        )
+      },
+    }
+    const filter = [{ field: 'id', op: 'null' as const }]
+    const list = (sort: 'asc' | 'desc', search: string) =>
+      createDatasource({ client, formId: 'f', columns: COLUMNS, search, parent: null, filter, sort: [{ field: 'id', direction: sort }], hooks: told().hooks })
+    const never = new AbortController().signal
+    expect(await list('asc', 'leak').count(never)).toEqual({ count: 88, more: false })
+    expect(counts).toEqual([{ search: 'leak', parent: null, filter }])
+    expect(await list('asc', 'leak').count(never)).toBeNull()
+    expect(list('asc', 'leak').narrowing).toBe(list('desc', 'leak').narrowing)
+    expect(list('asc', 'leak').narrowing).not.toBe(list('asc', 'leaks').narrowing)
+    // A set the page holds itself is never counted by the server.
+    expect(await datasource(answering([]).client, told().hooks).count(never)).toBeNull()
+  })
+})
+
 describe('the rows on screen while the next are asked for (0146)', () => {
-  // Next rows asks the server before AG Grid is shown the page, so the rows
+  // Next page asks the server before AG Grid is shown the page, so the rows
   // shown stay until it answers: the page asked for after the row the page
   // before ended with, and then given to the grid from that one answer --
   // asked twice, the server would list the page again and the grid would
@@ -514,7 +623,7 @@ describe('a block of a page AG Grid does not show (0180)', () => {
     source.getRows(block(0).params)
     answers[0]?.(page(whole, 'c1:50'))
     await settled()
-    // Next rows: page 2 asked first, and AG Grid moved to it.
+    // Next page: page 2 asked first, and AG Grid moved to it.
     const turn = source.askFirst(50, 100)
     shown = 50
     const before = calls.length

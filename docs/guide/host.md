@@ -24,8 +24,7 @@ working through a list: one bar with the views, Search, As text, Display and
 New record; under it the list, as wide as the window until you open a
 record beside it, which Close, the cross in its corner, puts away again
 ([0235](../decisions/0235-the-everyday-list-has-the-windows-width-until-a-record-is-open-and-a-record-can-be-closed.md));
-and at the list's foot what was saved last, its line, Previous and
-Next rows, Download and Import CSV, and, once records are chosen, what may be
+and at the list's foot what was saved last, its line, its pages, Download and Import CSV, and, once records are chosen, what may be
 done with them. Everyday page, at the foot of Forms, goes there, and Page in
 Display goes back. What is open, typed, chosen and scrolled to stays, and the
 server is asked for nothing. Both are one workspace, so what follows holds on either; where it
@@ -67,10 +66,15 @@ by Enter
 ([0199](../decisions/0199-a-search-is-applied-when-the-typing-stops-and-has-no-button.md)),
 and sorted by any header the server says sorts. While the next page, a sort or a search is asked for, the rows on
 screen stay, dimmed, and a refusal leaves them there with the server's
-sentence, Previous rows and Next rows waiting for a refused search,
+sentence, their pages waiting for a refused search,
 filter or sort; the grid's line says what the server answered in the room's teal
 for a moment, as a form's "Saved." does, and is muted after
 ([0146](../decisions/0146-the-page-says-what-the-server-did.md)).
+The line says of how many rows the page is, *Rows 151–200 of 420.*, and at its end stand the
+list's pages, where there is more than one: the first, the one before, the number of this
+one, the one after and the last. Type over the number and press Enter to go to any page.
+A list is counted up to 10,000 rows: past that it says *of more than 10,000*, and has no
+last page ([0237](../decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)).
 A form on its way has its title in place already, *Opening Order…* under it over the lines
 of a list with nothing in them ([0231](../decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)).
 Space or a press opens a row under the grid, or beside it, Enter opens it and

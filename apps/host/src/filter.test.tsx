@@ -176,10 +176,10 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     await plane.db.insertOrders(engine.connection, 55, notes)
     const user = await workspace(plane.fetch, engine.formId)
     await applyCondition(user, 'Records', { field: 'Notes', condition: 'contains', value: notes })
-    await says('Records', 'Rows 1–50; more follow. Filtered by Notes.')
+    await says('Records', 'Rows 1–50 of 55. Filtered by Notes.')
     plane.sent.length = 0
-    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next rows' }))
-    await says('Records', 'Rows 51–55. Filtered by Notes.')
+    await user.click(within(gridSection('Records')).getByRole('button', { name: 'Next page' }))
+    await says('Records', 'Rows 51–55 of 55. Filtered by Notes.')
     const first = await plane.clerk.list(engine.formId, { filter: [{ field: 'notes', op: 'contains', text: notes }] })
     if (!first.ok) throw new Error(first.message)
     const second = await plane.clerk.list(engine.formId, { filter: [{ field: 'notes', op: 'contains', text: notes }], after: first.value.next })
@@ -248,7 +248,7 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     await user.keyboard(' ')
     await waitFor(() => expect(applied('Records')).toEqual([]), ARRIVES)
     expect(focusedName()).toBe(`Undo removing Notes contains “${notes}”`)
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow)?\.$/), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow| of [\d,]+)?\.$/), ARRIVES)
 
     await typeFilter(user, 'Records', `notes contains ${notes} and amount = 3`)
     await waitFor(() => expect(recordKeys()).toEqual(orders.slice(2)), ARRIVES)
@@ -256,7 +256,7 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     await user.click(within(records).getByRole('button', { name: 'Clear filter' }))
     await waitFor(() => expect(applied('Records')).toEqual([]), ARRIVES)
     expect(focusedName()).toBe('Undo clearing the filter')
-    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow)?\.$/), ARRIVES)
+    await waitFor(() => expect(gridStatus('Records')?.textContent).toMatch(/^Rows 1–\d+(; more follow| of [\d,]+)?\.$/), ARRIVES)
     expect(filtersSent(plane.sent, engine.formId)).toEqual([[]])
   })
 

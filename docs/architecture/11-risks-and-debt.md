@@ -538,10 +538,13 @@ token, or a boolean, time or timestamp key, cannot be offered as a lookup
 page is asked for by its place within them and not past them, where a row
 stored or deleted before it since moves what it holds
 ([0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md));
-the host page asks for neither yet, and walks its lists. A page continues
+A page continues
 after where its row is now, so that row edited
-between two pages in a sorted column moves the next page with it, and that
-row deleted starts the grid again at its first page
+between two pages in a sorted column moves the next page with it; that row
+deleted, the host page asks for the page by its place and says that its rows
+moved up, one of them onto the page before
+([0237](../decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)),
+and past ten thousand rows starts again at its first page
 ([0108](../decisions/0108-a-forms-list-pages-after-the-last-row-it-showed-found-again-by-its-key.md)).
 A browse still pages by offset, and a row inserted before its offset between
 two pages shows one row twice or skips one (0044, 0099). A form published
@@ -925,8 +928,8 @@ later, a time chosen and not measured, it is asked about
 ([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)).
 While a sort or a new list is asked for, a grid shows the last list's
 rows, dimmed, under headers and a line that already say the new one, and
-after a new list is refused those rows stay while Previous rows and Next
-rows wait for it and a save or a delete lists it again; a page asked for
+after a new list is refused those rows stay while their pages
+wait for it and a save or a delete lists it again; a page asked for
 again after a save or a delete with no other list asked for, Ask again after a form's
 first page was refused, and a list started again still blank while they
 are asked, and AG Grid may draw a page it is handed empty for one task,
