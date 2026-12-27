@@ -12,6 +12,15 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Added
+
+- **A list can be counted, and a page asked for by its place**
+  ([0236](docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)):
+  `client.count` says how many records a list holds under its search and filter, exact up to
+  10,000, and `list` takes `skip`. The host page does not use them yet. An adapter of your own
+  adds `count`, the audit has an operation `count`, and behind a Cloudflare Tunnel
+  `tunnel-config` is run again.
+
 ### Changed
 
 - **On the host page a wait is seen where what is waited for will stand**

@@ -684,7 +684,13 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   `after` (`invalid-cursor`, 0108) -- and `recordPage` builds `{ rows,
   hasMore, next }` from the `limit + 1` rows an adapter fetched, each row
   what `toFormAnswers` makes of a read of it, `next` the cursor
-  `listCursor` spells of the last row shown. `listTerms` gives an adapter
+  `listCursor` spells of the last row shown. A body's `skip` in the place of
+  `after` starts the page after that many rows, up to `COUNT_BOUND`, and
+  `validateCountQuery`, `planCount` and `recordCount` are a count's body,
+  its plan -- the list's, with no order and no page -- and its answer, from
+  what `RecordAdapter.count` counted to `COUNTED_TO`
+  ([0236](../../docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
+  `listTerms` gives an adapter
   the key and the seek, the order less every column the scope holds to one
   value; `cursorRefusal` refuses a page whose statement found the row gone
   (`cursor-gone`). An

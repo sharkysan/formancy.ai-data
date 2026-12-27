@@ -196,6 +196,7 @@ function registry(): ConnectionRegistry {
       return { ok: true, described: table.described, record: gone.has(id) ? null : { values: valuesOf(id, row), version: row.version } }
     },
     list: refused('lists'),
+    count: refused('counts'),
     insert: refused('inserts'),
     update: async (request) => {
       const id = String(request.key[0]?.value ?? '')

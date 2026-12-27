@@ -31,6 +31,7 @@ export const RUNTIME_ROUTES: readonly { method: 'GET' | 'POST'; path: string }[]
   { method: 'POST', path: '/v1/forms/:id/lookups/:source/query' },
   { method: 'POST', path: '/v1/forms/:id/lookups/:source/resolve' },
   { method: 'POST', path: '/v1/forms/:id/records/check-lines' },
+  { method: 'POST', path: '/v1/forms/:id/records/count' },
   { method: 'POST', path: '/v1/forms/:id/records/create' },
   { method: 'POST', path: '/v1/forms/:id/records/create-lines' },
   { method: 'POST', path: '/v1/forms/:id/records/create-lines-answer' },

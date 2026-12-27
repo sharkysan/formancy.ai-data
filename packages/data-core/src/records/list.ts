@@ -6,7 +6,8 @@ import { readableFields } from '../policy/evaluate.js'
 import { unscopedLookups } from '../policy/through.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import { storedViewFit, viewFit } from '../presentation/views.js'
-import type { FilterableField, ListColumns, ListView, RecordList, RecordListQuery, StoredListView } from '../runtime.js'
+import { COUNT_BOUND, LIST_PAGE_SIZE } from '../runtime.js'
+import type { FilterableField, ListColumns, ListView, RecordCount, RecordCountQuery, RecordList, RecordListQuery, StoredListView } from '../runtime.js'
 import { lookupAnswer, toFormAnswers } from './answers.js'
 import { ownViewsOffered } from './own-views.js'
 import { decodeListCursor, listCursor } from './cursor.js'
@@ -314,7 +315,8 @@ function parentEqual(
  * cursor names a key of this form (`invalid-cursor`, 0108), which says
  * nothing of whether the row is there: the page's own statement looks for
  * it. Each row the adapter returns is read as `planRead` would read it,
- * the key and the readable fields' columns and nothing else.
+ * the key and the readable fields' columns and nothing else. A page asked
+ * for at a place (0236) starts at that offset of the same order.
  */
 export function planList(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy, context: PolicyContext, query: RecordListQuery): PlannedList {
   const found = listable(snapshot, bindings, policy, context)
@@ -386,10 +388,34 @@ export function planList(snapshot: MetadataSnapshot, bindings: FormBindings, pol
     search: query.search === '' ? null : { text: query.search, columns: search },
     sort: listOrder(prepared, requested),
     after,
-    offset: 0,
+    offset: query.skip ?? 0,
     limit: query.limit,
   }
   return { ok: true, request, fields }
+}
+
+/**
+ * How many records a list for `query` would page through, as the request an
+ * adapter counts by, or why not (0236): that list's own plan, so that a
+ * person is told a number exactly where they are shown the rows, and it is
+ * the number of those rows.
+ */
+export function planCount(
+  snapshot: MetadataSnapshot,
+  bindings: FormBindings,
+  policy: FormPolicy,
+  context: PolicyContext,
+  query: RecordCountQuery,
+): PlannedList {
+  return planList(snapshot, bindings, policy, context, { ...query, sort: [], after: null, limit: LIST_PAGE_SIZE })
+}
+
+/** What an adapter counts up to: one past the bound, which says that there are more. */
+export const COUNTED_TO = COUNT_BOUND + 1
+
+/** A count as the API carries it, from what an adapter counted up to `COUNTED_TO`. */
+export function recordCount(counted: number): RecordCount {
+  return { count: Math.min(counted, COUNT_BOUND), more: counted > COUNT_BOUND }
 }
 
 /**

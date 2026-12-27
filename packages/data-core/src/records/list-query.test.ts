@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { LIST_PAGE_SIZE } from '../runtime.js'
-import { validateExportQuery, validateListQuery } from './list-query.js'
+import { COUNT_BOUND, LIST_PAGE_SIZE } from '../runtime.js'
+import { validateCountQuery, validateExportQuery, validateListQuery } from './list-query.js'
 
 /*
  * A list request's body at the boundary (0044). What the text and the page
@@ -47,7 +47,7 @@ describe('validateListQuery', () => {
   // ignored, a client still sending one would be shown the first page
   // again for every page it asked for. Watched failing with `offset` among
   // the properties.
-  test('refuses anything but an object of the six properties, an offset included', () => {
+  test('refuses anything but an object of the seven properties, an offset included', () => {
     for (const body of [null, 'x', [], { filters: [] }, { search: '', columns: ['tenant_id'] }, { offset: 0 }, { offset: 50, limit: 50 }]) {
       expect(validateListQuery(body), JSON.stringify(body)).toMatchObject({ ok: false, code: 'malformed' })
     }
@@ -58,6 +58,30 @@ describe('validateListQuery', () => {
   test('refuses a cursor that is not text', () => {
     for (const after of [0, 50, { key: '7' }, ['c1:7'], true]) {
       expect(validateListQuery({ after }), JSON.stringify(after)).toMatchObject({ ok: false, code: 'malformed' })
+    }
+  })
+
+  // A page turned to by its number starts after that many rows (0236).
+  // None is left out of the query as an absent one is, so that a first page
+  // is one query however it is asked for; the most is the bound a count
+  // stops at, since a page past it would read every row before it; and
+  // beside a cursor there would be two places to start, of which one is
+  // ignored.
+  test('takes a number of rows to skip up to the bound, and never beside a cursor', () => {
+    expect(validateListQuery({ skip: 0 })).toEqual(validateListQuery({}))
+    expect(validateListQuery({ skip: 0, after: 'c1:7' })).toEqual(validateListQuery({ after: 'c1:7' }))
+    expect(validateListQuery({ skip: 1 })).toMatchObject({ ok: true, query: { skip: 1, after: null } })
+    expect(validateListQuery({ skip: COUNT_BOUND, after: null })).toMatchObject({ ok: true, query: { skip: COUNT_BOUND } })
+    for (const body of [
+      { skip: COUNT_BOUND + 1 },
+      { skip: -1 },
+      { skip: 1.5 },
+      { skip: '50' },
+      { skip: null },
+      { skip: Number.NaN },
+      { skip: 50, after: 'c1:7' },
+    ]) {
+      expect(validateListQuery(body), JSON.stringify(body)).toMatchObject({ ok: false, code: 'malformed' })
     }
   })
 
@@ -151,5 +175,30 @@ describe('validateExportQuery', () => {
     expect(validateExportQuery({ search: 'x'.repeat(201) })).toMatchObject({ ok: false, code: 'search-too-long' })
     expect(validateExportQuery({ sort: [{ field: 'name', direction: 'ASC' }] })).toMatchObject({ ok: false, code: 'malformed' })
     expect(validateExportQuery({ parent: 'k1:7' })).toMatchObject({ ok: false, code: 'malformed' })
+  })
+})
+
+/*
+ * A count's body (0236): what a list is narrowed by, read by the same
+ * checks, and nothing that says which page or in which order.
+ */
+describe('validateCountQuery', () => {
+  // Counted by another check than the list's, a search trimmed for one and
+  // not for the other would say a number the pages do not have.
+  test('is a list’s search, parent and filter as a list reads them', () => {
+    expect(validateCountQuery({})).toEqual({ ok: true, query: { search: '', parent: null, filter: [] } })
+    const body = { search: ' Muster ', parent: { field: 'order', record: 'k1:7' }, filter: [{ field: 'name', op: 'contains', text: ' AG ' }] }
+    const listed = validateListQuery(body)
+    if (!listed.ok) throw new Error(listed.message)
+    const { search, parent, filter } = listed.query
+    expect(validateCountQuery(body)).toEqual({ ok: true, query: { search, parent, filter } })
+  })
+
+  // A caller who sends an order or a page thinks they change the number.
+  test('refuses an order, a page and anything else, and what a list refuses', () => {
+    for (const body of [null, 'x', [], { sort: [] }, { after: null }, { skip: 0 }, { limit: 50 }, { offset: 0 }, { filters: [] }, { parent: 'k1:7' }]) {
+      expect(validateCountQuery(body), JSON.stringify(body)).toMatchObject({ ok: false, code: 'malformed' })
+    }
+    expect(validateCountQuery({ search: 'x'.repeat(201) })).toMatchObject({ ok: false, code: 'search-too-long' })
   })
 })

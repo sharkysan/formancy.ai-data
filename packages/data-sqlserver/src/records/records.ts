@@ -19,7 +19,7 @@ import {
   whyNothingChanged,
 } from './explain.js'
 import type { Row } from './explain.js'
-import { listStatement } from './list.js'
+import { countStatement, listStatement } from './list.js'
 import { saveSqlServer } from './save.js'
 import { describeStatement, existsStatement, insertStatement, readStatement, updateStatement } from './statements.js'
 import { supersedeStatement } from './versions.js'
@@ -108,6 +108,18 @@ export function createSqlServerRecords(pool: ConnectionPool): RecordAdapter {
         rows: rows.filter((row) => row.found !== null).map((row) => recordFrom(row, request.columns, request.target.concurrency)),
         after,
       }
+    },
+
+    async count(request, atMost, signal) {
+      stopIfAborted(signal)
+      const rows = await attemptUntil(pool, countStatement(request, listTerms(request), atMost), signal)
+      if (!Array.isArray(rows)) return rows
+      // One row: a SELECT of expressions over one derived row.
+      const row = onlyRow(rows) as Row
+      const described = describedBy(row)
+      if (described === 'cut') return CUT
+      if (described === undefined) return NOT_DESCRIBED
+      return { ok: true, described, count: Number(row.counted) }
     },
 
     async insert(request) {

@@ -112,6 +112,7 @@ function registry(kind: DatabaseKind, snapshot: ReturnType<typeof snapshotOf>): 
     describe: async () => ({ ok: true, described }),
     read: never,
     list: never,
+    count: never,
     insert: never,
     update: never,
     supersede: never,

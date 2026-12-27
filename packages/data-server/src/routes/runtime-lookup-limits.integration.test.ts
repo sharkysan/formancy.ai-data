@@ -22,13 +22,13 @@ import { DRIVER_FACTORIES, POSTGRES_LISTS_APPLICATION, POSTGRES_LOOKUPS_APPLICAT
 
 /*
  * A lookup statement stops when its request is abandoned or its deadline
- * passes (0061), and a page of records when its request is (0198), over
- * real HTTP, through the real drivers, on real PostgreSQL 17 and SQL Server
- * 2022 (0003). The statement is made to wait in the database behind a table
- * its owner holds locked (`blockTable`), so
- * "the database finished the scan for nobody" is visible as a statement
- * still waiting, and "the database was told to stop it" as one that stopped
- * waiting while the lock was still held.
+ * passes (0061), a page of records when its request is (0198), and a count
+ * of them as a lookup does (0236), over real HTTP, through the real
+ * drivers, on real PostgreSQL 17 and SQL Server 2022 (0003). The statement
+ * is made to wait in the database behind a table its owner holds locked
+ * (`blockTable`), so "the database finished the scan for nobody" is
+ * visible as a statement still waiting, and "the database was told to stop
+ * it" as one that stopped waiting while the lock was still held.
  *
  * Two servers over one registry and store: one whose deadline is the longest
  * a timer holds, so only the client's leaving stops a statement, and one
@@ -319,6 +319,33 @@ describe.each(ENGINES)('lookup limits on $engine', ({ connection }) => {
       await blocked.release()
     }
     expect((await call('patient', `/v1/forms/${form}/records/list`, {})).status).toBe(200)
+  })
+
+  // A count is only a help beside a page (0236), so it has the deadline a
+  // page has not: past it the person keeps the page, the count is refused
+  // with a code that says asking again will not help, and its statement is
+  // gone, not reading on.
+  test('a count past the deadline is 503 count-timeout, and its statement is gone', async () => {
+    const { rows } = (await call('patient', `/v1/forms/${form}/records/list`, {})).json as { rows: unknown[] }
+    expect(rows.length).toBeGreaterThan(0)
+    expect(await call('patient', `/v1/forms/${form}/records/count`, {})).toEqual({ status: 200, json: { count: rows.length, more: false } })
+    const blocked = await locked(connection, ORDER)
+    logs.length = 0
+    try {
+      const answer = call('short', `/v1/forms/${form}/records/count`, {})
+      await until(async () => (await blocked.waiting()) === 1, 'the count waited behind the lock')
+      expect(await answer).toEqual({
+        status: 503,
+        json: {
+          code: 'count-timeout',
+          message: `The count took longer than this server allows (${String(SHORT_DEADLINE_MS)} ms), and the database was told to stop it. The same count will take as long again.`,
+        },
+      })
+      expect(logs.filter((line) => line.msg?.includes('passed its deadline') === true)).toEqual([expect.objectContaining({ deadlineMs: SHORT_DEADLINE_MS })])
+      await until(async () => (await blocked.waiting()) === 0, 'the count stopped waiting while the lock was held', 5_000)
+    } finally {
+      await blocked.release()
+    }
   })
 
   // (b) A search past the deadline is refused with a code of its own, alike

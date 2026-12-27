@@ -1,5 +1,5 @@
 import { NEVER_STOPPED, planBrowse } from '@formancy/data-core'
-import type { ListOutcome, ListRequest, StatementSignal } from '@formancy/data-core'
+import type { CountOutcome, ListOutcome, ListRequest, StatementSignal } from '@formancy/data-core'
 import type { BlockedTable, PostgresFixture, TcpHop } from '@formancy/data-fixtures'
 import { blockTable, startPostgresFixture, startTcpHop } from '@formancy/data-fixtures'
 import postgres from 'postgres'
@@ -84,6 +84,10 @@ function client(application: string, connection: Record<string, string> = {}): S
 /** The page, listed on a client of the lists' own; the records' client is one no list may reach. */
 const listOn = (lists: Sql, signal: StatementSignal = NEVER_STOPPED): Promise<ListOutcome> =>
   createPostgresRecords(client('list-limits-records'), { lists }).list(page, signal)
+
+/** The page's list, counted on a client of the lists' own (0236). */
+const countOn = (lists: Sql, signal: StatementSignal = NEVER_STOPPED): Promise<CountOutcome> =>
+  createPostgresRecords(client('list-limits-records'), { lists }).count(page, 10, signal)
 
 async function block(): Promise<BlockedTable> {
   const blocked = await blockTable({ kind: 'postgres', admin: fixture.admin }, ORDER)
@@ -268,5 +272,50 @@ describe('a page asked again behind the lock', () => {
     await until(async () => (await blocked.waiting()) === 1 && (await backendOf(application)).since !== since, 'the list waited for the table once more')
     await release(blocked)
     expect(await pending).toEqual(expected)
+  })
+})
+
+/*
+ * A count (0236) runs where a list does and stops as one: a filter few rows
+ * match has it read on for its number, and its deadline is the caller's.
+ */
+describe('a count whose caller gives up', () => {
+  // Left running, a count past its deadline would keep reading for a number
+  // nobody is told, on a connection the next page needs. The count after it,
+  // on the same backend, shows that the cancel cost no connection.
+  test('stops in the database, rejects with exactly the reason, and leaves its connection to the next', async () => {
+    const lists = client('list-limits-count')
+    const expected = await countOn(lists)
+    expect(expected).toMatchObject({ ok: true })
+    const { pid } = await backendOf('list-limits-count')
+    const blocked = await block()
+    const controller = new AbortController()
+    const pending = failure(countOn(lists, controller.signal))
+    await until(async () => (await blocked.waiting()) === 1, 'the count waited behind the lock')
+    const reason = new Error('the deadline passed')
+    controller.abort(reason)
+    expect(await pending).toBe(reason)
+    await until(async () => (await blocked.waiting()) === 0, 'the count stopped waiting while the lock was held')
+    await release(blocked)
+    expect(await countOn(lists, AbortSignal.timeout(WITHIN))).toEqual(expected)
+    expect((await backendOf('list-limits-count')).pid).toBe(pid)
+    const trips = hop.countRoundTrips()
+    expect(await failure(countOn(lists, AbortSignal.abort(reason)))).toBe(reason)
+    expect(trips()).toBe(0)
+  })
+
+  // Under REPEATABLE READ a description can be older than the rows it is
+  // read beside (0041), so the count is taken again behind the table's lock,
+  // as a page is: decided over the first, a column changed meanwhile would
+  // be counted by the filter of the form as it was.
+  test('is taken again behind the lock under REPEATABLE READ, and answers the same', async () => {
+    const application = 'list-limits-count-locked'
+    const lists = client(application, { default_transaction_isolation: 'repeatable read' })
+    const answer = await countOn(lists)
+    const committed = await countOn(client('list-limits-count-committed'))
+    if (!answer.ok || !committed.ok) throw new Error('expected both to count')
+    expect(answer.count).toBe(committed.count)
+    // The transaction's last word, where a count asked once would have been its own last statement.
+    expect((await backendOf(application)).query).toMatch(/^commit/i)
   })
 })

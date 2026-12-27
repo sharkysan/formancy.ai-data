@@ -151,3 +151,27 @@ describe('a list whose caller gives up', () => {
     expect(turns()).toBe(2)
   })
 })
+
+describe('a count whose caller gives up', () => {
+  // A count (0236) past its deadline is told to stop as a page is: left
+  // running, it would read on for a number nobody is told, on the one
+  // connection the next page needs.
+  test('stops in the database, rejects with exactly the reason, and leaves its connection to the next', async () => {
+    const count = (signal: StatementSignal) => createSqlServerRecords(pool).count(page, 10, signal)
+    const before = await count(NEVER_STOPPED)
+    expect(before).toMatchObject({ ok: true })
+    const reason = new Error('the deadline passed')
+    await whileBlocked(async (blocked) => {
+      const controller = new AbortController()
+      const running = stopping(count(controller.signal))
+      await until(async () => (await blocked.waiting()) === 1, 'the count never waited on the lock')
+      controller.abort(reason)
+      expect(await running.rejection).toBe(reason)
+      await until(async () => (await blocked.waiting()) === 0, 'the count still waits in the database after its abort')
+    })
+    const turns = hop.countRoundTrips()
+    expect(await stopping(count(AbortSignal.abort(reason))).rejection).toBe(reason)
+    expect(await count(NEVER_STOPPED)).toEqual(before)
+    expect(turns()).toBe(2)
+  })
+})

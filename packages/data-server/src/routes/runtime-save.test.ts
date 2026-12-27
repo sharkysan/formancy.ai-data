@@ -253,6 +253,9 @@ function registry(): ConnectionRegistry {
       const line = (no: string) => ({ values: { order_id: '7', line_no: no, quantity: '2', product_id: null }, version: V1 })
       return { ok: true, described: describedAs(request.target.table), rows: [line('1'), line('2')], after: null }
     },
+    count: async () => {
+      throw new Error('a save never counts')
+    },
     insert: written('insert'),
     update: written('update'),
     supersede: written('supersede'),

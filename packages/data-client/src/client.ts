@@ -9,6 +9,8 @@ import type {
   LookupRow,
   OwnViews,
   PublishedForm,
+  RecordCount,
+  RecordCountQuery,
   RecordExportQuery,
   RecordList,
   RecordListQuery,
@@ -22,6 +24,8 @@ import { linesRoutes } from './lines.js'
 import type { SendLines } from './lines.js'
 import { reconcile } from './reconcile.js'
 import type { Reconciliation } from './reconcile.js'
+import { bodyOf, INVALID_NAME, pathSegment, withoutTrailingSlashes } from './request.js'
+import type { Request } from './request.js'
 import { saveOutcome } from './saves.js'
 import type { SaveOutcome } from './saves.js'
 import {
@@ -30,6 +34,7 @@ import {
   isLookupResult,
   isOwnViews,
   isPublishedForm,
+  isRecordCount,
   isRecordList,
   isResolved,
   refusalOf,
@@ -93,57 +98,6 @@ export type Outcome<T> = { ok: true; value: T } | Refusal
 
 /** The operation a form is open for, which decides the policy's lookup filter. Never the document's to say. */
 export type LookupOperation = 'read' | 'create' | 'update'
-
-const INVALID_NAME = 'A form or lookup name that is empty, "." or ".." cannot address a route.'
-
-/**
- * `name` as one path segment, or undefined when it cannot be one. `fetch`
- * resolves `.` and `..` before sending, so they would address a different
- * route; an empty segment would address the route above.
- */
-function pathSegment(name: string): string | undefined {
-  if (name === '' || name === '.' || name === '..') return undefined
-  return encodeURIComponent(name)
-}
-
-/** The body as JSON, or undefined when it is not JSON or could not be read. An abort while reading rethrows. */
-async function bodyOf(response: Response, signal: AbortSignal | undefined): Promise<unknown> {
-  let text: string
-  try {
-    text = await response.text()
-  } catch (error) {
-    if (signal?.aborted === true) throw error
-    return undefined
-  }
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    return undefined
-  }
-}
-
-interface Request {
-  method: 'GET' | 'POST'
-  /** The names that become one segment each; the route is built only when every one can. */
-  names: readonly string[]
-  /** The route, from the names as segments, in order. */
-  route: (segments: readonly string[]) => string
-  body?: Record<string, unknown>
-  signal?: AbortSignal | undefined
-  /** Sent beside the token and the content type: a write's id. */
-  headers?: Record<string, string>
-}
-
-/**
- * The base without the slashes it ends in, by walking back from the end.
- * `/\/+$/` did the same and CodeQL flagged it (js/polynomial-redos): on a
- * base of many slashes not at the end, the anchored pattern backtracks.
- */
-function withoutTrailingSlashes(base: string): string {
-  let end = base.length
-  while (end > 0 && base[end - 1] === '/') end -= 1
-  return base.slice(0, end)
-}
 
 /** What one request came to: a name that is no segment (nothing sent), nothing answered, or a status and its JSON body. */
 type Exchange = { sent: false } | WriteAnswer
@@ -338,8 +292,9 @@ export function createDataClient(options: DataClientOptions) {
      * order, no parent, no filter, the first page, the largest page -- and
      * exactly the route's keys are sent, whatever else the object carries.
      * The page after this one is asked for with `after` set to this page's
-     * `next` (0108); a page after a row that is gone is refused
-     * `cursor-gone`, and the first page is where to start again.
+     * `next` (0108), or with `skip`, how many rows come before it (0236),
+     * and never both; a page after a row that is gone is refused
+     * `cursor-gone`, and is asked for by its place, or from the first page.
      * `filter` is the person's conditions on the fields the form's
      * `list.filterable` offers them on (0104), refused `not-filterable`
      * otherwise. A POST, so the search and a filter's values are never in a
@@ -350,8 +305,25 @@ export function createDataClient(options: DataClientOptions) {
         method: 'POST',
         names: [formId],
         route: ([form]) => `/v1/forms/${String(form)}/records/list`,
-        body: { search: query.search, sort: query.sort, parent: query.parent, filter: query.filter, after: query.after, limit: query.limit },
+        body: { search: query.search, sort: query.sort, parent: query.parent, filter: query.filter, after: query.after, skip: query.skip, limit: query.limit },
         read: (body) => (isRecordList(body) ? body : undefined),
+        signal,
+      }),
+
+    /**
+     * `POST …/records/count` (0236): how many records `list` would page
+     * through for the same search, parent and filter: exact up to
+     * `COUNT_BOUND`, and there with `more` where there are more. Refused
+     * `count-timeout` past the server's deadline, which leaves the pages
+     * as they are.
+     */
+    count: (formId: string, query: Partial<RecordCountQuery> = {}, signal?: AbortSignal): Promise<Outcome<RecordCount>> =>
+      call({
+        method: 'POST',
+        names: [formId],
+        route: ([form]) => `/v1/forms/${String(form)}/records/count`,
+        body: { search: query.search, parent: query.parent, filter: query.filter },
+        read: (body) => (isRecordCount(body) ? body : undefined),
         signal,
       }),
 

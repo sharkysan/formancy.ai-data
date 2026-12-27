@@ -8,7 +8,7 @@ import type { Abandonment } from './abandoned.js'
 import { planRefusal } from './runtime-errors.js'
 import type { WriteAnswer } from './write-once.js'
 
-/** What the list route borrows from the runtime plane, so it decides each step as the read route does. */
+/** What the list route, and the count's beside it (0236), borrow from the runtime plane, so they decide each step as the read route does. */
 export interface ListRouteSteps {
   /** The published bundle, or a reply already sent. */
   published(id: string, reply: FastifyReply): Promise<PublishedBundle | undefined>
@@ -21,10 +21,15 @@ export interface ListRouteSteps {
     bundle: PublishedBundle,
     open: OpenConnection,
     failure: RecordFailure,
-    operation: 'list',
+    operation: 'list' | 'count',
   ): Promise<WriteAnswer>
   /** A read decided over the description its own statement carried, as the read route decides one -- for a page, as a list: a refusal when drift stops reading the form, or the table no longer holds its key to a total order. */
-  undecided(request: FastifyRequest<{ Params: { id: string } }>, bundle: PublishedBundle, described: DescribedTable, operation: 'list'): WriteAnswer | undefined
+  undecided(
+    request: FastifyRequest<{ Params: { id: string } }>,
+    bundle: PublishedBundle,
+    described: DescribedTable,
+    operation: 'list' | 'count',
+  ): WriteAnswer | undefined
   /** A refusal, sent, with what the audit names. */
   answered(reply: FastifyReply, answer: WriteAnswer): Promise<FastifyReply>
 }

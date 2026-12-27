@@ -296,6 +296,7 @@ The routes, one plane per file prefix:
 | `routes/runtime-menu.ts` | runtime | `GET /v1/forms`, each bundle read alone (0045), its presentation's group with it (0143); `servedForms`, every bundle as the menu reads it, which `GET /v1/forms/:id` reads too for the forms each lookup's record opens in ([0140](../decisions/0140-a-form-names-the-forms-each-lookups-record-opens-in.md)) and for the create a together child narrows, and the create and save routes for the children that require rows of a record (0155) |
 | `routes/runtime-form.ts` | runtime | `GET /v1/forms/:id`: the operations the policy grants of what the form offers, the create as the menu narrows it (0155), kept to what the root, described once, still allows ([0041](../decisions/0041-the-runtime-refuses-what-drift-blocks.md)); then what a page draws them with -- the readable fields, `list`, `deleting`, `copied`, `versions`, `writable`, `moves`, `opens`, `together`, `actions` and `bulk` -- and the form with the defaults this person's create would take (0149) |
 | `routes/runtime-lists.ts` | runtime | a page of records (0044), stopped in the database when the browser leaves (0198) |
+| `routes/runtime-counts.ts` | runtime | how many records a list holds, up to `COUNT_BOUND` ([0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)): the list's own steps in its order, one statement that counts one past the bound, stopped at the lookups' deadline (503 `count-timeout`) or when the browser leaves |
 | `routes/runtime-own-views.ts` | runtime | a person's own views saved and removed, read and written by the store's compare-and-swap under a hash of who they are, and read for `GET`'s `list.own` ([0126](../decisions/0126-a-person-keeps-their-own-list-views-on-the-server-for-themselves-alone.md)) |
 | `routes/runtime-exports.ts` | runtime | a file of every page, made whole or refused, one export per connection at a time, its labels through `lookupScope` (0079), the page it is on stopped when the browser leaves (0198) |
 | `routes/runtime-deletes.ts` | runtime | a delete (0050), its body `deleteOne`, which the route below calls for each record |
@@ -318,7 +319,7 @@ both engines.
 
 The browser's side of the runtime plane, one function per runtime route
 over `fetch` and nothing else (0029): `forms`, `form`, `read`, `list`,
-`exportRecords`, `create`, `update`, `delete`, `query` and `resolve` in
+`count` (0236), `exportRecords`, `create`, `update`, `delete`, `query` and `resolve` in
 `client.ts`, plus `reconcile`. `exportRecords` is the transport's one
 answer read as bytes: a `Blob` and the name the form's id gives it, a 200
 that is not CSV `unexpected` and a body cut short `incomplete` ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)); `exportFileName`, re-exported, is that name for a page that says it before the file arrives ([0080](../decisions/0080-a-host-downloads-the-records-its-grid-lists-and-the-browser-saves-the-servers-file.md)). The token is asked of the host on every request and sent in the

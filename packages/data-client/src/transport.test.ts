@@ -104,6 +104,59 @@ describe('when the data server is not what answers', () => {
     }
   })
 
+  // A count is a whole number and whether there are more than it (0236): a
+  // page that took anything else for one would say "of undefined" under a
+  // list, or offer a last page it cannot find.
+  test('a count that is not a number and whether there are more is unexpected', async () => {
+    let body: unknown
+    const { base } = await serve((_request, response) => {
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    })
+    const client = createDataClient({ token: () => 't', base })
+    for (const answer of [
+      { rows: [] },
+      { count: 3 },
+      { more: true },
+      { count: '3', more: false },
+      { count: 2.5, more: false },
+      { count: -1, more: false },
+      3,
+    ]) {
+      body = answer
+      expect(await client.count('pg-order'), JSON.stringify(answer)).toMatchObject({ ok: false, status: 200, code: 'unexpected' })
+    }
+    for (const answer of [
+      { count: 0, more: false },
+      { count: 10_000, more: true },
+    ]) {
+      body = answer
+      expect(await client.count('pg-order'), JSON.stringify(answer)).toEqual({ ok: true, value: answer })
+    }
+  })
+
+  // Exactly the route's keys (0236): a list's sort or limit, which a page
+  // holds beside the filter it counts by, would be refused `malformed`; and
+  // a page asked for by its place says so.
+  test('a count is asked with what narrows the list alone, and a page by its place', async () => {
+    const sent: Array<[string | undefined, unknown]> = []
+    const { base } = await serve((request, response) => {
+      let text = ''
+      request.on('data', (chunk: Buffer) => (text += chunk.toString()))
+      request.on('end', () => {
+        sent.push([request.url, JSON.parse(text)])
+        response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ count: 1, more: false, rows: [], hasMore: false, next: null }))
+      })
+    })
+    const client = createDataClient({ token: () => 't', base })
+    const list = { search: 'leak', sort: [], parent: null, filter: [{ field: 'body', op: 'null' as const }], skip: 100, limit: 50 }
+    await client.count('note', list)
+    await client.list('note', list)
+    expect(sent).toEqual([
+      ['/v1/forms/note/records/count', { search: 'leak', parent: null, filter: [{ field: 'body', op: 'null' }] }],
+      ['/v1/forms/note/records/list', list],
+    ])
+  })
+
   // A form's `list` says whether a grid may be offered (0044). A reply
   // without one -- a server older than lists -- is not this server's form:
   // taken for one, `list !== null` would hold for `undefined`, and a host
@@ -470,6 +523,7 @@ describe('across origins (0060)', () => {
       form: () => client.form('pg-order'),
       read: () => client.read('pg-order', 'k1:7'),
       list: () => client.list('pg-order', { search: 'a' }),
+      count: () => client.count('pg-order', { search: 'a' }),
       exportRecords: () => client.exportRecords('pg-order', { search: 'a' }),
       create: () => client.create('pg-order', { notes: 'a' }),
       update: () => client.update('pg-order', CHANGE),

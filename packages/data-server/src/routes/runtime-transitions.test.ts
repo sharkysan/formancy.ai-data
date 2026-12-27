@@ -127,6 +127,7 @@ function registry(): ConnectionRegistry {
       return { ok: true, described, record }
     },
     list: async () => ({ ok: true, described, rows: [], after: null }),
+    count: async () => ({ ok: true, described, count: 0 }),
     insert: async (request) => {
       calls.inserts.push(request)
       return { ok: true, values: stored(), version: VERSION }

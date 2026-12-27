@@ -340,6 +340,15 @@ export interface FormMenu {
  */
 export const LIST_PAGE_SIZE = DEFAULT_MAX_PAGE_SIZE
 
+/**
+ * How far a list is counted, and how far into it a page may be asked for by
+ * its place (0236). A count reads every row it counts, so it stops one past
+ * this and says there are more; a page at a place reads every row before it.
+ * Two hundred pages: past what anybody turns to by hand, who narrows the
+ * list instead. The rows both read are pinned by the adapters' sized suites.
+ */
+export const COUNT_BOUND = 10_000
+
 /** One term of a list's requested order: a field key and a direction. */
 export interface ListSortTerm {
   field: string
@@ -362,6 +371,11 @@ export type ListFilterTerm = { field: string } & FilterCondition
  * row's key, read by nothing else; sent with another sort, it continues
  * after that row in the new order.
  *
+ * `skip` asks for the page at a place instead (0236): after that many rows
+ * of the order, `COUNT_BOUND` at most, and never beside `after`. A row
+ * stored or deleted before it since moves what the page holds, as it moves
+ * no page after a row; the pages after it go on by its `next`.
+ *
  * `parent` narrows the list to the rows whose lookup field `field` holds
  * `record`, a token of the row it references -- the children of one parent
  * -- or, with `record` `null`, to the rows whose field references no row,
@@ -377,7 +391,22 @@ export interface RecordListQuery {
   parent: { field: string; record: string | null } | null
   filter: ListFilterTerm[]
   after: string | null
+  skip?: number
   limit: number
+}
+
+/**
+ * `POST /v1/forms/:id/records/count`: how many records a list would page
+ * through for the same search, parent and filter (0236), as
+ * `validateCountQuery` returns it from a body. No sort, which changes no
+ * count. In a body every property may be left out, as in a list's.
+ */
+export type RecordCountQuery = Pick<RecordListQuery, 'search' | 'parent' | 'filter'>
+
+/** `count` records, and whether there are `more`: exact up to `COUNT_BOUND`, and there with more, more than that many. */
+export interface RecordCount {
+  count: number
+  more: boolean
 }
 
 /**

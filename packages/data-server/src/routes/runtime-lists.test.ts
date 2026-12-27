@@ -252,6 +252,9 @@ function registry(): ConnectionRegistry {
         }
       )
     },
+    count: async () => {
+      throw new Error('a list never counts')
+    },
     insert: async () => {
       throw new Error('a list never inserts')
     },

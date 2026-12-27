@@ -426,11 +426,21 @@ line (0059).
    `recordPage` makes each row what a read by its token returns, the extra
    row saying whether more follow and `next` the cursor of the last row;
    the grid then resolves lookup labels.
+5. How many records the list holds is a request of its own,
+   `POST /v1/forms/:id/records/count`
+   ([0236](../decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)):
+   `routes/runtime-counts.ts` asks `planCount`, which is `planList` with no
+   order and no page, and the adapter's `countStatement` counts the rows
+   that hold the list's own condition (`listed`), to one past
+   `COUNT_BOUND`, beside the description the count is decided over. It
+   sorts nothing, and stops at the lookups' deadline, 503 `count-timeout`.
+   A page is also asked for by its place, `skip` in a list's body, which the
+   statement runs as an offset; it goes on by its `next`.
 
 Held by each adapter's `list.integration.test.ts`, its shared cases in
 `LIST_PARITY` and `COLUMN_FILTER_PARITY`, and `list-limits.integration.test.ts`,
 where a page given up on stops waiting while its lock is still held;
-`routes/runtime-lists.test.ts`;
+`routes/runtime-lists.test.ts` and `routes/runtime-counts.test.ts`;
 `plan-list.test.ts` and `filter.test.ts` in
 `packages/data-core/src/records`, with `own-views.test.ts`, and
 `views.test.ts` in `packages/data-core/src/presentation`;

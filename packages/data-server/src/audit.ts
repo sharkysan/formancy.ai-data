@@ -22,6 +22,7 @@ export type RuntimeOperation =
   | 'form'
   | 'read'
   | 'list'
+  | 'count'
   | 'export'
   | 'create'
   | 'update'

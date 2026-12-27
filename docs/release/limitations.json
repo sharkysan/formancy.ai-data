@@ -1184,7 +1184,7 @@
       ]
     },
     "0044": {
-      "reviewed": "sha256:f80addcba46ab3039d4be4086057fd9eb8b4246eeb40615d65c75baf223a5cc2",
+      "reviewed": "sha256:f5b11340bb69417598f835ca1b2528dd704d1aff9ff85591f0cbe32e13eedc73",
       "limitations": [
         {
           "area": "forms",
@@ -1192,7 +1192,7 @@
         },
         {
           "area": "forms",
-          "says": "A list has no total, and a row inserted or removed before the offset between two pages shows one row twice or skips one."
+          "says": "A page of a list carries no total: how many records it holds is asked by a request of its own."
         },
         {
           "area": "forms",
@@ -1873,7 +1873,7 @@
       ]
     },
     "0061": {
-      "reviewed": "sha256:6b206f2911167fb3a60cf707e5395cbbc82fb037dcbdcc81230082ea1921ee3b",
+      "reviewed": "sha256:95a271cb0b2cf757bd30a4cbc175a270acc6651e39b82f567de3fccee9c2061f",
       "limitations": [
         {
           "area": "server",
@@ -3226,7 +3226,7 @@
       ]
     },
     "0108": {
-      "reviewed": "sha256:1a7788b132eed3eb00d3a77bc52219a40ca6ef7448bd9f34accec2fe4004493c",
+      "reviewed": "sha256:62920dc244247ee05f9d7c4fb7cb1f199cb24185d2f72f68adc7cb2f485264ea",
       "limitations": [
         {
           "area": "forms",
@@ -3240,7 +3240,7 @@
         },
         {
           "area": "forms",
-          "says": "Pages are walked, never jumped to: there is no page number, no total and no last page, and an order no index serves still reads and sorts every row the list admits for every page.",
+          "says": "An order no index serves reads and sorts every row the list admits for every page, wherever the page starts.",
           "heldBy": "packages/data-postgres/src/lookups-sized.integration.test.ts"
         },
         {
@@ -6036,7 +6036,7 @@
       "none": "How this repository learns of its dependencies' advisories and updates: a published package or image changes only by what is merged and released, as before."
     },
     "0198": {
-      "reviewed": "sha256:44cfe535c88bcc09d45ebe0dbb4d305f4f040d4753e7edfee69f26d515ca0580",
+      "reviewed": "sha256:2ad5094107b63a07e288cf932f1179b8af5fe97e22cbf8e43055405b53747e03",
       "limitations": [
         {
           "area": "operations",
@@ -6583,6 +6583,35 @@
           "area": "host",
           "says": "On the everyday page with no record open, opening a record by its token is out of sight: it is behind For the demo, in the record's lane, once a record is open or New record is pressed.",
           "heldBy": "apps/host/src/everyday.test.tsx"
+        }
+      ]
+    },
+    "0236": {
+      "reviewed": "sha256:1f4b65f0496235fc7cf440b76ee9500e6cbcaa21324a68d90cec72f4d01c1422",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A list is counted to 10,000 records and no further, and past that many it has no last page and no page by its number.",
+          "heldBy": "packages/data-core/src/records/plan-list.test.ts"
+        },
+        {
+          "area": "databases",
+          "says": "A count under a search or a filter that few records match reads every record the person may see, up to the lookup deadline, past which it is refused and the list says only that more follow.",
+          "heldBy": "packages/data-postgres/src/lookups-sized.integration.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A page asked for by its place reads every row before it, and a record stored or deleted before it since moves what it holds, so a record at its edge can be shown twice or missed.",
+          "heldBy": "packages/data-postgres/src/list.integration.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "`FORMANCY_DATA_LOOKUP_DEADLINE_MS` bounds a count of a list's records as it bounds a lookup: there is no setting for one alone.",
+          "heldBy": "packages/data-server/src/routes/runtime-lookup-limits.integration.test.ts"
+        },
+        {
+          "area": "server",
+          "says": "An adapter written outside this repository implements `RecordAdapter.count` before it compiles against this release."
         }
       ]
     }

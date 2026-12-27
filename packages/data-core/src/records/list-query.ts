@@ -1,7 +1,7 @@
 import { checkPage, checkSearch } from '../lookup/search.js'
 import type { PageErrorCode, SearchErrorCode } from '../lookup/search.js'
-import { LIST_PAGE_SIZE } from '../runtime.js'
-import type { ListSortTerm, RecordExportQuery, RecordListQuery } from '../runtime.js'
+import { COUNT_BOUND, LIST_PAGE_SIZE } from '../runtime.js'
+import type { ListSortTerm, RecordCountQuery, RecordExportQuery, RecordListQuery } from '../runtime.js'
 import { readFilter } from './filter.js'
 
 /*
@@ -17,7 +17,8 @@ import { readFilter } from './filter.js'
  * only as text: which key it names, and whether that is a key of this form,
  * is the planner's.
  * An export's body (0079) is a list's search, sort, parent and filter, read
- * by the same checks, so a file is of the records the grid shows.
+ * by the same checks, so a file is of the records the grid shows; a count's
+ * (0236) is those but for the sort.
  */
 
 /** A body's refusals: a search's, a page's, and `not-filterable` for what a filter's `contains` could not find (`readFilter`). */
@@ -31,8 +32,11 @@ export type ExportQueryRefusal = { ok: false; code: SearchErrorCode | 'not-filte
 
 export type ExportQueryCheck = { ok: true; query: RecordExportQuery } | ExportQueryRefusal
 
-const LIST_PROPERTIES = new Set(['search', 'sort', 'parent', 'filter', 'after', 'limit'])
+export type CountQueryCheck = { ok: true; query: RecordCountQuery } | ExportQueryRefusal
+
+const LIST_PROPERTIES = new Set(['search', 'sort', 'parent', 'filter', 'after', 'skip', 'limit'])
 const EXPORT_PROPERTIES = new Set(['search', 'sort', 'parent', 'filter'])
+const COUNT_PROPERTIES = new Set(['search', 'parent', 'filter'])
 const DIRECTIONS: ReadonlySet<unknown> = new Set(['asc', 'desc'])
 
 type Malformed = { ok: false; code: 'malformed'; message: string }
@@ -105,11 +109,20 @@ function afterOf(after: unknown): { ok: true; after: string | null } | Malformed
   return { ok: true, after }
 }
 
+/** The place a page is asked for at (0236): absent or 0 for none, otherwise how many rows of the order come before it, `COUNT_BOUND` at most, and no cursor beside it. */
+function skipOf(skip: unknown, after: string | null): { ok: true; skip: number } | Malformed {
+  if (skip === undefined || skip === 0) return { ok: true, skip: 0 }
+  if (typeof skip !== 'number' || !Number.isInteger(skip) || skip < 0 || skip > COUNT_BOUND)
+    return malformed(`A page starts after 0 to ${String(COUNT_BOUND)} rows; to reach past them, narrow the list.`)
+  if (after !== null) return malformed('A page continues after a cursor or starts after a number of rows, and not both.')
+  return { ok: true, skip }
+}
+
 /**
  * The list query an adapter may be planned from, from a request's body.
  *
  * Every property may be left out -- `search` is then `''`, `sort` `[]`,
- * `parent` `null`, `filter` `[]`, `after` `null` and `limit`
+ * `parent` `null`, `filter` `[]`, `after` `null`, `skip` none and `limit`
  * `LIST_PAGE_SIZE` -- and any other is refused: a property ignored today is
  * one somebody reads tomorrow. An `offset` among them, which a list took
  * before it paged by cursor (0108): a client that still sends one is told,
@@ -119,16 +132,28 @@ function afterOf(after: unknown): { ok: true; after: string | null } | Malformed
 export function validateListQuery(query: unknown): ListQueryCheck {
   if (!isRecord(query)) return malformed('A list query is an object.')
   if (others(query, LIST_PROPERTIES).length > 0)
-    return malformed('A list query has a search, a sort, a parent, a filter, a cursor to continue after and a limit, and nothing else.')
+    return malformed(
+      'A list query has a search, a sort, a parent, a filter, a cursor to continue after or a number of rows to skip, and a limit, and nothing else.',
+    )
   const selected = selection(query)
   if (!selected.ok) return selected
   const after = afterOf(query['after'])
   if (!after.ok) return after
+  const skip = skipOf(query['skip'], after.after)
+  if (!skip.ok) return skip
   const page = checkPage(0, query['limit'] === undefined ? LIST_PAGE_SIZE : query['limit'], LIST_PAGE_SIZE)
   if (!page.ok) return page
   return {
     ok: true,
-    query: { search: selected.search, sort: selected.sort, parent: selected.parent, filter: selected.filter, after: after.after, limit: page.limit },
+    query: {
+      search: selected.search,
+      sort: selected.sort,
+      parent: selected.parent,
+      filter: selected.filter,
+      after: after.after,
+      ...(skip.skip === 0 ? {} : { skip: skip.skip }),
+      limit: page.limit,
+    },
   }
 }
 
@@ -145,4 +170,13 @@ export function validateExportQuery(query: unknown): ExportQueryCheck {
   const selected = selection(query)
   if (!selected.ok) return selected
   return { ok: true, query: { search: selected.search, sort: selected.sort, parent: selected.parent, filter: selected.filter } }
+}
+
+/** The query a count is made for (0236), from a request's body: a list's search, parent and filter, each left out as a list's may be, and nothing else. */
+export function validateCountQuery(query: unknown): CountQueryCheck {
+  if (!isRecord(query)) return malformed('A count query is an object.')
+  if (others(query, COUNT_PROPERTIES).length > 0) return malformed('A count query has a search, a parent and a filter, and nothing else.')
+  const selected = selection(query)
+  if (!selected.ok) return selected
+  return { ok: true, query: { search: selected.search, parent: selected.parent, filter: selected.filter } }
 }

@@ -26,6 +26,7 @@ import { registerLinesRoutes } from './runtime-lines.js'
 import { NOT_FOUND, planRefusal, recordFailure, unknownOutcome } from './runtime-errors.js'
 import { registerExportRoute } from './runtime-exports.js'
 import { registerFormRoute } from './runtime-form.js'
+import { registerCountRoute } from './runtime-counts.js'
 import { registerListRoute } from './runtime-lists.js'
 import { registerOwnViewRoutes } from './runtime-own-views.js'
 import { registerLookupRoutes } from './runtime-lookups.js'
@@ -101,6 +102,7 @@ export const ROUTE_OPERATIONS: Readonly<Record<string, RuntimeOperation>> = {
   'GET /v1/forms/:id': 'form',
   'POST /v1/forms/:id/records/read': 'read',
   'POST /v1/forms/:id/records/list': 'list',
+  'POST /v1/forms/:id/records/count': 'count',
   'POST /v1/forms/:id/records/export': 'export',
   'POST /v1/forms/:id/records/create': 'create',
   'POST /v1/forms/:id/records/update': 'update',
@@ -124,6 +126,9 @@ export { MAX_RESOLVE } from './runtime-lookups.js'
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
+
+/** The operation whose rules a read is decided by: a count's are the list's it counts (0236). */
+const decided = (operation: 'read' | 'list' | 'count'): 'read' | 'list' => (operation === 'count' ? 'list' : operation)
 
 function contextOf(identity: HostIdentity): PolicyContext {
   return { actor: { id: identity.actor.id, roles: [...identity.actor.roles] }, attributes: { ...identity.attributes } }
@@ -265,7 +270,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
    */
   function driftAnswer(
     request: FastifyRequest<{ Params: { id: string } }>,
-    operation: PolicyOperation | 'list' | 'form' | 'action',
+    operation: PolicyOperation | 'list' | 'count' | 'form' | 'action',
     changes: readonly DriftChange[] | undefined,
     message: string,
   ): WriteAnswer {
@@ -282,7 +287,11 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
   }
 
   /** A planner's refusal as the answer, its drift said in the log first, under the operation the audit names. */
-  function refusal(request: FastifyRequest<{ Params: { id: string } }>, operation: PolicyOperation | 'list' | 'action', plan: PlanRefusal): WriteAnswer {
+  function refusal(
+    request: FastifyRequest<{ Params: { id: string } }>,
+    operation: PolicyOperation | 'list' | 'count' | 'action',
+    plan: PlanRefusal,
+  ): WriteAnswer {
     return plan.code === 'drift' && plan.drift !== undefined ? driftAnswer(request, operation, plan.drift, plan.message) : planRefusal(plan.code, plan.message)
   }
 
@@ -326,17 +335,18 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
    * the table is described once more and the read decided over that, and a
    * form drift stops is answered as drift whichever statement found it out
    * (0041). Any other failure is the database's. A page is decided as a
-   * list (0044), and said in the log as one.
+   * list (0044), and said in the log as one; a count is decided as the list
+   * it counts (0236), and said as a count.
    */
   async function unread(
     request: FastifyRequest<{ Params: { id: string } }>,
     bundle: PublishedBundle,
     open: OpenConnection,
     failure: RecordFailure,
-    operation: 'read' | 'list',
+    operation: 'read' | 'list' | 'count',
   ): Promise<WriteAnswer> {
     const root = failure.code === 'schema-changed' ? await describedRoot(bundle, open) : undefined
-    const refused = root?.ok === true ? driftRefusal(bundle.snapshot, bundle.bindings, bundle.policy, root.described, operation) : undefined
+    const refused = root?.ok === true ? driftRefusal(bundle.snapshot, bundle.bindings, bundle.policy, root.described, decided(operation)) : undefined
     return refused === undefined ? recordFailure(bundle.bindings, failure) : refusal(request, operation, refused)
   }
 
@@ -350,9 +360,9 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
     request: FastifyRequest<{ Params: { id: string } }>,
     bundle: PublishedBundle,
     described: DescribedTable,
-    operation: 'read' | 'list',
+    operation: 'read' | 'list' | 'count',
   ): WriteAnswer | undefined {
-    const refused = driftRefusal(bundle.snapshot, bundle.bindings, bundle.policy, described, operation)
+    const refused = driftRefusal(bundle.snapshot, bundle.bindings, bundle.policy, described, decided(operation))
     return refused === undefined ? undefined : refusal(request, operation, refused)
   }
 
@@ -422,6 +432,8 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
 
   // A page of records is a read of many (0044): its steps are the read's, and so is every decision between them.
   registerListRoute(app, { published, connection, context, unread, undecided, answered })
+  // How many a list holds, up to a bound (0236): the list's steps, under a lookup's deadline.
+  registerCountRoute(app, { published, connection, context, unread, undecided, answered, lookupDeadlineMs: options.lookupDeadlineMs })
   registerOwnViewRoutes(app, { store, published, context, columns: personColumns, answered })
 
   // A file of every page a list would show (0079): the list's steps, page after page, and a lookup's for the labels.
