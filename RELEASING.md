@@ -46,7 +46,11 @@ pnpm test:live-demo         # the live demo's image behind its Worker's own code
 # 5. Rehearse on it, then read the run's report and the body in its summary.
 gh workflow run release.yml --ref main
 
-# 6. Tag that commit and push the tag, and nothing else.
+# 6. Have npm trust the workflow with every package, on the day of the tag:
+#    "npm's trust" below. npm drops a trust no release has used within two
+#    days. Without it the release goes out with the token, and says so.
+
+# 7. Tag that commit and push the tag, and nothing else.
 git tag -a v0.1.0 -m "Formancy Data 0.1.0"
 git push origin v0.1.0
 ```
@@ -68,7 +72,11 @@ cannot be taken back:
 2. **`npm-token`: the token must work, beside the gates.** Set, accepted by
    `npm whoami`, and a warning when the account wants a one-time password on
    writes. A missing or refused token is red while the gates are still
-   running, not after them.
+   running, not after them. **`npm-identity`, beside it: whether npm takes the
+   workflow's own identity** for each published package, in the token's place
+   ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+   A package it refuses is named in a warning, with npm's answer, and is
+   published with the token.
 3. **`gates`: the gates CI runs, from
    [`gates.yml`](.github/workflows/gates.yml)** — build, types, packaging,
    licences and the repository guards; each package's suite on a runner of
@@ -119,18 +127,25 @@ cannot be taken back:
    for the answer
    ([0084](docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md));
    `scripts/performance-stale.test.mjs` fails when a workflow runs the check.
-5. **`publish`, only on a tag, the one job with write permissions and an OIDC
-   identity:** first refuses any file it downloaded that `check` or
-   `check-sbom` did not pin or pinned otherwise, and a report that is not this run's, green and whole
-   -- before signing anything, and again in the step that holds the npm
-   token -- each artefact in a directory of its own, since over the checkout
+5. **What cannot be taken back, only on a tag, in four jobs one after the
+   other**, each with the permission it needs and no other
+   ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+   Each first refuses any file it downloaded that `check` or `check-sbom` did
+   not pin or pinned otherwise, and a report that is not this run's, green and
+   whole -- each artefact in a directory of its own, since over the checkout
    one could replace the script that judges it or what the image is built
-   from; then signs the SBOM and the report with cosign, keylessly; builds,
-   pushes and signs the server image and attaches the SBOM to it; publishes
-   the tarballs `check` passed to npm with provenance, in dependency order;
-   and creates the GitHub release with the SBOM, the report and their
-   signatures attached. No step in it carries a condition of its own: the
-   job is the boundary.
+   from. No step in them carries a condition of its own: the job is the
+   boundary.
+   1. **`sign`** signs the SBOM and the report with cosign, keylessly, and pins
+      the signatures. npm does not take its identity.
+   2. **`image`** builds, pushes and signs the server image and attaches the
+      SBOM to it. npm does not take its identity either.
+   3. **`publish`** publishes the tarballs `check` passed to npm with
+      provenance, in dependency order. It runs GitHub's own actions and one
+      script, and nothing else.
+   4. **`github-release`** creates the GitHub release with the SBOM, the report
+      and the signatures `sign` pinned attached. It is the one job that may
+      write to the repository, and has no identity.
 
 `--access public` is about the registry's visibility of a scoped package;
 `LICENSE.md` is what says what may be done with it.
@@ -158,8 +173,8 @@ workflow did push it. The server image compose builds is tagged
 Actions page, runs `tag`, `gates`, `check`, `sbom` and `check-sbom` on that
 branch: every gate, the
 report, the release body, the SBOM and every check on the tarballs, exactly as
-a tag would. It skips `npm-token` and `publish`, so it needs no secret and
-cannot publish, sign or push; its jobs hold `contents: read` and nothing
+a tag would. It skips `npm-token`, `npm-identity` and the four jobs after
+`check-sbom`, so it needs no secret and cannot publish, sign or push; its jobs hold `contents: read` and nothing
 else. Its report and body name the release `dry-run`, and its body uses the
 version's changelog section when there is one and `Unreleased` otherwise, so
 a rehearsal on the release commit renders the body that will be released.
@@ -172,26 +187,31 @@ Where it says the SBOM and the install differ in the version of a package
 neither this repository nor formancy publishes, a release of that package came
 between the two times npm was asked. Run the `sbom` job again, which runs
 `check-sbom` after it; `check-sbom` by itself would judge the same SBOM again.
-Nothing is signed or published until `publish` runs.
+Nothing is signed or published until `sign` runs.
 
 ## If a step after npm fails
 
-Only the GitHub release comes after npm. Run the failed `publish` job again: it signs and pushes the image again,
-`publish.mjs` skips every version npm already holds with the same bytes and
-refuses one npm holds with other bytes, and the release is created. Signatures
-are logged in Rekor before npm is reached, and those entries stay even when a
-release never happens.
+Only the GitHub release comes after npm. Run the failed `github-release` job
+again, and nothing before it is.
 
-| Step | What cannot be taken back | Can fail on | Already done when it fails |
+If `publish` itself stopped after some of the packages, wait until
+`npm view <name>@<version> dist.integrity` answers for each one it published,
+which can take minutes, then run the failed `publish` job again: `publish.mjs`
+skips every version npm already holds with the same bytes and refuses one npm
+holds with other bytes. Signatures are logged in Rekor before npm is reached,
+and those entries stay even when a release never happens.
+
+| Job and step | What cannot be taken back | Can fail on | Already done when it fails |
 |---|---|---|---|
-| `sign-sbom`, `sign-report` | Rekor log entries | Sigstore | nothing published |
-| `image`, `sign-image`, `attest-sbom` | an image tag in GHCR (deletable) and Rekor entries | the registry; a moved base tag breaking a build the container gate passed earlier in the run; Sigstore | signatures only |
-| `npm-publish` | each version number on npm, forever | the registry; any one of the packages | signatures and the image |
+| `sign`: `sign-sbom`, `sign-report` | Rekor log entries | Sigstore | nothing published |
+| `image`: `image`, `sign-image`, `attest-sbom` | an image tag in GHCR (deletable) and Rekor entries | the registry; a moved base tag breaking a build the container gate passed earlier in the run; Sigstore | signatures only |
+| `publish`: `npm-publish` | each version number on npm, forever | the registry; any one of the packages | signatures and the image |
 | `github-release` | nothing: a release can be edited or deleted | the GitHub API | npm and the image |
 
-The publish job has never run. A test holds its shape
-(`scripts/release-report/workflows.test.mjs`); the first tag is the first
-time it runs.
+Until 0.9.0 the four were one job, `publish`. No release had run them as four
+by 27 December 2026: a test holds their shape
+(`scripts/release-report/workflows.test.mjs`), and the next tag is the first
+time they run.
 
 ## The demo on formancy.ai
 
@@ -380,6 +400,48 @@ npm audit signatures
 
 **Requirements**: the repository is public, every manifest carries a
 `repository` field matching it, and publishing happens from GitHub Actions.
+
+## npm's trust
+
+`npm publish` offers npm the `publish` job's GitHub identity before it reads the
+token. Where npm has been told that a package trusts a run of `release.yml`, in
+this repository, in the `npm` environment, npm takes it for a short-lived
+credential of that one package
+([npm's documentation](https://docs.npmjs.com/trusted-publishers),
+[0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+Renaming any of the three makes the release a stranger to npm. Where npm
+refuses, the package is published with the token.
+
+**Set it on the day of the tag.** npm drops a trust whose first publish has not
+succeeded within two days; one a release has used stays. It takes an owner's npm
+login with two-factor authentication, npm 11.15 or later, and a terminal: npm
+prints a link for the second factor, for each package, and waits.
+
+```bash
+npm login
+for name in data-client data-core data-identity data-postgres data-server data-sqlserver; do
+  npm trust github "@formancy/${name}" --file release.yml --repo sharkysan/formancy.ai-data --env npm --allow-publish
+  npm trust list "@formancy/${name}"
+done
+```
+
+npm checks none of it when it is set. The first to ask is `npm-identity`, on the
+tag, and it cannot see whether npm lets the workflow publish or only stage a
+release for a person to approve: `--allow-publish` is what allows it. A trust
+that expired, or names the wrong thing, is not changed but replaced:
+`npm trust revoke "@formancy/<name>" --id <the id npm trust list gives>`, then the
+command above.
+
+**After a release, read who npm says published it**, for each of the packages:
+`npm view @formancy/data-core@<version> _npmUser`. For 0.9.0 that is a person's
+account, by the token; for a release npm took from the workflow it is
+`GitHub Actions`. Once it is that for every package, the token goes, by a pull
+request that takes out the `npm-token` job, the token in `publish` and
+`--token-stands-in`. Then delete `NPM_TOKEN` from the `npm` environment, and
+revoke it on npm if no other repository publishes with it.
+
+**A new package** is not on npm, and npm trusts a workflow only with a package it
+holds. Its first version is published with a token, and its trust set after.
 
 ## Secrets
 

@@ -19,6 +19,11 @@ which are kept unchanged under a heading of their own below it (0171).
   a form on its way has its title in place over a list's empty lines, and the live demo's
   pressed button turns a ring. The page was white for a second and more. In a narrow window
   the demo no longer leaves a band of nothing between the forms and the page.
+- **A release asks npm to take its own identity in the token's place**
+  ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
+  and says for which packages npm does not. The token stays until one release has gone out
+  without it. Signing, the image, npm and the GitHub release are a job each. What is
+  published is as before; npm will name `GitHub Actions` as its publisher.
 
 ## 0.9.0 — 2026-12-27
 

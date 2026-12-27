@@ -1,12 +1,13 @@
 // What a release checks before anything permanent happens (0035), in
 // release.yml's `check` and `check-sbom` jobs, which hold `contents: read` and
-// no secret, and again in its `publish` job, before anything is signed or
-// sent:
+// no secret, and again in `sign`, `image` and `github-release`, before
+// anything is signed, pushed or attached (0230):
 //
 //   verify-publish.mjs --stage content --report release-report/release-report.json \
 //     --tarballs release-tarballs --notes release-report/RELEASE_NOTES.md --release <r> --version <v>
 //   verify-publish.mjs --stage sbom --report release-report/release-report.json --sbom <dir> --installed <package-lock.json>
-//   verify-publish.mjs --stage downloads --report ... --tarballs ... [--sbom <dir>] --release <r> --version <v>
+//   verify-publish.mjs --stage signatures --signatures <dir>
+//   verify-publish.mjs --stage downloads --report ... --tarballs ... [--sbom <dir>] [--signatures <dir>] --release <r> --version <v>
 //
 // `content` refuses, a sentence each: a report with problems, a partial or
 // local one, or one of another commit, run, release or version; tarballs that
@@ -32,8 +33,9 @@
 //
 // `downloads` refuses any file a job downloaded that is not byte for byte one
 // `check` pinned, any pinned file it did not download, and a report that is not
-// this run's, green and whole; and in the publish job, with `--sbom`, an SBOM
-// that is not the one `check-sbom` pinned. Each artefact is a
+// this run's, green and whole; with `--sbom`, an SBOM that is not the one
+// `check-sbom` pinned; and with `--signatures`, a signature that is not one
+// `sign` pinned, by the stage of that name, as it made it. Each artefact is a
 // directory of its own, read whole: fetched over the checkout, one could
 // replace this file, and be judged by what it brought. The SBOM's pin was
 // written after cdxgen ran, so it speaks for the SBOM's directory and for
@@ -256,6 +258,15 @@ export function artefactProblems(dir, files) {
   }
 }
 
+/** What is wrong with the signatures `sign` made, `[{ path, bytes }]`, before they are pinned: none, an empty one, or a file that is not one. */
+export function signatureProblems(dir, files) {
+  if (files.length === 0) return [`${dir} holds no signature`]
+  return files.flatMap(({ path, bytes }) => {
+    if (!path.endsWith('.sigstore')) return [`${path} is not a signature`]
+    return bytes.length === 0 ? [`${path} is empty`] : []
+  })
+}
+
 /** The sha256 of each of `files` (`[{ path, bytes }]`) by its path: what a job pins, as a later one reads it back. */
 export function pinned(files) {
   return Object.fromEntries(files.map(({ path, bytes }) => [path, sha256(bytes)]))
@@ -344,7 +355,7 @@ function output(name, value) {
   console.log(`${name}=${value}`)
 }
 
-// `node scripts/release-report/verify-publish.mjs --stage content|sbom|downloads ...`
+// `node scripts/release-report/verify-publish.mjs --stage content|sbom|signatures|downloads ...`
 if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release-report/verify-publish.mjs')) {
   const argv = process.argv.slice(2)
   const option = (name) => {
@@ -358,10 +369,14 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release-report/veri
       if (!process.env[name]) throw new Error(`verify-publish.mjs checks the report against this run, and ${name} is not set`)
     return { release: option('--release'), version: option('--version'), commit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID }
   }
-  const reportFile = resolve(option('--report'))
-  const report = JSON.parse(readFileSync(reportFile, 'utf8'))
+  const reportFile = stage === 'signatures' ? undefined : resolve(option('--report'))
+  const report = reportFile === undefined ? undefined : JSON.parse(readFileSync(reportFile, 'utf8'))
   let problems
-  if (stage === 'content') {
+  if (stage === 'signatures') {
+    const files = filesIn(resolve(option('--signatures')))
+    problems = signatureProblems(option('--signatures'), files)
+    if (problems.length === 0) output('checked', JSON.stringify(pinned(files)))
+  } else if (stage === 'content') {
     const notes = resolve(option('--notes'))
     const dir = resolve(option('--tarballs'))
     problems = contentProblems({ ...run(), report, tarballs: tarballsIn(dir), notes: existsSync(notes) ? readFileSync(notes, 'utf8') : null })
@@ -380,8 +395,9 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release-report/veri
     problems = [
       ...downloadedProblems({ ...run(), checked: process.env.CHECKED, files, report }),
       ...(argv.includes('--sbom') ? pinProblems(process.env.CHECKED_SBOM, filesIn(resolve(option('--sbom'))), 'check-sbom') : []),
+      ...(argv.includes('--signatures') ? pinProblems(process.env.CHECKED_SIGNATURES, filesIn(resolve(option('--signatures'))), 'sign') : []),
     ]
-  } else throw new Error(`verify-publish.mjs --stage is content, sbom or downloads, not ${stage}`)
+  } else throw new Error(`verify-publish.mjs --stage is content, sbom, signatures or downloads, not ${stage}`)
   for (const problem of problems) console.error(`::error::${problem}`)
   if (problems.length > 0) process.exit(1)
   console.log(

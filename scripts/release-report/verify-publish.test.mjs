@@ -7,7 +7,16 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, test } from 'vitest'
 import { LICENSE_FIELD } from '../verify-licenses.mjs'
 import { packageTarball, tgz } from './test-archive.mjs'
-import { describeTarball, downloadedProblems, lockedPackages, npmPurl, pinned, publishProblems, sbomInstallProblems } from './verify-publish.mjs'
+import {
+  describeTarball,
+  downloadedProblems,
+  lockedPackages,
+  npmPurl,
+  pinned,
+  publishProblems,
+  sbomInstallProblems,
+  signatureProblems,
+} from './verify-publish.mjs'
 
 /**
  * What a release refuses before anything permanent happens (0035): the
@@ -361,7 +370,23 @@ describe('the release body', () => {
   })
 })
 
-describe('what the publish job downloads', () => {
+describe('the signatures sign made', () => {
+  // A pin of nothing, of an empty file or of something else than a signature
+  // would be a pin all the same, and the release would carry it.
+  test('are refused before they are pinned when there is none, one is empty, or a file is not one', () => {
+    const one = { path: 'release-signatures/a.json.sigstore', bytes: Buffer.from('{}') }
+    expect(signatureProblems('release-signatures', [one])).toEqual([])
+    expect(signatureProblems('release-signatures', [])).toEqual(['release-signatures holds no signature'])
+    expect(
+      signatureProblems('release-signatures', [
+        { ...one, bytes: Buffer.from('') },
+        { path: 'release-signatures/notes.txt', bytes: Buffer.from('x') },
+      ]),
+    ).toEqual(['release-signatures/a.json.sigstore is empty', 'release-signatures/notes.txt is not a signature'])
+  })
+})
+
+describe('what the jobs after check download', () => {
   /** The files `check` read, as the publish job downloads them again: the report's directory and the tarballs. */
   const downloads = (inputs) => [
     { path: 'release-report/release-report.json', bytes: Buffer.from(JSON.stringify(inputs.report)) },
@@ -473,10 +498,30 @@ describe('the stages over a job’s downloads', () => {
     }
   }
 
+  // What `sign` makes crosses to `github-release` as an artefact any job of the
+  // run can write, so it is pinned as what `check` passes on is (0230): a
+  // signature of something else would be attached under this release's name.
+  test('signatures are pinned as sign made them, and one written again is not attached', () => {
+    const release = downloaded()
+    const name = 'release-signatures/formancy-data-v0.1.0-sbom.cdx.json.sigstore'
+    const made = [release.write(name, Buffer.from('{"made":"by sign"}'))]
+    const pin = run(release.dir, ['--stage', 'signatures', '--signatures', 'release-signatures'])
+    expect(pin).toMatchObject({ status: 0, stdout: expect.stringContaining(`checked=${JSON.stringify(pinned(made))}`) })
+    const attach = () =>
+      run(release.dir, [...DOWNLOADS, '--sbom', 'release-sbom', '--signatures', 'release-signatures'], {
+        CHECKED: JSON.stringify(pinned(release.content)),
+        CHECKED_SBOM: JSON.stringify(pinned(release.sbom)),
+        CHECKED_SIGNATURES: JSON.stringify(pinned(made)),
+      })
+    expect(attach()).toMatchObject({ status: 0, stderr: '' })
+    release.write(name, Buffer.from('{"made":"by another"}'))
+    expect(attach()).toMatchObject({ status: 1, stderr: expect.stringContaining(`${name} is not the file the sign job checked`) })
+  })
+
   // The SBOM's artefact is read whole, as the others are: a file beside the
   // SBOM that nobody asked about says the artefact is not the one
   // `check-sbom` judged.
-  test('downloads, in publish, passes exactly what was pinned, and refuses a file that came with the SBOM', () => {
+  test('downloads passes exactly what was pinned, and refuses a file that came with the SBOM', () => {
     const release = downloaded()
     expect(release.stage()).toMatchObject({ status: 0, stderr: '' })
     release.write('release-sbom/scripts/release-report/verify-publish.mjs', 'process.exit(0)')
