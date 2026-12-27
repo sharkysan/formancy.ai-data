@@ -328,17 +328,10 @@ function actsOver(plane) {
       await carryOn(page, records(page).getByRole('button', { name: HOST.newRecord, exact: true }))
       await owner`insert into sales.customer (tenant_id, customer_no, name) values (1, ${DELETED.no}, ${DELETED.name})`
       await customer(page, 'React').pressSequentially('Brunner')
-      // The renderer asks the runtime plane to name the value it now holds
-      // (lookups/…/resolve), and names it from that answer once a later search
-      // no longer offers it. Answered after the delete, the field shows the
-      // bare token instead of the name (measured: with every lookup answer a
-      // second late, 2026-10-10), so the customer is deleted only once the
-      // page has heard its name, as it would be by somebody else a moment later.
-      const named = page.waitForResponse(
-        (response) => response.request().method() === 'POST' && /\/lookups\/[^/]+\/resolve$/.test(new URL(response.url()).pathname),
-      )
+      // The search that offers the customer has named them (0232), and the
+      // field keeps that name once a later search no longer does: deleted from
+      // here on, as by somebody else a moment later, they are still called so.
       await paper(page, 'React').getByRole('option', { name: DELETED.name, exact: true }).click()
-      if ((await named).status() !== 200) throw new Error('the page could not have the chosen customer named')
       for (const entry of journey.order.create) await enter(page, 'React', entry)
       await owner`delete from sales.customer where tenant_id = 1 and customer_no = ${DELETED.no}`
       await save(page, 'React')
