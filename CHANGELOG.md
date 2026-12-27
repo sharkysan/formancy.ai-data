@@ -12,6 +12,14 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **A release asks npm to take its own identity in the token's place**
+  ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
+  and says for which packages npm does not. The token stays until one release has gone out
+  without it. Signing, the image, npm and the GitHub release are a job each. What is
+  published is as before; npm will name `GitHub Actions` as its publisher.
+
 ## 0.9.0 — 2026-12-27
 
 **The ninth release of Formancy Data: a stricter start, on formancy 0.18.0.**

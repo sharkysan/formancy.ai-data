@@ -998,9 +998,14 @@ and each of these fails on the change that breaks what it holds:
   collects and uploads, `report` needs them all, third-party actions pinned
   to a commit, in the release GitHub's own too
   ([0226](../decisions/0226-a-release-runs-actions-pinned-to-commits-from-a-commit-main-has-and-no-checkout-keeps-its-token.md)), no token
-  left behind a checkout, no secret passed to the gates, and `verify`'s lint and
+  left behind a checkout, no secret passed to the gates, nothing but GitHub's own
+  actions and one script in a job whose identity npm takes
+  ([0230](../decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
+  and `verify`'s lint and
   format check after the typecheck and before the guards
   ([0035](../decisions/0035-a-release-report-is-derived-from-the-run-that-gated-it.md)).
+  `scripts/release-report/trust.test.mjs` holds what the release asks of npm and
+  what it says of each answer, on answers made up: npm's own are a tag's run's.
 - **What a gate measures without a browser or Docker.**
   `scripts/browsers.test.mjs` and `scripts/browser-gate.test.mjs` for the
   browser gates

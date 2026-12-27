@@ -291,8 +291,8 @@ describe('the release', () => {
   // fail the tests above for the wrong reason, or a change to them could pass.
   test('is reading the workflows at all', () => {
     const release = readWorkflow(repo, '.github/workflows/release.yml')
-    expect(Object.keys(release.jobs)).toEqual(expect.arrayContaining(['check', 'publish']))
-    expect(needs(release.jobs.publish)).toEqual(expect.arrayContaining(['gates', 'check']))
+    expect(Object.keys(release.jobs)).toEqual(expect.arrayContaining(['check', 'sign', 'publish']))
+    expect(needs(release.jobs.sign)).toEqual(expect.arrayContaining(['gates', 'check']))
     expect(steps(readWorkflow(repo, '.github/workflows/gates.yml')).length).toBeGreaterThan(10)
   })
 })

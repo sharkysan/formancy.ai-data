@@ -8,9 +8,11 @@ name: Release
 # In this order (0035): the gates CI runs, and the report of this run; then,
 # in jobs that hold `contents: read` and no secret, every check on what
 # would be published, pinned by hash; then, only on a version tag's push,
-# everything permanent, in one job that publishes only what was pinned. A
-# `workflow_dispatch` rehearses all of it but that last job, on any branch,
-# with no secret and no permission beyond reading the repository.
+# everything permanent, in four jobs that sign, push, publish and attach only
+# what was pinned, each with the permission it needs and no other (0230). A
+# `workflow_dispatch` rehearses all of it but those four and what is asked
+# of npm, on any branch, with no secret and no permission beyond reading the
+# repository.
 on:
   push:
     tags: ['v*']
@@ -20,7 +22,7 @@ on:
 # own among them (0226); and no checkout leaves its token behind.
 #
 # This workflow holds an npm token and an OIDC identity that can sign on the
-# project's behalf. A tag is a mutable pointer: whoever controls an action's
+# project's behalf, and that npm takes for a publisher's. A tag is a mutable pointer: whoever controls an action's
 # repository can move `v3` to different code, and that code would run here with
 # both. Updating one means reading what changed and writing a new hash. That is
 # the cost, and it is also the point.
@@ -143,6 +145,33 @@ jobs:
           fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # Beside the gates too: whether npm takes this run's identity in the token's
+  # place, asked of every package it would publish, and what npm said where it
+  # does not (0230). `npm publish` asks the same, says nothing of the answer,
+  # and goes on with the token. So a no is a warning here and stops nothing,
+  # until the token goes. A rehearsal skips it: the `npm` environment, which
+  # npm's trust names, admits only `v*` tags.
+  npm-identity:
+    needs: tag
+    if: needs.tag.outputs.publishing == 'true'
+    environment: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # the identity npm is asked to take
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .github/node-version
+
+      - name: Whether npm takes this run's identity for every package
+        run: node scripts/release-report/trust.mjs --token-stands-in
 
   # Exactly the gates CI runs, each package's suite on a runner of its own,
   # the browser, install, container and getting-started gates, and the
@@ -349,60 +378,57 @@ jobs:
             --sbom release-sbom \
             --installed "${RUNNER_TEMP}/formancy-data-installed/package-lock.json"
 
-  # Everything that cannot be taken back, and the only job with any
-  # permission beyond reading. The job-level condition is the boundary: no
-  # step here carries an `if` of its own, so a step added later is guarded
-  # without anybody remembering to guard it. Nothing is installed or built
-  # for npm here; it publishes the tarballs `check` passed, and first refuses
-  # anything it downloaded that is not what `check` and `check-sbom` pinned,
-  # and a report that is not this run's -- before anything is signed, and
-  # again in the step that holds the npm token. What it downloads goes into directories of its
-  # own: over the checkout, an artefact could replace the script that judges
-  # it, or what the image is built from.
-  #
-  # Ordered so that npm, whose version numbers nothing can delete, comes as
+  # Everything that cannot be taken back is in the four jobs from here on, in
+  # the order that leaves npm, whose version numbers nothing can delete, as
   # late as possible: signatures, then the image, then npm, then the GitHub
-  # release, which can be edited or deleted. A re-run of this job resumes:
-  # publish.mjs skips a version npm already holds with the same bytes.
-  publish:
-    needs: [tag, npm-token, gates, check, check-sbom]
+  # release, which can be edited or deleted. Each has the permission it needs
+  # and no other, so that no action of somebody else's runs in a job whose
+  # identity npm takes (0230). The job-level condition is the boundary: no step
+  # here carries an `if` of its own, so a step added later is guarded without
+  # anybody remembering to guard it.
+  #
+  # Nothing is installed or built for npm. Each job takes what `check` and
+  # `check-sbom` passed, and first refuses anything it downloaded that is not
+  # what they pinned, and a report that is not this run's. What it downloads
+  # goes into directories of its own: over the checkout, an artefact could
+  # replace the script that judges it, or what the image is built from. A job
+  # that failed is run again by itself, and nothing before it is.
+  #
+  # `sign` and `image` name no environment, and npm trusts this workflow in
+  # the `npm` environment alone: npm refuses the identity cosign signs with.
+  sign:
+    needs: [tag, npm-token, npm-identity, gates, check, check-sbom]
     if: needs.tag.outputs.publishing == 'true'
-    environment: npm
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
-      contents: write # create the GitHub release
-      id-token: write # OIDC, for npm provenance and keyless signing
-      packages: write # push the server image to GHCR
+      contents: read
+      id-token: write # OIDC, for keyless signing
+    outputs:
+      signatures: ${{ steps.signatures-pinned.outputs.checked }}
     env:
       RELEASE: ${{ needs.tag.outputs.release }}
       VERSION: ${{ needs.tag.outputs.version }}
       CHECKED: ${{ needs.check.outputs.checked }}
       CHECKED_SBOM: ${{ needs.check-sbom.outputs.checked }}
     steps:
-      - id: checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - id: node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
-          registry-url: https://registry.npmjs.org
 
-      - id: report
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-report
           path: release-report
-      - id: tarballs
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-tarballs
           path: release-tarballs
-      - id: sbom
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-sbom
           path: release-sbom
@@ -416,7 +442,6 @@ jobs:
           node scripts/release-report/verify-publish.mjs --stage downloads \
             --report release-report/release-report.json \
             --tarballs release-tarballs \
-            --notes release-report/RELEASE_NOTES.md \
             --sbom release-sbom \
             --release "${RELEASE}" \
             --version "${VERSION}"
@@ -433,21 +458,89 @@ jobs:
       - name: Sign the SBOM
         id: sign-sbom
         run: |
+          mkdir release-signatures
           cosign sign-blob --yes \
-            --bundle "formancy-data-${RELEASE}-sbom.cdx.json.sigstore" \
+            --bundle "release-signatures/formancy-data-${RELEASE}-sbom.cdx.json.sigstore" \
             "release-sbom/formancy-data-${RELEASE}-sbom.cdx.json"
 
       # The report of the run that gated this release, signed by the same
-      # identity, so a customer can check it is the one this workflow made.
+      # identity, so a customer can check it is the one this workflow made. A
+      # signature is of a file's bytes and not its name, which the release gives.
       - name: Sign the release report
         id: sign-report
         run: |
           for kind in md json; do
-            cp "release-report/release-report.${kind}" "formancy-data-${RELEASE}-release-report.${kind}"
             cosign sign-blob --yes \
-              --bundle "formancy-data-${RELEASE}-release-report.${kind}.sigstore" \
-              "formancy-data-${RELEASE}-release-report.${kind}"
+              --bundle "release-signatures/formancy-data-${RELEASE}-release-report.${kind}.sigstore" \
+              "release-report/release-report.${kind}"
           done
+
+      # Every job of a run can write to its artefacts, so the signatures are
+      # pinned before they are one.
+      - name: The signatures are pinned
+        id: signatures-pinned
+        run: node scripts/release-report/verify-publish.mjs --stage signatures --signatures release-signatures
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-signatures
+          path: release-signatures/
+          if-no-files-found: error
+          overwrite: true
+
+  image:
+    needs: [tag, check, check-sbom, sign]
+    if: needs.tag.outputs.publishing == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # OIDC, for keyless signing
+      packages: write # push the server image to GHCR
+    env:
+      RELEASE: ${{ needs.tag.outputs.release }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      CHECKED: ${{ needs.check.outputs.checked }}
+      CHECKED_SBOM: ${{ needs.check-sbom.outputs.checked }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .github/node-version
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-report
+          path: release-report
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-tarballs
+          path: release-tarballs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-sbom
+          path: release-sbom
+
+      # The SBOM attached to the image is the one `check-sbom` pinned.
+      - name: What was downloaded is what check checked
+        id: downloads-checked
+        run: |
+          node scripts/release-report/verify-publish.mjs --stage downloads \
+            --report release-report/release-report.json \
+            --tarballs release-tarballs \
+            --sbom release-sbom \
+            --release "${RELEASE}" \
+            --version "${VERSION}"
+
+      - id: cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          # Named, where the installer would take its own default, which is
+          # Cosign 3 since v4 (0207).
+          cosign-release: v2.6.6
 
       # ── The server image ────────────────────────────────────────────────
       #
@@ -513,15 +606,113 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # npm, and nothing else. Every step of a job can ask for its identity, and
+  # npm takes this one's: so GitHub's own actions, and the one script.
+  publish:
+    needs: [tag, npm-token, npm-identity, check, sign, image]
+    if: needs.tag.outputs.publishing == 'true'
+    environment: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC, for npm and its provenance
+    env:
+      RELEASE: ${{ needs.tag.outputs.release }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      CHECKED: ${{ needs.check.outputs.checked }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .github/node-version
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-report
+          path: release-report
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-tarballs
+          path: release-tarballs
+
       # The tarballs the install gate packed, installed and ran, and `check`
       # held to the report and pinned: npm receives exactly those bytes, with
-      # provenance. publish.mjs holds them to the pin again itself.
+      # provenance. publish.mjs holds them, and the report, to the pin before
+      # it publishes the first. npm offers this job's identity for each package
+      # before it reads the token, and goes on with the token where npm's
+      # registry refuses it (0230). Run again, it skips a version npm already
+      # holds with the same bytes.
       - name: Publish to npm with provenance
         id: npm-publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
         run: node scripts/release-report/publish.mjs --tarballs release-tarballs --report release-report/release-report.json
+
+  # The one job that may write to the repository, and it has no identity: it
+  # can neither sign nor publish.
+  github-release:
+    needs: [tag, check, check-sbom, sign, publish]
+    if: needs.tag.outputs.publishing == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the GitHub release
+    env:
+      RELEASE: ${{ needs.tag.outputs.release }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      CHECKED: ${{ needs.check.outputs.checked }}
+      CHECKED_SBOM: ${{ needs.check-sbom.outputs.checked }}
+      CHECKED_SIGNATURES: ${{ needs.sign.outputs.signatures }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .github/node-version
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-report
+          path: release-report
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-tarballs
+          path: release-tarballs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-sbom
+          path: release-sbom
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-signatures
+          path: release-signatures
+
+      # What is attached is what was checked, and signed by `sign`.
+      - name: What was downloaded is what check checked and sign signed
+        id: downloads-checked
+        run: |
+          node scripts/release-report/verify-publish.mjs --stage downloads \
+            --report release-report/release-report.json \
+            --tarballs release-tarballs \
+            --sbom release-sbom \
+            --signatures release-signatures \
+            --release "${RELEASE}" \
+            --version "${VERSION}"
+
+      - name: The report under the release's name
+        id: named
+        run: |
+          for kind in md json; do
+            cp "release-report/release-report.${kind}" "formancy-data-${RELEASE}-release-report.${kind}"
+          done
 
       # The body is this version's changelog section and the report's summary,
       # built and measured by the report job before anything was published.
@@ -531,10 +722,10 @@ jobs:
         with:
           body_path: release-report/RELEASE_NOTES.md
           files: |
-            release-sbom/formancy-data-*-sbom.cdx.json
-            formancy-data-*-sbom.cdx.json.sigstore
-            formancy-data-*-release-report.md
-            formancy-data-*-release-report.md.sigstore
-            formancy-data-*-release-report.json
-            formancy-data-*-release-report.json.sigstore
+            release-sbom/formancy-data-${{ env.RELEASE }}-sbom.cdx.json
+            formancy-data-${{ env.RELEASE }}-release-report.md
+            formancy-data-${{ env.RELEASE }}-release-report.json
+            release-signatures/formancy-data-${{ env.RELEASE }}-sbom.cdx.json.sigstore
+            release-signatures/formancy-data-${{ env.RELEASE }}-release-report.md.sigstore
+            release-signatures/formancy-data-${{ env.RELEASE }}-release-report.json.sigstore
           fail_on_unmatched_files: true

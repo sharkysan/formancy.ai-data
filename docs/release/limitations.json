@@ -869,7 +869,7 @@
       ]
     },
     "0035": {
-      "reviewed": "sha256:e193b18cce27cbb8e7c89a223d051fa46025b046890574348061fd684fe4f7df",
+      "reviewed": "sha256:c2e562e3a40991cdc47306add436e391d9636df2489648cbae0edcbb26de004c",
       "limitations": [
         {
           "area": "databases",
@@ -6495,7 +6495,7 @@
       ]
     },
     "0226": {
-      "reviewed": "sha256:ced0c78dda132966648017c229c0ebef1ebc805e97b4b7dba5730274c5e28986",
+      "reviewed": "sha256:b8eba8c0e601ac2c8fd2b4f4d184cbb15f4e51415a19fefad23a775eb5e2e49c",
       "none": "Its costs -- a pull request more now and then for an action's commit, and a release of an older line refused until the rule is changed -- fall on the maintainer; what a user installs is the same bytes."
     },
     "0227": {
@@ -6531,6 +6531,10 @@
     "0229": {
       "reviewed": "sha256:27b6f1b8626bf60584b991fd7766601e59b06fc81f3f8c4ac826ddc593b7927f",
       "none": "The demo's own image alone: what its log leaves out concerns whoever runs the demo, and no user, integrator or operator of a release."
+    },
+    "0230": {
+      "reviewed": "sha256:e3fa392ef005f0f0bc48acfb15ad2d614deed1d267b0bc907157a5b177f677d5",
+      "none": "How a release shows npm who it is, and which of its jobs does what: the packages npm serves, the image, their signatures and their provenance are as before, but for the publisher npm names."
     }
   }
 }
