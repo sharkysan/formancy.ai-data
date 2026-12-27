@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { recordKey } from '@formancy/data-client'
+import { PREFERENCES } from './prefs.js'
 import { focusedName, paragraphs } from './test-accessible.js'
 import {
   answer,
@@ -237,6 +238,22 @@ describe.each(ENGINES)('answers that arrive late on $engine', (engine) => {
     expect((await screen.findByRole('alert', {}, ARRIVES)).textContent).toBe('The data server could not be reached.')
     expect(screen.getByRole('main', { name: `Employee ${engine.employees}` })).toBeTruthy()
     await waitFor(() => expect(focusedName()).toBe(`Employee ${engine.employees}`))
+  })
+
+  // Nobody is there to open it for: kept all the same, a form that answered
+  // after the sign-out was what the next person who signed in arrived on
+  // (watched failing in CI, where one test's form was the next one's start).
+  test("a form's definition that answers after signing out is not what the next arrival opens", async () => {
+    const holding = holdingRequests(plane.fetch, ({ method, path }) => method === 'GET' && path === `/v1/forms/${engine.employees}`)
+    const user = mount(holding.fetch)
+    await signIn(user, TOKENS.clerk)
+    await user.click(await formLink(engine.employees))
+    await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await screen.findByLabelText('Host token', {}, ARRIVES)
+    await holding.pass()
+    await settle()
+    expect(localStorage.getItem(PREFERENCES.form)).toBeNull()
   })
 })
 

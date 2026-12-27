@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
-import { PREFIX, readSignIn, sessionIndex, START_FAILED } from '@formancy/data-live-demo/worker'
-import { demoBase, demoSession } from './demo.js'
+import { DEMO_FORMS, PERSONAS, PREFIX, readSignIn, ROLE_GRANTS, sessionIndex, START_FAILED } from '@formancy/data-live-demo/worker'
+import { DEMO_START, demoBase, demoSession } from './demo.js'
 import { DEMO_ORIGIN, demoDoor } from './test-demo.js'
 import type { DemoDoor } from './test-demo.js'
 
@@ -32,6 +32,15 @@ function recording(fetch: typeof globalThis.fetch): { fetch: typeof globalThis.f
     },
   }
 }
+
+// A form renamed, or a person added who reads none of these, would arrive on
+// a list of forms to choose from, which is what the demo opened on before
+// (0234) (watched failing with the German firm's left out).
+test('everybody the demo offers has a form of their own to arrive on', () => {
+  expect(DEMO_FORMS.map(({ id }) => id)).toEqual(expect.arrayContaining([...DEMO_START]))
+  const arrives = PERSONAS.map(({ name, roles }) => [name, DEMO_START.find((form) => roles.some((role) => ROLE_GRANTS[role].may[form].includes('read')))])
+  expect(arrives.filter(([, form]) => form === undefined)).toEqual([])
+})
 
 describe('where the demo is', () => {
   // The page's files are asked for relative to the page (`--base ./`), so

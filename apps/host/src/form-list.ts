@@ -11,7 +11,7 @@ import type { FormMenu, FormMenuEntry, LookupOpen } from '@formancy/data-client'
 /** The heading the forms in no group are listed under, after every group. */
 export const NO_GROUP = 'Forms'
 
-/** One heading of the list and the forms under it, in the menu's order. */
+/** One heading of the list and the forms under it, by their titles as words, two of one title by their ids. */
 export interface ListedGroup {
   heading: string
   forms: FormMenuEntry[]
@@ -23,6 +23,8 @@ export interface FormList {
   groups: ListedGroup[]
   /** Whether the headings are drawn: not where every form of the menu, searched or not, is in no group. */
   headed: boolean
+  /** The ids of the forms whose title another form of the menu has too: what tells them apart is drawn. */
+  twins: ReadonlySet<string>
   /** The forms that match, each once, in the order the list draws them: what is counted, and what Enter opens when it is one. */
   matched: FormMenuEntry[]
 }
@@ -55,7 +57,7 @@ function folded(text: string): string {
 export function formList(forms: readonly FormMenuEntry[], search: string): FormList {
   const wanted = folded(search.trim())
   const all = new Map<string, FormMenuEntry[]>()
-  for (const form of forms) {
+  for (const form of [...forms].sort((left, right) => WORDS.compare(left.title, right.title) || byHeading(left.id, right.id))) {
     const heading = form.group ?? NO_GROUP
     all.set(heading, [...(all.get(heading) ?? []), form])
   }
@@ -63,7 +65,14 @@ export function formList(forms: readonly FormMenuEntry[], search: string): FormL
   const groups = headings
     .map((heading) => ({ heading, forms: (all.get(heading) ?? []).filter((form) => folded(form.title).includes(wanted) || folded(form.id).includes(wanted)) }))
     .filter((group) => group.forms.length > 0)
-  return { groups, headed: headings.some((heading) => heading !== NO_GROUP), matched: groups.flatMap((group) => group.forms) }
+  const titled = new Map<string, number>()
+  for (const { title } of forms) titled.set(folded(title), (titled.get(folded(title)) ?? 0) + 1)
+  return {
+    groups,
+    headed: headings.some((heading) => heading !== NO_GROUP),
+    twins: new Set(forms.filter(({ title }) => (titled.get(folded(title)) ?? 0) > 1).map(({ id }) => id)),
+    matched: groups.flatMap((group) => group.forms),
+  }
 }
 
 /** What the list's status says for `search`: nothing while nothing is typed, otherwise how many of `total` forms match. */

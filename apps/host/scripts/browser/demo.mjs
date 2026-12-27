@@ -96,14 +96,18 @@ async function signInAsClara(page) {
 }
 
 /**
- * Opens the orders and shows every one, waiting for each list's first page.
+ * On the orders, where the page opens, shows every one, waiting for each list's first page.
  * They open on those to ship (0212) until the visitor shows another view,
  * which their browser keeps (0106): on a later visit, `again`, they open on
  * every record, as the visit before left them. `onThoseToShip` is done
  * while those to ship are shown.
  */
 async function openOrders(page, { again = false, onThoseToShip = async () => {} } = {}) {
-  await page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: 'Order order', exact: true }).click()
+  // Where Clara arrives (0234). By its attributes and not its role: in a window this narrow the forms are folded away once one is open.
+  await page
+    .locator('a[data-form="order"][aria-current="page"]')
+    .first()
+    .waitFor({ state: 'attached', ...WITHIN })
   const views = records(page).getByRole('toolbar', { name: 'Views', exact: true })
   const every = views.getByRole('button', { name: 'All records', exact: true })
   if (!again) {
@@ -183,7 +187,11 @@ export async function demoPass({ origin, prefix, check, timed }) {
 
     // Enter on the first person starts the visitor's own server.
     await timed('Browser: Enter on Sign in as Clara, to the menu of forms', () => signInAsClara(page))
-    check('signed in, the keyboard is on Forms', (await focusedName(page)) === 'h2 "Forms"' ? null : `it is on ${await focusedName(page)}`)
+    // Clara's work and not a list of forms to choose it from (0234), the keyboard on its title, which is there before the form is.
+    check(
+      'signed in, the keyboard is on Order, the form Clara opens the page for',
+      /^h2 "Order/.test(await focusedName(page)) ? null : `it is on ${await focusedName(page)}`,
+    )
 
     // Under 80rem the forms are a band over the page. The room their foot keeps for the demo's own lines beside a wide page
     // was left there too: 184 pixels of nothing between Sign out and the page, on every phone (0231).

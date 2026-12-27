@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { ListSortTerm, ListView, PublishedForm, RecordListQuery } from '@formancy/data-client'
-import { gridKey } from './prefs.js'
+import { gridKey, PREFERENCES } from './prefs.js'
 import { audit, unnamed } from './test-accessible.js'
 import { applied, applyCondition, listsSent } from './test-filter.js'
 import { ORDER_VIEWS, VIEWED } from './test-forms.js'
@@ -288,7 +288,8 @@ describe.each(ENGINES)('a grid remembered on $engine', (engine) => {
     await user.click(within(gridSection('Records')).getByRole('button', { name: 'Reset columns' }))
     await headed('Records', labels)
     expect(keptFor(RECORDS_GRID, engine.formId)).toBeNull()
-    expect(localStorage.length).toBe(0)
+    // Nothing of the grid's: the form it is of is kept too, to open on (0234).
+    expect(Object.keys(localStorage)).toEqual([PREFERENCES.form])
   })
 
   // A browser with site data blocked throws on every call to storage: the

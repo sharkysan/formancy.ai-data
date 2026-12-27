@@ -228,8 +228,12 @@ moment can both succeed, and nothing deletes a draft (0065).
    record opens in: those over its target keyed by what its foreign key
    references, the child rule read the other way
    ([0140](../decisions/0140-a-form-names-the-forms-each-lookups-record-opens-in.md)).
-4. The workspace arrives on the address's form when the menu names it, in
-   the address's layout, else the one the person last chose in the Layout
+4. The workspace arrives on the address's form when the menu names it, and
+   where the address names none on the only form of the menu, the one kept
+   in this browser or the first of the deployment's `start` the menu names;
+   with none of these Forms is what main holds
+   ([0234](../decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)).
+   It arrives in the address's layout, else the one the person last chose in the Layout
    group, which `apps/host/src/prefs.ts` keeps in their browser, else in
    Stacked, or Separate views on a phone (`arrival` in
    `apps/host/src/layout.ts`); an address's layout is shown and not kept,

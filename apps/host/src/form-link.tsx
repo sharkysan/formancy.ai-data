@@ -18,11 +18,24 @@ export interface FormLinking {
  * goes through the unsaved-changes guard instead of navigating. The open
  * form's is marked. `data-form` is how the list finds a form's link again.
  */
-export function FormLink({ form, current, layout, onChoose, children = null }: FormLinking & { form: FormMenuEntry; children?: ReactNode }): ReactElement {
+export function FormLink({
+  form,
+  twin = false,
+  current,
+  layout,
+  onChoose,
+  children = null,
+}: FormLinking & {
+  form: FormMenuEntry
+  /** Another form has this one's title, and the id tells them apart. */
+  twin?: boolean
+  children?: ReactNode
+}): ReactElement {
   return (
     <a
       className="form-link"
       data-form={form.id}
+      data-twin={twin ? '' : undefined}
       href={fragmentOf({ form: form.id, layout, view: 'records' })}
       aria-current={form.id === current ? 'page' : undefined}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {

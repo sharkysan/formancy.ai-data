@@ -445,13 +445,16 @@ export async function decide(page, undecided) {
           // Inside the cell's top padding or, where a grid's header covers that, its bottom padding: clear of its 1px focus
           // border and its text, where the window shows the cell.
           const tried = []
+          // The cell a pixel to either side too: at the very edge of a panel over the grid, Firefox names the cell and paints the
+          // panel's line, read as the ground at 4.02:1 (CI run 52084380302, the everyday page's Display over its list).
+          const shows = (point) => [-1, 0, 1].every((beside) => cell.contains(document.elementFromPoint(point.x + beside, point.y)))
           for (const point of [
             { x: part.left + 4, y: box.top + 4 },
             { x: part.left + 4, y: box.bottom - 4 },
           ]) {
             const inside = point.x < part.right - 1 && point.y >= part.top && point.y < part.bottom - 1
             const hit = inside ? document.elementFromPoint(point.x, point.y) : null
-            if (hit !== null && cell.contains(hit)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
+            if (inside && shows(point)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
             tried.push(`at ${String(Math.round(point.x))}, ${String(Math.round(point.y))} ${inside ? describe(hit) : 'the cell cut off'}`)
           }
           // Then any other height of its left padding the window shows, every 2px, off its words, the browser's own hit test
@@ -464,8 +467,7 @@ export async function decide(page, undecided) {
           for (let y = from; y <= to; y += 2) {
             const point = { x: part.left + 4, y }
             if (point.x >= part.right - 1 || onWords(point)) continue
-            const hit = document.elementFromPoint(point.x, point.y)
-            if (hit !== null && cell.contains(hit)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
+            if (shows(point)) return { color: getComputedStyle(element).color, points: [point], name, drawn: true }
           }
           tried.push(
             `from ${String(Math.round(from))} to ${String(Math.round(to))} at ${String(Math.round(part.left + 4))}, off its words, nothing of the cell`,

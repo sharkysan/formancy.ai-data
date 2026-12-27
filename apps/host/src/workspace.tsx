@@ -16,7 +16,7 @@ import { arrival, usualLayout } from './layout.js'
 import type { Layout, Place, View } from './layout.js'
 import { FrameContext, usePage } from './page.js'
 import type { Page } from './page.js'
-import { browserStorage, readLayout, readRenderer, readShare, writeLayout, writeRenderer, writeShare } from './prefs.js'
+import { browserStorage, readForm, readLayout, readRenderer, readShare, writeForm, writeLayout, writeRenderer, writeShare } from './prefs.js'
 import type { Axis, RendererChoice, Shares } from './prefs.js'
 import type { SignedIn } from './sign-in.js'
 import { UnsavedNotice } from './unsaved-notice.js'
@@ -52,11 +52,14 @@ export function Workspace({
   signedIn,
   onSignOut,
   page: otherwise = 'classic',
+  start = [],
 }: {
   signedIn: SignedIn
   onSignOut: () => void
   /** The page drawn until the viewer chooses one (0210): the deployment's. */
   page?: Page
+  /** The forms a person who has opened none yet arrives on, the first they may read (0234): the deployment's. */
+  start?: readonly string[]
 }): ReactElement {
   const { client, menu } = signedIn
   const guard = useGuard()
@@ -78,14 +81,21 @@ export function Workspace({
       menu: ids,
       phone: typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 40rem)').matches,
       kept: readLayout(storage),
+      last: readForm(storage),
+      start,
       page,
     }),
   )
-  const [place, setPlaceState] = useState<Place>({ form: null, layout: first.layout, view: 'records' })
+  const [place, setPlaceState] = useState<Place>({ form: first.form, layout: first.layout, view: 'records' })
   const placeRef = useRef(place)
-  const [opened, setOpened] = useState<Opened | null>(null)
+  const [opened, setOpened] = useState<Opened | null>(() => {
+    // The form arrived on is on its way in the first frame: the sheet of forms is not drawn before it.
+    const entry = menu.forms.find((form) => form.id === first.form)
+    return entry === undefined ? null : { entry, state: 'asking' }
+  })
   const [renderer, setRenderer] = useState<RendererChoice>(() => readRenderer(storage))
   const [shares, setShares] = useState<Shares>(() => ({ width: readShare(storage, 'width'), height: readShare(storage, 'height') }))
+  const [search, setSearch] = useState('')
   const formsHeading = useRef<HTMLHeadingElement>(null)
   const formHeading = useRef<HTMLHeadingElement>(null)
   const signOutRef = useRef<HTMLButtonElement>(null)
@@ -114,41 +124,56 @@ export function Workspace({
   const formOf = useCallback((id: string) => levelFormOf(client, menu, id), [client, menu])
 
   const openForm = useCallback(
-    async (id: string, { focus, push }: { focus: boolean; push: boolean }) => {
+    async (id: string, { focus, push }: { focus: boolean | 'arriving'; push: boolean }) => {
       const chosen = menuEntry(id)
       if (chosen === undefined) return
       asking.current += 1
       const mine = asking.current
+      const before = placeRef.current.form
       const next: Place = { form: id, layout: placeRef.current.layout, view: 'records' }
       setPlace(next)
       write(next, push)
       setOpened({ entry: chosen, state: 'asking' })
+      // Chosen on the sheet, which is gone with what was pressed: the keyboard waits where the form will be.
+      if (focus === true && before === null) after(() => formHeading.current?.focus())
       // Asked for at once: a child's definition waits for nothing this form's says (0231).
       const itself = client.form(id)
       const asked = childFormsOf(client, menu, chosen, itself)
       const definition = await itself
       // Another form was chosen while this one was asked for: its answer, a refusal included, is not what main shows.
       if (asking.current !== mine) return
+      // Arriving, the keyboard is where the form's title will be, and stays there unless the person has moved on meanwhile.
+      const moves = focus === true || (focus === 'arriving' && document.activeElement === formHeading.current)
       if (!definition.ok) {
         setOpened({ entry: chosen, state: 'refused', message: definition.message })
-        if (focus) after(() => formHeading.current?.focus())
+        if (moves) after(() => formHeading.current?.focus())
         return
       }
+      writeForm(storage, id)
       const children = await asked
       if (asking.current !== mine) return
       setOpened({ entry: chosen, state: 'open', definition: definition.value, children })
-      if (focus) after(() => formHeading.current?.focus())
+      if (moves) after(() => formHeading.current?.focus())
     },
-    [client, menu, menuEntry, setPlace, write, after],
+    [client, menu, menuEntry, setPlace, write, after, storage],
   )
 
-  // Arriving: the keyboard on Forms, the fragment's form opened when the
-  // menu names it, and the entry the page arrived on marked as its own --
-  // an address it does not read written over.
+  // Arriving: the form to open (0234) with the keyboard on its title, as
+  // when it is chosen, or the keyboard on the list of forms; and the entry
+  // the page arrived on marked as its own -- an address it does not read
+  // written over. Leaving: a form still asked for is nobody's, neither to
+  // draw nor to come back to.
   useEffect(() => {
-    formsHeading.current?.focus()
-    if (first.form !== null) void openForm(first.form, { focus: false, push: false })
-    else write(placeRef.current, false)
+    if (first.form !== null) {
+      formHeading.current?.focus()
+      void openForm(first.form, { focus: 'arriving', push: false })
+    } else {
+      formsHeading.current?.focus()
+      write(placeRef.current, false)
+    }
+    return () => {
+      asking.current += 1
+    }
     // Once, on arrival: what the address said when the person signed in.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs once on arrival, for what the address said when the person signed in
   }, [])
@@ -211,29 +236,38 @@ export function Workspace({
 
   const signOut = (): void => guard.ask({ kind: 'sign-out' }, onSignOut, () => signOutRef.current?.focus())
 
+  const forms = (
+    <FormsNav
+      menu={menu}
+      current={place.form}
+      layout={place.layout}
+      linked={opened?.state === 'open' ? { title: opened.entry.title, forms: linkedForms(menu, opened.entry, opened.definition.opens) } : null}
+      headingRef={formsHeading}
+      signOutRef={signOutRef}
+      frame={frame}
+      narrow={banded}
+      sheet={opened === null}
+      search={search}
+      onSearch={setSearch}
+      onChoose={choose}
+      onSignOut={signOut}
+    />
+  )
+  // No form to open (0234): the forms are what there is to do, so they are the page, which is the same whichever page a form will be drawn on.
+  if (opened === null)
+    return (
+      <div className="workspace" data-start="">
+        <main id="host-main" className="workspace-main" tabIndex={-1} aria-labelledby="forms-heading">
+          {forms}
+        </main>
+      </div>
+    )
+
   return (
     <div className="workspace" data-density={density} data-page={page}>
-      <FormsNav
-        menu={menu}
-        current={place.form}
-        layout={place.layout}
-        linked={opened?.state === 'open' ? { title: opened.entry.title, forms: linkedForms(menu, opened.entry, opened.definition.opens) } : null}
-        headingRef={formsHeading}
-        signOutRef={signOutRef}
-        frame={frame}
-        narrow={banded}
-        onChoose={choose}
-        onSignOut={signOut}
-      />
-      <main id="host-main" className="workspace-main" tabIndex={-1} aria-labelledby={opened === null ? undefined : 'form-heading'}>
-        {opened === null ? (
-          <section className="panel nothing" aria-labelledby="no-form-heading">
-            <h2 id="no-form-heading" className="section-heading">
-              No form open
-            </h2>
-            <p className="hint">Choose a form under Forms.</p>
-          </section>
-        ) : opened.state === 'open' ? (
+      {forms}
+      <main id="host-main" className="workspace-main" tabIndex={-1} aria-labelledby="form-heading">
+        {opened.state === 'open' ? (
           <FrameContext.Provider value={frame}>
             <DensityContext.Provider value={density}>
               <GuardContext.Provider value={guard}>

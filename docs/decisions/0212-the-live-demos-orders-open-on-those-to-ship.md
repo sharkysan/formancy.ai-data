@@ -1,6 +1,6 @@
 # 0212 — The live demo's orders open on those to ship
 
-- **Status:** accepted; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): the order form is published with three views, one of them the view its list opens on
+- **Status:** accepted; amends [0070](0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md): the order form is published with three views, one of them the view its list opens on; extended by [0234](0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md): each of the demo's people arrives on their own list
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:**

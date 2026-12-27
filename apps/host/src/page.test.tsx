@@ -363,7 +363,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
     }
     const user = mount(fetch)
     await signIn(user, TOKENS.clerk)
-    await screen.findByRole('heading', { level: 2, name: 'No form open' }, { timeout: 15_000 })
+    await screen.findByRole('heading', { level: 2, name: 'Choose a form' }, { timeout: 15_000 })
     expect(await floor('signed in, no form')).toEqual(CLEAN('signed in, no form'))
     await chooseForm(user, formId)
     await chooseRenderer(user)

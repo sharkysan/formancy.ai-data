@@ -1307,7 +1307,7 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:905414e4ba6a7a947077a78a58c23db0a180a665d26dbbd208d1b2b9f8d8245e",
+      "reviewed": "sha256:89fad28eefc75a22a36957d4c93fb7ccb4b0f47698ef6f48948e52ff570cd25e",
       "limitations": [
         {
           "area": "host",
@@ -4023,7 +4023,7 @@
       ]
     },
     "0144": {
-      "reviewed": "sha256:bfbfebfd0ca85643ab168def83c50ce0214c250b9aaf4d8d992f6bb6b315699e",
+      "reviewed": "sha256:fe1024e03da7d52f2de0ed2302b4305f335c8f1f222b4abec9ac3cc773b26226",
       "limitations": [
         {
           "area": "host",
@@ -4063,7 +4063,7 @@
       ]
     },
     "0145": {
-      "reviewed": "sha256:92f61f121d04af901d1add61b92dabe711421d421224c47dd00d470e832d5fd5",
+      "reviewed": "sha256:d401f726ad39bfa4b87c8e4b7e02c33d3f0e0f7a9aee4a1c90aabbd1ce6a323c",
       "limitations": [
         {
           "area": "host",
@@ -6219,7 +6219,7 @@
       ]
     },
     "0210": {
-      "reviewed": "sha256:8cca1cbc5786d842dc4f7bba49765d85ec506a2891ed964df23a50b040605b65",
+      "reviewed": "sha256:1048f955a878b9f181fe33c9481d46d6b37ce5fa3afefda0d8ff8aaac92e52fe",
       "limitations": [
         {
           "area": "host",
@@ -6250,7 +6250,7 @@
       ]
     },
     "0212": {
-      "reviewed": "sha256:ce9481438bbad37047792654c165b0d13d00370fefa3b70fdd2e62ecfc3807a7",
+      "reviewed": "sha256:8bf3d8dceb211afbbf2f363e0307cfe1eae03a27a61db121f2723dbf4dc40181",
       "none": "A choice of what the live demo's order form is published with: nothing a user, integrator or operator of a release meets. A deployment's own form offers the views its administrator names, as 0105 says."
     },
     "0213": {
@@ -6321,7 +6321,7 @@
       ]
     },
     "0217": {
-      "reviewed": "sha256:4f0a8cb29ac739e40658976c3d9333e68c43bd4d9de7e692a8889c792b518ccd",
+      "reviewed": "sha256:9a6762fa7bab65e2c65336576a3efaa2f960785b5588eb27a328ab4e87dc6088",
       "limitations": [
         {
           "area": "host",
@@ -6563,6 +6563,26 @@
           "area": "host",
           "says": "A page of a list with several lookups asks for the names of all of them at once, so it holds as many of the lookups' connections for that moment.",
           "heldBy": "apps/host/src/grid-datasource.test.ts"
+        }
+      ]
+    },
+    "0234": {
+      "reviewed": "sha256:6ed214d71954d97facada6e28fa2f3718b58cefa08588b5c14444ec56ea04971",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The list a person used last is kept in the browser and not for the person: on a shared computer the next person who signs in arrives on it, where they may read it, and their reading of it is audited as theirs.",
+          "heldBy": "apps/host/src/layout.test.ts"
+        }
+      ]
+    },
+    "0235": {
+      "reviewed": "sha256:a3c2dd8530e9a2e496957f4b97df3e9f2356b22a9b1d60bec135250429977419",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "On the everyday page with no record open, opening a record by its token is out of sight: it is behind For the demo, in the record's lane, once a record is open or New record is pressed.",
+          "heldBy": "apps/host/src/everyday.test.tsx"
         }
       ]
     }
