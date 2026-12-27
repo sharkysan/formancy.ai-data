@@ -22,6 +22,19 @@
     white-space: nowrap;
   }
 
+  /* Its words' own box too: as wide as they are, it ran past the edge of a narrow window. */
+  .page.in:has([data-page='everyday']) .masthead.appbar {
+    inset: 0 auto auto 0;
+    display: block;
+  }
+
+  .page.in:has([data-page='everyday']) .masthead.appbar :is(h1, p) {
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+  }
+
   .workspace[data-page='everyday'] .forms,
   .page.in:has(.trademark) .workspace[data-page='everyday'] .forms {
     padding: 0.125rem 0.25rem;
