@@ -206,6 +206,32 @@ async function main() {
         '; ',
       ) || null,
     )
+    // The database is the visitor's to fill and not to be told of: the key
+    // that signs them in is no business of its processes, and what they
+    // typed is in no line it writes, which Cloudflare would keep. The same
+    // line of an order twice: the second is refused by its primary key, and
+    // PostgreSQL's own words for that quote the number (0229).
+    const environment = await container.databaseEnvironment()
+    check(
+      'PostgreSQL runs without the identity key in its environment',
+      environment.length === 0
+        ? 'its environment was not read'
+        : environment.some((entry) => entry.includes(key) || entry.startsWith(IDENTITY_SECRET_VARIABLE))
+          ? `it holds ${IDENTITY_SECRET_VARIABLE}`
+          : null,
+    )
+    const typed = 730_219
+    const line = { answers: { order: journey.record, line_no: typed, quantity: 1, unit_price: '1.00' } }
+    const once = await journey.a.write('/v1/forms/order-line/records/create', journey.tokens.clara, line)
+    const twice = await journey.a.write('/v1/forms/order-line/records/create', journey.tokens.clara, line)
+    check(
+      'a value the database refuses is in nothing the container wrote',
+      once.status !== 201 || twice.status < 400 || twice.status >= 500
+        ? `the line answered ${String(once.status)}, and again ${String(twice.status)}`
+        : container.log.includes(String(typed))
+          ? `its output says ${JSON.stringify(container.log.split('\n').find((said) => said.includes(String(typed))))}`
+          : null,
+    )
     check('the server cannot write its own code', (await container.writableCode()).slice(0, 3).join(', ') || null)
     check(
       'the key the container verifies with is the one the Durable Object stored',

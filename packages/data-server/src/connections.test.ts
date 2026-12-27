@@ -4,7 +4,15 @@ import type { ActionAdapter, DatabaseAdapter, LookupAdapter, RecordAdapter } fro
 import { SQLSERVER_LOGINS } from '@formancy/data-sqlserver'
 import { describe, expect, test } from 'vitest'
 import type { ConnectionConfig, ConnectionFactory, OpenConnection } from './connections.js'
-import { CONNECTION_LOGINS, createConnectionRegistry, entraEnvironmentProblems, parseConnections, untestedLogins } from './connections.js'
+import {
+  CONNECTION_LOGINS,
+  createConnectionRegistry,
+  entraEnvironmentProblems,
+  parseConnections,
+  readConnections,
+  unprotected,
+  untestedLogins,
+} from './connections.js'
 
 const ERP: ConnectionConfig = {
   id: 'erp',
@@ -16,6 +24,42 @@ const ERP: ConnectionConfig = {
   password: 'env:ERP_PASSWORD',
   schemas: ['sales'],
 }
+
+describe('the allowlist file', () => {
+  // JSON.parse's message repeats the text around the fault, and it went to
+  // the console with the password beside a missing comma. Where the fault is
+  // is what the operator needs.
+  test('is said to be no JSON by its line and column, and never quoted', () => {
+    const text = JSON.stringify([{ ...ERP, password: 'Fd1-literal-password' }], null, 2)
+    const broken = text.replace('"Fd1-literal-password",', '"Fd1-literal-password"')
+    expect(() => JSON.parse(broken) as unknown).toThrow(/Expected ',' or '}'/)
+    const line = broken.split('\n').findIndex((each) => each.includes('"schemas"')) + 1
+    expect(readConnections(broken)).toEqual({ ok: false, problem: `is not JSON from line ${String(line)}, column 5 on` })
+    for (const cut of ['', '[{"password": "Fd1-literal-password', 'Fd1-literal-password']) {
+      const read = readConnections(cut)
+      expect(read.ok, cut).toBe(false)
+      expect(JSON.stringify(read)).not.toContain('Fd1')
+    }
+    expect(readConnections(text)).toEqual({ ok: true, value: [{ ...ERP, password: 'Fd1-literal-password' }] })
+  })
+})
+
+describe('a connection the deployment lets go unprotected', () => {
+  // Both settings are for a stack on one machine and stay on in a copy of
+  // its file; an entry that says nothing of TLS has it, checked.
+  test('is said at start, without TLS or with any certificate, and no other is', () => {
+    expect(unprotected([ERP, { ...ERP, id: 'on', tls: { enabled: true } }])).toEqual([])
+    expect(
+      unprotected([
+        { ...ERP, tls: { enabled: false, trustServerCertificate: true } },
+        { ...ERP, id: 'any', tls: { trustServerCertificate: true } },
+      ]),
+    ).toEqual([
+      'Connection erp does not use TLS: every row it reads and writes crosses the network as it is.',
+      'Connection any takes any certificate: whoever answers at its address is taken for the database.',
+    ])
+  })
+})
 
 /** A connection whose ports are inert: the registry is what is under test, not a database. */
 function fakeConnection(onClose: () => void = () => {}): OpenConnection {

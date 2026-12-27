@@ -5,7 +5,8 @@ import { bulkDeadlineSetting } from './bulk-deadline.js'
 import { createDataServer } from './app.js'
 import type { DataServerOptions } from './app.js'
 import { createFileConfigurationStore } from './config-store.js'
-import { createConnectionRegistry, entraEnvironmentProblems, parseConnections, untestedLogins } from './connections.js'
+import { auditKeyProblem } from './audit.js'
+import { createConnectionRegistry, entraEnvironmentProblems, parseConnections, readConnections, unprotected, untestedLogins } from './connections.js'
 import type { ConnectionRegistry } from './connections.js'
 import { corsOriginsSetting } from './cors.js'
 import { DRIVER_FACTORIES } from './drivers.js'
@@ -218,14 +219,20 @@ const { verifyIdentity, file: keyFile } = opened
  * how a host is wired in before any form exists.
  */
 let registry: ConnectionRegistry | undefined
-let untested: string[] = []
+/** What is said of the connections at every start, at warn. */
+let warned: string[] = []
 let planes: Pick<DataServerOptions, 'admin' | 'runtime'> = {}
 if ((storeDirectory === undefined) !== (connectionsFile === undefined)) {
   console.error('Set both FORMANCY_DATA_STORE_DIR and FORMANCY_DATA_CONNECTIONS, or neither.')
   process.exit(1)
 }
 if (storeDirectory !== undefined && connectionsFile !== undefined) {
-  const parsed = parseConnections(JSON.parse(await readFile(connectionsFile, 'utf8')) as unknown)
+  const read = readConnections(await readFile(connectionsFile, 'utf8'))
+  if (!read.ok) {
+    console.error(`${connectionsFile} ${read.problem}.`)
+    process.exit(1)
+  }
+  const parsed = parseConnections(read.value)
   if (!parsed.ok) {
     console.error(`${connectionsFile}:\n  ${parsed.problems.join('\n  ')}`)
     process.exit(1)
@@ -250,10 +257,15 @@ if (storeDirectory !== undefined && connectionsFile !== undefined) {
     process.exit(1)
   }
   registry = createConnectionRegistry(parsed.connections, DRIVER_FACTORIES)
-  untested = untestedLogins(parsed.connections)
+  warned = [...untestedLogins(parsed.connections), ...unprotected(parsed.connections)]
   const store = createFileConfigurationStore(storeDirectory)
   const auditReference = process.env['FORMANCY_DATA_AUDIT_KEY']
   const auditKey = auditReference === undefined ? undefined : await resolveSecret(auditReference)
+  const shortKey = auditKey === undefined ? undefined : auditKeyProblem(auditKey)
+  if (shortKey !== undefined) {
+    console.error(shortKey)
+    process.exit(1)
+  }
   // One trail for both planes, the server's own log (0033).
   planes = servedPlanes({
     registry,
@@ -287,8 +299,8 @@ app.log.info(
 )
 // Once for each connection that logs in as an Entra principal, naming the
 // connection and nothing of the principal: no test of this release logs
-// in as one (0074).
-for (const sentence of untested) app.log.warn(sentence)
+// in as one (0074). And for each without TLS, or with any certificate taken.
+for (const sentence of warned) app.log.warn(sentence)
 
 // SIGHUP reads the key set file again, and with a one-key setting says it
 // read nothing; either way it no longer stops the server, which is Node's

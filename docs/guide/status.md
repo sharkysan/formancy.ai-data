@@ -4,9 +4,13 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.8.1, a security release, out on 2026-12-25.** A person signed in, who may
+**Status: 0.9.0, the ninth release, out on 2026-12-27.** Over 0.8.1 it reads what a
+server is given at its start strictly, and says which connections are unprotected
+([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)),
+and moves every `@formancy/*` dependency to formancy's 0.18.0. 0.8.1, a security release,
+came out on 2026-12-25: a person signed in, who may
 update a form and write its state field, could set a state their roles may not move it
-to, in every version from 0.4.0 to 0.8.0; 0.8.1 mends that
+to, in every version from 0.4.0 to 0.8.0; 0.8.1 mended that
 ([0224](../decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)),
 and a server at one of them is replaced. 0.8.0, the eighth release, out the same day,
 added over 0.7.1
@@ -22,7 +26,7 @@ a search that runs as you type
 and a record's next step as a button under its state
 ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md));
 the host page, the studio and the examples page in formancy's light room, with
-every `@formancy/*` dependency at formancy's 0.17.0
+every `@formancy/*` dependency at formancy's 0.17.0 then
 ([0214](../decisions/0214-the-apps-are-light-as-formancys-room-is-and-no-stylesheet-writes-a-colour-of-its-own.md));
 a list that stops in the database when nobody waits for it
 ([0198](../decisions/0198-a-page-of-records-nobody-waits-for-stops-in-the-database.md));
@@ -31,7 +35,7 @@ and a filter's condition over several values of a field
 0.7.0's server image has a critical flaw in Node's `JSON.parse`
 ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)), which
 0.7.1 mended: a container that still runs it is replaced.
-[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.8.1 and 0.8.0 sections say what else changed,
+[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.9.0, 0.8.1 and 0.8.0 sections say what else changed,
 what to do when upgrading, and what is knowingly missing; its
 *Unreleased* says what is on `main` since. The examples page at
 https://formancy.ai/data/examples/

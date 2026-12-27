@@ -55,7 +55,7 @@ function start(extra = {}, connections = CONNECTIONS) {
   const store = join(dir, 'store')
   mkdirSync(store)
   const allowlist = join(dir, 'connections.json')
-  writeFileSync(allowlist, JSON.stringify(connections))
+  writeFileSync(allowlist, typeof connections === 'string' ? connections : JSON.stringify(connections))
   const env = {
     PATH: process.env.PATH,
     ...(process.env.SystemRoot === undefined ? {} : { SystemRoot: process.env.SystemRoot }),
@@ -217,6 +217,55 @@ describe('the built server, with a deadline for chosen records (0173)', () => {
       expect(junk.stderr.trim()).toBe('FORMANCY_DATA_BULK_DEADLINE_MS is a whole number of milliseconds from 1 to 2147483647; it is "20s".')
       const taken = await start({ FORMANCY_DATA_BULK_DEADLINE_MS: '30000' })
       expect(taken.listening, taken.stderr).toBe(true)
+    },
+    STARTS,
+  )
+})
+
+describe('the built server, with what it is given at its start (0228)', () => {
+  // The console of a start that failed is copied into a ticket: a password
+  // in the allowlist beside a missing comma went with it. Watched failing
+  // with main.ts parsing the file itself.
+  test(
+    'stops on an allowlist that is no JSON, naming the place and quoting nothing',
+    async () => {
+      const run = await start({}, `[{ "id": "erp", "password": "${CLIENT_SECRET}" "user": "formancy" }]`)
+      expect([run.listening, run.code]).toEqual([false, 1])
+      expect(run.stderr.trim()).toMatch(/connections\.json is not JSON from line 1, column \d+ on\.$/)
+      expect(run.stdout + run.stderr).not.toContain(CLIENT_SECRET.slice(0, 8))
+    },
+    STARTS,
+  )
+
+  // Watched failing with main.ts asking nothing of the key: it listened.
+  test(
+    'stops on an audit key somebody could try, and starts on one of 32 bytes',
+    async () => {
+      const short = await start({ FORMANCY_DATA_AUDIT_KEY: 'env:AUDIT', AUDIT: 'Fd1-short-audit-key' })
+      expect([short.listening, short.code]).toEqual([false, 1])
+      expect(short.stderr.trim()).toMatch(/^FORMANCY_DATA_AUDIT_KEY names a key of fewer than 32 bytes/)
+      expect(short.stdout + short.stderr).not.toContain('Fd1-short-audit-key')
+      const long = await start({ FORMANCY_DATA_AUDIT_KEY: 'env:AUDIT', AUDIT: randomBytes(24).toString('base64url') })
+      expect(long.listening, long.stderr).toBe(true)
+    },
+    STARTS,
+  )
+
+  // Watched failing with main.ts saying the Entra sentences alone.
+  test(
+    'says at every start which connection goes to its database without TLS, or to whoever answers',
+    async () => {
+      const postgres = { kind: 'postgres', host: 'db.example', port: 5432, database: 'erp', user: 'formancy', password: 'env:ERP_PASSWORD', schemas: ['sales'] }
+      const run = await start({}, [
+        { id: 'plain', ...postgres, tls: { enabled: false } },
+        { id: 'any', ...postgres, tls: { trustServerCertificate: true } },
+        { id: 'checked', ...postgres },
+      ])
+      expect(run.listening, run.stderr).toBe(true)
+      expect(run.lines.filter((line) => line.level === 40).map((line) => line.msg)).toEqual([
+        'Connection plain does not use TLS: every row it reads and writes crosses the network as it is.',
+        'Connection any takes any certificate: whoever answers at its address is taken for the database.',
+      ])
     },
     STARTS,
   )

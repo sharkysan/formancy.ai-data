@@ -14,6 +14,95 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **A release asks npm to take its own identity in the token's place**
+  ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
+  and says for which packages npm does not. The token stays until one release has gone out
+  without it. Signing, the image, npm and the GitHub release are a job each. What is
+  published is as before; npm will name `GitHub Actions` as its publisher.
+
+## 0.9.0 — 2026-12-27
+
+**The ninth release of Formancy Data: a stricter start, on formancy 0.18.0.**
+- A server says at its start what is wrong with what it is given, and which of
+  its connections are unprotected.
+- The packages install formancy's `@formancy/*` at 0.18.0, whose engine puts a
+  bound on what one form may cost to check.
+
+What 0.8.1 is about, a hole in every version from 0.4.0 to 0.8.0, is mended here too:
+a server older than 0.8.1 is replaced now, by either. A number in parentheses is the
+[decision record](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/README.md)
+behind a line; each names the test that fails when it stops being true.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.9.0`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.9.0.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.8.1
+
+- **See to your keys before you upgrade: a server does not start with a weak one**
+  ([0228](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)). The secret `FORMANCY_DATA_AUDIT_KEY` names is
+  at least 32 bytes; with a new one the audit trail names every record anew, so write down
+  when you changed it. The key in `FORMANCY_DATA_IDENTITY_PUBLIC_KEY_FILE` is RSA of 2048
+  bits or more with an exponent of at least 65537, P-256 or Ed25519, as a key set's always
+  had to be. The composed stack's keys are long enough.
+- **Move your renderer to formancy 0.18.0 with the packages**, which install
+  `@formancy/*` at that version, exactly. A `FormEngine` written by hand needs
+  `refusals()`, and a rule with `matches()` or a time zone writes it out in quotes;
+  [formancy's MIGRATIONS.md](https://github.com/sharkysan/formancy.ai/blob/v0.18.0/MIGRATIONS.md)
+  has the rest. The forms generated here hold no rule and stay in their spec.
+- **A form whose id ends in a dot is not served any more**: publish it under another first
+  ([0228](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+- **If you tuned the PostgreSQL driver through `PG` variables**, `PGMAX` for one, they are
+  not read any more ([0228](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+- **A connection without TLS, or one that takes any certificate, is said at every start**, at
+  warn. Nothing else about it changes ([0228](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+- **There is no new setting, no migration and no new route.** A stored form,
+  policy or view is read as 0.8.1 stored it.
+- **From 0.8.0 or earlier,** read 0.8.1's section below too, and 0.8.0's
+  *Upgrade from 0.7.1*.
+
+### What's new
+
+**The server and the packages:**
+- **A file of connections that is no JSON is named by line and column**, and its text,
+  which may hold a password, is not said ([0228](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+- **The studio's client** refuses a name that addresses another route before anything is
+  sent, and follows no redirect ([0228](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+- **In the repository, not in a package:** on the host page, a form's error summary takes
+  the keyboard when a save is refused, and not when the record's state changes.
+
+**The live demo** gives one internet connection three servers at once and says so
+([0227](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)), ends each an hour after its start
+([0225](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)), and its database logs nothing a visitor typed
+([0229](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0229-the-live-demos-database-runs-without-the-visitors-key-and-logs-nothing-they-typed.md)).
+
+**How it is released:** every action the release runs is pinned to a commit, a release
+takes only a commit `main` has, and no checkout keeps its token
+([0226](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0226-a-release-runs-actions-pinned-to-commits-from-a-commit-main-has-and-no-checkout-keeps-its-token.md)).
+
+### Known gaps
+
+0.8.1's, below. The performance figures were measured on 0.7.0's code and not again
+([0084](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
+
+Every change since 0.8.1, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/CHANGELOG.md#development-between-081-and-090)
+under *Development between 0.8.1 and 0.9.0*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.0/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.8.1 and 0.9.0
+
+### Changed
+
 - **A live demo server ends an hour after it started, in use or not**
   ([0225](docs/decisions/0225-a-live-demo-server-ends-an-hour-after-it-started-in-use-or-not.md)),
   and what was changed goes with it, as the sign-in page says. One request every few
@@ -23,15 +112,21 @@ which are kept unchanged under a heading of their own below it (0171).
   Buttons under a field stand eight pixels apart in the four themes. A host with rules or
   documents of its own reads formancy's
   [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) first.
-- **A release asks npm to take its own identity in the token's place**
-  ([0230](docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
-  and says for which packages npm does not. The token stays until one release has gone out
-  without it. Signing, the image, npm and the GitHub release are a job each. What is
-  published is as before; npm will name `GitHub Actions` as its publisher.
 - **One internet connection may have three live demo servers**
   ([0227](docs/decisions/0227-one-internet-connection-holds-three-of-the-live-demos-places-known-by-a-mark-and-not-by-its-address.md)),
   where one visitor could take all ten. The demo knows a connection by a code made of its
   address, kept with the server's place and never the address itself.
+- **Breaking, if your audit key is shorter than 32 bytes, or your PEM public key is one a key
+  set would be refused for: the server does not start with it**
+  ([0228](docs/decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)).
+  Name a longer random key in `FORMANCY_DATA_AUDIT_KEY`; the trail names every record anew
+  from then on.
+- **Changed: a PostgreSQL connection takes nothing from `PG` variables but
+  `PGTARGETSESSIONATTRS`**, a connection without TLS is said at every start, and a file
+  of connections that is no JSON is named by line and never quoted. A form id does not end
+  in a dot (0228).
+- **The live demo's database runs without the visitor's key and logs nothing they typed**
+  ([0229](docs/decisions/0229-the-live-demos-database-runs-without-the-visitors-key-and-logs-nothing-they-typed.md)).
 
 ## 0.8.1 — 2026-12-25
 

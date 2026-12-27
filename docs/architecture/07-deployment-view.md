@@ -398,7 +398,10 @@ the two building services firms' schemas and rows
 ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md),
 [0222](../decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)), and publishes
 the forms through the real administrator's plane under a build-only
-key; `deploy/demo/start.sh` gives the demo's account a new password and
+key; `deploy/demo/start.sh` starts PostgreSQL without the visitor's
+identity key, and logging what stops it and nothing less
+([0229](../decisions/0229-the-live-demos-database-runs-without-the-visitors-key-and-logs-nothing-they-typed.md)),
+gives the demo's account a new password and
 runs the server with the runtime plane alone, its lookup deadline the
 default over the instance's quarter of a CPU.
 
@@ -472,7 +475,7 @@ an adapter or `data-core` reads the environment.
 | `FORMANCY_DATA_ADMIN_ROLES` | the administrator's plane | [0020](../decisions/0020-administration-is-a-separate-plane.md) | `routes/admin.test.ts` |
 | `FORMANCY_DATA_PUBLISHER_ROLES` | publication under review | [0065](../decisions/0065-with-publisher-roles-set-a-draft-is-published-only-when-a-publisher-who-did-not-submit-it-approves-it.md) | `publisher-roles.test.ts` |
 | `FORMANCY_DATA_BROWSE_ROLES` | who may read a connection's rows; unset, nobody | [0099](../decisions/0099-a-browse-role-reads-any-table-or-views-rows-as-the-connections-account-does.md) | `browse-roles.test.ts` |
-| `FORMANCY_DATA_AUDIT_KEY` | a secret reference; records named in the trail by keyed hash | [0023](../decisions/0023-the-audit-trail-is-operational-not-evidence.md) | `routes/runtime.test.ts` |
+| `FORMANCY_DATA_AUDIT_KEY` | a secret reference to at least 32 bytes; records named in the trail by keyed hash | [0023](../decisions/0023-the-audit-trail-is-operational-not-evidence.md), [0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md) | `routes/runtime.test.ts`, `scripts/server-start.test.mjs` |
 | `FORMANCY_DATA_RATE_LIMIT` | requests a minute per client address | [0034](../decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md) | `rate-limit.test.ts`; the `container` job |
 | `FORMANCY_DATA_TRUSTED_PROXIES` | whose `X-Forwarded-For` is believed | [0071](../decisions/0071-the-server-believes-the-forwarded-address-only-from-the-proxies-an-operator-names.md) | `trusted-proxies.test.ts`; the `container` job |
 | `FORMANCY_DATA_CORS_ORIGINS` | the origins a page may call the runtime plane from | [0060](../decisions/0060-the-runtime-plane-answers-the-origins-an-operator-lists-and-the-administrators-plane-none.md) | `cors.test.ts`, `cross-origin.test.ts`; the `container` job |
@@ -486,6 +489,10 @@ written from the repository's root. Each setting's
 default and spelling, `PORT`'s included, is in
 [the data server's README](../../packages/data-server/README.md) and in
 `main.ts`'s own comment, and not repeated here.
+
+**A connection is what its entry says** ([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)):
+no `PG` variable of the process tunes one but `PGTARGETSESSIONATTRS`, and one without TLS,
+or that takes any certificate, is said at every start, at warn.
 
 **An allowlist entry logs in one way**: a SQL login, `user` and a
 `password` reference, as the composed stack's do, or, on SQL Server, an

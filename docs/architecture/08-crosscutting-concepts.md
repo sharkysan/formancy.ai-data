@@ -733,7 +733,9 @@ page's bound answers `too-many`.
 [0033](../decisions/0033-the-administrator-plane-is-audited.md)): the actor,
 the operation, the form, the published version, the status and the outcome
 code, and never a value. A record is named only by a keyed hash of its token
-under the audit key, and is `null` without one. A connection is recorded only
+under the audit key, which is 32 bytes at least
+([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)),
+and is `null` without one. A connection is recorded only
 when the allowlist knows it, and a form id only when it has the store's
 shape. A route registered without an audit name stops its registration, and
 one registered above the hooks is refused 500 `unaudited-route`. A sink that

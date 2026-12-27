@@ -208,8 +208,8 @@ and those entries stay even when a release never happens.
 | `publish`: `npm-publish` | each version number on npm, forever | the registry; any one of the packages | signatures and the image |
 | `github-release` | nothing: a release can be edited or deleted | the GitHub API | npm and the image |
 
-Until 0.8.1 the four were one job, `publish`. No release had run them as four
-by 26 December 2026: a test holds their shape
+Until 0.9.0 the four were one job, `publish`. No release had run them as four
+by 27 December 2026: a test holds their shape
 (`scripts/release-report/workflows.test.mjs`), and the next tag is the first
 time they run.
 
@@ -433,7 +433,7 @@ that expired, or names the wrong thing, is not changed but replaced:
 command above.
 
 **After a release, read who npm says published it**, for each of the packages:
-`npm view @formancy/data-core@<version> _npmUser`. For 0.8.1 that is a person's
+`npm view @formancy/data-core@<version> _npmUser`. For 0.9.0 that is a person's
 account, by the token; for a release npm took from the workflow it is
 `GitHub Actions`. Once it is that for every package, the token goes, by a pull
 request that takes out the `npm-token` job, the token in `publish` and

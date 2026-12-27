@@ -226,6 +226,20 @@ export function auditedForm(id: unknown): string | null {
   return typeof id === 'string' && FORM_ID.test(id) ? id : null
 }
 
+/** The least an audit key may be, in bytes: what HMAC-SHA-256 gives, as the identity secret's least is (0014). */
+const MIN_AUDIT_KEY_BYTES = 32
+
+/**
+ * Why `key` cannot name records in the trail, or undefined. A record's token
+ * is no secret -- `k1:42` -- so whoever reads the trail and guesses the key
+ * reads which records it names: a key short enough to try is refused at
+ * start (main.ts), without a word of it.
+ */
+export function auditKeyProblem(key: string): string | undefined {
+  if (Buffer.byteLength(key, 'utf8') >= MIN_AUDIT_KEY_BYTES) return undefined
+  return `FORMANCY_DATA_AUDIT_KEY names a key of fewer than ${String(MIN_AUDIT_KEY_BYTES)} bytes: name one of at least that many, random ones. Records are named anew in the trail from then on.`
+}
+
 /** The keyed hash a record is named by: the first 32 hex characters of HMAC-SHA-256. */
 export function recordReference(key: string | undefined, token: string | undefined): string | null {
   if (key === undefined || token === undefined || token === '') return null

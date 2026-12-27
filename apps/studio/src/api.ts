@@ -205,6 +205,15 @@ function failure(status: number, body: unknown): Failure {
 /** A path segment from a name the server gave or the person typed: encoded, so it is one segment. */
 const segment = encodeURIComponent
 
+/** Whether `path` holds a name that addresses no route of its own: `fetch` resolves `.` and `..` before it sends, and an empty one is the route above. */
+const elsewhere = (path: string): boolean => {
+  const [route = ''] = path.split('?')
+  return route
+    .split('/')
+    .slice(1)
+    .some((part) => part === '' || part === '.' || part === '..')
+}
+
 /**
  * A client for one signed-in operator.
  *
@@ -215,10 +224,13 @@ const segment = encodeURIComponent
  */
 export function createAdminClient({ token, fetch, base = '' }: { token: string; fetch: typeof globalThis.fetch; base?: string }): AdminClient {
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Outcome<T>> {
+    if (elsewhere(path)) return { ok: false, status: 0, code: 'invalid-name', message: 'A name that is empty, "." or ".." cannot address a route.' }
     let response: Response
     try {
       response = await fetch(`${base}${path}`, {
         method,
+        // The administrator plane never redirects; following one would carry the token to another route, or another host.
+        redirect: 'manual',
         headers: {
           authorization: `Bearer ${token}`,
           accept: 'application/json',
