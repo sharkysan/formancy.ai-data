@@ -674,13 +674,14 @@ get*](../../README.md#what-you-get) is the short version, and
   root schema's name in words, "Sales", or none for the engine's own
   default schema, `public` or `dbo`, unless its presentation names another
   or none; the host page lists them under their groups with a search and
-  the forms linked to the open one, and an open record's child rows in tabs
-  beside it
+  the forms linked to the open one, which the everyday page leaves to the
+  record, and an open record's child rows in tabs beside it
   ([0045](../decisions/0045-the-runtime-plane-lists-the-forms-a-person-may-read-and-nothing-about-the-others.md),
   [0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md),
   [0142](../decisions/0142-a-records-child-forms-are-tabs-beside-it.md),
   [0143](../decisions/0143-a-form-is-listed-in-a-group.md),
-  [0144](../decisions/0144-the-host-lists-its-forms-by-group.md)).
+  [0144](../decisions/0144-the-host-lists-its-forms-by-group.md),
+  [0239](../decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)).
   A form that is its own child is shown as a tree of its records, and the
   host page's Drill down shows one level at a time with a trail back
   ([0110](../decisions/0110-a-form-that-is-its-own-child-is-shown-as-a-tree-of-its-records.md),

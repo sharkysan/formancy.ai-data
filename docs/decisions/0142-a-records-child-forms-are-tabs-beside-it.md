@@ -1,6 +1,6 @@
 # 0142 — A record's child forms are tabs beside it
 
-- **Status:** accepted; extended by [0155](0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md): a together child's tab says the bound and where Save is, with Go to Save -- decided, and built with the host page's save; amended by [0218](0218-the-host-page-calls-a-record-what-the-list-calls-it.md): a record's tab is named by its key, "Order 4711"
+- **Status:** accepted; extended by [0155](0155-a-records-rows-may-be-saved-with-it-in-one-transaction-guarded-by-its-version-and-checked-as-a-whole.md): a together child's tab says the bound and where Save is, with Go to Save -- decided, and built with the host page's save; amended by [0218](0218-the-host-page-calls-a-record-what-the-list-calls-it.md): a record's tab is named by its key, "Order 4711"; amended by [0239](0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md): on the everyday page the row of a record's tabs is its title, and holds what is done with the record
 - **Date:** 2026-11-05
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/host/src/tabs.test.ts` -- a record's tabs are

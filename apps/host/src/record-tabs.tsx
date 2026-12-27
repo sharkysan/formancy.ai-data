@@ -81,6 +81,8 @@ export function RecordTabs({
   level,
   drilling,
   saveSet,
+  end = null,
+  under = null,
   children,
 }: {
   client: DataClient
@@ -110,6 +112,10 @@ export function RecordTabs({
   drilling: boolean
   /** The rows of the record's together children, held for its Save (0155). */
   saveSet: SaveSet
+  /** What is done with the record, at the end of the row of its tabs where there is one (0239). */
+  end?: ReactNode
+  /** What a press there asks, under that row. */
+  under?: ReactNode
   /** The record's own panes, given how to show the record's tab, which a pane's refused save shows first. */
   children: (show: () => boolean) => ReactNode
 }): ReactElement {
@@ -208,5 +214,5 @@ export function RecordTabs({
           ...(isTogether(form) ? { eager: true } : {}),
         }))),
   ]
-  return <TabList idBase={idBase} labelledBy={headingId} start={record} tabs={tabs} />
+  return <TabList idBase={idBase} labelledBy={headingId} start={record} tabs={tabs} end={end} under={under} />
 }

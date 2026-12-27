@@ -45,6 +45,7 @@ export function FormsNav({
   frame,
   narrow = false,
   sheet = false,
+  who,
   search,
   onSearch,
   onChoose: choose,
@@ -63,6 +64,8 @@ export function FormsNav({
   narrow?: boolean
   /** No form is open, and the list is what main holds. */
   sheet?: boolean
+  /** Who is signed in, where the sign-in knew their name (0239). */
+  who?: string | undefined
   /** What Find a form holds: the workspace's, since the list moves out of main as a form opens. */
   search: string
   onSearch: (search: string) => void
@@ -80,7 +83,7 @@ export function FormsNav({
   const box = useRef<HTMLInputElement>(null)
   const lists = useRef<HTMLDivElement>(null)
   const list = formList(menu.forms, search)
-  const linking = { current, layout, onChoose }
+  const linking = { current, layout, onChoose, plain: frame.page === 'everyday' }
   useKeptKeyboard(lists, () => box.current ?? headingRef.current)
 
   /** The links listed, in the order they are drawn: what Down and Up move along. */
@@ -149,6 +152,7 @@ export function FormsNav({
             {sheet ? null : <DensityChoice density={frame.density} onDensity={frame.onDensity} />}
           </>
         )}
+        {who === undefined ? null : <p className="forms-who">{who}</p>}
         <button type="button" className="button" ref={signOutRef} onClick={onSignOut}>
           Sign out
         </button>

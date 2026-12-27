@@ -46,8 +46,26 @@ const fresh = (start: unknown, first: string | undefined): Selection => ({ start
  * draws no row, and its panel no role: a row of one tab is a control that
  * does nothing. The first panel's element is the same either way, so a row
  * arriving remounts nothing already drawn in it.
+ *
+ * `end` stands after the tabs on their row, where there is one (0239): what
+ * is done with the record they are of; and `under` under that row, over the
+ * panel shown: what a press there asks.
  */
-export function TabList({ idBase, labelledBy, start, tabs }: { idBase: string; labelledBy: string; start: unknown; tabs: readonly TabEntry[] }): ReactElement {
+export function TabList({
+  idBase,
+  labelledBy,
+  start,
+  tabs,
+  end = null,
+  under = null,
+}: {
+  idBase: string
+  labelledBy: string
+  start: unknown
+  tabs: readonly TabEntry[]
+  end?: ReactNode
+  under?: ReactNode
+}): ReactElement {
   const keys = tabs.map((tab) => tab.key)
   const [state, setState] = useState<Selection>(() => fresh(start, keys[0]))
   let now = state
@@ -81,31 +99,41 @@ export function TabList({ idBase, labelledBy, start, tabs }: { idBase: string; l
   const tabId = (n: number): string => `${idBase}-tab-${String(n)}`
   const panelId = (n: number): string => `${idBase}-panel-${String(n)}`
 
+  const row = !many ? null : (
+    <div role="tablist" aria-labelledby={labelledBy} className="tabs" onKeyDown={moved}>
+      {tabs.map((tab, n) => (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          id={tabId(n)}
+          className="tab"
+          aria-selected={tab.key === selected}
+          aria-controls={panelId(n)}
+          tabIndex={tab.key === selected ? 0 : -1}
+          ref={(button) => {
+            if (button === null) buttons.current.delete(tab.key)
+            else buttons.current.set(tab.key, button)
+          }}
+          onClick={() => select(tab.key)}
+        >
+          {tab.name}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <>
-      {many ? (
-        <div role="tablist" aria-labelledby={labelledBy} className="tabs" onKeyDown={moved}>
-          {tabs.map((tab, n) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              id={tabId(n)}
-              className="tab"
-              aria-selected={tab.key === selected}
-              aria-controls={panelId(n)}
-              tabIndex={tab.key === selected ? 0 : -1}
-              ref={(button) => {
-                if (button === null) buttons.current.delete(tab.key)
-                else buttons.current.set(tab.key, button)
-              }}
-              onClick={() => select(tab.key)}
-            >
-              {tab.name}
-            </button>
-          ))}
+      {row === null || end === null ? (
+        row
+      ) : (
+        <div className="tab-row">
+          {row}
+          {end}
         </div>
-      ) : null}
+      )}
+      {under}
       {tabs.map((tab, n) => {
         const shown = tab.key === selected
         return (

@@ -1,6 +1,6 @@
 # 0144 — The host lists its forms by group, with a search and the forms linked to the open one
 
-- **Status:** accepted; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): Forms holds Find a form, the forms under their groups and the forms linked to the open one; extends [0143](0143-a-form-is-listed-in-a-group.md): the host page draws the menu's groups; amended by [0234](0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md): a group's forms are listed by their titles, and with no form open the list is the page
+- **Status:** accepted; extends [0047](0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md): Forms holds Find a form, the forms under their groups and the forms linked to the open one; extends [0143](0143-a-form-is-listed-in-a-group.md): the host page draws the menu's groups; amended by [0234](0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md): a group's forms are listed by their titles, and with no form open the list is the page; amended by [0239](0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md): on the everyday page Forms names a form by its title alone, but where two have one title, and has no "Linked to"
 - **Date:** 2026-11-06
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/host/src/form-list.test.ts` -- the groups are

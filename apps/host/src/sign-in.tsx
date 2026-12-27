@@ -9,6 +9,8 @@ import { PersonaSignIn } from './persona-sign-in.js'
 export interface SignedIn {
   client: DataClient
   menu: FormMenu
+  /** What the sign-in calls the person, where it knows (0239): the live demo's people have names, and a token is not read here. */
+  name?: string
 }
 
 /** Where the token is kept, said where it is asked for. */

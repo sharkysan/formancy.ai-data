@@ -112,6 +112,9 @@ export type SaveResult =
 /** What the page says while a save is unanswered. */
 export const SAVING = 'Saving…'
 
+/** What a pane says of a save stored as it was sent. The line that offers Undo says of which record, and of what (0217). */
+export const SAVED = 'Saved.'
+
 /** What a press says while the previous save is unanswered. */
 export const BUSY = 'The previous save has not been answered yet. This press sent nothing: press Save again once it has.'
 
@@ -201,7 +204,7 @@ function same(a: unknown, b: unknown): boolean {
 /** What a save the server answered says, before anything is applied. */
 function said(outcome: WriteOutcome, created: boolean): string {
   if (!outcome.ok) return outcome.message
-  if (!created) return 'Saved.'
+  if (!created) return SAVED
   return outcome.value.record === null ? 'Created.' : `Created record ${recordKey(outcome.value.record)}.`
 }
 

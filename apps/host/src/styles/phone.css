@@ -51,6 +51,16 @@
     background: transparent;
   }
 
+  /* Back, Duplicate and Delete on one row down to 320 pixels: where it goes back to is heard. */
+  .detail[data-compact] .back-to {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .bar {
     gap: 0.25rem 0.5rem;
     padding-block: 0.25rem 0.375rem;

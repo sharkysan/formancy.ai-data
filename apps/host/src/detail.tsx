@@ -2,8 +2,6 @@ import { useState } from 'react'
 import type { ReactElement, ReactNode, RefObject } from 'react'
 import type { ActionFlow } from './action-flow.js'
 import { ActionButtons, ActionRegion } from './action-region.js'
-import { DemoTools } from './demo-tools.js'
-import type { Demo } from './demo-tools.js'
 import type { Said } from './leave.js'
 import type { Layout } from './layout.js'
 import type { LookupOffer } from './lookup-opens.js'
@@ -12,6 +10,7 @@ import type { SaveFrom } from './pane-reach.js'
 import { renderersOf } from './panes.js'
 import type { RendererChoice } from './prefs.js'
 import { SAVE_OUT } from './deletion.js'
+import { saysOpened } from './leave.js'
 import type { SaveResult, Session } from './session.js'
 import { Words } from './words.js'
 
@@ -48,11 +47,8 @@ export function Detail({
   onClose,
   closeRef,
   renderer,
-  onRenderer,
-  demo,
-  loadRefusal,
-  loadRef,
-  onLoad,
+  demoTools,
+  tabbed,
   sessions,
   onAnswer,
   onLoaded,
@@ -84,12 +80,10 @@ export function Detail({
   onClose: (() => void) | null
   closeRef: RefObject<HTMLButtonElement | null>
   renderer: RendererChoice
-  onRenderer: (choice: RendererChoice) => void
-  /** Whether the demo's controls are shown (0146). */
-  demo: Demo
-  loadRefusal: string | null
-  loadRef: RefObject<HTMLButtonElement | null>
-  onLoad: (token: string) => void
+  /** The demo's controls (0146), last in the header; null on the everyday page, whose Display holds them (0239). */
+  demoTools: ReactNode
+  /** The everyday page (0239): `tabs` where the record has tabs, whose row is its title and holds what is done with it, `title` where it has none; null on the classic page. */
+  tabbed: 'tabs' | 'title' | null
   sessions: readonly Session[]
   /** A save a pane answered: asked from its Save, or from the grid leaving the record's row (0179). */
   onAnswer: (result: SaveResult, session: Session, from: SaveFrom) => void
@@ -109,14 +103,14 @@ export function Detail({
   saving: boolean
   deleteRef: RefObject<HTMLButtonElement | null>
   onDelete: () => void
-  /** The delete's confirmation, right after the header row that holds Delete record. */
+  /** The delete's confirmation, right after the row that holds Delete record: the header's, or that of the tabs. */
   deleteRegion: ReactNode
   /** The record's actions (0162): a button each in the header of an open record, and a run's region under it. */
   running: ActionFlow
   /** Open under each lookup of the record (0141). */
   offer: LookupOffer
-  /** What follows the header: the record's panes, drawn given how to show the record's tab, in that tab beside its child sections' (record-tabs.tsx), and the heading that names it. */
-  body: (panes: (show: () => boolean) => ReactElement, heading: Said) => ReactNode
+  /** What follows the header: the record's panes, drawn given how to show the record's tab, in that tab beside its child sections' (record-tabs.tsx), the heading that names it, what stands at the end of the tabs' row, and what a press there asks. */
+  body: (panes: (show: () => boolean) => ReactElement, heading: Said, end: ReactNode, under: ReactNode) => ReactNode
 }): ReactElement {
   const separate = layout === 'separate'
   const shown = renderersOf(renderer)
@@ -132,64 +126,94 @@ export function Detail({
           ? ['Next version of ', { record: open.of }]
           : [`${formTitle} `, { record: open.token }]
 
+  const compact = tabbed !== null
+  /** On the row of the record's tabs; in Separate views the way back has a row, and they stand on it. */
+  const inRow = tabbed === 'tabs' && open !== null && !separate
+  /** The word a button leaves to its record's row, heard all the same. */
+  const rest = compact ? <span className="unseen">record</span> : 'record'
+  const back = (
+    <>
+      {/* In Drill down the trail is the way back (0090); Close takes the keyboard to the row itself (0235). */}
+      {layout !== 'drill' && (separate || (open?.kind === 'record' && onClose === null)) ? (
+        <button type="button" className={separate ? 'button back' : 'button quiet back'} onClick={onBack}>
+          {separate ? (
+            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
+              <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : null}
+          {separate ? (
+            <span>
+              Back <span className="back-to">to the records</span>
+            </span>
+          ) : (
+            'Go to its row'
+          )}
+        </button>
+      ) : null}
+    </>
+  )
+  const tools = (
+    <>
+      {canDuplicate && open?.kind === 'record' ? (
+        <button type="button" className="button" ref={duplicateRef} onClick={onDuplicate}>
+          Duplicate {rest}
+        </button>
+      ) : null}
+      {canChange && open?.kind === 'record' ? (
+        <button type="button" className="button" ref={changeRef} onClick={onChange}>
+          Change from a date
+        </button>
+      ) : null}
+      {open?.kind === 'record' ? <ActionButtons flow={running} /> : null}
+      {canDelete && open?.kind === 'record' ? (
+        // An outline in --invalid, never a fill: the one control here that cannot be taken back.
+        <button
+          type="button"
+          className="button danger"
+          ref={deleteRef}
+          aria-disabled={saving ? 'true' : undefined}
+          aria-describedby={saving ? 'detail-delete-waits' : undefined}
+          onClick={onDelete}
+        >
+          Delete {rest}
+        </button>
+      ) : null}
+      {saving ? (
+        <span id="detail-delete-waits" hidden>
+          {SAVE_OUT}
+        </span>
+      ) : null}
+    </>
+  )
+  const close =
+    onClose === null || open === null ? null : (
+      <button type="button" className="button quiet detail-close" aria-label="Close record" title="Close record" ref={closeRef} onClick={onClose}>
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
+          <path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
+      </button>
+    )
+
+  const asked = (
+    <>
+      {deleteRegion}
+      <ActionRegion flow={running} idBase="detail-action" />
+    </>
+  )
+
   return (
-    <section className="detail" id="detail" aria-labelledby="detail-heading" hidden={hidden}>
+    <section className="detail" data-compact={compact ? '' : undefined} id="detail" aria-labelledby="detail-heading" hidden={hidden}>
       <div className="panel detail-head" data-empty={open === null ? '' : undefined}>
         <div className="title-row">
-          <h3 id="detail-heading" className="section-heading" tabIndex={-1} ref={headingRef}>
+          <h3 id="detail-heading" className={tabbed === 'tabs' && open !== null ? 'record-name unseen' : 'section-heading'} tabIndex={-1} ref={headingRef}>
             <Words said={heading} />
           </h3>
-          {/* In Drill down the trail is the way back (0090); Close takes the keyboard to the row itself (0235). */}
-          {layout !== 'drill' && (separate || (open?.kind === 'record' && onClose === null)) ? (
-            <button type="button" className={separate ? 'button back' : 'button quiet back'} onClick={onBack}>
-              {separate ? (
-                <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
-                  <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : null}
-              {separate ? 'Back to the records' : 'Go to its row'}
-            </button>
-          ) : null}
-          {canDuplicate && open?.kind === 'record' ? (
-            <button type="button" className="button" ref={duplicateRef} onClick={onDuplicate}>
-              Duplicate record
-            </button>
-          ) : null}
-          {canChange && open?.kind === 'record' ? (
-            <button type="button" className="button" ref={changeRef} onClick={onChange}>
-              Change from a date
-            </button>
-          ) : null}
-          {open?.kind === 'record' ? <ActionButtons flow={running} /> : null}
-          {canDelete && open?.kind === 'record' ? (
-            // An outline in --invalid, never a fill: the one control here that cannot be taken back.
-            <button
-              type="button"
-              className="button danger"
-              ref={deleteRef}
-              aria-disabled={saving ? 'true' : undefined}
-              aria-describedby={saving ? 'detail-delete-waits' : undefined}
-              onClick={onDelete}
-            >
-              Delete record
-            </button>
-          ) : null}
-          {saving ? (
-            <span id="detail-delete-waits" hidden>
-              {SAVE_OUT}
-            </span>
-          ) : null}
+          {inRow ? null : back}
+          {inRow ? null : tools}
         </div>
-        {onClose === null || open === null ? null : (
-          <button type="button" className="button quiet detail-close" aria-label="Close record" title="Close record" ref={closeRef} onClick={onClose}>
-            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
-              <path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-            </svg>
-          </button>
-        )}
-        {deleteRegion}
-        <ActionRegion flow={running} idBase="detail-action" />
-        <p role="status" className="status quiet-line" data-kind={line.kind}>
+        {inRow ? null : close}
+        {inRow ? null : asked}
+        <p role="status" className={compact && line.kind === 'answer' && saysOpened(line.said) ? 'unseen' : 'status quiet-line'} data-kind={line.kind}>
           <Words said={line.said} />
         </p>
         {open === null ? (
@@ -200,16 +224,7 @@ export function Detail({
             </p>
           </div>
         ) : null}
-        <DemoTools
-          formId={formId}
-          open={demo.open}
-          onToggle={demo.choose}
-          renderer={renderer}
-          onRenderer={onRenderer}
-          refusal={loadRefusal}
-          loadRef={loadRef}
-          onLoad={onLoad}
-        />
+        {demoTools}
       </div>
       {body(
         (show) => (
@@ -232,6 +247,14 @@ export function Detail({
           </div>
         ),
         heading,
+        inRow ? (
+          <span className="record-tools">
+            {back}
+            {tools}
+            {close}
+          </span>
+        ) : null,
+        inRow ? asked : null,
       )}
     </section>
   )

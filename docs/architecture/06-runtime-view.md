@@ -222,7 +222,10 @@ moment can both succeed, and nothing deletes a draft (0065).
    and that definition by `apps/host/src/form-list.ts`, asking the server
    nothing more; while a linked form chosen is asked for, the keyboard
    waits on its link in its group
-   ([0144](../decisions/0144-the-host-lists-its-forms-by-group.md)).
+   ([0144](../decisions/0144-the-host-lists-its-forms-by-group.md)). The
+   everyday page draws no linked forms: they are the open record's tabs and
+   the Open of its lookups
+   ([0239](../decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)).
    Opening a form reads every bundle the same way (`menuForms`), and
    `lookupOpens` names under each lookup the person may read the forms its
    record opens in: those over its target keyed by what its foreign key

@@ -21,13 +21,16 @@
 
 import { dataRows, focusedOn, until, WITHIN } from './measure.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
-import { carryOn, toForm } from './workspace.mjs'
+import { carryOn, demo, toForm } from './workspace.mjs'
 
 /** How far down the first record begins at compact, in CSS pixels: 90 measured in Chromium on 2026-12-24, the bar and a header whose label wraps. */
 const HEAD = 100
 /** And on a phone, where the forms' row and a bar of two rows stand over it (0238): 185 measured at 360 to 640 wide on 2026-12-27 and 212 at 320, where the views wrap; it was 299. */
 const PHONE_HEAD = 260
 const PHONE = 640
+/** What may stand over the row of a record's tabs, and between it and the paper (0239), in CSS pixels: 21 and 8 measured in Chromium at 1440 wide on 2026-12-27, where 193 stood over the paper before. */
+const OVER_TABS = 32
+const UNDER_TABS = 16
 /** From main to the list, in presses of Tab: the views, Search, As text, Display and New, and room for one more. */
 const STOPS = 7
 /** Wider than the tier that puts the forms above the page (narrow.css, 80rem). */
@@ -72,6 +75,8 @@ const drawn = (page) =>
   })
 
 export function everydayJourney({ check }) {
+  /** Whether the demo's controls were shown before the everyday page was, as the states after find them. */
+  let shown = false
   return [
     [
       'The everyday page (Records)',
@@ -114,11 +119,19 @@ export function everydayJourney({ check }) {
         await page.keyboard.press('Enter')
         await panel(page).waitFor(WITHIN)
         await panel(page).getByRole('button', { name: 'Columns', exact: true }).click()
+        // One renderer from here to the classic page again, as a person has it: with Both, which the gate walks with, each paper has its
+        // renderer's name over it (0239).
+        shown = (await panel(page).getByRole('button', { name: 'For the demo', exact: true }).getAttribute('aria-expanded')) === 'true'
+        await demo(page, true)
+        await panel(page).getByRole('radio', { name: 'React', exact: true }).check()
         const inside = await panel(page).evaluate((element) => {
           const box = element.getBoundingClientRect()
           return { left: box.left, over: box.right - document.documentElement.clientWidth, below: box.bottom - window.innerHeight }
         })
-        check('Display, its columns open, is inside the window', inside.left >= 0 && inside.over <= 0 && inside.below <= 0 ? null : JSON.stringify(inside))
+        check(
+          'Display, its columns and the demo’s controls open, is inside the window',
+          inside.left >= 0 && inside.over <= 0 && inside.below <= 0 ? null : JSON.stringify(inside),
+        )
       },
     ],
     [
@@ -145,6 +158,16 @@ export function everydayJourney({ check }) {
             page.viewportSize().width <= SIDEBAR || (Math.abs(beside.short) <= 1 && Math.abs(beside.under) <= 1)
               ? null
               : `it is ${String(beside.short)} pixels short, the record ${String(beside.under)} below it`,
+          )
+          const row = await form.evaluate((element) => {
+            const [lane, tabs] = ['#detail', '#detail > .tab-row'].map((part) => document.querySelector(part)?.getBoundingClientRect())
+            return lane === undefined || tabs === undefined
+              ? null
+              : { over: Math.round(tabs.top - lane.top), under: Math.round(element.getBoundingClientRect().top - tabs.bottom) }
+          })
+          check(
+            'the everyday page: a record begins with the row of its tabs, and its form right under it',
+            row !== null && row.over <= OVER_TABS && row.under <= UNDER_TABS ? null : `over and under the row stand ${JSON.stringify(row)} pixels`,
           )
           const customer = form.getByRole('combobox', { name: /^Customer/ })
           // Named in the frame after the one it is drawn in: the renderer asks its source once it is there.
@@ -232,6 +255,9 @@ export function everydayJourney({ check }) {
         await panel(page).getByRole('radio', { name: 'Classic', exact: true }).click()
         await page.getByRole('heading', { level: 3, name: 'Records', exact: true }).waitFor(WITHIN)
         check('the classic page chosen: the keyboard is on Everyday page, the way back', await focusedOn(page, choice(page)))
+        await demo(page, true)
+        await page.getByRole('radio', { name: 'Both', exact: true }).check()
+        await demo(page, shown)
       },
     ],
   ]

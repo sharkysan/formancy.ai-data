@@ -23,6 +23,15 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **The live demo's foot no longer names the trademark's owner**
+  ([0240](docs/decisions/0240-the-demos-foot-says-formancy-is-a-trademark-and-its-owner-is-named-in-the-legal-notice.md)):
+  the legal notice it links does.
+- **The everyday page says each thing once**
+  ([0239](docs/decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)):
+  a record's tabs are its title, with Duplicate, Delete and Close at the end of their row, and
+  Forms names each form once, by its title. For the demo is in Display. The host page is called
+  Formancy Data, and says who is signed in where the sign-in knew a name. The classic page
+  keeps its header, ids and links.
 - **On a phone the everyday page gives the window to the list**
   ([0238](docs/decisions/0238-on-a-phone-the-everyday-page-gives-the-window-to-the-list-and-its-pages-are-in-sight.md)):
   two rows stand over it and two under it, where there were five and three, and its pages are

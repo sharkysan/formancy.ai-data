@@ -3946,7 +3946,7 @@
       ]
     },
     "0142": {
-      "reviewed": "sha256:650d34f8cf3bd0a40c55cf97ce98c69d3ff7c802ea69b6fc80d5c0c6bf4eb205",
+      "reviewed": "sha256:e293c56818b5cf7cebeb3c4fc04739a38515d5d5ea2b149c1509405c55df29a1",
       "limitations": [
         {
           "area": "host",
@@ -4023,7 +4023,7 @@
       ]
     },
     "0144": {
-      "reviewed": "sha256:fe1024e03da7d52f2de0ed2302b4305f335c8f1f222b4abec9ac3cc773b26226",
+      "reviewed": "sha256:1ea80524658a82c622eef023d2d865f547fc3e36124c98556b6805ae5a8f2b87",
       "limitations": [
         {
           "area": "host",
@@ -4105,7 +4105,7 @@
       ]
     },
     "0146": {
-      "reviewed": "sha256:2c494d1262e4560cc523fa0f9fa9d5ab7872608da833bb5ff891eac706844e80",
+      "reviewed": "sha256:6db9aec720d16a06a658221dd998a109c20c187d990aeaac01459fe79f65d7f4",
       "limitations": [
         {
           "area": "host",
@@ -4127,7 +4127,7 @@
         },
         {
           "area": "host",
-          "says": "The host page's renderer switch and opening a record by its token are behind one disclosure, For the demo, at the end of the record's header, closed until the viewer opens it and then kept as they left it in their browser, so a shared machine keeps the last viewer's.",
+          "says": "The host page's renderer switch and opening a record by its token are behind one disclosure, For the demo, at the end of the record's header or, on the everyday page, of Display, closed until the viewer opens it and then kept as they left it in their browser, so a shared machine keeps the last viewer's.",
           "heldBy": "apps/host/src/demo-tools.test.tsx"
         }
       ]
@@ -6390,7 +6390,7 @@
       ]
     },
     "0219": {
-      "reviewed": "sha256:f8a96975f196174f11aae29e6006f0fe10a26ae81aabd296e6e07aba169f9b21",
+      "reviewed": "sha256:accf13b36bc1f77c84f9b908a2849fec3a9a8afa43c5d9e0639b8149916aeb27",
       "none": "It says whose the name is and changes nothing a person can do with the product; that the sentence is changed by hand is the maintainer's to bear."
     },
     "0220": {
@@ -6577,14 +6577,8 @@
       ]
     },
     "0235": {
-      "reviewed": "sha256:a3c2dd8530e9a2e496957f4b97df3e9f2356b22a9b1d60bec135250429977419",
-      "limitations": [
-        {
-          "area": "host",
-          "says": "On the everyday page with no record open, opening a record by its token is out of sight: it is behind For the demo, in the record's lane, once a record is open or New record is pressed.",
-          "heldBy": "apps/host/src/everyday.test.tsx"
-        }
-      ]
+      "reviewed": "sha256:1eed476a3e9c883b66e8afb46b0fdf4435f0bcb4d6cf07b5af12be1ddfe00c91",
+      "none": "Its cost to a person, that opening a record by its token was out of sight with no record open, went with 0239, which has it in Display."
     },
     "0236": {
       "reviewed": "sha256:1f4b65f0496235fc7cf440b76ee9500e6cbcaa21324a68d90cec72f4d01c1422",
@@ -6646,6 +6640,25 @@
           "says": "At 320 pixels wide, with two rows of conditions, or with a line about the last save, the last row under a phone's list is reached by scrolling the page."
         }
       ]
+    },
+    "0239": {
+      "reviewed": "sha256:139a0d26fa1dcdc5dcfec5d7b60341dbc21147adc2772d1693158dc56b8c9e6a",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The everyday page shows a form's id only where two forms have one title, and has no list of the forms linked to the open one: those are reached from a record, by its tabs and the Open of its lookups. The classic page has both.",
+          "heldBy": "apps/host/src/record-head.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "On the everyday page nothing in sight says that a record was opened or that the form is empty for a new one but the record's own tab; a screen reader is told both.",
+          "heldBy": "apps/host/src/record-head.test.tsx"
+        }
+      ]
+    },
+    "0240": {
+      "reviewed": "sha256:d7c1b04cab4846f0792f81eb1fa37b1c47076863c1f5622d42c70da56871ad93",
+      "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
     }
   }
 }

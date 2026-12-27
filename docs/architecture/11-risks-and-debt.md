@@ -906,6 +906,9 @@ The workspace has two frames, so a control added to a list is placed twice;
 the everyday one shows neither the hints nor what a person may do with the
 form, and is laid out by CSS subgrid, untried in a browser without it
 ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
+It has no form's id where one title is one form's, and no way from a form to
+the forms linked to it but through a record
+([0239](../decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)).
 A step under a record's state with no way back asks every time; its
 question is dressed by the theme alone, with no frame and two answers that
 look alike; it stands directly above Save where the state is the form's last

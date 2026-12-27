@@ -219,7 +219,7 @@
     font-size: 0.875rem;
   }
 
-  .form-link code,
+  .form-link:not([data-twin]) code,
   .form-link-words {
     position: absolute;
     width: 1px;

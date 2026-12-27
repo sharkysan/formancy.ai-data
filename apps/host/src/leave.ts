@@ -79,6 +79,12 @@ export const RENDERER_NAMES: Readonly<Record<Renderer, string>> = { react: 'Reac
  */
 export type Said = ReadonlyArray<string | { record: string }>
 
+/** What whoever sees the record sees (0239), so the page tells it to whoever hears it alone. */
+const SEEN = /^(?:Opened |Loaded record |The form is empty|Both forms are empty)/
+
+/** Whether `said` is that a record was opened, or an empty form, and no more: what was discarded or created before it comes first, and is drawn. */
+export const saysOpened = (said: Said): boolean => typeof said[0] === 'string' && SEEN.test(said[0])
+
 /** Every way a person can ask the workspace to leave what it shows. `owner` names a child section. */
 export type LeaveRequest =
   | { kind: 'row'; record: string }
