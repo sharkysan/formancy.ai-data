@@ -96,14 +96,18 @@ async function signInAsClara(page) {
 }
 
 /**
- * Opens the orders and shows every one, waiting for each list's first page.
+ * On the orders, where the page opens, shows every one, waiting for each list's first page.
  * They open on those to ship (0212) until the visitor shows another view,
  * which their browser keeps (0106): on a later visit, `again`, they open on
  * every record, as the visit before left them. `onThoseToShip` is done
  * while those to ship are shown.
  */
 async function openOrders(page, { again = false, onThoseToShip = async () => {} } = {}) {
-  await page.getByRole('navigation', { name: 'Forms' }).getByRole('link', { name: 'Order order', exact: true }).click()
+  // Where Clara arrives (0234). By its attributes and not its role: in a window this narrow the forms are folded away once one is open.
+  await page
+    .locator('a[data-form="order"][aria-current="page"]')
+    .first()
+    .waitFor({ state: 'attached', ...WITHIN })
   const views = records(page).getByRole('toolbar', { name: 'Views', exact: true })
   const every = views.getByRole('button', { name: 'All records', exact: true })
   if (!again) {
