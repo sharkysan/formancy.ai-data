@@ -4,13 +4,13 @@
 - **Date:** 2026-12-27
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/host/src/record-head.test.tsx`: an open record has its tab in sight and
-  its heading and "Opened 1." for a screen reader alone, the keyboard on that heading as it
-  opens; Close stands on the tabs' row; For the demo is in Display, a record loaded from there
-  has the keyboard, and the typing kept gives it back to Display; each form is in Forms once, by
-  its title, with who is signed in; and the classic page is as it was. In each browser, whose
-  first run is CI's: `apps/host/scripts/browser/everyday.mjs`: a record's form begins within 110
-  pixels of the top of its lane in a window that has the forms beside it. What the row looks
-  like is held by review.
+  its heading and "Opened 1." for a screen reader alone, the keyboard on that tab as it
+  opens; Close stands on the tabs' row, and what Delete asks under it; For the demo is in
+  Display, a record loaded from there has the keyboard, and the typing kept gives it back to
+  Display; each form is in Forms once, by its title, with who is signed in; and the classic page
+  is as it was. In each browser, whose first run is CI's:
+  `apps/host/scripts/browser/everyday.mjs`: a record begins with the row of its tabs and its form
+  right under it. What the row looks like, and that a save moves nothing, is held by review.
 
 ## Context
 
@@ -31,15 +31,20 @@ both "Order 3" and "Opened 3.", and what the titles were for at all.
 ## Decision
 
 **The row of tabs is the record's title.** The first tab says which record it is. At the end of
-the row stand Duplicate, Change from a date, the record's actions, Delete, and Close. A record
+the row stand Duplicate, Change from a date, the record's actions, Delete, and Close, which
+stands off from Delete because it is pressed after every record. What Delete or an action asks
+opens under the row, which stays where it was pressed. A record
 of a form with no children has no tabs, and keeps its heading in sight with the same buttons
 beside it.
 
-**What the eye has already is told to the ear alone.** The heading stays, and the keyboard is
-put on it as a record opens; its tab is ringed then. "Opened 3.", "Loaded record 3 into the
+**What the eye has already is told to the ear alone.** The heading stays, for who moves by
+headings. The keyboard is put on the tab shown as a record opens: on a heading nobody sees it
+would be out of sight, and Left and Right go on from the tab. "Opened 3.", "Loaded record 3 into the
 form." and "The form is empty, for a new record." are said and not drawn. What says more is
 drawn: unsaved changes discarded, a record created meanwhile, a refusal. The renderer's name
-is drawn where both are shown.
+is drawn where both are shown. "Saved." is heard too, since the line under the list says what
+was saved and offers Undo (0217), and drawn over the paper it pushed the form down under the
+pointer; "Saving…" is drawn once the answer has taken a second.
 
 **For the demo is the last of Display.** A record loaded from there takes the keyboard, and
 Display is put away.
@@ -56,7 +61,8 @@ module, and has every tool in sight (0210).
 ## Consequences
 
 **What it buys.** Measured in Chromium over the live demo's orders on 2026-12-27, at 1440 by 900
-and compact: MEASURED.
+and compact: a record's form begins 61 pixels under the top of its lane, where it began at 193,
+and stays there through a save.
 
 **What it costs.**
 
@@ -65,6 +71,8 @@ and compact: MEASURED.
 - A form that refers to this one, or that its fields lead to, is reached from a record and no
   longer from the form.
 - Whoever sees the page has no line that says a record was opened.
+- In Drill down the levels from the second on keep their heading over their tabs: the trail
+  names them, and which of the two would go is not decided here.
 - In a lane too narrow for the tabs and the buttons, the buttons are a second row.
 - The two pages differ in one more thing.
 
@@ -73,6 +81,8 @@ and compact: MEASURED.
 - **The heading kept and the record's tab called "Details".** It takes a row more, and "Details"
   names no record where the heading has scrolled away.
 - **The heading taken out altogether.** A person who moves by headings would find none for the
-  record, and the keyboard would have nowhere to be put that says which one it is.
+  record.
+- **The keyboard on the hidden heading, and its tab ringed for it.** The ring would stand on
+  something that has no keyboard: Left and Right would do nothing.
 - **The ids behind a choice in Display.** One more choice, for what the classic page shows.
 - **The same on the classic page.** A host application gets that one, and its people know it.

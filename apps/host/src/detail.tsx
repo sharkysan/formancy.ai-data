@@ -103,14 +103,14 @@ export function Detail({
   saving: boolean
   deleteRef: RefObject<HTMLButtonElement | null>
   onDelete: () => void
-  /** The delete's confirmation, right after the header row that holds Delete record. */
+  /** The delete's confirmation, right after the row that holds Delete record: the header's, or that of the tabs. */
   deleteRegion: ReactNode
   /** The record's actions (0162): a button each in the header of an open record, and a run's region under it. */
   running: ActionFlow
   /** Open under each lookup of the record (0141). */
   offer: LookupOffer
-  /** What follows the header: the record's panes, drawn given how to show the record's tab, in that tab beside its child sections' (record-tabs.tsx), the heading that names it, and what stands at the end of the tabs' row. */
-  body: (panes: (show: () => boolean) => ReactElement, heading: Said, end: ReactNode) => ReactNode
+  /** What follows the header: the record's panes, drawn given how to show the record's tab, in that tab beside its child sections' (record-tabs.tsx), the heading that names it, what stands at the end of the tabs' row, and what a press there asks. */
+  body: (panes: (show: () => boolean) => ReactElement, heading: Said, end: ReactNode, under: ReactNode) => ReactNode
 }): ReactElement {
   const separate = layout === 'separate'
   const shown = renderersOf(renderer)
@@ -130,7 +130,7 @@ export function Detail({
   /** On the row of the record's tabs; in Separate views the way back has a row, and they stand on it. */
   const inRow = tabbed === 'tabs' && open !== null && !separate
   /** The word a button leaves to its record's row, heard all the same. */
-  const rest = compact ? <span className="unseen"> record</span> : ' record'
+  const rest = compact ? <span className="unseen">record</span> : 'record'
   const back = (
     <>
       {/* In Drill down the trail is the way back (0090); Close takes the keyboard to the row itself (0235). */}
@@ -141,7 +141,13 @@ export function Detail({
               <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           ) : null}
-          {separate ? 'Back to the records' : 'Go to its row'}
+          {separate ? (
+            <span>
+              Back <span className="back-to">to the records</span>
+            </span>
+          ) : (
+            'Go to its row'
+          )}
         </button>
       ) : null}
     </>
@@ -150,7 +156,7 @@ export function Detail({
     <>
       {canDuplicate && open?.kind === 'record' ? (
         <button type="button" className="button" ref={duplicateRef} onClick={onDuplicate}>
-          Duplicate{rest}
+          Duplicate {rest}
         </button>
       ) : null}
       {canChange && open?.kind === 'record' ? (
@@ -169,7 +175,7 @@ export function Detail({
           aria-describedby={saving ? 'detail-delete-waits' : undefined}
           onClick={onDelete}
         >
-          Delete{rest}
+          Delete {rest}
         </button>
       ) : null}
       {saving ? (
@@ -188,6 +194,13 @@ export function Detail({
       </button>
     )
 
+  const asked = (
+    <>
+      {deleteRegion}
+      <ActionRegion flow={running} idBase="detail-action" />
+    </>
+  )
+
   return (
     <section className="detail" data-compact={compact ? '' : undefined} id="detail" aria-labelledby="detail-heading" hidden={hidden}>
       <div className="panel detail-head" data-empty={open === null ? '' : undefined}>
@@ -199,8 +212,7 @@ export function Detail({
           {inRow ? null : tools}
         </div>
         {inRow ? null : close}
-        {deleteRegion}
-        <ActionRegion flow={running} idBase="detail-action" />
+        {inRow ? null : asked}
         <p role="status" className={compact && line.kind === 'answer' && saysOpened(line.said) ? 'unseen' : 'status quiet-line'} data-kind={line.kind}>
           <Words said={line.said} />
         </p>
@@ -242,6 +254,7 @@ export function Detail({
             {close}
           </span>
         ) : null,
+        inRow ? asked : null,
       )}
     </section>
   )

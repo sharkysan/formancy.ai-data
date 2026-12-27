@@ -48,7 +48,8 @@ const fresh = (start: unknown, first: string | undefined): Selection => ({ start
  * arriving remounts nothing already drawn in it.
  *
  * `end` stands after the tabs on their row, where there is one (0239): what
- * is done with the record they are of.
+ * is done with the record they are of; and `under` under that row, over the
+ * panel shown: what a press there asks.
  */
 export function TabList({
   idBase,
@@ -56,12 +57,14 @@ export function TabList({
   start,
   tabs,
   end = null,
+  under = null,
 }: {
   idBase: string
   labelledBy: string
   start: unknown
   tabs: readonly TabEntry[]
   end?: ReactNode
+  under?: ReactNode
 }): ReactElement {
   const keys = tabs.map((tab) => tab.key)
   const [state, setState] = useState<Selection>(() => fresh(start, keys[0]))
@@ -130,6 +133,7 @@ export function TabList({
           {end}
         </div>
       )}
+      {under}
       {tabs.map((tab, n) => {
         const shown = tab.key === selected
         return (

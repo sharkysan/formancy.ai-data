@@ -6,6 +6,7 @@ import type { ChildForm } from './children.js'
 import { trailOf } from './crumbs.js'
 import { DeleteRegion } from './delete-confirm.js'
 import { DemoTools, useDemo } from './demo-tools.js'
+import { DISPLAY_BUTTON } from './display.js'
 import { useDeleteFlow } from './delete-flow.js'
 import { detailTarget, gone, rowTarget, SAVE_OUT } from './deletion.js'
 import type { DeleteTarget } from './deletion.js'
@@ -220,7 +221,7 @@ export function FormView({
     open: open !== null,
     onView,
     onDrill: (at) => onLayout('drill', { view: 'record', level: at }),
-    headingOf: (at) => (at === 0 ? recordsHeading.current : detailHeading.current),
+    headingOf: (at) => (at === 0 ? recordsHeading.current : recordName()),
     childFormsOf,
     formOf,
   })
@@ -251,10 +252,18 @@ export function FormView({
     return true
   }
 
-  /** The detail, with the keyboard on its heading: in Separate views, the record view; in Drill down, level 1. */
+  /** What names the open record to the keyboard: its heading, or on the everyday page the tab of it that is shown, whose row is its title (0239). */
+  function recordName(): HTMLElement | null {
+    const tab = everyday
+      ? document.querySelector<HTMLElement>('#detail > .tab-row [role="tab"][aria-selected="true"], #detail > .tabs [aria-selected="true"]')
+      : null
+    return tab ?? detailHeading.current
+  }
+
+  /** The detail, with the keyboard on its name: in Separate views, the record view; in Drill down, level 1. */
   function toDetail(): void {
     if (paged) onView('record', false, 1)
-    after(() => detailHeading.current?.focus())
+    after(() => recordName()?.focus())
   }
 
   /** The keyboard on the open row: its cell when it is on this page, otherwise the Records heading, which says so. */
@@ -302,7 +311,8 @@ export function FormView({
         onRenderer(choice)
         if (discarded) say([...DISCARDED, `Showing ${shows}.`])
       },
-      () => focusChoice(`renderer-${formId}`, renderer),
+      // Display is put away as the question is asked (0239).
+      () => focusChoice(`renderer-${formId}`, renderer, DISPLAY_BUTTON),
     )
   }
 
@@ -351,7 +361,7 @@ export function FormView({
   useEffect(() => {
     // Drill down's levels from 2 down are the drill's own (use-drill.ts).
     if (historyView === 0 || (drilling && drill.shown >= 2)) return
-    if (view === 'record' && openRef.current !== null) after(() => detailHeading.current?.focus())
+    if (view === 'record' && openRef.current !== null) after(() => recordName()?.focus())
     else if (view === 'records') toOpenRow()
     // On each change made by history, and only then.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs on each change made by history, from the render that saw it, so what it reads is current
@@ -504,7 +514,7 @@ export function FormView({
             }
             running={actions.running}
             offer={offer}
-            body={(panes, heading, end) => (
+            body={(panes, heading, end, under) => (
               <RecordTabs
                 client={client}
                 childForms={childForms}
@@ -523,6 +533,7 @@ export function FormView({
                 drilling={drilling}
                 saveSet={master.saveSet}
                 end={end}
+                under={under}
               >
                 {panes}
               </RecordTabs>

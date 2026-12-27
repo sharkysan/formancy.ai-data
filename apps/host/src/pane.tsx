@@ -12,7 +12,7 @@ import type { LeaveRequest } from './leave.js'
 import type { LookupOffer } from './lookup-opens.js'
 import { ReactForm } from './react-form.js'
 import { ServerDid } from './server-did.js'
-import { SAVING } from './session.js'
+import { SAVED, SAVING } from './session.js'
 import type { SaveResult, Session, Submitted } from './session.js'
 import { useSteadyOffer } from './steady-offer.js'
 import { stepPlace, StepRegion } from './step-region.js'
@@ -219,7 +219,7 @@ export function Pane({
         <Heading id={headingId} className="pane-heading" tabIndex={-1} ref={heading}>
           {name}
         </Heading>
-        <p role="status" className="saved" data-kind={line.kind}>
+        <p role="status" className="saved" data-kind={line.kind} data-plain={line.text === SAVED ? '' : undefined}>
           {line.generation !== generation ? '' : line.said === null ? line.text : <ServerDid said={line.said}>{line.text}</ServerDid>}
         </p>
       </div>

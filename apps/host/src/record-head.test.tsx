@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import type { PublishedForm } from '@formancy/data-client'
 import type { Page } from './page.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
-import { MENU, memory } from './test-memory.js'
+import { MENU, memory, orderForm } from './test-memory.js'
 import { Workspace } from './workspace.js'
 
 /*
@@ -30,14 +31,18 @@ afterEach(() => {
   clean()
 })
 
-async function orders(page: Page, name?: string) {
+async function orders(page: Page, name?: string, over: Partial<PublishedForm> = {}) {
   window.history.replaceState(null, '', '#form=order')
   render(
     <>
       <header>
         <h1>Formancy Data</h1>
       </header>
-      <Workspace signedIn={{ client: memory().client, menu: MENU, ...(name === undefined ? {} : { name }) }} onSignOut={() => undefined} page={page} />
+      <Workspace
+        signedIn={{ client: memory({ definition: orderForm(over) }).client, menu: MENU, ...(name === undefined ? {} : { name }) }}
+        onSignOut={() => undefined}
+        page={page}
+      />
     </>,
   )
   await screen.findByRole('gridcell', { name: 'note 1' }, ARRIVES)
@@ -51,17 +56,20 @@ const forms = (): HTMLElement => screen.getByRole('navigation', { name: 'Forms' 
 describe('an open record on the everyday page', () => {
   // "Order 3", "Opened 3.", the tab "Order 3": three rows that say one
   // thing, over a form that says "Order" again. The tab says it for the
-  // eye; the heading and the line are for whoever hears the page, who has
-  // no tab to see, and the keyboard is put on the heading as before.
+  // eye; the heading and the line are for whoever hears the page. The
+  // keyboard is put on the tab, which is seen to have it: on the heading it
+  // was nowhere to be seen, and the lane stayed scrolled to the last
+  // record's Save.
   test('is named by its tab, and by its heading for whoever hears it', async () => {
     const user = await orders('everyday')
     screen.getByRole('gridcell', { name: 'note 1' }).focus()
     await user.keyboard('{Enter}')
     await waitFor(() => expect(focusedName()).toBe('Order 1'), ARRIVES)
-    expect(document.activeElement).toBe(heading())
-    expect(heard(heading())).toBe(true)
     const row = screen.getByRole('tablist', { name: 'Order 1' })
-    expect(within(row).getByRole('tab', { name: 'Order 1' }).getAttribute('aria-selected')).toBe('true')
+    const tab = within(row).getByRole('tab', { name: 'Order 1' })
+    expect(document.activeElement).toBe(tab)
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    expect(heard(heading())).toBe(true)
     const opened = screen.getAllByRole('status').find((status) => status.textContent === 'Opened 1.')
     expect(heard(opened ?? null)).toBe(true)
     expect(await audit()).toEqual([])
@@ -77,6 +85,23 @@ describe('an open record on the everyday page', () => {
     expect(close.parentElement?.previousElementSibling).toBe(screen.getByRole('tablist'))
     await user.click(close)
     await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull())
+  })
+
+  // Asked over the row, the question pushed the row it was asked from down
+  // under the pointer, and stood above the name of what it would delete.
+  test('is asked about under that row, and keeps the keyboard where it was', async () => {
+    const user = await orders('everyday', undefined, {
+      operations: ['read', 'create', 'update', 'delete'],
+      deleting: { cascades: false, clears: false, restricted: false },
+    } as unknown as Partial<PublishedForm>)
+    await user.click(screen.getByRole('gridcell', { name: 'note 1' }))
+    const remove = await screen.findByRole('button', { name: 'Delete record' }, ARRIVES)
+    await user.click(remove)
+    const question = await screen.findByRole('region', { name: 'Delete Order 1?' })
+    expect(screen.getByRole('tablist').compareDocumentPosition(question)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(question.compareDocumentPosition(screen.getByRole('tabpanel'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await user.click(within(question).getByRole('button', { name: 'Keep it' }))
+    expect(document.activeElement).toBe(remove)
   })
 
   // A record that is not stored yet has no number to be named by.
@@ -114,6 +139,12 @@ describe('an open record on the everyday page', () => {
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }, ARRIVES))
     expect(focusedName()).toBe('Display')
     expect((notes as HTMLInputElement).value).toBe('note 1 more')
+
+    // The renderer asked for there asks the same, and gives it back the same.
+    await user.click(screen.getByRole('button', { name: 'Display' }))
+    await user.click(screen.getByRole('radio', { name: 'Angular' }))
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }, ARRIVES))
+    expect(focusedName()).toBe('Display')
   })
 })
 

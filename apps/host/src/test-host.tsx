@@ -160,9 +160,11 @@ export async function showChild(user: User, heading: string): Promise<HTMLElemen
 /**
  * The demo's controls shown, where they are not: the renderer switch and
  * opening by token are behind For the demo, at the end of the record's
- * header (0146).
+ * header (0146) or, on the everyday page, of Display (0239), which is then
+ * left open: a press or the keyboard anywhere else puts it away.
  */
 export async function openDemo(user: User): Promise<void> {
+  if (screen.queryByRole('button', { name: 'For the demo' }) === null) await user.click(screen.getByRole('button', { name: 'Display' }))
   const disclosure = screen.getByRole('button', { name: 'For the demo' })
   if (disclosure.getAttribute('aria-expanded') !== 'true') await user.click(disclosure)
 }

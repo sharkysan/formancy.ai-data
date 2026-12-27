@@ -54,6 +54,7 @@ export function Segmented<T extends string>({
 }
 
 /** The keyboard on the radio of `value` in the group `name`. */
-export function focusChoice(name: string, value: string): void {
-  document.getElementById(`${name}-${value}`)?.focus()
+export function focusChoice(name: string, value: string, gone?: string): void {
+  const choice = document.getElementById(`${name}-${value}`) ?? (gone === undefined ? null : document.getElementById(gone))
+  choice?.focus()
 }

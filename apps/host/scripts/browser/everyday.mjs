@@ -28,8 +28,9 @@ const HEAD = 100
 /** And on a phone, where the forms' row and a bar of two rows stand over it (0238): 185 measured at 360 to 640 wide on 2026-12-27 and 212 at 320, where the views wrap; it was 299. */
 const PHONE_HEAD = 260
 const PHONE = 640
-/** How far under the top of its lane a record's form begins, its tabs over it (0239), where the forms are beside the page: MEASURED. */
-const PAPER = 110
+/** What may stand over the row of a record's tabs, and between it and the paper (0239), in CSS pixels: 21 and 8 measured in Chromium at 1440 wide on 2026-12-27, where 193 stood over the paper before. */
+const OVER_TABS = 32
+const UNDER_TABS = 16
 /** From main to the list, in presses of Tab: the views, Search, As text, Display and New, and room for one more. */
 const STOPS = 7
 /** Wider than the tier that puts the forms above the page (narrow.css, 80rem). */
@@ -148,14 +149,15 @@ export function everydayJourney({ check }) {
               ? null
               : `it is ${String(beside.short)} pixels short, the record ${String(beside.under)} below it`,
           )
-          const paper = await form.evaluate((element) =>
-            Math.round(element.getBoundingClientRect().top - (document.querySelector('#detail')?.getBoundingClientRect().top ?? 0)),
-          )
-          check(
-            'the everyday page: a record’s form begins under one row, its tabs',
-            page.viewportSize().width <= SIDEBAR || paper <= PAPER
+          const row = await form.evaluate((element) => {
+            const [lane, tabs] = ['#detail', '#detail > .tab-row'].map((part) => document.querySelector(part)?.getBoundingClientRect())
+            return lane === undefined || tabs === undefined
               ? null
-              : `it begins ${String(paper)} pixels under the top of its lane, past ${String(PAPER)}`,
+              : { over: Math.round(tabs.top - lane.top), under: Math.round(element.getBoundingClientRect().top - tabs.bottom) }
+          })
+          check(
+            'the everyday page: a record begins with the row of its tabs, and its form right under it',
+            row !== null && row.over <= OVER_TABS && row.under <= UNDER_TABS ? null : `over and under the row stand ${JSON.stringify(row)} pixels`,
           )
           const customer = form.getByRole('combobox', { name: /^Customer/ })
           // Named in the frame after the one it is drawn in: the renderer asks its source once it is there.

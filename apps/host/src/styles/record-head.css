@@ -1,8 +1,7 @@
 /*
  * The everyday page's record, headed by its own tabs (0239): one row that
  * says which record it is, what else there is of it, and what may be done
- * with it. The heading is heard, and takes the keyboard as a record is
- * opened, which its tab then shows.
+ * with it. The heading is heard; the keyboard is put on the tab shown.
  */
 .tab-row {
   display: flex;
@@ -38,22 +37,14 @@
 
 .detail[data-compact] .record-tools > .detail-close {
   position: static;
+  /* Pressed after every record, and beside what must not be pressed for it. */
+  margin-inline-start: 0.75rem;
   padding: 0;
 }
 
-.detail[data-compact] .unseen {
-  left: auto;
-}
-
-/* The header above that row holds what a press on it asks, and what is said of the record: with neither it takes no room. */
+/* The header above that row holds what is said of the record: with nothing said it takes no room. */
 .detail[data-compact] > .detail-head:has(~ .tab-row) {
   display: contents;
-}
-
-.detail-head:has(> .title-row > .record-name:focus-visible) ~ .tabs > .tab:first-child,
-.detail-head:has(> .title-row > .record-name:focus-visible) ~ .tab-row > .tabs > .tab:first-child {
-  outline: 2px solid var(--server);
-  outline-offset: -2px;
 }
 
 /* One renderer's paper needs no name over it, but where the keyboard is put on it. */
@@ -65,17 +56,42 @@
   clip-path: inset(50%);
 }
 
+/* In Separate views the way back has the row, and the heading that filled it is only heard. */
+.detail[data-compact] .record-name.unseen + .back {
+  margin-inline-end: auto;
+}
+
+/* A save stored is said under the list with its Undo (0217), so the paper
+   does not move for it: here it is heard. One still out after a second is
+   drawn, since nothing else says so. */
+.detail[data-compact] .panes[data-count='1'] > .pane > .pane-top > .saved[data-plain],
+.detail[data-compact] .panes[data-count='1'] > .pane > .pane-top > .saved[data-kind='pending'] {
+  max-height: 0;
+  overflow: hidden;
+}
+
+.detail[data-compact] .panes[data-count='1'] > .pane > .pane-top > .saved[data-kind='pending'] {
+  animation: still-out 0s 1s forwards;
+}
+
+@keyframes still-out {
+  to {
+    max-height: 4rem;
+  }
+}
+
 /* With no name in it the line over the paper is there for what it says, and takes no room before. */
 .detail[data-compact] .panes[data-count='1'] .pane-top {
   min-height: 0;
 }
 
-.detail[data-compact] .panes[data-count='1'] .pane:has(> .pane-top > .saved:empty) {
+.detail[data-compact] .panes[data-count='1'] .pane:has(> .pane-top > .saved:is(:empty, [data-plain], [data-kind='pending'])) {
   gap: 0;
 }
 
 /* Who is signed in, over the way out. */
 .forms-who {
+  max-width: 12rem;
   margin: 0;
   overflow: hidden;
   font-size: 0.875rem;
