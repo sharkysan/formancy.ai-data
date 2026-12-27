@@ -45,6 +45,8 @@ export function Detail({
   hidden,
   headingRef,
   onBack,
+  onClose,
+  closeRef,
   renderer,
   onRenderer,
   demo,
@@ -78,6 +80,9 @@ export function Detail({
   hidden: boolean
   headingRef: RefObject<HTMLHeadingElement | null>
   onBack: () => void
+  /** Close, where closing gives the list the room (0235): the everyday page, side by side. */
+  onClose: (() => void) | null
+  closeRef: RefObject<HTMLButtonElement | null>
   renderer: RendererChoice
   onRenderer: (choice: RendererChoice) => void
   /** Whether the demo's controls are shown (0146). */
@@ -134,8 +139,8 @@ export function Detail({
           <h3 id="detail-heading" className="section-heading" tabIndex={-1} ref={headingRef}>
             <Words said={heading} />
           </h3>
-          {/* In Drill down the trail is the way back (0090). */}
-          {layout !== 'drill' && (separate || open?.kind === 'record') ? (
+          {/* In Drill down the trail is the way back (0090); Close takes the keyboard to the row itself (0235). */}
+          {layout !== 'drill' && (separate || (open?.kind === 'record' && onClose === null)) ? (
             <button type="button" className={separate ? 'button back' : 'button quiet back'} onClick={onBack}>
               {separate ? (
                 <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
@@ -175,6 +180,13 @@ export function Detail({
             </span>
           ) : null}
         </div>
+        {onClose === null || open === null ? null : (
+          <button type="button" className="button quiet detail-close" aria-label="Close record" title="Close record" ref={closeRef} onClick={onClose}>
+            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
+              <path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
         {deleteRegion}
         <ActionRegion flow={running} idBase="detail-action" />
         <p role="status" className="status quiet-line" data-kind={line.kind}>

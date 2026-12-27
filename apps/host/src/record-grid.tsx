@@ -110,6 +110,8 @@ export interface RowAt {
 export interface RecordGridHandle {
   /** A record's cell -- its first, or the column `colId` names -- focused, when its row is on this page; false otherwise. */
   focusRecord(token: string, colId?: string): boolean
+  /** The column of `token`'s row the keyboard was in last, or undefined where it was in another row, or none. */
+  columnIn(token: string): string | undefined
   /** The keyboard back on the cell a request came from. */
   focusAt(at: RowAt): void
   /** The keyboard on the first row's first cell shown, when the page has a row; false otherwise. */
@@ -376,6 +378,12 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
         if (grid === null || at === null) return false
         focusAt(grid, at, colId)
         return true
+      },
+      columnIn(token) {
+        const grid = api.current
+        const at = grid === null || grid.isDestroyed() ? null : placeOf(rowNode(grid, token))
+        const cell = at === null ? null : grid?.getFocusedCell()
+        return at !== null && cell?.rowIndex === at.rowIndex && (cell.rowPinned ?? null) === at.rowPinned ? cell.column.getColId() : undefined
       },
       focusAt({ rowIndex, colId, rowPinned = null }) {
         const grid = api.current

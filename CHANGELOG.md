@@ -24,6 +24,15 @@ which are kept unchanged under a heading of their own below it (0171).
   the form is told what the list beside it calls a customer and asks for nothing the list has
   said. It showed the key a program sends, `k1:1,1001`, until the name came. A name not heard
   yet is waited for, a second at most, and a record without one says its key, "1, 1001".
+- **The host page opens on the list you used last**
+  ([0234](docs/decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)),
+  the only one you have, or the one the deployment names with `Host`'s new `start`. With none
+  of these your forms are the page, where it said "No form open". A group's forms are in the
+  order of their titles and no longer of their ids.
+- **On the everyday page the list has the whole width until you open a record**
+  ([0235](docs/decisions/0235-the-everyday-list-has-the-windows-width-until-a-record-is-open-and-a-record-can-be-closed.md)),
+  and a record can be closed, which gives the width back. No blank row is kept at the list's
+  foot before the first save.
 - **A list on the host page is there sooner**
   ([0233](docs/decisions/0233-a-list-is-on-the-screen-sooner-since-nothing-waits-that-need-not-and-nothing-unseen-is-asked-for.md)):
   1.4 seconds after the press and not 2.0 on the live demo, and the page itself 0.3 seconds

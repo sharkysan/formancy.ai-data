@@ -38,6 +38,9 @@ export interface DemoSession {
   signIn(persona: string): Promise<Outcome<DemoToken>>
 }
 
+/** What the demo's people open the page for (0234), each the first they may read: a clerk the orders to ship (0212), a bookkeeper the work to invoice. */
+export const DEMO_START = ['order', 'firm-order', 'firm-de-order'] as const
+
 const UNREACHABLE = 'The demo could not be reached.'
 const UNEXPECTED = 'The demo did not answer in a way this page understands.'
 

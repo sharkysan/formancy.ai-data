@@ -108,6 +108,8 @@ export interface MasterRecord {
   loadedSaved: (session: Session) => void
   /** `token` closed where it is the open record: its forms emptied (0053, 0174). */
   close: (token: string) => void
+  /** The detail emptied, whatever it holds: what Close does once the guard lets it (0235). */
+  empty: () => void
 }
 
 export function useMasterRecord({
@@ -357,7 +359,10 @@ export function useMasterRecord({
 
   function close(token: string): void {
     const now = openRef.current
-    if (now?.kind !== 'record' || now.token !== token) return
+    if (now?.kind === 'record' && now.token === token) empty()
+  }
+
+  function empty(): void {
     opening.replaced()
     dropLevels()
     for (const session of sessions) session.open()
@@ -395,5 +400,6 @@ export function useMasterRecord({
     storedIn,
     loadedSaved,
     close,
+    empty,
   }
 }

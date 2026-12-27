@@ -11,6 +11,9 @@ import type { Linked } from './linked-forms.js'
 import { PageChoice } from './page-choice.js'
 import type { Frame } from './page.js'
 
+/** From how many forms on the sheet has a box to find one in: fewer are read at a glance. */
+const FINDS_FROM = 9
+
 /** The id of the way to the other page, which the keyboard goes to where Display is not drawn. */
 export const PAGE_CHOICE = 'page-choice'
 
@@ -23,6 +26,9 @@ export const PAGE_CHOICE = 'page-choice'
  * a wide window and a band of tabs on a narrower one (UX-SPEC §5.4). The
  * search narrows the groups and not the linked forms, and stays as typed
  * after a form is chosen until the person empties it.
+ *
+ * With no form open the list is the page (0234): the same parts as a
+ * `sheet`, the groups beside each other, in main and not beside it.
  *
  * The keyboard: Tab from the box goes into the list, Down from the box to
  * its first form; on a form, Down and Up without a modifier move to the
@@ -38,6 +44,9 @@ export function FormsNav({
   signOutRef,
   frame,
   narrow = false,
+  sheet = false,
+  search,
+  onSearch,
   onChoose: choose,
   onSignOut,
 }: {
@@ -52,11 +61,15 @@ export function FormsNav({
   frame: Frame
   /** The window draws Forms over the page rather than beside it: the everyday page then folds the list away once a form is open (0210). */
   narrow?: boolean
+  /** No form is open, and the list is what main holds. */
+  sheet?: boolean
+  /** What Find a form holds: the workspace's, since the list moves out of main as a form opens. */
+  search: string
+  onSearch: (search: string) => void
   /** A form chosen; `from` is what the keyboard goes back to if the person keeps their unsaved work. */
   onChoose: (formId: string, from: HTMLElement) => void
   onSignOut: () => void
 }): ReactElement {
-  const [search, setSearch] = useState('')
   const [unfolded, setUnfolded] = useState(false)
   const folds = frame.page === 'everyday' && narrow && current !== null
   const folded = folds && !unfolded
@@ -84,27 +97,37 @@ export function FormsNav({
   }
 
   return (
-    <nav className="forms" aria-label="Forms">
-      <h2 className="eyebrow forms-heading" id="forms-heading" tabIndex={-1} ref={headingRef}>
-        Forms
+    <nav className={sheet ? 'forms-sheet' : 'forms'} aria-label="Forms">
+      <h2 className={sheet ? 'forms-sheet-heading' : 'eyebrow forms-heading'} id="forms-heading" tabIndex={-1} ref={headingRef}>
+        {!sheet ? 'Forms' : menu.forms.length === 0 ? 'No forms you may read' : 'Choose a form'}
       </h2>
       {folds ? (
-        <button type="button" className="button quiet forms-toggle" aria-expanded={!folded} aria-controls="forms-fold" onClick={() => setUnfolded(folded)}>
+        <button type="button" className="button forms-toggle" aria-expanded={!folded} aria-controls="forms-fold" onClick={() => setUnfolded(folded)}>
           {folded ? 'Show the forms' : 'Hide the forms'}
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 16 16">
+            <path
+              d={folded ? 'm4 6 4 4 4-4' : 'm4 10 4-4 4 4'}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       ) : null}
       <div id="forms-fold" className="forms-fold" hidden={folded}>
         {menu.forms.length === 0 ? (
-          <p role="status" className="status" data-kind="loading">
-            No forms you may read.
+          <p role="status" className="status">
+            Ask your administrator for access, then sign in again.
           </p>
-        ) : (
+        ) : sheet && menu.forms.length < FINDS_FROM ? null : (
           <FindForm
             search={search}
             matched={list.matched}
             total={menu.forms.length}
             box={box}
-            onSearch={setSearch}
+            onSearch={onSearch}
             onChoose={onChoose}
             onDown={() => {
               const [first] = links()
@@ -119,10 +142,11 @@ export function FormsNav({
         </div>
       </div>
       <div className="forms-foot">
-        {frame.page === 'everyday' && current !== null ? null : (
+        {(frame.page === 'everyday' && current !== null) || menu.forms.length === 0 ? null : (
           <>
             <PageChoice id={PAGE_CHOICE} page={frame.page} onPage={frame.onPage} />
-            <DensityChoice density={frame.density} onDensity={frame.onDensity} />
+            {/* Of rows, which there are none of yet. */}
+            {sheet ? null : <DensityChoice density={frame.density} onDensity={frame.onDensity} />}
           </>
         )}
         <button type="button" className="button" ref={signOutRef} onClick={onSignOut}>

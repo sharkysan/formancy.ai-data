@@ -6,7 +6,8 @@ import type { Layout } from './layout.js'
  * renderer draws the record, and where the split between the records and
  * the record sits (0047, the person's decisions of 2026-10-10), the layout
  * they chose last and where Stacked's line sits (0145), how close together
- * the page is drawn (0209) and which page it is (0210), whether the demo's controls are shown (0146), and for each form a
+ * the page is drawn (0209) and which page it is (0210), the form they
+ * opened last (0234), whether the demo's controls are shown (0146), and for each form a
  * grid's columns and the list it shows, one value per kind of section
  * (0106, columns.ts). Kept in `localStorage` for that viewer alone; every
  * call is wrapped, because a browser with site data blocked throws on each
@@ -31,6 +32,7 @@ export const PREFERENCES = {
   stack: 'formancy-data-host.stack',
   density: 'formancy-data-host.density',
   page: 'formancy-data-host.page',
+  form: 'formancy-data-host.form',
   demo: 'formancy-data-host.demo',
   grid: 'formancy-data-host.grid.',
 } as const
@@ -166,6 +168,15 @@ export function readLayout(storage: Storage | undefined): Layout | null {
 
 export function writeLayout(storage: Storage | undefined, layout: Layout): void {
   writePreference(storage, PREFERENCES.layout, layout)
+}
+
+/** The form opened last in this browser (0234), which the next arrival opens where the menu still names it: its id, and never a record. */
+export function readForm(storage: Storage | undefined): string | null {
+  return readPreference(storage, PREFERENCES.form)
+}
+
+export function writeForm(storage: Storage | undefined, form: string): void {
+  writePreference(storage, PREFERENCES.form, form)
 }
 
 /**

@@ -55,7 +55,10 @@ export interface Saved {
  * gate's, and here every file is handed to `save` instead -- by default
  * kept nowhere, for a suite that does not look at it.
  */
-export function mount(fetch: typeof globalThis.fetch, page: { base?: string; session?: DemoSession; save?: SaveFile; page?: Page } = {}): User {
+export function mount(
+  fetch: typeof globalThis.fetch,
+  page: { base?: string; session?: DemoSession; save?: SaveFile; page?: Page; start?: readonly string[] } = {},
+): User {
   servedDocument()
   const root = document.createElement('div')
   root.id = 'root'

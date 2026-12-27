@@ -18,7 +18,8 @@ import type { Plane } from './test-plane.js'
  * What it looks like -- the bar over both lanes, how many rows are in sight,
  * a phone's Forms folded away -- is the browser gate's
  * (scripts/browser/everyday.mjs). `localStorage` is read directly: it is the
- * browser's, not the tree's.
+ * browser's, not the tree's; and so is whether the list has both lanes, by the
+ * attribute the stylesheet reads, since no role says it.
  */
 
 let plane: Plane
@@ -151,6 +152,41 @@ describe.each(ENGINES)('the everyday page on $engine', ({ formId }) => {
     await user.click(screen.getByRole('button', { name: 'Everyday page' }))
     await screen.findByRole('button', { name: 'Display' }, ARRIVES)
     expect(window.location.hash).toContain('layout=drill')
+  })
+
+  // The list has the room of both lanes until a record is open (0235), so a
+  // record can be closed again: the keyboard back on the row it was opened
+  // from, and typing asked about first, as for any other way out of it.
+  test('closes an open record, asks about what was typed, and goes back to its row', async () => {
+    const user = await everyday(formId, 'everyday')
+    const alone = (): boolean => document.querySelector('.lanes')?.hasAttribute('data-alone') === true
+    expect(alone()).toBe(true)
+    await openFirst(user)
+    expect(alone()).toBe(false)
+    await answer(user, 'React', 'Notes', 'half typed')
+    await user.click(screen.getByRole('button', { name: 'Close record' }))
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }))
+    expect(focusedName()).toBe('Close record')
+    expect(control('React', 'Notes').value).toBe('half typed')
+    await user.click(screen.getByRole('button', { name: 'Close record' }))
+    await user.click(await screen.findByRole('button', { name: /^Discard/ }))
+    await waitFor(() =>
+      expect(document.activeElement?.closest('[role="row"]')).toBe(
+        within(grid())
+          .getAllByRole('row')
+          .find((row) => within(row).queryAllByRole('gridcell').length > 0),
+      ),
+    )
+    expect(alone()).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Close record' })).toBeNull()
+    expect(gridStatus('Records')?.textContent).toMatch(/^Discarded the unsaved changes/)
+
+    // A new one, nothing typed: closed without a question, the keyboard on what opened it.
+    await user.click(screen.getByRole('button', { name: 'New record' }))
+    await waitFor(() => expect(alone()).toBe(false))
+    await user.click(await screen.findByRole('button', { name: 'Close record' }))
+    await waitFor(() => expect(focusedName()).toBe('New record'))
+    expect(alone()).toBe(true)
   })
 
   // The bar's controls are the list's own: a search typed in it narrows the

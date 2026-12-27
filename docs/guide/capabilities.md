@@ -483,7 +483,8 @@ get*](../../README.md#what-you-get) is the short version, and
   rows of 40, 32 or 26 pixels in one size of text, kept in their browser
   ([0209](../decisions/0209-a-person-chooses-how-close-together-the-host-page-draws-its-records.md)),
   and which of two pages it is: the classic one, every tool in sight, or the
-  everyday one, a single bar over a list and a record that fill the window
+  everyday one, a single bar over a list that fills the window and a record
+  beside it once one is open
   ([0210](../decisions/0210-the-host-page-has-an-everyday-frame-over-the-same-workspace-and-each-person-chooses.md)).
 - **An administrator names a form's list views**, each a filter and a sort,
   one of them perhaps the view the grid opens on, in the studio's

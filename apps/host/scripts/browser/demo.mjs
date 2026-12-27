@@ -183,7 +183,11 @@ export async function demoPass({ origin, prefix, check, timed }) {
 
     // Enter on the first person starts the visitor's own server.
     await timed('Browser: Enter on Sign in as Clara, to the menu of forms', () => signInAsClara(page))
-    check('signed in, the keyboard is on Forms', (await focusedName(page)) === 'h2 "Forms"' ? null : `it is on ${await focusedName(page)}`)
+    // Clara's work and not a list of forms to choose it from (0234), the keyboard on its title, which is there before the form is.
+    check(
+      'signed in, the keyboard is on Order, the form Clara opens the page for',
+      /^h2 "Order/.test(await focusedName(page)) ? null : `it is on ${await focusedName(page)}`,
+    )
 
     // Under 80rem the forms are a band over the page. The room their foot keeps for the demo's own lines beside a wide page
     // was left there too: 184 pixels of nothing between Sign out and the page, on every phone (0231).

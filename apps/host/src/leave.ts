@@ -8,7 +8,7 @@ import type { Renderer } from './session.js'
  *
  * | Request                                                        | Discards                                 |
  * |----------------------------------------------------------------|------------------------------------------|
- * | another record row; New record; Load; Duplicate record         | the record's panes and every child's     |
+ * | another record row; New record; Load; Duplicate record; Close  | the record's panes and every child's     |
  * | another form; Back or Forward; Sign out                        | those, and the records grid's deletion   |
  * | another child row; New <child>                                 | that child's panes                       |
  * | a record created in one of the record's panes                  | the record's other panes and every       |
@@ -83,6 +83,8 @@ export type Said = ReadonlyArray<string | { record: string }>
 export type LeaveRequest =
   | { kind: 'row'; record: string }
   | { kind: 'new' }
+  /** Close (0235): the detail emptied, of `record` or of a new one. */
+  | { kind: 'close'; record: string | null }
   | { kind: 'load'; record: string }
   /** Duplicate record (0107): a new record copied from `record`, which replaces the detail's. */
   | { kind: 'duplicate'; record: string }
@@ -212,6 +214,7 @@ export function discards(request: LeaveRequest): Discarded | null {
   switch (request.kind) {
     case 'row':
     case 'new':
+    case 'close':
     case 'load':
     case 'duplicate':
     case 'change':
@@ -300,6 +303,8 @@ export function lead(request: LeaveRequest): Said {
       return ['Reading ', { record: request.record }, ` again, since it was changed with the chosen records,${closes}`]
     case 'new':
       return [`Starting a new record${closes}`]
+    case 'close':
+      return request.record === null ? [`Closing the new record${closes}`] : ['Closing ', { record: request.record }, closes]
     case 'child-new':
       return [`Starting a new ${request.title}${closes}`]
     case 'form':

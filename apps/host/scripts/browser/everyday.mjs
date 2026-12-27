@@ -19,7 +19,7 @@
 // that the page changes under a record half typed and asks the server for
 // nothing, a name on every control, and Display's keyboard.
 
-import { focusedOn, until, WITHIN } from './measure.mjs'
+import { dataRows, focusedOn, until, WITHIN } from './measure.mjs'
 import { FORM, SAVED_ORDER } from './plane.mjs'
 import { carryOn, toForm } from './workspace.mjs'
 
@@ -44,6 +44,13 @@ const titleAt = (page) =>
     range.selectNodeContents(document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode() ?? heading)
     const { left, top } = range.getBoundingClientRect()
     return { left: Math.round(left), top: Math.round(top) }
+  })
+
+/** How much narrower the list is than the bar over it, in CSS pixels. */
+const lists = (page) =>
+  grid(page).evaluate(() => {
+    const [bar, list] = ['.bar', '.master > .list'].map((part) => document.querySelector(part)?.getBoundingClientRect())
+    return { short: Math.round((bar?.width ?? 0) - (list?.width ?? 0)) }
   })
 
 /** Where the page's parts stand: DOM reads, said above. */
@@ -137,6 +144,37 @@ export function everydayJourney({ check }) {
           letGo()
           await page.unroute(names, { behavior: 'wait' })
         }
+      },
+    ],
+    [
+      'A record closed again (everyday)',
+      async (page) => {
+        const wide = page.viewportSize().width > SIDEBAR
+        // The record opened is the first row's.
+        const row = dataRows(grid(page), page).first()
+        const top = () => row.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+        const beside = await lists(page)
+        const at = await top()
+        await page.getByRole('button', { name: 'Close record', exact: true }).click()
+        const inRow = () => row.evaluate((element) => element.contains(document.activeElement))
+        check(
+          'a record closed: the keyboard is on its row',
+          await until(inRow, 'never').then(
+            () => null,
+            () => 'it is not',
+          ),
+        )
+        const alone = await lists(page)
+        const now = await top()
+        check(
+          'a record closed: the list has both lanes again, and had one beside it',
+          !wide || (alone.short <= 1 && beside.short > 100) ? null : `${JSON.stringify(beside)}, then ${JSON.stringify(alone)}`,
+        )
+        check('a record closed: its row has not moved', !wide || Math.abs(now - at) <= 1 ? null : `it was at ${String(at)} and is at ${String(now)}`)
+        const left = await page
+          .locator('#detail')
+          .evaluate((element) => [...element.querySelectorAll('button, a, input')].filter((each) => each.checkVisibility()).length)
+        check('a record closed: nothing out of sight takes the keyboard', left === 0 ? null : `${String(left)} controls in its lane do`)
       },
     ],
     [

@@ -189,6 +189,27 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   overflow: auto;
 }
 
+/* With no record open the list has both lanes (0235): a row pressed stays where
+   it is, since a column is as wide as what is in it and not as the list. The
+   record's lane is still heard, its line there before it speaks. */
+.workspace[data-page='everyday'] .lanes[data-alone] > .master > .list {
+  grid-column: 1 / -1;
+}
+
+.workspace[data-page='everyday'] .lanes[data-alone] > .split,
+.workspace[data-page='everyday'] .lanes[data-alone] > .detail :is(.empty-detail, .demo-tools) {
+  display: none;
+}
+
+.workspace[data-page='everyday'] .lanes[data-alone] > .detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* The list fills its lane: what its rows leave is the well's, not a gap over the foot. */
 .workspace[data-page='everyday'] .lanes .grid-bench.master-bench {
   flex: 1 1 auto;
@@ -200,6 +221,28 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   gap: var(--panel-gap);
   padding: var(--panel-pad);
   background: color-mix(in srgb, var(--ground) 45%, var(--glass));
+}
+
+/* Close stands in the lane's corner, wherever the row beside it wraps. */
+.detail-head:has(> .detail-close) {
+  position: relative;
+}
+
+.detail-head:has(> .detail-close) > .title-row {
+  padding-inline-end: calc(var(--control-height) + 1.25rem);
+}
+
+/* The record's name takes what its buttons leave, and gives way before one of them goes down a row. */
+.detail-head:has(> .detail-close) > .title-row > .section-heading {
+  flex: 1 1 5rem;
+}
+
+.detail-close {
+  position: absolute;
+  inset: 0 0 auto auto;
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0;
 }
 
 .bar {
@@ -289,7 +332,8 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   padding-block: 0.375rem;
 }
 
-/* The foot's first line, where something was saved last (records.css), its rule and its row kept free before. */
+/* The foot's first line, where something was saved last (records.css): its row kept free from
+   the first save on, and before it the list's -- blank, it read as the list's end. */
 .workspace[data-page='everyday'] .last-save:not([data-framed]) {
   min-height: calc(var(--control-height) + 0.5rem + 1px);
   padding: 0.25rem 1rem;
@@ -298,6 +342,17 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
 
 .workspace[data-page='everyday'] .last-save:not([data-framed], [data-said]) {
   border-top-color: transparent;
+}
+
+.workspace[data-page='everyday'] .last-save:not([data-kept]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* At the window's foot, across the page: no panel here has a corner (0210). */

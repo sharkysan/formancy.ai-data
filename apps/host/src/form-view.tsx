@@ -35,6 +35,7 @@ import { Trail } from './trail.js'
 import { useDrill } from './use-drill.js'
 import { useGridEdit } from './use-grid-edit.js'
 import type { FormOf } from './use-drill.js'
+import { passOverSecondPress } from './second-press.js'
 import { DISCARDED, useMasterRecord } from './use-master-record.js'
 
 /**
@@ -128,6 +129,7 @@ export function FormView({
   const lanes = useRef<HTMLDivElement>(null)
   const recordsHeading = useRef<HTMLHeadingElement>(null)
   const detailHeading = useRef<HTMLHeadingElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
   const demo = useDemo()
@@ -268,6 +270,26 @@ export function FormView({
     toOpenRow()
   }
 
+  /** Close (0235): the detail emptied, and the keyboard on the cell it was opened from, where this page has its row. A double press closes one record, and opens none under it. */
+  function closeRecord(): void {
+    const now = openRef.current
+    if (now === null) return
+    const from = now.kind === 'record' ? now.token : now.kind === 'next' ? now.of : null
+    passOverSecondPress()
+    ask(
+      { kind: 'close', record: from },
+      (discarded) => {
+        master.empty()
+        if (discarded) grid.current?.say(DISCARDED)
+        after(() => {
+          if (from === null) master.newRef.current?.focus()
+          else if (grid.current?.focusRecord(from, grid.current.columnIn(from)) !== true) recordsHeading.current?.focus()
+        })
+      },
+      () => closeButton.current?.focus(),
+    )
+  }
+
   function chooseRenderer(choice: RendererChoice): void {
     const hides = renderersOf(renderer).filter((which) => !renderersOf(choice).includes(which))
     const shows = { react: 'React', angular: 'Angular', both: 'Both' }[choice]
@@ -341,6 +363,8 @@ export function FormView({
 
   const everyday = useContext(FrameContext).page === 'everyday'
   const chooseLayout = (next: Layout): void => onLayout(next, next === 'drill' ? drill.enter(open !== null) : undefined, true)
+  /** Nothing beside the list to see (0235): no record is open, and none was refused. The everyday page then gives the list both lanes. */
+  const alone = layout === 'side-by-side' && open === null && master.line.said.length === 0
   const laying = { layout, onLayout: chooseLayout, note }
   const recordsHidden = drilling ? drill.shown !== 0 : paged && view === 'record'
   const together = savedWith(definition, title)
@@ -370,7 +394,15 @@ export function FormView({
       {notice}
       {drilling ? <Trail crumbs={crumbs} compact={phone} onUp={(at, button) => drill.up(at, () => button.focus())} /> : null}
       <div className="lanes-frame">
-        <div className="lanes" data-layout={layout} data-view={paged ? view : 'records'} data-line={splitter?.axis} ref={lanes} style={style}>
+        <div
+          className="lanes"
+          data-layout={layout}
+          data-view={paged ? view : 'records'}
+          data-line={splitter?.axis}
+          data-alone={alone ? '' : undefined}
+          ref={lanes}
+          style={style}
+        >
           <Records
             gridRef={grid}
             client={client}
@@ -431,6 +463,8 @@ export function FormView({
             hidden={drilling ? drill.shown !== 1 : paged && view === 'records'}
             headingRef={detailHeading}
             onBack={back}
+            onClose={everyday && layout === 'side-by-side' ? closeRecord : null}
+            closeRef={closeButton}
             renderer={renderer}
             onRenderer={chooseRenderer}
             demo={demo}

@@ -109,13 +109,13 @@ async function freshOrder(formId: string, notes: string, token: string = TOKENS.
 
 describe.each(ENGINES)('the workspace on $engine', (engine) => {
   // The menu is the server's: the forms this clerk may read, by title and
-  // id, and nothing else. Signing in puts the keyboard on Forms, and
+  // id, and nothing else. Signing in puts the keyboard on their heading, and
   // choosing a form on its heading, which names main.
   test('lists the forms the person may read, and choosing one puts the keyboard on its heading', async () => {
     const user = mount(plane.fetch)
     await signIn(user, TOKENS.clerk)
     const nav = await screen.findByRole('navigation', { name: 'Forms' }, { timeout: 15_000 })
-    await waitFor(() => expect(focusedName()).toBe('Forms'))
+    await waitFor(() => expect(focusedName()).toBe('Choose a form'))
     const links = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent)

@@ -55,6 +55,7 @@ export function Host({
   session,
   save = saveFile,
   page,
+  start,
 }: {
   fetch: typeof globalThis.fetch
   base?: string
@@ -62,6 +63,8 @@ export function Host({
   save?: SaveFile
   /** The page the workspace is drawn as until a person chooses (0210): Classic, but for the live demo's build. */
   page?: Page | undefined
+  /** The forms a person who has opened none in this browser arrives on, the first they may read (0234): none, but for the live demo's build. */
+  start?: readonly string[] | undefined
 }): ReactElement {
   const [signedIn, setSignedIn] = useState<(SignedIn & Pick<Awaited<ReturnType<typeof workspace>>, 'Workspace'>) | null>(null)
   // Signed out from the workspace, rather than arrived: the question takes
@@ -117,6 +120,7 @@ export function Host({
           <signedIn.Workspace
             signedIn={signedIn}
             {...(page === undefined ? {} : { page })}
+            {...(start === undefined ? {} : { start })}
             onSignOut={() => {
               setSignedIn(null)
               setSignedOut(true)
