@@ -1,5 +1,5 @@
 import { deleteTerms, listTerms, reachesPast, rowFilterTerms, throughTerms } from '@formancy/data-core'
-import type { DeleteOutcome, DescribedRead, InsertRequest, ListOutcome, ListRequest, RecordAdapter, RecordFailure, RecordOutcome } from '@formancy/data-core'
+import type { CountOutcome, DeleteOutcome, DescribedRead, InsertRequest, ListOutcome, ListRequest, RecordAdapter, RecordFailure, RecordOutcome } from '@formancy/data-core'
 import type { Sql } from 'postgres'
 import { stopIfAborted } from '../sql/cancel.js'
 import { run } from '../sql/statement.js'
@@ -9,7 +9,7 @@ import { deleteStatement } from './delete.js'
 import { recordFailure, sqlState } from './errors.js'
 import { attempt, CARDINALITY, DECLINED_INSERT, failedWrite, moved, onlyRow, pathOf, recordOf, untilLost, whyNotDeleted, whyNothingChanged } from './explain.js'
 import type { Ran } from './explain.js'
-import { listStatement } from './list.js'
+import { countStatement, listStatement } from './list.js'
 import { listRows, lockedListRows } from './list-run.js'
 import type { ListClients } from './list-run.js'
 import { checkInsert, checkKey, checkSupersede, checkUpdate, isVersion } from './requests.js'
@@ -103,6 +103,15 @@ function listAnswer(request: ListRequest, ran: Ran): { answer: ListOutcome; isol
   return { answer: { ok: true, described, rows, after }, isolation }
 }
 
+/** A count's answer from its statement's one row (0236): the description, the isolation it was read under, and how many. */
+function countAnswer(ran: Ran): { answer: CountOutcome; isolation?: string } {
+  if (!ran.ok) return { answer: ran.failure }
+  const row = onlyRow(ran.result) as TextRow
+  const { described, isolation } = describedBy(row)
+  if (described === undefined) return { answer: NOT_DESCRIBED, isolation }
+  return { answer: { ok: true, described, count: Number(row[DESCRIBED_COLUMNS]) }, isolation }
+}
+
 /**
  * `chain-exists` for a create of a chain's first version that inserted
  * nothing where its chain now has a version (0113), or `undefined`: another
@@ -177,6 +186,15 @@ export function createPostgresRecords(sql: Sql, options: { readonly lists?: Sql 
       if (first.isolation === undefined || first.isolation === READ_COMMITTED) return first.answer
       // As a read (above): under another isolation the page is asked again after the table's lock.
       return listAnswer(request, await lockedListRows(clients, lockStatement(request.target.table, 'access share'), statement, signal)).answer
+    },
+
+    async count(request, atMost, signal) {
+      stopIfAborted(signal)
+      const statement = countStatement(request, listTerms(request), atMost)
+      const first = countAnswer(await listRows(clients, statement, signal))
+      if (first.isolation === undefined || first.isolation === READ_COMMITTED) return first.answer
+      // As a list (above).
+      return countAnswer(await lockedListRows(clients, lockStatement(request.target.table, 'access share'), statement, signal)).answer
     },
 
     async insert(request) {

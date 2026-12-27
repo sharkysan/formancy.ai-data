@@ -235,6 +235,7 @@ export type {
   EqualsFilterType,
   InsertRequest,
   LabelSort,
+  CountOutcome,
   ListOutcome,
   ListRequest,
   ListSearch,
@@ -271,7 +272,7 @@ export { deleteTerms, reachesPast } from './records/delete-terms.js'
 export type { DeleteTerms, ReachTerms } from './records/delete-terms.js'
 export { copiedFields } from './records/copy.js'
 export { fieldHeading } from './records/heading.js'
-export { CURSOR_GONE, cursorRefusal, displayedLookups, listable, listColumns, listOrder, planList, recordPage, viewProblems } from './records/list.js'
+export { COUNTED_TO, CURSOR_GONE, cursorRefusal, displayedLookups, listable, listColumns, listOrder, planCount, planList, recordCount, recordPage, viewProblems } from './records/list.js'
 export type { ListOffers } from './records/list.js'
 export { relatedKeys } from './records/related-filter.js'
 export type { RelatedField } from './records/related-filter.js'
@@ -311,7 +312,7 @@ export type {
 } from './records/save-types.js'
 export type { SaveBody, SaveChange, SavedRecord, SavePart, SaveRecordChange, SaveRefusal } from './save.js'
 export type { Listable } from './records/list.js'
-export { readSort, validateExportQuery, validateListQuery } from './records/list-query.js'
+export { readSort, validateCountQuery, validateExportQuery, validateListQuery } from './records/list-query.js'
 export type { ExportQueryCheck, ExportQueryRefusal, ListQueryCheck, ListQueryErrorCode, ListQueryRefusal } from './records/list-query.js'
 export { exportColumns, exportHeader, exportRecord, exportText } from './records/export.js'
 export type { ExportColumns, ExportField, ExportLabels } from './records/export.js'
@@ -397,6 +398,8 @@ export type {
   ViewValue,
   PublishedForm,
   RecordDeleted,
+  RecordCount,
+  RecordCountQuery,
   RecordExportQuery,
   RecordList,
   RecordListQuery,
@@ -406,4 +409,4 @@ export type {
 } from './runtime.js'
 export { NEVER_STOPPED } from './signal.js'
 export type { StatementSignal } from './signal.js'
-export { CROSS_ORIGIN_REQUEST_HEADERS, EXPORT_MAX_BYTES, exportFileName, LIST_PAGE_SIZE, REQUEST_BODY_MAX_BYTES, WRITE_ID_HEADER } from './runtime.js'
+export { COUNT_BOUND, CROSS_ORIGIN_REQUEST_HEADERS, EXPORT_MAX_BYTES, exportFileName, LIST_PAGE_SIZE, REQUEST_BODY_MAX_BYTES, WRITE_ID_HEADER } from './runtime.js'

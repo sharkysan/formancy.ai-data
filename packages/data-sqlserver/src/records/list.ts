@@ -59,14 +59,7 @@ import { described, filterPredicates, keyPredicates, located, ROW, selection, th
 export function listStatement(request: ListRequest, terms: ListTerms): Statement {
   const parameters = new Parameters()
   const { columns, from } = described(parameters, request.target.table)
-  const where = [
-    ...keyPredicates(parameters, terms.equal),
-    ...filterPredicates(parameters, terms.terms),
-    ...terms.through.map((entry) => throughPredicate(parameters, entry)),
-    ...terms.filter.map((entry) => recordFilterPredicate(parameters, ROW, entry)),
-    ...terms.related.map((entry, index) => relatedPredicate(parameters, ROW, entry, `[x${String(index)}]`)),
-  ]
-  if (terms.search !== null) where.push(searchPredicate(parameters, ROW, terms.search.columns, terms.search.text))
+  const where = listed(parameters, terms)
   // Each lookup's label in the order (0136), read once per row, in an apply of its own: never a subquery in the window's order.
   const labels = new Map<SortTerm, string>()
   const applied: string[] = []
@@ -105,6 +98,42 @@ export function listStatement(request: ListRequest, terms: ListTerms): Statement
   const found = anchor === null ? 'convert(int, null)' : `${ANCHOR}.[found]`
   const applies = [...(anchor === null ? [] : [`outer apply (${anchor}) as ${ANCHOR}`]), `outer apply (${page}) as [page]`]
   return parameters.statement(`select ${once.join(', ')}, ${found} as [anchored], [page].* from ${from} ${applies.join(' ')} order by [page].[n]`)
+}
+
+/** What a row holds to be on the list at all: under the parent, the filters and every through, and what the person narrowed it by. A page and a count say it alike. */
+function listed(parameters: Parameters, terms: ListTerms): string[] {
+  const where = [
+    ...keyPredicates(parameters, terms.equal),
+    ...filterPredicates(parameters, terms.terms),
+    ...terms.through.map((entry) => throughPredicate(parameters, entry)),
+    ...terms.filter.map((entry) => recordFilterPredicate(parameters, ROW, entry)),
+    ...terms.related.map((entry, index) => relatedPredicate(parameters, ROW, entry, `[x${String(index)}]`)),
+  ]
+  if (terms.search !== null) where.push(searchPredicate(parameters, ROW, terms.search.columns, terms.search.text))
+  return where
+}
+
+/**
+ * How many rows a list holds, `atMost` of them (0236), with the table as
+ * this same statement found it, as a page has it:
+ *
+ *   select <description>, (
+ *     select count(*) from (
+ *       select top (@m) 1 as [x] from <table> as [r] where <what the list holds>
+ *     ) as [c]
+ *   ) as [counted] from (select <the table's facts> as [facts]) as [f]
+ *
+ * No order, so the rows are read in whichever way is cheapest and the
+ * statement ends with the last it counts.
+ */
+export function countStatement(request: ListRequest, terms: ListTerms, atMost: number): Statement {
+  const parameters = new Parameters()
+  const { columns, from } = described(parameters, request.target.table)
+  const where = listed(parameters, terms)
+  const top = parameters.add(mssql.Int, atMost)
+  const rows = `select top (${top}) 1 as [x] from ${quoteTable(request.target.table)} as ${ROW}${where.length > 0 ? ` where ${where.join(' and ')}` : ''}`
+  const facts = columns.map((column) => `${column.expression} as ${column.name}`)
+  return parameters.statement(`select ${facts.join(', ')}, (select count(*) from (${rows}) as [c]) as [counted] from ${from}`)
 }
 
 /** The alias of the row a page continues after, and the name of its value of the seek's term at `index`. */

@@ -58,14 +58,7 @@ import type { RecordStatement } from './sql.js'
 export function listStatement(request: ListRequest, terms: ListTerms): RecordStatement {
   const statement = new Statement()
   const { columns, from } = described(statement, request.target.table)
-  const where = [
-    ...terms.equal.map((value) => `${column(value.name)} ${op('=')} ${bound(statement, value)}`),
-    ...filterSql(statement, ROW, terms.terms),
-    ...terms.through.map((entry) => throughSql(statement, entry)),
-    ...terms.filter.map((entry) => recordFilterSql(statement, ROW, entry)),
-    ...terms.related.map((entry, index) => relatedSql(statement, ROW, entry, `"x${String(index)}"`)),
-  ]
-  if (terms.search !== null) where.push(searchSql(statement, ROW, terms.search.columns, terms.search.text))
+  const where = listed(statement, terms)
   // Each lookup's label in the order (0136), read once per row, in a lateral join of its own.
   const labels = new Map<SortTerm, string>()
   const laterals: string[] = []
@@ -108,6 +101,46 @@ export function listStatement(request: ListRequest, terms: ListTerms): RecordSta
   const found = anchor === null ? 'null::pg_catalog.text' : `${ANCHOR}."found"::pg_catalog.text`
   const joins = [from, ...(anchor === null ? [] : [`left join lateral (${anchor}) as ${ANCHOR} on true`]), `left join lateral (${page}) as "page" on true`]
   return { text: `select ${once.join(', ')}, ${found} as "anchored", "page".*\nfrom ${joins.join('\n')}\norder by "page"."n"`, params: statement.params }
+}
+
+/** What a row holds to be on the list at all: under the parent, the filters and every through, and what the person narrowed it by. A page and a count say it alike. */
+function listed(statement: Statement, terms: ListTerms): string[] {
+  const where = [
+    ...terms.equal.map((value) => `${column(value.name)} ${op('=')} ${bound(statement, value)}`),
+    ...filterSql(statement, ROW, terms.terms),
+    ...terms.through.map((entry) => throughSql(statement, entry)),
+    ...terms.filter.map((entry) => recordFilterSql(statement, ROW, entry)),
+    ...terms.related.map((entry, index) => relatedSql(statement, ROW, entry, `"x${String(index)}"`)),
+  ]
+  if (terms.search !== null) where.push(searchSql(statement, ROW, terms.search.columns, terms.search.text))
+  return where
+}
+
+/**
+ * How many rows a list holds, `atMost` of them (0236), with the table as
+ * this same statement found it, as a page has it:
+ *
+ *   select <description>, (
+ *     select count(*) from (
+ *       select from <table> as "r" where <what the list holds> limit <atMost>
+ *     ) as "c"
+ *   ) from (<the table's facts>) as "g"
+ *
+ * No order, so the rows are read in whichever way is cheapest and the
+ * statement ends with the last it counts.
+ */
+export function countStatement(request: ListRequest, terms: ListTerms, atMost: number): RecordStatement {
+  const statement = new Statement()
+  const { columns, from } = described(statement, request.target.table)
+  const where = listed(statement, terms)
+  const rows = [
+    `select from ${quoteTable(request.target.table)} as ${ROW}`,
+    where.length > 0 ? `where ${where.join(' and ')}` : '',
+    `limit ${statement.as(String(atMost), 'pg_catalog.int8')}`,
+  ]
+    .filter((part) => part !== '')
+    .join(' ')
+  return { text: `select ${columns.join(', ')}, (select pg_catalog.count(*) from (${rows}) as "c")::pg_catalog.text as "counted"\nfrom ${from}`, params: statement.params }
 }
 
 /** The alias of the row a page continues after, and the name of its value of the seek's term at `index`. */

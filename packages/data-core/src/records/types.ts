@@ -221,8 +221,9 @@ export type RecordFilter =
  * Where the page starts (0108): `after`, the key of the row the page
  * continues after, every identity column in the identity's order, or `null`
  * for the first page; then `offset` rows on from there. A form's list pages
- * by `after` alone, its offset always 0; a browse (0099), which may have no
- * key to find a row by, pages by `offset` alone. The row `after` names is
+ * by `after`, or starts at an `offset` a person turned to (0236), never
+ * both; a browse (0099), which may have no key to find a row by, pages by
+ * `offset` alone. The row `after` names is
  * found under the trusted filters and every through, as a read finds it,
  * and never under `equal`, `filter`, `related` or `search`: it is a place in the order,
  * which a row that stopped matching them still has.
@@ -510,6 +511,9 @@ export type DescribedRead = { ok: true; described: DescribedTable; record: Omit<
  */
 export type ListOutcome = { ok: true; described: DescribedTable; rows: Array<Omit<RecordRead, 'ok'>>; after: 'found' | 'gone' | null } | RecordFailure
 
+/** How many rows a list holds, counted no further than it was asked to (0236), and the table as the same statement found it -- or why not. */
+export type CountOutcome = { ok: true; described: DescribedTable; count: number } | RecordFailure
+
 /**
  * The record half of the database port, which both adapters implement and one
  * conformance suite holds them to.
@@ -549,6 +553,13 @@ export interface RecordAdapter {
    * caller; one that never gives up passes `NEVER_STOPPED`.
    */
   list(request: ListRequest, signal: StatementSignal): Promise<ListOutcome>
+  /**
+   * How many rows `request`'s list holds from its first to its last (0236),
+   * whatever its order, its `after`, its `offset` and its `limit`: counted
+   * to `atMost` and no further, which is then the answer. Until `signal`
+   * aborts, under `list`'s contract.
+   */
+  count(request: ListRequest, atMost: number, signal: StatementSignal): Promise<CountOutcome>
   insert(request: InsertRequest): Promise<RecordOutcome>
   update(request: UpdateRequest): Promise<RecordOutcome>
   /** A change from a date (0113): the next version as read back, or why nothing was ended. */
