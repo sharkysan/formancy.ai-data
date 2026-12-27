@@ -14,7 +14,8 @@
     on (watched failing with one firm's left out).
 
   Over both engines, whose first run was CI's: `apps/host/src/address.test.tsx`: the form
-  opened last is opened again. In the browsers: `apps/host/scripts/browser/workspace.mjs`
+  opened last is opened again; `races.test.tsx`: one that answers after signing out is not
+  kept. In the browsers: `apps/host/scripts/browser/workspace.mjs`
   measures the page of forms at every width, and `demo.mjs` arrives on the orders.
 
 ## Context

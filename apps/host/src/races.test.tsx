@@ -251,7 +251,7 @@ describe.each(ENGINES)('answers that arrive late on $engine', (engine) => {
     await waitFor(() => expect(holding.held).toHaveLength(1), ARRIVES)
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
     await screen.findByLabelText('Host token', {}, ARRIVES)
-    await holding.release()
+    await holding.pass()
     await settle()
     expect(localStorage.getItem(PREFERENCES.form)).toBeNull()
   })
