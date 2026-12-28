@@ -73,10 +73,10 @@ describe('a text of the page', () => {
   test('holds a record where its language has it, and joins the words beside it', () => {
     expect(tSaid('Opened {record}.', { record: { record: 'k1:4' } })).toEqual(['Opened ', { record: 'k1:4' }, '.'])
     speak('de', [])
-    expect(tSaid('Opened {record}.', { record: tSaid('{title} {record}', { title: 'Auftrag', record: { record: 'k1:4' } }) })).toEqual([
+    expect(tSaid('Saved {record}.', { record: tSaid('{title} {record}', { title: 'Auftrag', record: { record: 'k1:4' } }) })).toEqual([
       'Auftrag ',
       { record: 'k1:4' },
-      ' geöffnet.',
+      ' gespeichert.',
     ])
   })
 
