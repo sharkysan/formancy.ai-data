@@ -9,9 +9,10 @@
 //     state a person reaches, down to a 320px phone -- except what is inside
 //     a grid's well, whose own scroller shows columns past it, while the
 //     well itself stays inside the window (0047);
-//   - the keyboard path: the first Tab reaches the skip link, on screen, and
-//     the next the host token; signed in, the keyboard is on Forms, and on a
-//     form's heading once one is chosen; Enter on a row puts it on the
+//   - the keyboard path: the first Tab reaches the skip link, on screen, the
+//     next the language and then the host token (browser/arriving.mjs);
+//     signed in, the keyboard is on Forms, and on a form's heading once one
+//     is chosen; Enter on a row puts it on the
 //     record, Tab into a grid lands on the open row and the next Tab leaves
 //     the grid in one stop, End reaches the last column in view; the unsaved
 //     notice takes the keyboard and Keep editing gives it back; a layout
@@ -313,6 +314,7 @@ import { controlTextClipped } from '../../../scripts/gradient-contrast.mjs'
 import { recordedPerBrowser } from '../../../scripts/release-report/gate-results.mjs'
 import { actionJourney } from './browser/acting.mjs'
 import { allowanceProblem } from './browser/allowance.mjs'
+import { arrives } from './browser/arriving.mjs'
 import { besideProblems, besideReadings } from './browser/beside.mjs'
 import { choosingJourney } from './browser/choosing.mjs'
 import { columnsJourney } from './browser/columns.mjs'
@@ -325,7 +327,7 @@ import { exportJourney } from './browser/exporting.mjs'
 import { filterJourney } from './browser/filtering.mjs'
 import { recordJourney } from './browser/journey.mjs'
 import { linesJourney } from './browser/lines.mjs'
-import { audit, decide, describeFocus, focusedOn, focusScroll, measureWidth } from './browser/measure.mjs'
+import { audit, decide, focusScroll, measureWidth } from './browser/measure.mjs'
 import { moreJourney } from './browser/more.mjs'
 import { ownPasses, walk } from './browser/own-passes.mjs'
 import { pagingJourney } from './browser/paging.mjs'
@@ -465,28 +467,7 @@ async function run(gate, browser) {
         check('the browser names itself to AG Grid as 0058’s table says', agGridRowProblem(gate.asked, 'claimsSafari', said))
         check('the browser names its platform to AG Grid as 0058’s table says', agGridRowProblem(gate.asked, 'claimsMacOs', said))
 
-        // Signed out: the skip link first, on screen, then the page's
-        // language (0241) and the token -- the whole screen's purpose. Once
-        // the screen is there: "load" fires before React has rendered it.
-        const token = page.getByLabel('Host token')
-        await token.waitFor()
-        await page.keyboard.press('Tab')
-        const skip = page.getByRole('link', { name: 'Skip to the workspace' })
-        const shown = await skip.evaluate((link) => {
-          const box = link.getBoundingClientRect()
-          return { focused: link === document.activeElement, onScreen: box.top >= 0 && box.left >= 0 && box.right <= document.documentElement.clientWidth }
-        })
-        check('the first Tab reaches the skip link', shown.focused ? null : `the focus is on ${await describeFocus(page)}`)
-        check('which is on screen while it has focus', shown.onScreen ? null : 'it stayed off screen')
-        const skipAudit = await audit(page, skip)
-        check('the skip link, shown: axe finds nothing', skipAudit.violations.length === 0 ? null : skipAudit.violations.join('; '))
-        await page.keyboard.press('Tab')
-        check(
-          'and the next Tab reaches the choice of a language, main’s first control',
-          await focusedOn(page, page.getByRole('combobox', { name: 'Language', exact: true })),
-        )
-        await page.keyboard.press('Tab')
-        check('and the one after it the host token', await focusedOn(page, token))
+        await arrives(page, check)
         await measured(page, 'Signed out')
 
         const run = { record: await plane.order(2), customer: 9000 + pass, reached }
