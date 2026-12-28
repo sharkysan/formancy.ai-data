@@ -24,6 +24,14 @@ from what the forms' policies grant:
   its orders and their lines.
 - **Jonas**, the same for a firm in Germany.
 
+The demo is in German as well as in English: in your browser's language to
+begin with, and in the one you choose at the head of the sign-in card or over
+Sign out. The forms carry their German in the version published, and what each
+person may do is said in either from the same grants. The sample data stays as
+it is, and what you search for is what is stored: `shipped`, where the list says
+"geliefert"
+([0244](../decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)).
+
 Each tenant has 120 customers and 420 orders, with their lines and
 deliveries, generated from a fixed seed and dated back from a fixed day, so
 every build holds the same rows (`apps/live-demo/src/data/`). The page is

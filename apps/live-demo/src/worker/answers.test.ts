@@ -68,6 +68,28 @@ describe("the Worker's own answers", () => {
     })
   })
 
+  // The page is in the visitor's language and shows these as they come
+  // (0029): in English alone they are the one sentence a German visitor is
+  // stopped by and cannot read. The code stays, which the page reads (0244).
+  test('say it in German to whoever asks in it, under the same code', async () => {
+    const stopped = notRunning('de')
+    expect([stopped.status, await stopped.json()]).toEqual([
+      503,
+      {
+        code: 'unavailable',
+        message: `Für Sie läuft kein Demo-Server: Ihrer endet ${String(IDLE_MINUTES)} Minuten nach Ihrer letzten Anfrage, spätestens aber ${String(SERVER_MINUTES)} Minuten nach dem Start, und mit ihm alles, was Sie geändert haben. Melden Sie sich ab und wählen Sie eine Person, um einen neuen zu starten.`,
+      },
+    ])
+    const failed = startFailed('de')
+    expect([failed.status, await failed.json()]).toEqual([
+      503,
+      {
+        code: 'unavailable',
+        message: `Im Moment konnte kein Demo-Server gestartet werden. Höchstens ${String(MAX_INSTANCES)} laufen gleichzeitig, und vielleicht hatte Cloudflare keinen frei; für Sie wurde nichts gestartet. Versuchen Sie es in einigen Minuten noch einmal.`,
+      },
+    ])
+  })
+
   // A sign-in refused for want of a place has a code of its own: read as any
   // failed start, the page would offer the same press again, and be refused
   // again, instead of waiting for a place (0221).

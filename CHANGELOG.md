@@ -105,12 +105,17 @@ under *Development between 0.9.0 and 0.9.1*, which these notes summarise
   ([0241](docs/decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)):
   in the language a person chose, else their browser's, else English, with a choice beside who
   is signed in and on the sign-in page. The server's refusals stay in English. `Host` takes
-  `languages`; the live demo offers English alone for now.
+  `languages`.
 - **A form's words in further languages**
   ([0242](docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)):
   a presentation holds them as `translations`; `language` on the menu, a form and an export asks
   for them, as the client's option does, and the host page asks in its own. The studio carries
   them and has no step to type them in yet. Upgrade the server before the host page.
+- **The live demo is in German too**
+  ([0244](docs/decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)):
+  its forms, what each of its people may do and what its Worker refuses, for a browser that asks
+  for German or a visitor who chooses it. The sample data stays as it is. On every host page a
+  list and its filter say a choice by the form's word for it, where they said what is stored.
 
 ### Changed
 

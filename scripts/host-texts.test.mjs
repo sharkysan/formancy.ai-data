@@ -41,6 +41,7 @@ describe('the host page says nothing that is not put into its language', () => {
     ['a key that was pressed', "const enters = event.key === 'Enter'"],
     ['an error for whoever wrote the call', "throw new Error('The pane has no guard.')"],
     ['a name in code', '<code>k1:38</code>'],
+    ['an address that is asked', 'const answer = await fetch(`${base}/session?language=${language()}`)'],
   ])('leaves %s', (_, source) => {
     expect(unsaid('page.tsx', source, new Set(['Undo']))).toEqual([])
   })

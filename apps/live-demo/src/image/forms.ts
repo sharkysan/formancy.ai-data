@@ -32,6 +32,7 @@ import type {
 import { ROLE_GRANTS } from '../personas.js'
 import type { DemoFormId, DemoRole } from '../personas.js'
 import { FIRM_FORM_SPECS } from './firm-forms.js'
+import { inGerman } from './german.js'
 
 /** The connection deploy/demo/connections.json names: the image's one database, as the demo's own account. */
 export const CONNECTION = 'demo'
@@ -313,14 +314,16 @@ export interface Proposal extends GeneratedForm {
  * The bundle `POST /v1/forms/:id/versions` publishes for a proposal: the
  * generated base, the demo's presentation and the form it makes of the
  * base, the bindings, the demo's policy and the snapshot -- format 2, as
- * the studio publishes and as scripts/getting-started/journey.mjs does.
- * Throws when the presentation does not apply to the base.
+ * the studio publishes and as scripts/getting-started/journey.mjs does, with
+ * the form's words in German beside its own (0244).
+ * Throws when the presentation does not apply to the base, and where a word
+ * of the form has no German.
  */
 export function demoBundle(spec: DemoFormSpec, proposal: Proposal) {
   const presentation = demoPresentation(spec, proposal.form, proposal.bindings)
   const presented = applyPresentation(proposal.form, presentation, proposal.bindings)
   if (!presented.ok) throw new Error(`${spec.id}: the demo's labels do not apply to the generated form: ${presented.problems.join('; ')}`)
-  return {
+  const bundle = {
     format: 2 as const,
     connection: CONNECTION,
     generation: proposal.generation,
@@ -331,4 +334,5 @@ export function demoBundle(spec: DemoFormSpec, proposal: Proposal) {
     policy: demoPolicy(spec, proposal.bindings),
     snapshot: proposal.snapshot,
   }
+  return { ...bundle, presentation: { ...presentation, translations: [inGerman(spec.id, bundle)] } }
 }

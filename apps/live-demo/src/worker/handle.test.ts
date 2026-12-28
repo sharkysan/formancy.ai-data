@@ -1,6 +1,6 @@
 import { WRITE_ID_HEADER } from '@formancy/data-core'
 import { describe, expect, test } from 'vitest'
-import { NOT_RUNNING, START_FAILED } from './answers.js'
+import { NOT_RUNNING, notRunning, START_FAILED, startFailed } from './answers.js'
 import { COOKIE_NAME, instanceCookie, newInstanceName } from './cookie.js'
 import { handle } from './handle.js'
 import type { DemoInstance } from './handle.js'
@@ -198,6 +198,32 @@ describe('the Worker', () => {
       free,
     )
     expect([answer.status, await answer.text()]).toEqual([502, ''])
+  })
+
+  // Every answer of the Worker's a visitor reads, asked in German by the
+  // address and never by a header (0244): one route that forgot to pass it
+  // on would answer a German page in English. What is forwarded says it to
+  // the server too, whose forms have names in it (0242).
+  test('answers in the language the address asks in, on every route, and passes it on', async () => {
+    const said = async (answer: Promise<Response>): Promise<unknown> => (await answer).json()
+    const { asked, named } = instances()
+    const full = async () => ({ free: 0, full: { freeInMinutes: 4 } })
+    expect(await said(handle(api('/session?language=de-CH'), named, full))).toEqual(sessionIndex(await full(), 'de'))
+    const inGerman = (persona: string, headers: Record<string, string> = {}): Request =>
+      new Request(`${PAGE}/data/demo/session?language=de`, signIn(persona, headers))
+    expect(await said(handle(inGerman('admin'), named, free))).toMatchObject({ message: expect.stringContaining('Diese Person gibt es') })
+    expect(await said(handle(inGerman('clara'), named, free))).toEqual({ token: 'token-of-clara', expiresAt: 42 })
+    const refusing = (result: SignInResult): Promise<unknown> => said(handle(inGerman('clara'), instances({ signIn: async () => result }).named, free))
+    expect(await refusing({ ok: false })).toEqual(await startFailed('de').json())
+    expect(await refusing({ ok: false, full: { freeInMinutes: 2 } })).toEqual({ code: 'demo-full', message: fullSaid({ freeInMinutes: 2 }, 'de') })
+    expect(await refusing({ ok: false, full: { freeInMinutes: 2, yours: true } })).toEqual({
+      code: 'demo-connection-full',
+      message: fullSaid({ freeInMinutes: 2, yours: true }, 'de'),
+    })
+    expect(await said(handle(api('/v1/forms?language=de-CH'), named, free))).toEqual(await notRunning('de').json())
+    await handle(api('/v1/forms?language=de-CH', { cookie: `${COOKIE_NAME}=${newInstanceName()}` }), named, free)
+    expect(asked.forwarded.map(({ url }) => url)).toEqual(['http://container/v1/forms?language=de-CH'])
+    expect(await said(handle(api('/session', { 'accept-language': 'de' }), named, full))).toEqual(sessionIndex(await full()))
   })
 
   // Everything else that reaches the Worker -- a file the page does not

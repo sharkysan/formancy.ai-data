@@ -1,5 +1,6 @@
 import type { Outcome, Refusal } from '@formancy/data-client'
 import type { PersonaCard, SessionIndex } from '@formancy/data-live-demo/worker'
+import { language } from './language.js'
 import type { Language } from './language.js'
 import { t } from './say.js'
 
@@ -17,6 +18,10 @@ import { t } from './say.js'
  * Worker's own (`@formancy/data-live-demo/worker`, types only: nothing of
  * the Worker is bundled into the page), and each answer is checked against
  * them before it is believed, as data-client checks the server's.
+ *
+ * Both say in the address which language the page speaks (0244), since what
+ * the Worker answers is read as it comes: what each person may do, that no
+ * place is free, why a sign-in was refused.
  */
 
 export type { PersonaCard, SessionIndex }
@@ -33,7 +38,8 @@ export interface DemoSession {
   /**
    * `GET {base}/session`: who a visitor may sign in as, how long their server
    * outlives their last request, and what to read where no place is free
-   * (0221). Kept once it has answered; `again`, asked anew.
+   * (0221), in the language the page speaks (0244). Kept for that language
+   * once it has answered; `again`, asked anew.
    */
   personas(again?: boolean): Promise<Outcome<SessionIndex>>
   /** `POST {base}/session` `{ persona }`: the visitor's own server started when none runs, and a token for that person. */
@@ -43,8 +49,8 @@ export interface DemoSession {
 /** What the demo's people open the page for (0234), each the first they may read: a clerk the orders to ship (0212), a bookkeeper the work to invoice. */
 export const DEMO_START = ['order', 'firm-order', 'firm-de-order'] as const
 
-/** The languages the demo is offered in: one, until its forms' names and its people have words in another (0241). */
-export const DEMO_LANGUAGES: readonly Language[] = ['en']
+/** The languages the demo is offered in: those its forms, its people and its Worker have words in (0244), which the page's own may come to outnumber. */
+export const DEMO_LANGUAGES: readonly Language[] = ['en', 'de']
 
 const UNREACHABLE = 'The demo could not be reached.'
 const UNEXPECTED = 'The demo did not answer in a way this page understands.'
@@ -98,15 +104,16 @@ function refusal(status: number, body: unknown): Refusal {
  * fetch's default mode and credentials: a browser then sends the page's
  * Origin on the sign-in whatever the page's Referrer-Policy, which the
  * Worker requires, and the cookie naming the visitor's server, which it
- * routes by. The list of people is kept once it has answered -- they are
- * the Worker's constants -- and asked again after a failure, and while no
- * place is free, for when one is (0221).
+ * routes by. The list of people is kept in each language once it has
+ * answered -- they are the Worker's constants -- and asked again after a
+ * failure, and while no place is free, for when one is (0221): a list that
+ * says so is no constant, and with it none is kept in any language.
  */
 export function demoSession(fetch: typeof globalThis.fetch, base: string): DemoSession {
   async function ask<T>(init: RequestInit, read: (body: unknown) => body is T): Promise<Outcome<T>> {
     let response: Response
     try {
-      response = await fetch(`${base}/session`, { ...init, redirect: 'manual' })
+      response = await fetch(`${base}/session?language=${language()}`, { ...init, redirect: 'manual' })
     } catch {
       return { ok: false, status: 0, code: 'unreachable', message: t(UNREACHABLE) }
     }
@@ -119,12 +126,14 @@ export function demoSession(fetch: typeof globalThis.fetch, base: string): DemoS
     return response.ok && read(body) ? { ok: true, value: body } : refusal(response.status, response.ok ? undefined : body)
   }
 
-  let people: SessionIndex | undefined
+  let kept: Partial<Record<Language, SessionIndex>> = {}
   return {
     personas: async (again = false) => {
+      const asked = language()
+      const people = kept[asked]
       if (people !== undefined && !again) return { ok: true, value: people }
       const answer = await ask({ method: 'GET', headers: { accept: 'application/json' } }, isSessionIndex)
-      if (answer.ok) people = answer.value
+      if (answer.ok) kept = answer.value.full === null ? { ...kept, [asked]: answer.value } : {}
       return answer
     },
     signIn: (persona) =>

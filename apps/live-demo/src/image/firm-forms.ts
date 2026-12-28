@@ -13,7 +13,7 @@ import type { DemoFormSpec, DemoLookup } from './forms.js'
 const over = (foreignKey: string, ...display: string[]): DemoLookup => ({ foreignKey, display, filter: [] })
 
 /** What a form's id is without its firm: `order-line`. */
-type FirmFormName = Extract<DemoFormId, `firm-de-${string}`> extends `firm-de-${infer Name}` ? Name : never
+export type FirmFormName = Extract<DemoFormId, `firm-de-${string}`> extends `firm-de-${infer Name}` ? Name : never
 
 /** One firm's forms, in DEMO_FORMS' order. */
 function formsOf({ prefix, schema }: FirmForms): DemoFormSpec[] {

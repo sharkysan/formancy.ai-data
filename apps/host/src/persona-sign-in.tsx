@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { createDataClient } from '@formancy/data-client'
-import { locale } from './language.js'
+import { language as spokenNow, locale } from './language.js'
 import { Ring } from './ring.js'
 import type { DemoSession, PersonaCard, SessionIndex } from './demo.js'
 import type { Text } from './say.js'
@@ -55,6 +55,11 @@ const ASKING = {
  * free, and says so. A visitor whose server runs is never told so: they
  * sign in to it again, whoever else waits. `focus` takes the keyboard to the first person when
  * the question comes back after Sign out.
+ *
+ * The Worker's words are in the language they were asked for in (0244), so
+ * another chosen on this card asks for them again: the people stay as they
+ * are read until the answer, and where there is none, and what a press was
+ * refused with goes, since a press says it in the new one.
  */
 export function PersonaSignIn({
   session,
@@ -79,12 +84,21 @@ export function PersonaSignIn({
   const [pressed, setPressed] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const first = useRef<HTMLButtonElement>(null)
+  /** Whether the people are on the page: a list in another language that does not come takes nobody away. */
+  const there = useRef(false)
   /** A place came free while this page waited for one. */
   const [freed, setFreed] = useState(false)
   /** Where the page says what becomes of a sign-in. */
   const outcome = useRef<HTMLDivElement>(null)
   const full = index?.full ?? null
   const waiting = full !== null
+  const listed = index !== null
+  const spoken = spokenNow()
+  const [refusedIn, setRefusedIn] = useState(spoken)
+  if (refusedIn !== spoken) {
+    setRefusedIn(spoken)
+    setRefusal(null)
+  }
 
   useEffect(() => {
     if (!waiting) return
@@ -100,24 +114,27 @@ export function PersonaSignIn({
       current = false
       clearInterval(looking)
     }
-  }, [session, waiting])
+    // Another language ends a look begun in the one before.
+  }, [session, waiting, spoken])
 
   useEffect(() => {
     let current = true
     void session.personas().then((answer) => {
       if (!current) return
-      setAsking(null)
+      // Not a sign-in's, begun on the people already here.
+      setAsking((now) => (now === 'people' ? null : now))
       if (answer.ok) setIndex(answer.value)
-      else setRefusal(answer.message)
+      else if (!there.current) setRefusal(answer.message)
     })
     return () => {
       current = false
     }
-  }, [session])
+  }, [session, spoken])
 
   useEffect(() => {
-    if (focus && index !== null) first.current?.focus()
-  }, [focus, index])
+    there.current = listed
+    if (focus && listed) first.current?.focus()
+  }, [focus, listed])
 
   // A press on the last of the people is below what it is refused with.
   useEffect(() => {

@@ -4,8 +4,12 @@
  * demo's own page naming one of them. What a Durable Object answers a
  * sign-in with is said here too, so the Worker and anything that stands in
  * for its Durable Object answer the page alike.
+ *
+ * Each answer is in the `language` its request asks in (0244), English
+ * unless told; a code is the same in every one.
  */
-import { PERSONAS } from '../personas.js'
+import type { DemoLanguage } from '../language.js'
+import { describedIn, listed, PERSONAS } from '../personas.js'
 import type { Persona } from '../personas.js'
 import type { TokenClaims } from '../token.js'
 import { connectionFull, demoFull, jsonAnswer, startFailed } from './answers.js'
@@ -36,15 +40,15 @@ export type SignInResult = { ok: true; token: string; expiresAt: number } | { ok
 
 export type SignInRequest = { ok: true; persona: Persona } | { ok: false; answer: Response }
 
-export function sessionIndex(places: PlacesNow | null): SessionIndex {
+export function sessionIndex(places: PlacesNow | null, language: DemoLanguage = 'en'): SessionIndex {
   const full = places?.full ?? null
   return {
-    personas: PERSONAS.map(({ id, name, description }) => ({ id, name, description })),
+    personas: PERSONAS.map((persona) => ({ id: persona.id, name: persona.name, description: describedIn(persona, language) })),
     idleMinutes: IDLE_MINUTES,
     serverMinutes: SERVER_MINUTES,
     connectionServers: MAX_PER_CONNECTION,
     free: places?.free ?? null,
-    full: full === null ? null : fullSaid(full),
+    full: full === null ? null : fullSaid(full, language),
   }
 }
 
@@ -57,18 +61,24 @@ export function personaById(id: string): Persona | undefined {
   return PERSONAS.find((persona) => persona.id === id)
 }
 
-const CROSS_ORIGIN = {
+/** A refusal of a sign-in: its code, and its sentence in each language. */
+type SignInRefusal = { code: string } & Readonly<Record<DemoLanguage, string>>
+
+const CROSS_ORIGIN: SignInRefusal = {
   code: 'cross-origin-refused',
-  message: "A demo server is started only from the demo's own page, and this request did not come from it, so nothing was started.",
+  en: "A demo server is started only from the demo's own page, and this request did not come from it, so nothing was started.",
+  de: 'Ein Demo-Server startet nur von der Seite der Demo aus. Diese Anfrage kam nicht von dort, deshalb wurde nichts gestartet.',
 }
-const MALFORMED = {
+const MALFORMED: SignInRefusal = {
   code: 'malformed',
-  message: `A sign-in is a JSON object naming one persona, {"persona": "<id>"}, in at most ${String(SIGN_IN_BYTES)} bytes.`,
+  en: `A sign-in is a JSON object naming one persona, {"persona": "<id>"}, in at most ${String(SIGN_IN_BYTES)} bytes.`,
+  de: `Eine Anmeldung ist ein JSON-Objekt, das eine Person nennt, {"persona": "<id>"}, mit höchstens ${String(SIGN_IN_BYTES)} Bytes.`,
 }
-const UNKNOWN = {
+const NAMES = PERSONAS.map((persona) => persona.name)
+const UNKNOWN: SignInRefusal = {
   code: 'unknown-persona',
-  // "Clara, Otto, Vera, Nora or Jonas": British English lists a choice without a comma before "or", as the rest of the page does.
-  message: `The demo has no such person: sign in as ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(PERSONAS.map((persona) => persona.name))}.`,
+  en: `The demo has no such person: sign in as ${listed(NAMES, 'or')}.`,
+  de: `Diese Person gibt es in der Demo nicht: Melden Sie sich als ${listed(NAMES, 'oder')} an.`,
 }
 
 /**
@@ -134,13 +144,17 @@ function personaNamed(text: string): string | undefined {
  * of at most SIGN_IN_BYTES that is `{ "persona": <id> }`, then a persona
  * the demo has. Each refusal is the Worker's own answer.
  */
-export async function readSignIn(request: Request): Promise<SignInRequest> {
-  if (!fromThePage(request)) return { ok: false, answer: jsonAnswer(403, CROSS_ORIGIN) }
+export async function readSignIn(request: Request, language: DemoLanguage = 'en'): Promise<SignInRequest> {
+  const refused = (status: number, refusal: SignInRefusal): SignInRequest => ({
+    ok: false,
+    answer: jsonAnswer(status, { code: refusal.code, message: refusal[language] }),
+  })
+  if (!fromThePage(request)) return refused(403, CROSS_ORIGIN)
   const text = await bodyText(request, SIGN_IN_BYTES)
   const id = text === undefined ? undefined : personaNamed(text)
-  if (id === undefined) return { ok: false, answer: jsonAnswer(400, MALFORMED) }
+  if (id === undefined) return refused(400, MALFORMED)
   const persona = personaById(id)
-  return persona === undefined ? { ok: false, answer: jsonAnswer(400, UNKNOWN) } : { ok: true, persona }
+  return persona === undefined ? refused(400, UNKNOWN) : { ok: true, persona }
 }
 
 /**
@@ -149,10 +163,10 @@ export async function readSignIn(request: Request): Promise<SignInRequest> {
  * when nothing started, the start failure and no cookie, since there is
  * nothing to come back to.
  */
-export function signInAnswer(result: SignInResult, made?: string): Response {
+export function signInAnswer(result: SignInResult, made?: string, language: DemoLanguage = 'en'): Response {
   if (!result.ok) {
-    if (result.full === undefined) return startFailed()
-    const said = fullSaid(result.full)
+    if (result.full === undefined) return startFailed(language)
+    const said = fullSaid(result.full, language)
     return result.full.yours === true ? connectionFull(said) : demoFull(said)
   }
   return jsonAnswer(200, { token: result.token, expiresAt: result.expiresAt }, made === undefined ? {} : { 'Set-Cookie': instanceCookie(made) })

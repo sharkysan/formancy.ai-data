@@ -169,7 +169,7 @@ describe('the page', () => {
     expect(document.documentElement.lang).toBe('de')
   })
 
-  // The live demo is in English until its forms and its people have German: half a page in each is worse than either.
+  // A deployment whose forms have names in one language offers the page in that one: half a page in each is worse than either.
   test('offers no choice where it is offered in one language, whatever the browser asks for', async () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-DE'])
     mount(nobody, { session, languages: ['en'] })

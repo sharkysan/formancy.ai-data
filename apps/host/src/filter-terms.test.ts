@@ -220,6 +220,15 @@ describe('what a condition says', () => {
     expect(summaryOf({ field: 'weight', op: 'not-null' }, field('weight'))).toBe('Weight has a value')
   })
 
+  // A value the column is chosen from, by the form's word for it: the chip
+  // over a list of "bestellt" said "placed" (0244).
+  test('names a value by what the form calls it', () => {
+    const status = { label: 'Status', input: 'text' as const, choices: [{ value: 'placed', label: 'bestellt' }] }
+    expect(summaryOf({ field: 'status', op: 'equals', value: 'placed' }, status)).toBe('Status is “bestellt”')
+    expect(summaryOf({ field: 'status', op: 'any-of', values: ['placed', 'on_hold'] }, status)).toBe('Status is “bestellt” or “on_hold”')
+    expect(viewName([{ field: 'status', op: 'equals', value: 'placed' }], [{ ...field('carrier'), ...status, field: 'status' }])).toBe('Status is “bestellt”')
+  })
+
   // Several values (0206) are said as the line reads them, by `or`: joined
   // by commas alone, "Carrier is Post, DHL" would read as both at once.
   test('names each of several values', () => {
