@@ -12,6 +12,87 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+## 0.9.1 — 2026-12-29
+
+**A security release of Formancy Data: upgrade if your own application makes the server
+and gives the administrator's plane an audit sink that waits**, one that writes to a
+database, say. There, a request without a valid token, or of a person without an
+administrator role, could have its route run although it was refused, at any version up to
+0.9.0: a form version could be published so. The defect was Fastify's, which mended it in
+5.12.9. The server's image gives the plane a sink that does not wait, and there it could
+not be shown. It was found in a review of Fastify's own notices, and no use of it is known.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.9.1`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.9.1.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.9.0
+
+- **Replace the server**, its image or `@formancy/data-server` with the packages it
+  installs. An application that cannot yet moves `fastify` to 5.12.10 or later in its own
+  lockfile, which mends this with 0.9.0 as well.
+- **If your application is one of those above**, look through the versions of your forms
+  for one nobody of yours published. Compare them with the store and not with the audit
+  trail alone, which names such a request as refused.
+- **An adapter you wrote yourself adds `count`**, and an audit sink meets a new operation of
+  that name ([0236](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
+- **Behind a Cloudflare Tunnel, run `tunnel-config` again**, for the new route that counts a
+  list ([0236](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)). The client's `count` needs a server at 0.9.1.
+- **Upgrade the server before the host page, and before a form is published with words in
+  further languages**: a server of an earlier release refuses both ([0242](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
+- **There is no new setting and no migration.** A stored form, policy or view is read as
+  0.9.0 stored it.
+- **From 0.8.1 or earlier,** read 0.9.0's *Upgrade from 0.8.1* below too.
+
+### What's mended
+
+- **A request that is refused runs no route**, however long the audit takes to be written:
+  `@formancy/data-server` asks for Fastify `^5.12.10`, whose releases since 5.12.8 mend
+  other defects of Fastify's own besides.
+
+### What's new
+
+- **A list can be counted, and a page asked for by its place**: `client.count` says how many
+  records a list holds under its search and filter, exact up to 10,000, and `list` takes
+  `skip` ([0236](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0236-a-list-is-counted-up-to-ten-thousand-apart-from-its-pages-and-a-page-may-be-asked-for-by-its-place.md)).
+- **A form's words in further languages**: a presentation holds them as `translations`, and
+  the client's `language` asks for the menu, a form and an export in one. The studio carries
+  them and has no step to type them in yet ([0242](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
+- **In the repository, not in a package:** the host page speaks German beside English
+  ([0241](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)), opens on the list you used last
+  ([0234](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0234-a-person-arrives-on-the-list-they-used-last-and-with-none-on-their-forms-as-the-page.md)), gives it the whole width until you open a record
+  ([0235](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0235-the-everyday-list-has-the-windows-width-until-a-record-is-open-and-a-record-can-be-closed.md)), says of how many rows a page is
+  ([0237](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0237-a-list-says-of-how-many-rows-its-page-is-and-any-page-is-a-number-away.md)), is on the screen sooner
+  ([0233](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0233-a-list-is-on-the-screen-sooner-since-nothing-waits-that-need-not-and-nothing-unseen-is-asked-for.md)), opens a record with its lookups' names
+  ([0232](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0232-a-record-opens-with-its-lookups-names-from-the-list-that-said-them-or-asked-for-before-it-is-drawn.md)), shows a wait where what is waited for will
+  stand ([0231](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0231-what-the-host-page-waits-for-is-said-where-it-will-stand-and-nothing-moves-as-it-comes.md)), gives a phone's window to the list
+  ([0238](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0238-on-a-phone-the-everyday-page-gives-the-window-to-the-list-and-its-pages-are-in-sight.md)) and says each thing once
+  ([0239](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)).
+- **How it is released:** npm is asked to take the release's own identity in the token's
+  place, and signing, the image, npm and the GitHub release are a job each
+  ([0230](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+
+### Known gaps
+
+0.9.0's, below. The performance figures were measured on 0.7.0's code and not again
+([0084](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
+
+Every change since 0.9.0, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/CHANGELOG.md#development-between-090-and-091)
+under *Development between 0.9.0 and 0.9.1*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.9.1/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.9.0 and 0.9.1
+
 ### Added
 
 - **A list can be counted, and a page asked for by its place**

@@ -4,8 +4,11 @@ Which release Formancy Data is at, what that release added, where `main`'s
 changes since are listed, and what is not yet measured or read by hand. [The
 README](../../README.md#status) gives the short version.
 
-**Status: 0.9.0, the ninth release, out on 2026-12-27.** Over 0.8.1 it reads what a
-server is given at its start strictly, and says which connections are unprotected
+**Status: 0.9.1, a security release, out on 2026-12-29.** Where an application makes the
+server itself and gives the administrator's plane an audit sink that waits, a request that
+was refused could have its route run all the same, at any version up to 0.9.0; 0.9.1 mends
+that, with Fastify 5.12.10. 0.9.0, the ninth release, came out on 2026-12-27: over 0.8.1 it
+reads what a server is given at its start strictly, and says which connections are unprotected
 ([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)),
 and moves every `@formancy/*` dependency to formancy's 0.18.0. 0.8.1, a security release,
 came out on 2026-12-25: a person signed in, who may
@@ -35,7 +38,7 @@ and a filter's condition over several values of a field
 0.7.0's server image has a critical flaw in Node's `JSON.parse`
 ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)), which
 0.7.1 mended: a container that still runs it is replaced.
-[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.9.0, 0.8.1 and 0.8.0 sections say what else changed,
+[`CHANGELOG.md`](../../CHANGELOG.md)'s 0.9.1, 0.9.0, 0.8.1 and 0.8.0 sections say what else changed,
 what to do when upgrading, and what is knowingly missing; its
 *Unreleased* says what is on `main` since. The examples page at
 https://formancy.ai/data/examples/
