@@ -16,7 +16,7 @@ says.
 | `jose`, by `@formancy/data-identity` | 6.2.12 | `^6.2.12` |
 | `postgres`, by `@formancy/data-postgres` | 3.4.9 | `^3.4.9` |
 | `@fastify/rate-limit`, by `@formancy/data-server` | 11.2.0 | `^11.2.0` |
-| `fastify`, by `@formancy/data-server` | 5.12.8 | `^5.12.8` |
+| `fastify`, by `@formancy/data-server` | 5.12.10 | `^5.12.10` |
 | `jose`, by `@formancy/data-server` | 6.2.12 | `^6.2.12` |
 | `@azure/identity`, by `@formancy/data-sqlserver` | 4.14.1 | `4.14.1` |
 | `@types/mssql`, by `@formancy/data-sqlserver` | 12.3.0 | `^12.3.0` |
