@@ -4,6 +4,7 @@ import { createDataClient } from '@formancy/data-client'
 import type { DataClient, FormMenu } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
 import { PersonaSignIn } from './persona-sign-in.js'
+import { t } from './say.js'
 
 /** Signed in: the client that speaks for the person, and the forms the server says they may read. */
 export interface SignedIn {
@@ -82,15 +83,16 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<O
   return (
     <section className="card signin" aria-labelledby="signin-heading">
       <h2 id="signin-heading" className="card-heading">
-        Sign in
+        {t('Sign in')}
       </h2>
       <p className="lede">
-        In a real host the application&rsquo;s own session supplies the token, and the person never sees it. This page has no session, so paste a token your
-        host issued.
+        {t(
+          'In a real host the application’s own session supplies the token, and the person never sees it. This page has no session, so paste a token your host issued.',
+        )}
       </p>
       <form onSubmit={(event) => void submit(event)}>
         <div className="field">
-          <label htmlFor="token">Host token</label>
+          <label htmlFor="token">{t('Host token')}</label>
           <input
             ref={tokenField}
             id="token"
@@ -104,13 +106,13 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<O
           />
         </div>
         <p className="hint" id="token-hint">
-          {TOKEN_KEPT}
+          {t(TOKEN_KEPT)}
         </p>
         <button type="submit" className="primary">
-          Sign in
+          {t('Sign in')}
         </button>
         <p role="status" className="hint">
-          {asking ? 'Asking the server for your forms…' : ''}
+          {asking ? t('Asking the server for your forms…') : ''}
         </p>
       </form>
       {refusal === null ? null : (

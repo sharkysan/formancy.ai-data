@@ -40,8 +40,8 @@
   --lane-height: calc(100dvh - var(--above-lanes) - 0.75rem);
 }
 
-/* The choice of it, beside Sign out: a native select drawn as the page's
-   inputs are (controls.css). */
+/* The choice of it, beside Sign out, and the page's language (0241): a native
+   select drawn as the page's inputs are (controls.css). */
 .density {
   display: flex;
   align-items: center;
@@ -49,7 +49,8 @@
   gap: 0.5rem;
 }
 
-.density select {
+.density select,
+.language {
   min-width: 0;
   min-height: var(--control-height);
   padding: 0 0.5rem;
@@ -62,7 +63,8 @@
   font-weight: 400;
 }
 
-.density select:focus-visible {
+.density select:focus-visible,
+.language:focus-visible {
   outline: 2px solid var(--server);
   outline-offset: 2px;
   border-color: var(--client);

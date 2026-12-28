@@ -1,6 +1,6 @@
 import { fieldHeading } from '@formancy/data-client'
 import type { LinesColumn, LinesMap, LinesTarget, PublishedForm } from '@formancy/data-client'
-import { listed } from './grid-datasource.js'
+import { listed, t } from './say.js'
 
 /*
  * The mapping step of creating a form's records from a CSV file (0185):
@@ -29,7 +29,7 @@ import { listed } from './grid-datasource.js'
  *   per column, its choice's field, or Not written's.
  */
 
-/** The page's own last column, on a file of lines not created (lines-file.ts): never a field's, so choosing such a file again asks for no step. */
+/** The page's own last column, on a file of lines not created (lines-file.ts): never a field's, so choosing such a file again asks for no step; the same in every language, since the file is read back by it. */
 export const NOT_CREATED_HEADER = '(not created)'
 
 /** The choice that gives a column no field. */
@@ -59,8 +59,6 @@ export interface LinesMapping {
   columns: readonly MappedColumn[]
 }
 
-const NONE: LinesChoice = { id: '', label: NOT_WRITTEN, target: null }
-
 const idOf = (target: LinesTarget): string => `${target.holds}:${target.field}`
 
 /** Not written, then every field the person may write on create, in the form's order, by its heading: a lookup by its label and by its key. */
@@ -74,9 +72,11 @@ export function choicesOf(definition: Pick<PublishedForm, 'form' | 'writable'>):
         const target = { field: field.key, holds }
         return { id: idOf(target), label, target }
       }
-      return field.optionsSource === undefined ? [at('value', heading)] : [at('label', `${heading} (label)`), at('key', `${heading} (key)`)]
+      return field.optionsSource === undefined
+        ? [at('value', heading)]
+        : [at('label', t('{field} (label)', { field: heading })), at('key', t('{field} (key)', { field: heading }))]
     })
-  return [NONE, ...choices]
+  return [{ id: '', label: t(NOT_WRITTEN), target: null }, ...choices]
 }
 
 /** Each select's name: the header, told apart by its place where it is empty or repeated. */
@@ -84,9 +84,9 @@ function namesOf(headers: readonly string[]): string[] {
   const seen = new Map<string, number>()
   for (const header of headers) seen.set(header, (seen.get(header) ?? 0) + 1)
   return headers.map((header, index) => {
-    const place = `column ${String(index + 1)}`
-    if (header === '') return `Column ${String(index + 1)}`
-    return (seen.get(header) ?? 0) > 1 ? `${header} (${place})` : header
+    const place = index + 1
+    if (header === '') return t('Column {place}', { place })
+    return (seen.get(header) ?? 0) > 1 ? t('{header} (column {place})', { header, place }) : header
   })
 }
 
@@ -133,8 +133,8 @@ export function twice(mapping: LinesMapping): ReadonlyMap<number, string> {
     if (indexes.length < 2) continue
     const label = mapping.choices.find((choice) => choice.id === id)?.label ?? id
     for (const index of indexes) {
-      const others = indexes.filter((other) => other !== index).map((other) => `“${mapping.columns[other]?.name ?? ''}”`)
-      said.set(index, `${label} is chosen for ${listed(others)} too: choose it for one column.`)
+      const others = indexes.filter((other) => other !== index).map((other) => t('“{column}”', { column: mapping.columns[other]?.name ?? '' }))
+      said.set(index, t('{field} is chosen for {columns} too: choose it for one column.', { field: label, columns: listed(others) }))
     }
   }
   return new Map([...said].sort(([a], [b]) => a - b))

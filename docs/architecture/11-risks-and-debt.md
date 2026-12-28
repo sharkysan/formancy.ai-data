@@ -747,7 +747,13 @@ light room on every page here: the palette is upstream's, which has one. In
 it the rows kept on screen while the next are asked for are dimmed by a
 tenth, which is faint; the line above them says so in words.
 
-**The host page.** The server's sentences are English, and "Load the
+**The host page.** Its own words are English and German; the server's
+sentences are English in both, a form's labels are as published, and dates
+and numbers are written alike in both. Another language draws the workspace
+anew, which closes the open record, and whether the German is good German
+is held by review alone
+([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+"Load the
 saved record" discards the draft
 ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
 A lookup's list says that more rows match, never how many, and in a
@@ -880,8 +886,7 @@ hides is not heard, only what asks something showing its tab
 The list of forms keeps a letter's marks in Find a form, "zurich" finding
 no "Zürich", and matches an id too; its search narrows the groups and not
 the forms linked to the open one, so a form can be listed twice, and stays
-as typed after a form is chosen; its groups are ordered as English words
-whatever the reader's language; a linked form's name says the open
+as typed after a form is chosen; a linked form's name says the open
 form's title with ’s whatever it ends in; Down and Up move along it, Home,
 End and a letter do not; and on a window narrower than 80rem the box and
 the headings take room in the band above the form

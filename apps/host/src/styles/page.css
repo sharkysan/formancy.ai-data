@@ -37,7 +37,14 @@ main:where(:not(.sheet *, .grid-bench *)):focus {
 }
 
 .masthead {
+  position: relative;
   padding: 1.5rem;
+}
+
+/* At the head's end, where a page's language is looked for. */
+.masthead .language {
+  position: absolute;
+  inset: 0.75rem 0.75rem auto auto;
 }
 
 /* Signed in: a flat bar on the bench, 3.5rem (the data-dense header). The

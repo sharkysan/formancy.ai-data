@@ -4023,7 +4023,7 @@
       ]
     },
     "0144": {
-      "reviewed": "sha256:1ea80524658a82c622eef023d2d865f547fc3e36124c98556b6805ae5a8f2b87",
+      "reviewed": "sha256:0c06f01680d6b21ea7db99031320b990994c38bf519195ea405d71dcb0c49b38",
       "limitations": [
         {
           "area": "host",
@@ -4036,7 +4036,7 @@
         },
         {
           "area": "host",
-          "says": "The host page orders the groups as English words whatever the reader's language, and lists a group an administrator spells \"Forms\" last, with the forms in no group, under a heading \"Forms\" inside the list named Forms.",
+          "says": "The host page lists a group an administrator spells \"Forms\" last, with the forms in no group, under a heading \"Forms\" inside the list named Forms.",
           "heldBy": "apps/host/src/form-list.test.ts"
         },
         {
@@ -6659,6 +6659,25 @@
     "0240": {
       "reviewed": "sha256:d7c1b04cab4846f0792f81eb1fa37b1c47076863c1f5622d42c70da56871ad93",
       "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
+    },
+    "0241": {
+      "reviewed": "sha256:88e52b76ec385ea5f29edae26ad4d68b9a9a9a8e5b68ce9865fceaf11bef8d53",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page's own words are in English and German; in German a form's title and labels are as they were published, the server's refusals and the words of the typed filter are English, and dates and numbers are written as in English.",
+          "heldBy": "apps/host/src/spoken.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "Changing the host page's language closes the open record; a form with unsaved work is asked about first.",
+          "heldBy": "apps/host/src/language.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "The live demo is offered in English alone."
+        }
+      ]
     }
   }
 }

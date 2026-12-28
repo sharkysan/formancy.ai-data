@@ -13,12 +13,14 @@ import { paneEntry, useGuardContext, useRegistered } from './guard.js'
 import type { PaneEntry } from './guard.js'
 import { LastSaveContext, useListed } from './last-save-line.js'
 import type { Said } from './leave.js'
+import { openedSaid, startedSaid } from './opened-said.js'
 import { useOpening } from './opening.js'
 import { Pane } from './pane.js'
 import { renderersOf } from './panes.js'
 import type { RendererChoice } from './prefs.js'
 import { DELETE_COLUMN, RecordGrid } from './record-grid.js'
 import type { OpenHow, RecordGridHandle, RowAt } from './record-grid.js'
+import { t, tSaid } from './say.js'
 import { createSession } from './session.js'
 import type { SaveResult } from './session.js'
 import { useAfterRender } from './after-render.js'
@@ -157,7 +159,7 @@ export function ChildSection({
   const headingId = `${idBase}-${String(index)}-heading`
   const canCreate = menu.operations.includes('create') && definition.operations.includes('create')
   const waiting = parent.kind === 'new'
-  const waitingText = `${title} rows are listed once this ${parentNoun} is saved.`
+  const waitingText = t('{title} rows are listed once this {parent} is saved.', { title, parent: parentNoun })
 
   const sessions = useMemo(
     () =>
@@ -171,7 +173,7 @@ export function ChildSection({
       sessions.map((session) =>
         paneEntry(owner, session, (): Said => {
           const now = openRef.current
-          return now?.kind === 'record' ? [`${title} `, { record: now.token }] : [`New ${title}`]
+          return now?.kind === 'record' ? tSaid('{title} {record}', { title, record: { record: now.token } }) : tSaid('New {title}', { title })
         }),
       ),
     [sessions, owner, title],
@@ -226,8 +228,6 @@ export function ChildSection({
   })
   const { saving } = removal
 
-  const prefix = (discarded: boolean): Said => (discarded ? ['Discarded the unsaved changes. '] : [])
-
   // Its handle, for the levels below: a row they held gone, a save there to show.
   const register = levels?.register
   const listing = parent.kind === 'record' ? parent.token : null
@@ -268,7 +268,7 @@ export function ChildSection({
         opening.read(request, token, discarded, {
           opened: (now) => {
             setOpen({ kind: 'record', token })
-            setLine([...prefix(now.discarded), 'Opened ', { record: token }, '.'])
+            setLine(openedSaid(token, now.discarded))
             if (how === 'enter') onTab?.()
             after(() => {
               if (how === 'enter') detailHeading.current?.focus()
@@ -286,7 +286,7 @@ export function ChildSection({
   function deleteOpen(): void {
     const now = openRef.current
     if (now?.kind !== 'record') return
-    if (saving) setLine([SAVE_OUT])
+    if (saving) setLine([t(SAVE_OUT)])
     else removal.ask(detailTarget(title, now.token, removal.heard(now.token)))
   }
 
@@ -295,7 +295,7 @@ export function ChildSection({
     const now = openRef.current
     const target = rowTarget(title, row, now?.kind === 'record' ? { record: now.token, heard: removal.heard(now.token) } : null)
     if (target === null) return
-    if (target.open && saving) grid.current?.say([SAVE_OUT])
+    if (target.open && saving) grid.current?.say([t(SAVE_OUT)])
     else removal.ask(target)
   }
 
@@ -337,7 +337,7 @@ export function ChildSection({
         opening.replaced()
         for (const session of sessions) session.start({ [child.field]: parentToken })
         setOpen({ kind: 'new' })
-        setLine([...prefix(discarded), `A new ${title}, for ${parentNoun} `, { record: parentToken }, '.'])
+        setLine(startedSaid(title, parentNoun, parentToken, discarded))
         onTab?.()
         after(() => detailHeading.current?.focus())
       },
@@ -350,7 +350,7 @@ export function ChildSection({
     grid.current?.reload()
     opening.answered(result, from, (now) => {
       setOpen({ kind: 'record', token: now.token })
-      if (now.discarded) setLine([...prefix(true), 'Opened ', { record: now.token }, '.'])
+      if (now.discarded) setLine(openedSaid(now.token, true))
     })
   }
 
@@ -369,7 +369,7 @@ export function ChildSection({
             aria-describedby={waiting ? `${headingId}-waiting` : undefined}
             onClick={startNew}
           >
-            New {title}
+            {t('New {title}', { title })}
           </button>
         ) : null}
         {parent.kind === 'record' ? (
@@ -388,7 +388,7 @@ export function ChildSection({
       ) : (
         <>
           <p className="child-sub">
-            <Words said={[`For ${parentNoun} `, { record: parent.token }]} />
+            <Words said={tSaid('For {parent} {record}', { parent: parentNoun, record: { record: parent.token } })} />
           </p>
           <HeaderFilterContext.Provider value={headerFilters}>
             <RecordGrid
@@ -464,7 +464,7 @@ export function ChildSection({
         <div className="child-detail" hidden={drill !== undefined}>
           <div className="title-row">
             <h5 id={`${headingId}-detail`} className="child-detail-heading" tabIndex={-1} ref={detailHeading}>
-              <Words said={open.kind === 'record' ? [`${title} `, { record: open.token }] : [`New ${title}`]} />
+              <Words said={open.kind === 'record' ? tSaid('{title} {record}', { title, record: { record: open.token } }) : tSaid('New {title}', { title })} />
             </h5>
             {canDelete && open.kind === 'record' ? (
               <button
@@ -475,12 +475,12 @@ export function ChildSection({
                 aria-describedby={saving ? `${headingId}-delete-waits` : undefined}
                 onClick={deleteOpen}
               >
-                Delete {title}
+                {t('Delete {title}', { title })}
               </button>
             ) : null}
             {saving ? (
               <span id={`${headingId}-delete-waits`} hidden>
-                {SAVE_OUT}
+                {t(SAVE_OUT)}
               </span>
             ) : null}
           </div>
@@ -499,7 +499,7 @@ export function ChildSection({
                   key={session.renderer}
                   session={session}
                   owner={owner}
-                  title={open.kind === 'record' ? `${title} ${recordKey(open.token)}` : `New ${title}`}
+                  title={open.kind === 'record' ? t('{title} {record}', { title, record: recordKey(open.token) }) : t('New {title}', { title })}
                   level={6}
                   idBase={owner}
                   namedBy={`${headingId}-detail`}

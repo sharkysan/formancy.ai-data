@@ -4,6 +4,7 @@ import { linkWords } from './form-list.js'
 import type { LinkedForm } from './form-list.js'
 import { FormLink } from './form-link.js'
 import type { FormLinking } from './form-link.js'
+import { t } from './say.js'
 
 /** The forms linked to the open one (`linkedForms`), under its title. */
 export interface Linked {
@@ -54,7 +55,7 @@ export function LinkedForms({ linked, ...linking }: FormLinking & { linked: Link
   return (
     <div className="forms-group forms-linked">
       <h3 className="eyebrow forms-group-heading" id={heading}>
-        Linked to {linked.title}
+        {t('Linked to {title}', { title: linked.title })}
       </h3>
       <ul className="forms-list" aria-labelledby={heading}>
         {linked.forms.map((form) => (

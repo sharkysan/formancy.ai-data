@@ -1,5 +1,6 @@
 import type { PublishedForm } from '@formancy/data-client'
 import { headingOf } from './heading.js'
+import { t } from './say.js'
 
 /**
  * What a tree of a form's records (0110) says of a level that holds no
@@ -9,5 +10,6 @@ import { headingOf } from './heading.js'
  */
 export function emptyLevelLine(definition: PublishedForm, field: string, under: string | null): string {
   const heading = headingOf(definition, field)
-  return under === null ? `No records have no ${heading}.` : `No records name ${under} as their ${heading}.`
+  if (under === null) return t('No records have no {field}.', { field: heading })
+  return t('No records name {record} as their {field}.', { record: under, field: heading })
 }

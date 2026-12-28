@@ -4,6 +4,7 @@ import { CHOICES } from './panes.js'
 import { browserStorage, readDemo, writeDemo } from './prefs.js'
 import type { RendererChoice } from './prefs.js'
 import { RecordBar } from './record-bar.js'
+import { t } from './say.js'
 import { Segmented } from './segmented.js'
 
 /**
@@ -43,10 +44,10 @@ export function DemoTools({
         <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
           <path d={open ? 'M2 4l4 4 4-4' : 'M4 2l4 4-4 4'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        For the demo
+        {t('For the demo')}
       </button>
       <div id="demo-panel" className="demo-panel" hidden={!open}>
-        <Segmented legend="Renderer" name={`renderer-${formId}`} className="renderer" options={CHOICES} value={renderer} onChange={onRenderer} />
+        <Segmented legend={t('Renderer')} name={`renderer-${formId}`} className="renderer" options={CHOICES} value={renderer} onChange={onRenderer} />
         <RecordBar refusal={refusal} loadRef={loadRef} onLoad={onLoad} />
       </div>
     </div>

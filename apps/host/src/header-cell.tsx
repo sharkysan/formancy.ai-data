@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'r
 import type { ReactElement } from 'react'
 import type { IHeaderParams, SuppressHeaderKeyboardEventParams } from 'ag-grid-community'
 import { HeaderFilterContext } from './header-filter.js'
+import { t } from './say.js'
 
 /*
  * The inside of a filterable column's header (0205): the column's name and
@@ -59,7 +60,7 @@ export function HeaderCell({ displayName, column, eGridHeader }: Pick<IHeaderPar
     funnel?.addEventListener('touchstart', keep, { passive: true })
     return () => funnel?.removeEventListener('touchstart', keep)
   }, [])
-  const name = `Filter ${displayName}`
+  const name = t('Filter {column}', { column: displayName })
   return (
     <span style={LOOK.inside}>
       <span>{displayName}</span>
@@ -68,7 +69,7 @@ export function HeaderCell({ displayName, column, eGridHeader }: Pick<IHeaderPar
         ref={button}
         tabIndex={-1}
         title={name}
-        aria-label={filtered ? `${name}, filtered` : name}
+        aria-label={filtered ? t('Filter {column}, filtered', { column: displayName }) : name}
         aria-haspopup="dialog"
         aria-expanded={open}
         style={{

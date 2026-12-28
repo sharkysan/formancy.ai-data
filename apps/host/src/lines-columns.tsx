@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { twice } from './lines-mapping.js'
 import { CHECK_LINES, DO_NOT_IMPORT } from './lines-said.js'
+import { t } from './say.js'
 import type { Lines } from './use-lines.js'
 
 /*
@@ -70,10 +71,10 @@ export function LinesColumns({ lines, idBase }: { lines: Lines; idBase: string }
       </div>
       <div className="notice-actions">
         <button type="button" className="primary" onClick={check}>
-          {CHECK_LINES}
+          {t(CHECK_LINES)}
         </button>
         <button type="button" className="button" onClick={lines.close}>
-          {DO_NOT_IMPORT}
+          {t(DO_NOT_IMPORT)}
         </button>
       </div>
     </>

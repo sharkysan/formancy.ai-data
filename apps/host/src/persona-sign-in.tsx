@@ -3,6 +3,8 @@ import type { ReactElement } from 'react'
 import { createDataClient } from '@formancy/data-client'
 import { Ring } from './ring.js'
 import type { DemoSession, PersonaCard, SessionIndex } from './demo.js'
+import type { Text } from './say.js'
+import { t, tNodes } from './say.js'
 import type { SignedIn } from './sign-in.js'
 
 /** Where the source is, which the page says because formancy.ai/data/demo/ is reached without the README (0070), as the examples page does (0069). */
@@ -25,11 +27,11 @@ const FULL = 'demo-full'
 
 type Asking = 'people' | 'starting' | 'forms' | null
 
-const ASKING: Readonly<Record<Exclude<Asking, null>, string>> = {
+const ASKING = {
   people: 'Asking the demo who you may sign in as…',
   starting: STARTING,
   forms: 'Asking your server for your forms…',
-}
+} as const satisfies Readonly<Record<Exclude<Asking, null>, Text>>
 
 /**
  * Signing in to the live demo (0070): the people the demo's Worker lists,
@@ -147,13 +149,14 @@ export function PersonaSignIn({
   return (
     <section className="card signin" aria-labelledby="signin-heading">
       <h2 id="signin-heading" className="card-heading">
-        Sign in
+        {t('Sign in')}
       </h2>
       {index === null ? null : (
         <p className="lede">
-          Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work in.
-          They stop {index.idleMinutes} minutes after your last request, and {index.serverMinutes} minutes after they started at the latest, and everything you
-          changed goes with them.
+          {t(
+            'Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work in. They stop {idle} minutes after your last request, and {most} minutes after they started at the latest, and everything you changed goes with them.',
+            { idle: index.idleMinutes, most: index.serverMinutes },
+          )}
         </p>
       )}
       {/* Above the people: under them and the small print it was off the screen it answers. */}
@@ -161,7 +164,7 @@ export function PersonaSignIn({
         {/* Seen in the pressed person's own row while a sign-in is under way (0231), and heard from here. */}
         <p role="status" className={asking === null || asking === 'people' ? 'hint' : 'unseen'}>
           {asking === 'people' ? <Ring /> : null}
-          {asking === null ? (freed && !waiting ? FREE : '') : ASKING[asking]}
+          {asking === null ? (freed && !waiting ? t(FREE) : '') : t(ASKING[asking])}
         </p>
         {refusal === null ? null : (
           <p role="alert" className="problem-box">
@@ -175,11 +178,11 @@ export function PersonaSignIn({
           <div aria-live="polite">
             {full === null ? null : (
               <p className="problem-box" id="demo-full">
-                {full} {WAITS}
+                {full} {t(WAITS)}
               </p>
             )}
           </div>
-          <ul className="personas" aria-label="People">
+          <ul className="personas" aria-label={t('People')}>
             {index.personas.map((persona, at) => {
               const under = asking !== null && pressed === persona.id
               return (
@@ -193,7 +196,8 @@ export function PersonaSignIn({
                     aria-describedby={waiting ? `demo-full persona-${persona.id}` : `persona-${persona.id}`}
                     onClick={() => void signInAs(persona)}
                   >
-                    {under ? <Ring /> : null}Sign in as {persona.name}
+                    {under ? <Ring /> : null}
+                    {t('Sign in as {name}', { name: persona.name })}
                   </button>
                   <div className="person-said">
                     <p className="hint" id={`persona-${persona.id}`} data-over={under ? '' : undefined}>
@@ -201,7 +205,7 @@ export function PersonaSignIn({
                     </p>
                     {under ? (
                       <p className="hint" aria-hidden="true">
-                        {ASKING[asking]}
+                        {t(ASKING[asking])}
                       </p>
                     ) : null}
                   </div>
@@ -210,17 +214,18 @@ export function PersonaSignIn({
             })}
           </ul>
           <p className="hint">
-            One cookie holds a random name for your server and nothing else. Whoever holds it can sign in to your server, so it goes only to this demo&rsquo;s
-            own addresses, no script can read it, and your browser keeps it no longer than its session. The token for the person you choose is held in this
-            tab&rsquo;s memory and sent only in the Authorization header; reloading the page signs you out, and your server keeps your changes until it stops.
+            {t(
+              'One cookie holds a random name for your server and nothing else. Whoever holds it can sign in to your server, so it goes only to this demo’s own addresses, no script can read it, and your browser keeps it no longer than its session. The token for the person you choose is held in this tab’s memory and sent only in the Authorization header; reloading the page signs you out, and your server keeps your changes until it stops.',
+            )}
           </p>
           <p className="hint">
-            Each internet connection can run {index.connectionServers} demo servers at once. To count them, the demo keeps a code made from your IP address and
-            deletes it a little over an hour after your server starts at the latest. It never stores the address itself, but whoever runs the demo could work it
-            out from the code until then.
+            {t(
+              'Each internet connection can run {n} demo servers at once. To count them, the demo keeps a code made from your IP address and deletes it a little over an hour after your server starts at the latest. It never stores the address itself, but whoever runs the demo could work it out from the code until then.',
+              { n: index.connectionServers },
+            )}
           </p>
           <p className="standing">
-            Formancy Data is source-available: <a href={REPOSITORY}>sharkysan/formancy.ai-data</a> on GitHub.
+            {tNodes('Formancy Data is source-available: {repository} on GitHub.', { repository: <a href={REPOSITORY}>sharkysan/formancy.ai-data</a> })}
           </p>
         </>
       )}

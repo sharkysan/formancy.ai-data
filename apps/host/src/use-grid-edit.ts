@@ -17,6 +17,7 @@ import type { Said } from './leave.js'
 import { focusField, hearSaves, reachOf } from './pane-reach.js'
 import type { SaveFrom } from './pane-reach.js'
 import { renderersOf } from './panes.js'
+import { t, tSaid } from './say.js'
 import type { SaveResult, Session } from './session.js'
 
 /*
@@ -288,7 +289,10 @@ function createGridEdit(
     if (open === null) return
     pending = then === undefined ? null : { ...formAt(open), go: then, asks: now().asks() }
     setState({ kind: 'saving' })
-    tell(open.token === null ? ['Creating the new record…'] : [`Saving ${now().title} `, { record: open.token }, '…'], 'pending')
+    tell(
+      open.token === null ? [t('Creating the new record…')] : tSaid('Saving {title} {record}…', { title: now().title, record: { record: open.token } }),
+      'pending',
+    )
     const reach = reachOf(open.session)
     if (reach !== undefined) {
       // The pane tells `heard` its answer, as it tells every save it answers.
@@ -401,14 +405,17 @@ function createGridEdit(
           if (node?.data === undefined) return
           const read = opened()
           if (read !== null && read.session.state().version !== listed)
-            tell([`Opened ${now().title} `, { record: token }, ' as it is stored now: it changed since this page listed it.'], 'pending')
+            tell(
+              tSaid('Opened {title} {record} as it is stored now: it changed since this page listed it.', { title: now().title, record: { record: token } }),
+              'pending',
+            )
           start(node.data, colId, placeOf(node))
         }),
       )
       return
     }
     if (stateNow().kind === 'saving' || open.session.isSaving()) {
-      tell([SAVE_WAITED])
+      tell([t(SAVE_WAITED)])
       return
     }
     const held = open.session.held()
@@ -466,7 +473,7 @@ function createGridEdit(
     if (id === reached) return
     reached = id
     if (data === undefined || !person) return
-    tell(data.record === null ? [NEW_ROW_SAID] : createdSaid(now().title, data.record), 'pending')
+    tell(data.record === null ? [t(NEW_ROW_SAID)] : createdSaid(now().title, data.record), 'pending')
   }
 
   return {
@@ -519,7 +526,9 @@ function createGridEdit(
     },
     nameOf(field) {
       const token = opened()?.token ?? null
-      return `${labelOf(field)}, ${token === null ? 'new record' : `${now().title} ${recordKey(token)}`}`
+      return token === null
+        ? t('{field}, new record', { field: labelOf(field) })
+        : t('{field}, {title} {record}', { field: labelOf(field), title: now().title, record: recordKey(token) })
     },
     put,
     closed(field) {

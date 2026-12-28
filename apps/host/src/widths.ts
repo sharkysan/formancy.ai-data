@@ -1,5 +1,6 @@
 import type { GridColumn } from './grid-datasource.js'
 import { ROOM_GRID } from './grid-theme.js'
+import { t } from './say.js'
 
 /*
  * A grid column's width as a person sets it (0151), as data: the widths a
@@ -165,8 +166,8 @@ export function stepWidth(now: Measured, by: -1 | 1): number {
 
 /** What the Columns panel says of a press: the width set, an end reached, or the column sized to its content again. */
 export function widthSaid(label: string, width: number, how: 'set' | 'widest' | 'narrowest' | 'fitted'): string {
-  if (how === 'fitted') return `${label} is sized to its content.`
-  if (how === 'widest') return `${label} is as wide as a column goes: ${String(width)} pixels.`
-  if (how === 'narrowest') return `${label} is as narrow as its header lets it be: ${String(width)} pixels.`
-  return `${label} is ${String(width)} pixels wide.`
+  if (how === 'fitted') return t('{column} is sized to its content.', { column: label })
+  if (how === 'widest') return t('{column} is as wide as a column goes: {width} pixels.', { column: label, width })
+  if (how === 'narrowest') return t('{column} is as narrow as its header lets it be: {width} pixels.', { column: label, width })
+  return t('{column} is {width} pixels wide.', { column: label, width })
 }

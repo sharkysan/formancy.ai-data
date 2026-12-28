@@ -3,7 +3,7 @@ import type { PublishedForm, Reconciliation, Refusal, SaveBody } from '@formancy
 import { headingOf } from './heading.js'
 import type { Said } from './leave.js'
 import { labelOf, stateOf } from './moves.js'
-import { inSentence } from './state-step.js'
+import { inSentence, t, tCount, tSaid } from './say.js'
 import { DECLINED_BY } from './words.js'
 
 /*
@@ -76,12 +76,12 @@ export function answersBack(
   after: Answers,
 ): Record<string, unknown> | string {
   const { readable, moves, versions } = definition
-  if (versions !== null && (after[versions.to] ?? null) !== null) return 'A version that has ended cannot be put back.'
+  if (versions !== null && (after[versions.to] ?? null) !== null) return t('A version that has ended cannot be put back.')
   const back: Record<string, unknown> = {}
   for (const key of changedKeys(definition, before, after)) {
-    if (!readable.includes(key)) return `You may not read ${headingOf(definition, key)}, so it cannot be put back.`
+    if (!readable.includes(key)) return t('You may not read {field}, so it cannot be put back.', { field: headingOf(definition, key) })
     if (moves?.field === key && !movesBack(moves, before, after))
-      return `You cannot move it back from ${inSentence(labelOf(moves, stateOf(moves, after) ?? ''))}.`
+      return t('You cannot move it back from {state}.', { state: inSentence(labelOf(moves, stateOf(moves, after) ?? '')) })
     back[key] = before[key] ?? null
   }
   return back
@@ -91,7 +91,7 @@ export function answersBack(
 export function takesBack(definition: Parameters<typeof answersBack>[0], { before, after, rows }: SavedChange): TakesBack | string | null {
   const answers = answersBack(definition, before, after)
   if (typeof answers === 'string') return answers
-  if (rows === null) return ROWS_STAY
+  if (rows === null) return t(ROWS_STAY)
   return Object.keys(answers).length === 0 && rows.length === 0 ? null : { answers, rows }
 }
 
@@ -105,7 +105,7 @@ export interface Named {
 /** What the person changed with `change`, in the form's own words: each field by its heading, in the form's order, and the rows saved with the record. A field they may write and did not, which the database changed with the save -- a total its lines add up to -- goes back with the rest and is no doing of theirs to name. */
 export function changedIn(definition: Pick<PublishedForm, 'form' | 'writable'>, { before, sent, after, rows }: SavedChange): string[] {
   const theirs = changedKeys(definition, before, after).filter((key) => !same(before[key], sent[key]))
-  return [...theirs.map((key) => headingOf(definition, key)), ...(rows?.length === 0 ? [] : ['its rows'])]
+  return [...theirs.map((key) => headingOf(definition, key)), ...(rows?.length === 0 ? [] : [t('its rows')])]
 }
 
 /** The most fields the line names: past them it says how many more there are, so that it stays a line. */
@@ -113,16 +113,24 @@ const NAMED = 2
 
 /** "Order 63 (Order date, Notes)": two saves of one record are told apart by what they changed. */
 function namedSaid({ noun, record, what }: Named): Said {
+  if (what.length === 0) return tSaid('{title} {record}', { title: noun, record: { record } })
   const more = what.length - NAMED
-  const named = `${what.slice(0, NAMED).join(', ')}${more > 0 ? ` and ${String(more)} more` : ''}`
-  return [`${noun} `, { record }, ...(named === '' ? [] : [` (${named})`])]
+  const named = what.slice(0, NAMED).join(', ')
+  const fields = more > 0 ? tCount(more, '{fields} and {n} more|one', '{fields} and {n} more', { fields: named }) : named
+  return tSaid('{title} {record} ({fields})', { title: noun, record: { record }, fields })
 }
 
 /** What the line says of a save, and of why it offers no Undo where it offers none. */
-export const savedSaid = (saved: Named, stays: string | null): Said => ['Saved ', ...namedSaid(saved), stays === null ? '.' : `. ${stays}`]
+export const savedSaid = (saved: Named, stays: string | null): Said => [
+  ...tSaid('Saved {record}.', { record: namedSaid(saved) }),
+  ...(stays === null ? [] : [` ${stays}`]),
+]
 
 /** What it says once the save is taken back: what went back, since another record may be open by then. */
-export const takenBackSaid = (saved: Named, typed: boolean): Said => ['Taken back: ', ...namedSaid(saved), typed ? `. ${TYPED_SINCE}` : '.']
+export const takenBackSaid = (saved: Named, typed: boolean): Said => [
+  ...tSaid('Taken back: {record}.', { record: namedSaid(saved) }),
+  ...(typed ? [` ${t(TYPED_SINCE)}`] : []),
+]
 
 /** While the Undo is out. */
 export const TAKING_BACK = 'Taking it back…'
@@ -154,14 +162,18 @@ export const UNDO_WAITS = 'Undo waits for the answer to what was sent last.'
  * server's, at each field it names, or the deployment's own (0156).
  */
 export function refusedSaid(definition: PublishedForm, refusal: Refusal): string {
-  if (refusal.status === 409 && refusal.code === 'stale') return CHANGED_SINCE
-  const problems = Object.entries(fieldProblems(refusal)).map(([field, said]) => `${headingOf(definition, field)}: ${said.join(' ')}`)
+  if (refusal.status === 409 && refusal.code === 'stale') return t(CHANGED_SINCE)
+  const problems = Object.entries(fieldProblems(refusal)).map(([field, said]) =>
+    t('{field}: {problems}', { field: headingOf(definition, field), problems: said.join(' ') }),
+  )
   const why = problems.length === 0 ? refusal.message : problems.join(' ')
-  return `Not taken back. ${why}${refusal.code === 'declined' ? ` ${DECLINED_BY}` : ''}`
+  return `${t('Not taken back.')} ${why}${refusal.code === 'declined' ? ` ${t(DECLINED_BY)}` : ''}`
 }
 
 /** What a check of a lost Undo found, in words: only what the read showed, as a save's check says (unknown-notice.tsx). */
 export function checkedSaid(found: Reconciliation): string {
-  if (!found.ok) return `It could not be checked: ${found.message} Whether it was taken back is still unknown.`
-  return found.state === 'unchanged' ? 'Not in the record yet. You can press Undo again.' : 'The record has changed since, by this Undo or by someone else.'
+  if (!found.ok) return t('It could not be checked: {why} Whether it was taken back is still unknown.', { why: found.message })
+  return found.state === 'unchanged'
+    ? t('Not in the record yet. You can press Undo again.')
+    : t('The record has changed since, by this Undo or by someone else.')
 }

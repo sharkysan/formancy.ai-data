@@ -10,6 +10,7 @@ import type { PinnedRows } from './grid-rows.js'
 import type { Said } from './leave.js'
 import { reachOf } from './pane-reach.js'
 import type { SaveFrom } from './pane-reach.js'
+import { t } from './say.js'
 import type { SaveResult, Session } from './session.js'
 import { DECLINED_BY } from './words.js'
 
@@ -65,7 +66,7 @@ export interface Answering {
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 const told = (edit: Answering, result: SaveResult, open: OpenRecord, fresh = false): Said =>
-  outcomeSaid(result, { noun: edit.options().title, token: open.token ?? '', declinedBy: DECLINED_BY, fresh }).said
+  outcomeSaid(result, { noun: edit.options().title, token: open.token ?? '', declinedBy: t(DECLINED_BY), fresh }).said
 
 /** `data` in the row `node` is: a row of the page's in place, a pinned one in what is pinned. */
 function put(edit: Answering, node: IRowNode<GridRow>, data: GridRow): void {
@@ -137,12 +138,12 @@ function invalid(edit: Answering, open: OpenRecord, result: SaveResult | null): 
   const shown = engine.visibleErrors().map((each) => each.path)
   const wrong = shown.length > 0 ? shown : engine.fieldPaths().filter((path) => engine.getFieldSnapshot(parsePath(path)).errors.length > 0)
   if (wrong.length === 0) {
-    edit.tell(result === null ? ['Not saved.'] : told(edit, result, open))
+    edit.tell(result === null ? [t('Not saved.')] : told(edit, result, open))
     return
   }
   const first = edit.cellsOf(node?.data).find((field) => wrong.includes(field)) ?? null
   const rest = wrong.filter((field) => field !== first).map((field) => edit.labelOf(field))
-  const declined = result?.kind === 'invalid' && result.declined === true ? ` ${DECLINED_BY}` : ''
+  const declined = result?.kind === 'invalid' && result.declined === true ? ` ${t(DECLINED_BY)}` : ''
   edit.tell([`${invalidSaid(first === null ? null : edit.labelOf(first), rest)}${declined}`])
   // After the render that draws the problems, whose summary in the form takes the keyboard as it does on a Save there.
   if (first !== null) edit.options().after(() => edit.begin(first))

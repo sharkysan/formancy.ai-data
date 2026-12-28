@@ -733,7 +733,11 @@ of leaving a form, which holds a request that would drop nothing but saves out
 until they are answered
 ([0223](../decisions/0223-a-request-made-while-a-save-is-out-waits-for-its-answer-and-is-asked-about-only-where-something-would-be-lost.md)), and `src/words.tsx` draws every sentence of the page's,
 a record in it by its key
-([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `src/delete-flow.ts` and `src/deletion.ts` a delete
+([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `src/say.ts` puts each into
+the language `src/language.ts` holds, from English where it is said and from
+`src/german/`, a file for each part of the page
+([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md));
+`src/delete-flow.ts` and `src/deletion.ts` a delete
 confirmed in place, asked for by the detail's Delete record or by a
 row's Delete in the grid (`src/delete-column.tsx`)
 ([0053](../decisions/0053-a-host-deletes-a-record-from-its-detail-or-its-row-after-a-confirmation-in-place.md));

@@ -418,6 +418,8 @@ Stated because an unstated non-goal reads as an oversight:
 - **Localised server sentences.** The server answers in English with a
   stable code; a host that shows another language maps the codes
   ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
+  The host page's own words are in English and German
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)), and it shows the server's as they come.
 - **A manual accessibility audit.** Automated checking in jsdom and in three
   browsers is a floor; nothing in this repository records a run of the apps
   with assistive technology, and nothing here claims more.

@@ -1,8 +1,10 @@
 import { useId } from 'react'
 import type { ReactElement } from 'react'
+import { NO_GROUP } from './form-list.js'
 import type { FormList } from './form-list.js'
 import { FormLink } from './form-link.js'
 import type { FormLinking } from './form-link.js'
+import { t } from './say.js'
 
 /**
  * The forms under their groups (0143, 0144), as `formList` drew them for
@@ -20,7 +22,7 @@ export function FormGroups({ list, ...linking }: FormLinking & { list: FormList 
           <div className="forms-group" key={group.heading}>
             {list.headed ? (
               <h3 className="eyebrow forms-group-heading" id={heading}>
-                {group.heading}
+                {group.heading === NO_GROUP ? t(NO_GROUP) : group.heading}
               </h3>
             ) : null}
             <ul className="forms-list" aria-labelledby={list.headed ? heading : undefined}>

@@ -280,8 +280,7 @@ costs: every menu reads and validates every published form; a form it
 names can be 409 `drift` when opened, since only opening asks the database
 (0045); a form whose presentation names no group moves with the words a
 release gives its schema (0143); the host's list keeps a letter's marks
-in Find a form, "zurich" finding no "Zürich", and orders its groups as
-English words whatever the reader's language (0144); a layout kept in a
+in Find a form, "zurich" finding no "Zürich" (0144); a layout kept in a
 viewer's browser is the last viewer's on a shared machine, and Stacked's
 limits are worked out from the stylesheets' heights, not measured (0145);
 a host with no

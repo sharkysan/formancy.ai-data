@@ -7,10 +7,12 @@ import type { ChildForm, ParentOpen } from './children.js'
 import { paneEntry, useGuardContext, useRegistered } from './guard.js'
 import type { PaneEntry } from './guard.js'
 import type { Said } from './leave.js'
+import { startedSaid } from './opened-said.js'
 import { useOpening } from './opening.js'
 import { Pane } from './pane.js'
 import { renderersOf } from './panes.js'
 import type { RendererChoice } from './prefs.js'
+import { t, tSaid } from './say.js'
 import { createSession } from './session.js'
 import type { SaveResult } from './session.js'
 import { Words } from './words.js'
@@ -87,7 +89,7 @@ export function OneChild({
       sessions.map((session) =>
         paneEntry(owner, session, (): Said => {
           const now = heldRef.current
-          return now?.kind === 'record' ? [`${title} `, { record: now.token }] : [`New ${title}`]
+          return now?.kind === 'record' ? tSaid('{title} {record}', { title, record: { record: now.token } }) : tSaid('New {title}', { title })
         }),
       ),
     [sessions, owner, title],
@@ -130,7 +132,7 @@ export function OneChild({
         opening.replaced()
         for (const session of sessions) session.start({ [child.field]: parentToken })
         setHeld({ kind: 'new' })
-        setLine([...(discarded ? ['Discarded the unsaved changes. '] : []), `A new ${title}, for ${parentNoun} `, { record: parentToken }, '.'])
+        setLine(startedSaid(title, parentNoun, parentToken, discarded))
         onTab?.()
         after(() => detailHeading.current?.focus())
       },
@@ -143,21 +145,21 @@ export function OneChild({
     opening.answered(result, from, (now) => {
       setHeld({ kind: 'record', token: now.token })
       setFinding({ kind: 'found' })
-      setLine(['Created ', { record: now.token }, '.'])
+      setLine(tSaid('Created {record}.', { record: { record: now.token } }))
     })
   }
 
   const said: string =
     finding.kind === 'waiting'
-      ? `${title} is added once this ${parentNoun} is saved.`
+      ? t('{title} is added once this {parent} is saved.', { title, parent: parentNoun })
       : finding.kind === 'asking'
-        ? `Loading ${title}.`
+        ? t('Loading {title}.', { title })
         : finding.kind === 'refused'
           ? finding.message
           : finding.kind === 'none' && held === null
             ? canCreate
-              ? `This ${parentNoun} has no ${title} yet.`
-              : `This ${parentNoun} has no ${title}.`
+              ? t('This {parent} has no {title} yet.', { parent: parentNoun, title })
+              : t('This {parent} has no {title}.', { parent: parentNoun, title })
             : ''
 
   return (
@@ -168,7 +170,7 @@ export function OneChild({
         </h4>
         {canCreate && finding.kind === 'none' && held === null ? (
           <button type="button" className="button" ref={addButton} onClick={startNew}>
-            Add {title}
+            {t('Add {title}', { title })}
           </button>
         ) : null}
       </div>
@@ -181,7 +183,7 @@ export function OneChild({
         <div className="child-detail">
           <div className="title-row">
             <h5 id={`${headingId}-detail`} className="child-detail-heading" tabIndex={-1} ref={detailHeading}>
-              <Words said={held.kind === 'record' ? [`${title} `, { record: held.token }] : [`New ${title}`]} />
+              <Words said={held.kind === 'record' ? tSaid('{title} {record}', { title, record: { record: held.token } }) : tSaid('New {title}', { title })} />
             </h5>
           </div>
           <p role="status" className="status quiet-line">
@@ -195,7 +197,7 @@ export function OneChild({
                   key={session.renderer}
                   session={session}
                   owner={owner}
-                  title={held.kind === 'record' ? `${title} ${recordKey(held.token)}` : `New ${title}`}
+                  title={held.kind === 'record' ? t('{title} {record}', { title, record: recordKey(held.token) }) : t('New {title}', { title })}
                   level={6}
                   idBase={owner}
                   namedBy={`${headingId}-detail`}

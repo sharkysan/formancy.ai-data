@@ -4,6 +4,7 @@ import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import type { ChosenRows } from './chosen-rows.js'
 import type { GridRow } from './grid-datasource.js'
 import { CONTROL_CELL } from './grid-theme.js'
+import { t } from './say.js'
 import { headerFloor } from './widths.js'
 
 /*
@@ -71,7 +72,7 @@ function ChooseCell(params: ICellRendererParams<GridRow> & { choice: ChosenRows 
         tabIndex={-1}
         ref={box}
         style={BOX_LOOK}
-        aria-label={`Choose ${choice.name(token)}`}
+        aria-label={t('Choose {record}', { record: choice.name(token) })}
         title={mark}
         checked={chosen}
         onChange={() => choice.toggle(row)}
@@ -82,11 +83,12 @@ function ChooseCell(params: ICellRendererParams<GridRow> & { choice: ChosenRows 
 
 /** The column, first, so the boxes are where a person looks for them; Tab into the grid still lands on the open row's first field (grid-keys.ts). */
 export function chooseColumn(choice: ChosenRows): ColDef<GridRow> {
+  const heading = t(CHOOSE_HEADING)
   return {
     colId: CHOOSE_COLUMN,
-    headerName: CHOOSE_HEADING,
+    headerName: heading,
     sortable: false,
-    minWidth: headerFloor(CHOOSE_HEADING, false),
+    minWidth: headerFloor(heading, false),
     maxWidth: 120,
     cellRenderer: ChooseCell,
     cellRendererParams: { choice },

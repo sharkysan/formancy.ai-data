@@ -1,5 +1,5 @@
 import type { ReactElement, RefObject } from 'react'
-import { listed } from './grid-datasource.js'
+import { listed, t } from './say.js'
 import type { TypedSearch } from './use-typed-search.js'
 
 /**
@@ -29,21 +29,21 @@ export function RecordsSearch({
     <div className="search-block">
       <form
         role="search"
-        aria-label="Search records"
+        aria-label={t('Search records')}
         className="search"
         onSubmit={(event) => {
           event.preventDefault()
           box.submit()
         }}
       >
-        <label htmlFor="search">Search</label>
+        <label htmlFor="search">{t('Search')}</label>
         <input
           id="search"
           type="text"
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="search"
-          placeholder={phone ? 'Search' : undefined}
+          placeholder={phone ? t('Search') : undefined}
           aria-describedby="search-hint"
           ref={searchRef}
           value={box.typed}
@@ -51,7 +51,7 @@ export function RecordsSearch({
         />
       </form>
       <p className={bar ? 'unseen' : 'hint search-hint'} id="search-hint">
-        Looks in {listed(searchable)}.
+        {t('Looks in {fields}.', { fields: listed(searchable) })}
       </p>
     </div>
   )

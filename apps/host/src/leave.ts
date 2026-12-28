@@ -1,3 +1,5 @@
+import type { Text } from './say.js'
+import { t, tSaid } from './say.js'
 import type { Renderer } from './session.js'
 
 /*
@@ -9,7 +11,7 @@ import type { Renderer } from './session.js'
  * | Request                                                        | Discards                                 |
  * |----------------------------------------------------------------|------------------------------------------|
  * | another record row; New record; Load; Duplicate record; Close  | the record's panes and every child's     |
- * | another form; Back or Forward; Sign out                        | those, and the records grid's deletion   |
+ * | another form; Back or Forward; Sign out; another language      | those, and the records grid's deletion   |
  * | another child row; New <child>                                 | that child's panes                       |
  * | a record created in one of the record's panes                  | the record's other panes and every       |
  * |                                                                | child's but its rows saved with it       |
@@ -56,7 +58,7 @@ export type Work =
   'changed' | 'saving' | 'unknown' | 'deleting' | 'delete-unknown' | 'running' | 'run-unknown' | 'changing' | 'change-unknown' | 'creating' | 'create-unknown'
 
 /** Each kind of work, as the notice says it after a pane's name. */
-export const WORK: Readonly<Record<Work, string>> = {
+export const WORK = {
   changed: 'changes that are not saved.',
   saving: 'a save the server has not answered yet.',
   unknown: 'a save that may have been stored, not yet checked.',
@@ -68,7 +70,7 @@ export const WORK: Readonly<Record<Work, string>> = {
   'change-unknown': 'a change that may have been made, not yet checked.',
   creating: 'a page of lines the server has not answered yet.',
   'create-unknown': 'lines that may have been created, not yet checked.',
-}
+} as const satisfies Readonly<Record<Work, Text>>
 
 /** How a renderer is written for a person. */
 export const RENDERER_NAMES: Readonly<Record<Renderer, string>> = { react: 'React', angular: 'Angular' }
@@ -79,11 +81,29 @@ export const RENDERER_NAMES: Readonly<Record<Renderer, string>> = { react: 'Reac
  */
 export type Said = ReadonlyArray<string | { record: string }>
 
-/** What whoever sees the record sees (0239), so the page tells it to whoever hears it alone. */
-const SEEN = /^(?:Opened |Loaded record |The form is empty|Both forms are empty)/
+/** The sentences that say what whoever sees the record sees. */
+const SEEN = new WeakSet<Said>()
 
-/** Whether `said` is that a record was opened, or an empty form, and no more: what was discarded or created before it comes first, and is drawn. */
-export const saysOpened = (said: Said): boolean => typeof said[0] === 'string' && SEEN.test(said[0])
+/**
+ * `said`, that a record was opened or an empty form, and no more: whoever
+ * sees the record sees it (0239), so the page tells it to whoever hears it
+ * alone. What was discarded or created before it is another sentence, drawn.
+ */
+export function seen(said: Said): Said {
+  SEEN.add(said)
+  return said
+}
+
+/** Whether `said` is a sentence made by `seen`. */
+export const saysOpened = (said: Said): boolean => SEEN.has(said)
+
+/** A pane and what it holds, as every list of what a request would drop says it: "Order 7, React: changes that are not saved." */
+export function heldSaid({ name, renderer, work }: PaneWork): Said {
+  const held = work === null ? '' : t(WORK[work])
+  return renderer === null
+    ? tSaid('{name}: {work}', { name, work: held })
+    : tSaid('{name}, {renderer}: {work}', { name, renderer: RENDERER_NAMES[renderer], work: held })
+}
 
 /** Every way a person can ask the workspace to leave what it shows. `owner` names a child section. */
 export type LeaveRequest =
@@ -99,6 +119,8 @@ export type LeaveRequest =
   | { kind: 'form'; title: string }
   | { kind: 'history'; direction: 'back' | 'forward' }
   | { kind: 'sign-out' }
+  /** Another language (0241), which draws the workspace anew. */
+  | { kind: 'language' }
   | { kind: 'child-row'; owner: string; record: string }
   | { kind: 'child-new'; owner: string; title: string }
   /**
@@ -228,6 +250,7 @@ export function discards(request: LeaveRequest): Discarded | null {
     case 'form':
     case 'history':
     case 'sign-out':
+    case 'language':
       return { owners: 'all', renderers: 'all' }
     case 'child-row':
     case 'child-new':
@@ -282,46 +305,59 @@ export function atRisk(request: LeaveRequest, panes: readonly PaneWork[]): PaneW
 
 /** The notice's lead: what was asked for, named, and that it closes the forms listed under it. */
 export function lead(request: LeaveRequest): Said {
-  const closes = ' closes these forms:'
   switch (request.kind) {
     case 'row':
     case 'child-row':
-      return ['Opening ', { record: request.record }, closes]
+      return opening(request.record)
     case 'drill':
-      return request.record === null ? [`Starting a new ${request.title}${closes}`] : ['Opening ', { record: request.record }, closes]
+      return request.record === null ? startingNew(request.title) : opening(request.record)
     case 'drill-delete':
-      return ['Deleting ', { record: request.record }, closes]
+      return tSaid('Deleting {record} closes these forms:', { record: { record: request.record } })
     case 'load':
-      return ['Loading ', { record: request.record }, closes]
+      return tSaid('Loading {record} closes these forms:', { record: { record: request.record } })
     case 'duplicate':
-      return ['Copying ', { record: request.record }, ` into a new record${closes}`]
+      return tSaid('Copying {record} into a new record closes these forms:', { record: { record: request.record } })
     case 'change':
-      return ['Starting the next version of ', { record: request.record }, closes]
+      return tSaid('Starting the next version of {record} closes these forms:', { record: { record: request.record } })
     case 'created':
-      return ['Opening ', { record: request.record }, `, just created in ${RENDERER_NAMES[request.by]},${closes}`]
+      return tSaid('Opening {record}, just created in {renderer}, closes these forms:', {
+        record: { record: request.record },
+        renderer: RENDERER_NAMES[request.by],
+      })
     case 'keep-rows':
-      return ['Reading ', { record: request.record }, ` again in ${RENDERER_NAMES[request.by]}, to keep its rows' changes,${closes}`]
+      return tSaid("Reading {record} again in {renderer}, to keep its rows' changes, closes these forms:", {
+        record: { record: request.record },
+        renderer: RENDERER_NAMES[request.by],
+      })
     case 'reload-rows':
-      return ['Loading ', { record: request.record }, ` as saved, with its rows,${closes}`]
+      return tSaid('Loading {record} as saved, with its rows, closes these forms:', { record: { record: request.record } })
     case 'ran':
-      return ['Reading ', { record: request.record }, ` again, since ${request.label} ran on it,${closes}`]
+      return tSaid('Reading {record} again, since {action} ran on it, closes these forms:', { record: { record: request.record }, action: request.label })
     case 'changed-chosen':
-      return ['Reading ', { record: request.record }, ` again, since it was changed with the chosen records,${closes}`]
+      return tSaid('Reading {record} again, since it was changed with the chosen records, closes these forms:', { record: { record: request.record } })
     case 'new':
-      return [`Starting a new record${closes}`]
+      return tSaid('Starting a new record closes these forms:')
     case 'close':
-      return request.record === null ? [`Closing the new record${closes}`] : ['Closing ', { record: request.record }, closes]
+      return request.record === null
+        ? tSaid('Closing the new record closes these forms:')
+        : tSaid('Closing {record} closes these forms:', { record: { record: request.record } })
     case 'child-new':
-      return [`Starting a new ${request.title}${closes}`]
+      return startingNew(request.title)
     case 'form':
-      return [`Opening ${request.title}${closes}`]
+      return tSaid('Opening {title} closes these forms:', { title: request.title })
     case 'history':
-      return [`Going ${request.direction}${closes}`]
+      return request.direction === 'back' ? tSaid('Going back closes these forms:') : tSaid('Going forward closes these forms:')
     case 'sign-out':
-      return [`Signing out${closes}`]
+      return tSaid('Signing out closes these forms:')
+    case 'language':
+      return tSaid('Changing the language closes these forms:')
     case 'renderer':
-      return [`Showing ${request.shows}${closes}`]
+      return tSaid('Showing {renderer} closes these forms:', { renderer: request.shows })
     default:
-      return [`This${closes}`]
+      return tSaid('This closes these forms:')
   }
 }
+
+const opening = (record: string): Said => tSaid('Opening {record} closes these forms:', { record: { record } })
+
+const startingNew = (title: string): Said => tSaid('Starting a new {title} closes these forms:', { title })

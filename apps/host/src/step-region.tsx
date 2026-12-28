@@ -7,6 +7,7 @@ import { SAVE_OUT } from './deletion.js'
 import { headingOf } from './heading.js'
 import { stateOf } from './moves.js'
 import { focusField } from './pane-reach.js'
+import { t } from './say.js'
 import { passOverSecondPress } from './second-press.js'
 import { SAVING } from './session.js'
 import type { Session } from './session.js'
@@ -149,7 +150,7 @@ export function StepRegion({
   const step = steps?.steps.find(({ to }) => to === asked)
   const sending = taken !== null
   /** What is said under the buttons: a step's own save out, but for one its question says it of; or the step last stored, while that is true. */
-  const said = sending && step === undefined ? SAVING : stored !== null && stored.to === stands ? stepSaid(stored.label) : null
+  const said = sending && step === undefined ? t(SAVING) : stored !== null && stored.to === stands ? stepSaid(stored.label) : null
   const region = useRef<HTMLDivElement>(null)
   const sentence = useRef<HTMLParagraphElement>(null)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
@@ -312,11 +313,11 @@ function StepQuestion({
       <p id={`${idBase}-lead`}>{lead}</p>
       {/* Said as it changes; the step's own save is said on the pane's line, so here it is only read. */}
       <p role="status" id={`${idBase}-status`}>
-        {waits ? SAVE_OUT : ''}
+        {waits ? t(SAVE_OUT) : ''}
       </p>
-      {sending ? <p>{SAVING}</p> : null}
+      {sending ? <p>{t(SAVING)}</p> : null}
       <button type="button" aria-disabled={sending ? 'true' : undefined} onClick={onKeep}>
-        Keep it
+        {t('Keep it')}
       </button>{' '}
       <button
         type="button"

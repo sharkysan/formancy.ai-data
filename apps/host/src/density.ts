@@ -1,5 +1,6 @@
 import { createContext, useCallback, useMemo, useState } from 'react'
 import { browserStorage, PREFERENCES, readPreference, writePreference } from './prefs.js'
+import type { Text } from './say.js'
 import { useMedia } from './use-media.js'
 
 /*
@@ -12,7 +13,7 @@ import { useMedia } from './use-media.js'
 export const DENSITIES = ['comfortable', 'compact', 'dense'] as const
 export type Density = (typeof DENSITIES)[number]
 
-export const DENSITY_LABELS: Readonly<Record<Density, string>> = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' }
+export const DENSITY_LABELS = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' } as const satisfies Readonly<Record<Density, Text>>
 
 /** A grid's heights in CSS pixels: a row, and a header one line of label high. */
 export interface GridHeights {

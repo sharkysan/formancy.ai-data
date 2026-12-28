@@ -8,6 +8,7 @@ import { formsAtRisk, useGuardContext, useRegistered } from './guard.js'
 import type { PaneEntry } from './guard.js'
 import { eachOnce, gridOwner, unlisted } from './leave.js'
 import type { LeaveRequest, PaneWork } from './leave.js'
+import { t, tSaid } from './say.js'
 import type { Session } from './session.js'
 
 /*
@@ -201,7 +202,7 @@ function useDeletionEntry(owner: string, flow: FlowState): PaneEntry {
       renderer: null,
       name: () => {
         const now = flow.current.current
-        return now.state === 'idle' ? [] : [`${now.target.noun} `, { record: now.target.record }]
+        return now.state === 'idle' ? [] : tSaid('{title} {record}', { title: now.target.noun, record: { record: now.target.record } })
       },
       work: () => deletionWork(flow.current.current),
       discard: () => {
@@ -266,7 +267,7 @@ function sendDeletion(flow: FlowState, atStake: (target: DeleteTarget) => PaneWo
   flow.set(send({ ...now, target }))
   flow.sent.current += 1
   const mine = flow.sent.current
-  if (target.open) for (const session of sessions) session.hold(HELD)
+  if (target.open) for (const session of sessions) session.hold(t(HELD))
   void client.delete(formId, { record: target.record, version: target.version }).then((outcome) => {
     if (flow.sent.current !== mine) {
       // Discarded while it was out: the person moved on, and only the grid hears that it went.

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { ReactElement } from 'react'
 import type { Pending } from './guard.js'
-import { lead, RENDERER_NAMES, WORK } from './leave.js'
+import { heldSaid, lead } from './leave.js'
+import { t } from './say.js'
 import { Words } from './words.js'
 
 /**
@@ -50,7 +51,7 @@ export function UnsavedNotice({ pending, onKeep, onDiscard }: { pending: Pending
       <div className="unsaved-text">
         <div className="unsaved-line">
           <h3 className="notice-heading" id="unsaved-heading">
-            Unsaved changes
+            {t('Unsaved changes')}
           </h3>
           <p className="notice-text" id="unsaved-lead">
             <Words said={lead(pending.request)} />
@@ -59,18 +60,17 @@ export function UnsavedNotice({ pending, onKeep, onDiscard }: { pending: Pending
         <ul id="unsaved-list">
           {pending.risky.map((pane) => (
             <li key={`${pane.owner} ${String(pane.renderer)}`}>
-              <Words said={pane.name} />
-              {pane.renderer === null ? '' : `, ${RENDERER_NAMES[pane.renderer]}`}: {pane.work === null ? '' : WORK[pane.work]}
+              <Words said={heldSaid(pane)} />
             </li>
           ))}
         </ul>
       </div>
       <div className="notice-actions">
         <button type="button" className="button" onClick={onKeep}>
-          Keep editing
+          {t('Keep editing')}
         </button>
         <button type="button" className="button danger" onClick={onDiscard}>
-          Discard and continue
+          {t('Discard and continue')}
         </button>
       </div>
     </div>

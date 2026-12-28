@@ -1,5 +1,6 @@
 import type { FieldDef } from '@formancy/spec'
 import type { Said } from './leave.js'
+import { tSaid } from './say.js'
 
 /*
  * What Drill down's trail calls each level (0090). Crumb 0 is the records;
@@ -36,8 +37,8 @@ export function recordName(fields: readonly FieldDef[], answers: Readonly<Record
 
 /** The crumb of a record at `level`: by its name when it has one, else by its key (0218); `null` for a new record. */
 export function crumbOf(level: number, title: string, open: { token: string; name: string | null } | null): Crumb {
-  if (open === null) return { level, said: [`New ${title}`] }
-  return { level, said: open.name === null ? [`${title} `, { record: open.token }] : [`${title} ${open.name}`] }
+  if (open === null) return { level, said: tSaid('New {title}', { title }) }
+  return { level, said: tSaid('{title} {record}', { title, record: open.name ?? { record: open.token } }) }
 }
 
 /**
@@ -53,7 +54,7 @@ export function trailOf(
   shown: number,
 ): Crumb[] {
   return [
-    { level: 0, said: ['Records'] },
+    { level: 0, said: tSaid('Records') },
     ...(open === null ? [] : [crumbOf(1, title, open === 'new' ? null : open)]),
     ...path.map((step) => crumbOf(step.level, step.form.menu.title, step.token === null ? null : { token: step.token, name: step.name })),
   ].slice(0, shown + 1)

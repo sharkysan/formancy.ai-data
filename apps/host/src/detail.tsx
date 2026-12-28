@@ -11,6 +11,7 @@ import { renderersOf } from './panes.js'
 import type { RendererChoice } from './prefs.js'
 import { SAVE_OUT } from './deletion.js'
 import { saysOpened } from './leave.js'
+import { t, tNodes, tSaid } from './say.js'
 import type { SaveResult, Session } from './session.js'
 import { Words } from './words.js'
 
@@ -119,18 +120,16 @@ export function Detail({
   if (open !== null && !begun) setBegun(true)
   const heading: Said =
     open === null
-      ? ['No record open']
+      ? tSaid('No record open')
       : open.kind === 'new'
-        ? ['New record']
+        ? tSaid('New record')
         : open.kind === 'next'
-          ? ['Next version of ', { record: open.of }]
-          : [`${formTitle} `, { record: open.token }]
+          ? tSaid('Next version of {record}', { record: { record: open.of } })
+          : tSaid('{title} {record}', { title: formTitle, record: { record: open.token } })
 
   const compact = tabbed !== null
   /** On the row of the record's tabs; in Separate views the way back has a row, and they stand on it. */
   const inRow = tabbed === 'tabs' && open !== null && !separate
-  /** The word a button leaves to its record's row, heard all the same. */
-  const rest = compact ? <span className="unseen">record</span> : 'record'
   const back = (
     <>
       {/* In Drill down the trail is the way back (0090); Close takes the keyboard to the row itself (0235). */}
@@ -141,27 +140,22 @@ export function Detail({
               <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           ) : null}
-          {separate ? (
-            <span>
-              Back <span className="back-to">to the records</span>
-            </span>
-          ) : (
-            'Go to its row'
-          )}
+          {separate ? <span>{tNodes('Back {place}', { place: <span className="back-to">{t('to the records')}</span> })}</span> : t('Go to its row')}
         </button>
       ) : null}
     </>
   )
+  // On the everyday page a button stands by its record's name, and says what it does alone: what it does it to is heard.
   const tools = (
     <>
       {canDuplicate && open?.kind === 'record' ? (
-        <button type="button" className="button" ref={duplicateRef} onClick={onDuplicate}>
-          Duplicate {rest}
+        <button type="button" className="button" aria-label={compact ? t('Duplicate record') : undefined} ref={duplicateRef} onClick={onDuplicate}>
+          {compact ? t('Duplicate') : t('Duplicate record')}
         </button>
       ) : null}
       {canChange && open?.kind === 'record' ? (
         <button type="button" className="button" ref={changeRef} onClick={onChange}>
-          Change from a date
+          {t('Change from a date')}
         </button>
       ) : null}
       {open?.kind === 'record' ? <ActionButtons flow={running} /> : null}
@@ -170,24 +164,25 @@ export function Detail({
         <button
           type="button"
           className="button danger"
+          aria-label={compact ? t('Delete record') : undefined}
           ref={deleteRef}
           aria-disabled={saving ? 'true' : undefined}
           aria-describedby={saving ? 'detail-delete-waits' : undefined}
           onClick={onDelete}
         >
-          Delete {rest}
+          {compact ? t('Delete') : t('Delete record')}
         </button>
       ) : null}
       {saving ? (
         <span id="detail-delete-waits" hidden>
-          {SAVE_OUT}
+          {t(SAVE_OUT)}
         </span>
       ) : null}
     </>
   )
   const close =
     onClose === null || open === null ? null : (
-      <button type="button" className="button quiet detail-close" aria-label="Close record" title="Close record" ref={closeRef} onClick={onClose}>
+      <button type="button" className="button quiet detail-close" aria-label={t('Close record')} title={t('Close record')} ref={closeRef} onClick={onClose}>
         <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
           <path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
         </svg>
@@ -218,9 +213,9 @@ export function Detail({
         </p>
         {open === null ? (
           <div className="empty-detail">
-            <p>{canCreate ? 'Choose a row under Records, or press New record.' : 'Choose a row under Records.'}</p>
+            <p>{canCreate ? t('Choose a row under Records, or press New record.') : t('Choose a row under Records.')}</p>
             <p className="keys">
-              <kbd>Space</kbd> opens a row. <kbd>Enter</kbd> opens it and moves here.
+              {tNodes('{space} opens a row. {enter} opens it and moves here.', { space: <kbd>{t('Space')}</kbd>, enter: <kbd>{t('Enter')}</kbd> })}
             </p>
           </div>
         ) : null}

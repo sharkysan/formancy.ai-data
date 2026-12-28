@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent, ReactElement, RefObject } from 'react'
+import { t, tNodes } from './say.js'
 
 /**
  * Opening a record by its token: a tool few need beside the grid, one of
@@ -33,7 +34,7 @@ export function RecordBar({
   return (
     <div className="token-open">
       <form className="record-bar" onSubmit={load}>
-        <label htmlFor="record-token">Record token</label>
+        <label htmlFor="record-token">{t('Record token')}</label>
         <input
           id="record-token"
           type="text"
@@ -44,10 +45,10 @@ export function RecordBar({
           onChange={(event) => setRecord(event.target.value)}
         />
         <button type="submit" className="button" ref={loadRef}>
-          Load
+          {t('Load')}
         </button>
         <p id="record-token-example" className="hint">
-          For example <code>k1:38</code> for the record called 38, or <code>k1:1,2</code> for the one called 1, 2.
+          {tNodes('For example {one} for the record called 38, or {two} for the one called 1, 2.', { one: <code>k1:38</code>, two: <code>k1:1,2</code> })}
         </p>
       </form>
       {refusal === null ? null : (

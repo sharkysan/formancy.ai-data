@@ -667,6 +667,9 @@ get*](../../README.md#what-you-get) is the short version, and
   default and no fields named, nothing offered on a form that offers no
   create of one record, and a grant there listed to remove
   ([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
+- **The host page speaks English or German**, the language a person chose
+  or their browser's; a form's labels are shown as published
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
 - **A person is shown the forms they may read**, and nothing about any
   other, each with the forms whose rows a page may list below one of its
   records, derived from the published forms' foreign keys and types without

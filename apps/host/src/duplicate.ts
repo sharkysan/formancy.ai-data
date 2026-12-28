@@ -2,6 +2,7 @@ import type { FormRecord } from '@formancy/data-client'
 import type { FieldDef } from '@formancy/spec'
 import type { Said } from './leave.js'
 import { fieldHeading } from '@formancy/data-client'
+import { tSaid } from './say.js'
 
 /*
  * Duplicate record (0107): a new record holding a copy of a saved one's
@@ -37,6 +38,13 @@ export function leftOut(fields: readonly FieldDef[], record: FormRecord, copied:
 
 /** What the detail's line says of a copy: the record copied, into which forms, and the fields left out. */
 export function copiedLine(token: string, left: readonly string[], both: boolean): Said {
-  const into = both ? ' into both forms, for a new record.' : ' into the form, for a new record.'
-  return ['Copied ', { record: token }, left.length === 0 ? into : `${into} Not copied: ${left.join(', ')}.`]
+  const record = { record: token }
+  if (left.length === 0)
+    return tSaid(both ? 'Copied {record} into both forms, for a new record.' : 'Copied {record} into the form, for a new record.', { record })
+  return tSaid(
+    both
+      ? 'Copied {record} into both forms, for a new record. Not copied: {fields}.'
+      : 'Copied {record} into the form, for a new record. Not copied: {fields}.',
+    { record, fields: left.join(', ') },
+  )
 }

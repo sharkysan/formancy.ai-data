@@ -39,6 +39,15 @@ one title, and has no "Linked to"; and For the demo is the last of Display. A sc
 still hears the record's heading, and that a record was opened
 ([0239](../decisions/0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md)).
 
+The page speaks English or German: your browser's language where it has it,
+and English otherwise, until you choose one, beside your name over Sign out or
+on the sign-in page. The choice is kept in this browser. Another language draws
+the page anew: you stay on your form, the open record is closed, and what you
+typed and did not save is asked about first. A form's title and labels stay as
+they were published, and what the server refuses is said in English
+([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+A deployment offers fewer with `languages` of `apps/host/src/host.tsx`.
+
 Sign in with a host token, and the page opens the form you opened last in
 this browser, or the only one you may read, or the first you may read of
 those the deployment starts with, `start` of `apps/host/src/host.tsx`. An

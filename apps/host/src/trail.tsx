@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { shownCrumbs } from './crumbs.js'
 import type { Crumb } from './crumbs.js'
+import { t } from './say.js'
 import { Words } from './words.js'
 
 /**
@@ -32,7 +33,7 @@ export function Trail({
     drawn.current?.focus()
   }, [expanded])
   return (
-    <nav className="trail" aria-label="Breadcrumb">
+    <nav className="trail" aria-label={t('Breadcrumb')}>
       <ol>
         {shownCrumbs(crumbs, compact, expanded).map((crumb) =>
           'more' in crumb ? (
@@ -41,7 +42,7 @@ export function Trail({
                 type="button"
                 className="crumb more"
                 aria-expanded="false"
-                aria-label={`Show all ${String(crumb.more)} levels`}
+                aria-label={t('Show all {n} levels', { n: crumb.more })}
                 onClick={() => {
                   pressed.current = true
                   setExpanded(true)

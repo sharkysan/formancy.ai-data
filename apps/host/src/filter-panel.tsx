@@ -5,6 +5,7 @@ import { conditionText } from '@formancy/data-client'
 import { createPortal } from 'react-dom'
 import { draftOf, edited, termOf } from './filter-draft.js'
 import { FilterValues } from './filter-values.js'
+import { t } from './say.js'
 import { useLookupSearch } from './use-lookup-search.js'
 import type { LookupFind } from './use-lookup-search.js'
 import { useOver } from './use-over.js'
@@ -95,7 +96,7 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
     onClose('back')
   }
 
-  const kept = draft.kept === null ? null : `${said ?? field.label}. Done keeps it; what you set here takes its place.`
+  const kept = draft.kept === null ? null : t('{condition}. Done keeps it; what you set here takes its place.', { condition: said ?? field.label })
   const refusal = problem?.message ?? lookup.refused
   return createPortal(
     <div
@@ -109,10 +110,10 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
     >
       <div className="filter-panel-head">
         <p className="filter-panel-title" id={`${idBase}-title`}>
-          {`Filter ${field.label}`}
+          {t('Filter {column}', { column: field.label })}
         </p>
         <button type="button" className="button quiet" onClick={() => onClose('back')}>
-          Close
+          {t('Close')}
         </button>
       </div>
       <form
@@ -155,11 +156,11 @@ export function FilterPanel({ field, days = null, term, said, anchor, records, o
                 onClose('back')
               }}
             >
-              Clear
+              {t('Clear|a filter')}
             </button>
           )}
           <button type="submit" className="primary">
-            Done
+            {t('Done')}
           </button>
         </div>
       </form>

@@ -51,6 +51,11 @@
     background: transparent;
   }
 
+  /* One row over the list's: the language, chosen once, is with the forms it folds away (0241). */
+  .workspace[data-page='everyday'] .forms:has(.forms-toggle[aria-expanded='false']) .language {
+    display: none;
+  }
+
   /* Back, Duplicate and Delete on one row down to 320 pixels: where it goes back to is heard. */
   .detail[data-compact] .back-to {
     position: absolute;

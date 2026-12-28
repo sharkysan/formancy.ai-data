@@ -4,6 +4,7 @@ import { creatableOf } from './lines-flow.js'
 import type { LinesRun, LinesSource } from './lines-flow.js'
 import { NOT_CREATED_HEADER } from './lines-mapping.js'
 import { refusalSaid } from './lines-said.js'
+import { t } from './say.js'
 
 /*
  * The file of a CSV file's lines a run did not create (0185), for Download
@@ -30,7 +31,7 @@ export const NOT_SENT = 'Not sent, so not created.'
 export const NO_RECORD = 'Not created: no record has its key.'
 export const SEARCH_FIRST = 'It may have been created: only a search of yours can tell. Search for it before choosing it again.'
 
-/** "orders.csv" as "orders-not-created.csv", the suffix once. */
+/** "orders.csv" as "orders-not-created.csv", the suffix once, and the same in every language, so a file made in one keeps one suffix in another. */
 export function notCreatedName(name: string): string {
   const stem = name.replace(/\.csv$/i, '').replace(/-not-created$/, '')
   return `${stem}-not-created.csv`
@@ -52,11 +53,11 @@ export function notCreatedOf(run: LinesRun, headings: ReadonlyMap<string, string
   if ('fates' in run) {
     for (const [line, fate] of run.fates) {
       if (fate.kind === 'refused') why.set(line, refusalSaid(fate.refusal, headings))
-      if (fate.kind === 'absent') why.set(line, NO_RECORD)
-      if (fate.kind === 'unverifiable') why.set(line, SEARCH_FIRST)
+      if (fate.kind === 'absent') why.set(line, t(NO_RECORD))
+      if (fate.kind === 'unverifiable') why.set(line, t(SEARCH_FIRST))
       if (fate.kind === 'doubt') why.set(line, fate.message)
     }
-    for (const { line } of run.remaining) why.set(line, NOT_SENT)
+    for (const { line } of run.remaining) why.set(line, t(NOT_SENT))
   }
   return new Map([...why].sort(([a], [b]) => a - b))
 }

@@ -1,6 +1,7 @@
-import { listed } from './grid-datasource.js'
 import type { Said } from './leave.js'
 import type { ChildRows, HeldRow } from './save-set.js'
+import { listed, t, tCount, tSaid } from './say.js'
+import type { Text } from './say.js'
 
 /*
  * What a together child's rows are said as (0155) -- in the grid's column
@@ -17,11 +18,6 @@ export function mayOf(child: ChildRows): { create: boolean; update: boolean; del
   const over = child.listing.kind === 'listed' && listedRows > together.max
   if (over) return { create: false, update: false, delete: false, over }
   return child.parent === 'new' ? { create: together.created.create, update: false, delete: false, over } : { ...together.saved, over }
-}
-
-/** `n` rows of `title`, said with the word a grid's line uses. */
-export function rowsOf(n: number, title: string): string {
-  return `${String(n)} ${title} ${n === 1 ? 'row' : 'rows'}`
 }
 
 /** The changes a child's rows hold now. */
@@ -42,27 +38,84 @@ export function countsOf(child: ChildRows): { held: number; added: number; chang
 
 /** A row's change, in words: what the grid's column says. */
 export function markOf(row: HeldRow): string {
-  if (row.removed) return 'To be deleted'
-  if (row.ref !== null) return 'New'
-  if (row.moved !== null) return 'Changed by someone else'
-  return row.drafts?.[0]?.changed() === true ? 'Changed' : ''
+  if (row.removed) return t('To be deleted')
+  if (row.ref !== null) return t('New')
+  if (row.moved !== null) return t('Changed by someone else')
+  return row.drafts?.[0]?.changed() === true ? t('Changed') : ''
 }
 
-/** "2 Order line rows added, 1 changed and 1 to be deleted": a child's changes, or null where it holds none. */
-export function changesSaid(title: string, { added, changed, deleted }: ReturnType<typeof countsOf>, removed = 'to be deleted'): string | null {
-  const first = added > 0 ? 'added' : changed > 0 ? 'changed' : deleted > 0 ? removed : null
-  if (first === null) return null
-  const n = first === 'added' ? added : first === 'changed' ? changed : deleted
-  const words = [`${rowsOf(n, title)} ${first}`]
-  if (first !== 'changed' && changed > 0 && first !== removed) words.push(`${String(changed)} changed`)
-  if (first !== removed && deleted > 0) words.push(`${String(deleted)} ${removed}`)
-  return listed(words)
+/**
+ * "2 Order line rows added, 1 changed and 1 to be deleted": a child's
+ * changes, or null where it holds none. `stored`: a save has made them, so
+ * what was to be deleted is said as deleted.
+ */
+function changesSaid(title: string, { added, changed, deleted }: ReturnType<typeof countsOf>, stored = false): string | null {
+  const said: string[] = []
+  // The first of them names the rows; what comes after it is counted alone.
+  if (added > 0) said.push(tCount(added, '{n} {title} row added', '{n} {title} rows added', { title }))
+  if (changed > 0) {
+    said.push(said.length > 0 ? t('{n} changed', { n: changed }) : tCount(changed, '{n} {title} row changed', '{n} {title} rows changed', { title }))
+  }
+  if (deleted > 0 && said.length > 0) said.push(stored ? t('{n} deleted', { n: deleted }) : t('{n} to be deleted', { n: deleted }))
+  else if (deleted > 0) {
+    said.push(
+      stored
+        ? tCount(deleted, '{n} {title} row deleted', '{n} {title} rows deleted', { title })
+        : tCount(deleted, '{n} {title} row to be deleted', '{n} {title} rows to be deleted', { title }),
+    )
+  }
+  return said.length === 0 ? null : listed(said)
+}
+
+/** What a save stored of one child's rows. */
+export interface StoredRows {
+  title: string
+  counts: ReturnType<typeof countsOf>
+}
+
+/** What a save of the record and its rows says once it is stored: "Saved the Order: 2 Order line rows added and 1 changed." */
+export function savedSaid(parentNoun: string, stored: readonly StoredRows[]): string {
+  const changes = stored.flatMap(({ title, counts }) => changesSaid(title, counts, true) ?? [])
+  return changes.length === 0
+    ? t('Saved the {parent}.', { parent: parentNoun })
+    : t('Saved the {parent}: {changes}.', { parent: parentNoun, changes: listed(changes) })
+}
+
+/**
+ * What a save that created the record with its rows says, which are all new:
+ * "Created record 7 with 2 Order line rows." `record` is the record's key,
+ * or null where no token addresses it.
+ */
+export function createdSaid(record: string | null, stored: readonly StoredRows[]): string {
+  const made = stored.filter(({ counts }) => counts.added > 0)
+  if (made.length === 0) return record === null ? t('Created.') : t('Created record {record}.', { record })
+  const rows = listed(made.map(({ title, counts }) => tCount(counts.added, '{n} {title} row', '{n} {title} rows', { title })))
+  return record === null ? t('Created with {rows}.', { rows }) : t('Created record {record} with {rows}.', { record, rows })
 }
 
 /** What the guard calls the record while its rows hold changes: "Order 7 with 2 Order line rows added and 1 to be deleted" (0047). */
 export function pendingName(heading: Said, child: ChildRows): Said {
-  const said = changesSaid(child.form.menu.title, countsOf(child))
-  return said === null ? heading : [...heading, ` with ${said}`]
+  const changes = changesSaid(child.form.menu.title, countsOf(child))
+  return changes === null ? heading : tSaid('{record} with {changes}', { record: heading, changes })
+}
+
+/** How many rows a record holds, and what that keeps a person from here, by the controls that are not there for it. */
+const HOLDS = {
+  '': 'each {parent} holds {amount}.',
+  '+add': 'each {parent} holds {amount}, so none can be added.',
+  '+remove': 'each {parent} holds {amount}, so none can be removed.',
+  '+restore': 'each {parent} holds {amount}, so none can be restored.',
+  '+add+remove': 'each {parent} holds {amount}, so none can be added or removed.',
+  '+add+restore': 'each {parent} holds {amount}, so none can be added or restored.',
+  '+remove+restore': 'each {parent} holds {amount}, so none can be removed or restored.',
+  '+add+remove+restore': 'each {parent} holds {amount}, so none can be added or removed or restored.',
+} as const satisfies Readonly<Record<string, Text>>
+
+/** What this person may not do with the rows of a child here, or null where they may do all of it. */
+function deniedSaid(may: ReturnType<typeof mayOf>, removesSaved: boolean): string | null {
+  if (!may.create && !may.update && !may.delete) return t('You may only read them here.')
+  if (!may.create) return removesSaved ? t('You may not add them here.') : t('You may not add or remove them here.')
+  return removesSaved ? null : t('You may not remove saved rows here.')
 }
 
 /**
@@ -77,45 +130,57 @@ export function pendingName(heading: Said, child: ChildRows): Said {
  */
 export function tabLine(child: ChildRows, parentNoun: string, sending: (row: HeldRow) => boolean = () => false): string {
   const title = child.form.menu.title
-  if (child.listing.kind === 'asking') return `Loading ${title} rows.`
+  if (child.listing.kind === 'asking') return t('Loading {title} rows.', { title })
   if (child.listing.kind === 'refused') return child.listing.message
   const { min, max } = child.form.child.together
   const counts = countsOf(child)
+  const { held } = counts
   const may = mayOf(child)
-  const bound = min === max ? `exactly ${String(min)}` : min === 0 ? `at most ${String(max)}` : `${String(min)} to ${String(max)}`
   if (may.over) {
-    return `${rowsOf(counts.held, title)}: more than each ${parentNoun} holds through this form, at most ${String(max)}, so they are read only here.`
+    return tCount(
+      held,
+      '{n} {title} row: more than each {parent} holds through this form, at most {max}, so they are read only here.',
+      '{n} {title} rows: more than each {parent} holds through this form, at most {max}, so they are read only here.',
+      { title, parent: parentNoun, max },
+    )
   }
   // A new row is taken off the page by whoever may add one; a saved one is deleted by whoever may delete -- a new record has none.
   const removesSaved = child.parent === 'new' || may.delete
   const removes = (row: HeldRow): boolean => (row.ref !== null ? may.create : may.delete)
-  const cannot = [
-    ...(may.create && counts.held >= max ? ['added'] : []),
-    ...((child.parent === 'new' ? may.create : may.delete) && counts.held <= min && counts.held > 0 ? ['removed'] : []),
-    ...(may.delete && counts.held >= max && child.rows.some((row) => row.removed) ? ['restored'] : []),
-  ]
-  const why = cannot.length === 0 ? '' : `, so none can be ${cannot.join(' or ')}`
-  const denied =
-    !may.create && !may.update && !may.delete
-      ? ' You may only read them here.'
-      : !may.create && !removesSaved
-        ? ' You may not add or remove them here.'
-        : !may.create
-          ? ' You may not add them here.'
-          : !removesSaved
-            ? ' You may not remove saved rows here.'
-            : ''
-  const out = child.rows.some((row) => sending(row) && removes(row)) ? ' The rows in the save still out can be removed once it is answered.' : ''
+  const full = held >= max
+  const least = held <= min && held > 0
+  const add = may.create && full ? '+add' : ''
+  const remove = (child.parent === 'new' ? may.create : may.delete) && least ? '+remove' : ''
+  const restore = may.delete && full && child.rows.some((row) => row.removed) ? '+restore' : ''
+  const kept = `${add}${remove}${restore}` as const
+  const amount = min === max ? t('exactly {n}', { n: min }) : min === 0 ? t('at most {n}', { n: max }) : t('{min} to {max}', { min, max })
+  const holds = t(HOLDS[kept], { parent: parentNoun, amount })
+  const denied = deniedSaid(may, removesSaved)
+  const out = child.rows.some((row) => sending(row) && removes(row))
   const changes = changesSaid(title, counts)
   return [
-    `${rowsOf(counts.held, title)}; each ${parentNoun} holds ${bound}${why}.${denied}${out}`,
-    ...(changes === null ? [] : [`${changes[0]?.toUpperCase() ?? ''}${changes.slice(1)}. Saved with the ${parentNoun}.`]),
+    tCount(held, '{n} {title} row; {holds}', '{n} {title} rows; {holds}', { title, holds }),
+    ...(denied === null ? [] : [denied]),
+    ...(out ? [t('The rows in the save still out can be removed once it is answered.')] : []),
+    ...(changes === null ? [] : [t('{changes}. Saved with the {parent}.', { changes, parent: parentNoun })]),
     ...(child.note === null ? [] : [child.note]),
   ].join(' ')
 }
 
 /** The page's words for a bound a save would break, from the server's numbers: "Each Order holds at least 1 Order line row; this save would leave it 0." */
-export function boundSaid(parentNoun: string, title: string, rows: { min: number; max: number; held: number }): string {
-  const low = rows.held < rows.min
-  return `Each ${parentNoun} holds ${low ? 'at least' : 'at most'} ${rowsOf(low ? rows.min : rows.max, title)}; this save would leave it ${String(rows.held)}.`
+export function boundSaid(parentNoun: string, title: string, { min, max, held }: { min: number; max: number; held: number }): string {
+  const values = { parent: parentNoun, title, held }
+  return held < min
+    ? tCount(
+        min,
+        'Each {parent} holds at least {n} {title} row; this save would leave it {held}.',
+        'Each {parent} holds at least {n} {title} rows; this save would leave it {held}.',
+        values,
+      )
+    : tCount(
+        max,
+        'Each {parent} holds at most {n} {title} row; this save would leave it {held}.',
+        'Each {parent} holds at most {n} {title} rows; this save would leave it {held}.',
+        values,
+      )
 }

@@ -12,11 +12,13 @@ import type { PaneEntry } from './guard.js'
 import { drillBase, drillOwner } from './leave.js'
 import type { Said } from './leave.js'
 import { levelOpens } from './lookup-opens.js'
+import { openedSaid } from './opened-said.js'
 import { useOpening } from './opening.js'
 import { Pane } from './pane.js'
 import { renderersOf } from './panes.js'
 import type { RendererChoice } from './prefs.js'
 import { RecordTabs } from './record-tabs.js'
+import { t, tSaid } from './say.js'
 import { createSession } from './session.js'
 import type { SaveResult, Session } from './session.js'
 import { useSaveSet } from './together.js'
@@ -104,7 +106,7 @@ export function DrillLevel({
       sessions.map((session) =>
         paneEntry(owner, session, (): Said => {
           const now = openRef.current
-          return now.kind === 'record' ? [`${title} `, { record: now.token }] : [`New ${title}`]
+          return now.kind === 'record' ? tSaid('{title} {record}', { title, record: { record: now.token } }) : tSaid('New {title}', { title })
         }),
       ),
     [sessions, owner, title],
@@ -127,7 +129,7 @@ export function DrillLevel({
       const request = { kind: 'child-row', owner, record: target.record } as const
       opening.read(request, target.record, false, {
         opened: (now, record) => {
-          setLine(['Opened ', { record: now.token }, '.'])
+          setLine(openedSaid(now.token, false))
           setStored(record.answers)
         },
         refused: (message) => setLine([message]),
@@ -150,7 +152,7 @@ export function DrillLevel({
     if (result.kind === 'saved' || result.kind === 'created') setStored(from.saved().answers)
     opening.answered(result, from, (now) => {
       setOpen({ kind: 'record', token: now.token })
-      if (now.discarded) setLine(['Discarded the unsaved changes. ', 'Opened ', { record: now.token }, '.'])
+      if (now.discarded) setLine(openedSaid(now.token, true))
       drill.saved(step, now.token, nameOf(from))
     })
     const now = openRef.current
@@ -168,11 +170,11 @@ export function DrillLevel({
   function deleteOpen(): void {
     const now = openRef.current
     if (now.kind !== 'record') return
-    if (saving) setLine([SAVE_OUT])
+    if (saving) setLine([t(SAVE_OUT)])
     else removal.ask(detailTarget(title, now.token, removal.heard(now.token)))
   }
 
-  const heading: Said = open.kind === 'record' ? [`${title} `, { record: open.token }] : [`New ${title}`]
+  const heading: Said = open.kind === 'record' ? tSaid('{title} {record}', { title, record: { record: open.token } }) : tSaid('New {title}', { title })
   const parentNow = open.kind === 'record' ? { kind: 'record' as const, token: open.token } : { kind: 'new' as const }
 
   return (
@@ -191,12 +193,12 @@ export function DrillLevel({
               aria-describedby={saving ? `${idBase}-delete-waits` : undefined}
               onClick={deleteOpen}
             >
-              Delete {title}
+              {t('Delete {title}', { title })}
             </button>
           ) : null}
           {saving ? (
             <span id={`${idBase}-delete-waits`} hidden>
-              {SAVE_OUT}
+              {t(SAVE_OUT)}
             </span>
           ) : null}
         </div>
@@ -238,7 +240,7 @@ export function DrillLevel({
                   key={session.renderer}
                   session={session}
                   owner={owner}
-                  title={open.kind === 'record' ? `${title} ${recordKey(open.token)}` : `New ${title}`}
+                  title={open.kind === 'record' ? t('{title} {record}', { title, record: recordKey(open.token) }) : t('New {title}', { title })}
                   idBase={owner}
                   namedBy={headingId}
                   onAnswer={(result) => answered(result, session)}

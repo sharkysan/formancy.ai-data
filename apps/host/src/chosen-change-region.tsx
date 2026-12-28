@@ -7,6 +7,7 @@ import { heading } from './chosen-request.js'
 import { RENDERER_NAMES } from './leave.js'
 import { ReactForm } from './react-form.js'
 import { CONTINUE } from './running.js'
+import { t } from './say.js'
 import { RegionHeading } from './words.js'
 
 /*
@@ -41,7 +42,7 @@ export function ChangeAsk({ flow, idBase }: { flow: ChosenFlow; idBase: string }
         {heading('change', now.target, false)}
       </RegionHeading>
       <fieldset className="change-fields" aria-describedby={`${idBase}-tick`}>
-        <legend>{FIELDS_LEGEND}</legend>
+        <legend>{t(FIELDS_LEGEND)}</legend>
         {flow.changes.map(({ key, label }, index) => (
           <div className="change-field" key={key}>
             <input
@@ -57,7 +58,7 @@ export function ChangeAsk({ flow, idBase }: { flow: ChosenFlow; idBase: string }
         ))}
       </fieldset>
       <p id={`${idBase}-tick`} className="hint">
-        {TICK_FIELDS}
+        {t(TICK_FIELDS)}
       </p>
       {flow.changes.map(({ key }, index) => {
         const why = flow.untickable.get(key)
@@ -70,25 +71,25 @@ export function ChangeAsk({ flow, idBase }: { flow: ChosenFlow; idBase: string }
       {engine === null ? null : (
         <form
           className="sheet"
-          aria-label={`${VALUES}, ${RENDERER_NAMES[flow.renderer]}`}
+          aria-label={t(VALUES, { renderer: RENDERER_NAMES[flow.renderer] })}
           data-formancy-theme="blueprint"
           noValidate
           onSubmit={(event) => event.preventDefault()}
           ref={setSheet}
         >
           {flow.renderer === 'react' ? (
-            <ReactForm key={paper} engine={engine} sources={flow.sources} submitLabel={CONTINUE} onSubmit={flow.answered} />
+            <ReactForm key={paper} engine={engine} sources={flow.sources} submitLabel={t(CONTINUE)} onSubmit={flow.answered} />
           ) : (
-            <AngularForm key={paper} sheet={sheet} engine={engine} sources={flow.sources} submitLabel={CONTINUE} onSubmit={flow.answered} />
+            <AngularForm key={paper} sheet={sheet} engine={engine} sources={flow.sources} submitLabel={t(CONTINUE)} onSubmit={flow.answered} />
           )}
         </form>
       )}
       <p role="status" className="notice-text pending">
-        {reading ? NAMING : ''}
+        {reading ? t(NAMING) : ''}
       </p>
       <div className="notice-actions">
         <button type="button" className="button" onClick={flow.keep}>
-          Keep them
+          {t('Keep them|and change none')}
         </button>
       </div>
     </div>

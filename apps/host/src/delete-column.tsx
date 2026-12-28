@@ -4,6 +4,7 @@ import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import { recordKey } from '@formancy/data-client'
 import type { GridRow } from './grid-datasource.js'
 import { CONTROL_CELL } from './grid-theme.js'
+import { t } from './say.js'
 import { headerFloor } from './widths.js'
 
 /*
@@ -93,7 +94,10 @@ function DeleteCell(params: ICellRendererParams<GridRow> & { remove: RowDelete }
   const row = params.data
   if (row === undefined || row.record === null || params.node.rowPinned != null) return null
   const { remove } = params
-  const said = remove.said === undefined ? { text: 'Delete', name: `Delete ${remove.noun} ${recordKey(row.record)}` } : remove.said(row)
+  const said =
+    remove.said === undefined
+      ? { text: t('Delete'), name: t('Delete {title} {record}', { title: remove.noun, record: recordKey(row.record) }) }
+      : remove.said(row)
   if (said === null) return null
   return (
     <span style={CONTROL_CELL}>
@@ -106,13 +110,14 @@ function DeleteCell(params: ICellRendererParams<GridRow> & { remove: RowDelete }
 
 /** The column of a row's Delete, headed Delete unless the page names it otherwise. */
 export function deleteColumn(remove: RowDelete): ColDef<GridRow> {
+  const heading = remove.heading ?? t('Delete')
   return {
     colId: DELETE_COLUMN,
-    headerName: remove.heading ?? 'Delete',
+    headerName: heading,
     // A row's words, so the cell is drawn again when they change: a together tab's Remove becomes Undo remove (0155).
     valueGetter: (params) => (params.data === undefined ? '' : (remove.said?.(params.data)?.text ?? '')),
     sortable: false,
-    minWidth: headerFloor(remove.heading ?? 'Delete', false),
+    minWidth: headerFloor(heading, false),
     maxWidth: 160,
     cellRenderer: DeleteCell,
     cellRendererParams: { remove },

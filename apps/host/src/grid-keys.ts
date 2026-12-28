@@ -14,6 +14,8 @@ import { DELETE_COLUMN } from './delete-column.js'
 import type { GridRow } from './grid-datasource.js'
 import type { RowPlace } from './grid-edit.js'
 import { focusAt, fromPinned, pageKey } from './grid-rows.js'
+import { t } from './say.js'
+import type { Text } from './say.js'
 
 /*
  * What a key or a press does on a record grid (0047), and what is said of a
@@ -84,50 +86,49 @@ const MOVES: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft',
 
 /** What is said of a row: `closed`, one whose record is not the open one, and `open`, the open record's. */
 interface RowWords {
-  closed: string
-  open: string
+  closed: Text
+  open: Text
 }
 
 /** On a field's cell: what the page does with the row. */
-const ROW_WORDS: RowWords = {
+const ROW_WORDS = {
   closed: 'Space opens this record. Enter opens it and moves to it.',
   open: 'This record is open.',
-}
+} as const satisfies RowWords
 
 /** The same in Drill down, where Space and Enter both go down to the record (0090). */
-const DRILL_ROW_WORDS: RowWords = {
+const DRILL_ROW_WORDS = {
   closed: 'Space or Enter opens this record and moves to it.',
   open: 'This record is open. Space or Enter moves to it.',
-}
+} as const satisfies RowWords
 
 /** On a row's box (0166), whose Space ticks it and opens nothing; Enter opens the record as on any cell. */
-const CHOOSE_WORDS: RowWords = {
+const CHOOSE_WORDS = {
   closed: 'Space ticks or unticks this box. Enter opens the record and moves to it.',
   open: 'This record is open. Space ticks or unticks this box.',
-}
+} as const satisfies RowWords
 
 /** The same in Drill down, where Enter on the open record moves to it. */
-const DRILL_CHOOSE_WORDS: RowWords = {
+const DRILL_CHOOSE_WORDS = {
   closed: 'Space ticks or unticks this box. Enter opens the record and moves to it.',
   open: 'This record is open. Space ticks or unticks this box; Enter moves to it.',
-}
+} as const satisfies RowWords
 
 /** On a row's Delete (0053), whose Space and Enter press it, in every layout: it asks, and confirms in place. */
-const DELETE_WORDS: RowWords = {
+const DELETE_WORDS = {
   closed: 'Space or Enter asks to delete this record.',
   open: 'This record is open. Space or Enter asks to delete it.',
-}
+} as const satisfies RowWords
 
 /** What F2 does on a field's cell, said after what Space and Enter do there (0179). */
-const EDIT_WORDS = { cell: 'F2 edits it.', form: "F2 edits it in the record's form." } as const
+const EDIT_WORDS = { cell: 'F2 edits it.', form: "F2 edits it in the record's form." } as const satisfies Readonly<Record<'cell' | 'form', Text>>
 
-/** What is said of a row with the keyboard on the column `colId`, in Drill down or not, and whether F2 edits the cell there. */
-function rowWords(colId: string, drilling: boolean, edits: 'cell' | 'form' | null): RowWords {
-  if (colId === CHOOSE_COLUMN) return drilling ? DRILL_CHOOSE_WORDS : CHOOSE_WORDS
-  if (colId === DELETE_COLUMN) return DELETE_WORDS
-  const words = drilling ? DRILL_ROW_WORDS : ROW_WORDS
-  if (edits === null) return words
-  return { closed: `${words.closed} ${EDIT_WORDS[edits]}`, open: `${words.open} ${EDIT_WORDS[edits]}` }
+/** What is said of a row, `open` or `closed`, with the keyboard on the column `colId`, in Drill down or not, and whether F2 edits the cell there. */
+function rowWords(row: keyof RowWords, colId: string, drilling: boolean, edits: 'cell' | 'form' | null): string {
+  if (colId === CHOOSE_COLUMN) return t((drilling ? DRILL_CHOOSE_WORDS : CHOOSE_WORDS)[row])
+  if (colId === DELETE_COLUMN) return t(DELETE_WORDS[row])
+  const words = t((drilling ? DRILL_ROW_WORDS : ROW_WORDS)[row])
+  return edits === null ? words : `${words} ${t(EDIT_WORDS[edits])}`
 }
 
 /**
@@ -145,7 +146,7 @@ function said(grid: GridApi<GridRow>, on: Pick<KeyCallbacks, 'drilling' | 'edits
   if (node?.data?.record == null) return ''
   if (grid.getEditingCells().some((cell) => cell.rowIndex === at.rowIndex && cell.rowPinned == null)) return ''
   const colId = at.column.getColId()
-  return rowWords(colId, on.drilling(), on.edits?.(node.data, colId) ?? null)[node.isSelected() === true ? 'open' : 'closed']
+  return rowWords(node.isSelected() === true ? 'open' : 'closed', colId, on.drilling(), on.edits?.(node.data, colId) ?? null)
 }
 
 /** Whether the keyboard is in the grid, by the id AG Grid writes on a grid's root (`gridId`): it keeps a focused cell after the keyboard has left. */

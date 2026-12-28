@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { exportFileName } from '@formancy/data-client'
 import type { DataClient, RecordExportQuery } from '@formancy/data-client'
 import { SaveContext } from './save-file.js'
+import { t } from './say.js'
 import { ServerDid } from './server-did.js'
 
 /** Where a file is: not asked for, being made, made -- the how-manyth -- and handed to the browser, or refused in the server's words. */
@@ -76,7 +77,13 @@ export function DownloadCsv({
   }
 
   const said =
-    state.kind === 'making' ? `Making ${name}.` : state.kind === 'made' ? `Made ${name}; your browser saves it.` : state.kind === 'refused' ? state.message : ''
+    state.kind === 'making'
+      ? t('Making {name}.', { name })
+      : state.kind === 'made'
+        ? t('Made {name}; your browser saves it.', { name })
+        : state.kind === 'refused'
+          ? state.message
+          : ''
   return (
     <>
       <button
@@ -87,7 +94,7 @@ export function DownloadCsv({
         aria-describedby={`${idBase}-line`}
         onClick={press}
       >
-        Download CSV
+        {t('Download CSV')}
       </button>
       <p role="status" id={`${idBase}-line`} className="status export-line" data-kind={KIND[state.kind]} aria-labelledby={`${idBase}-button`}>
         {state.kind === 'made' ? <ServerDid said={state.n}>{said}</ServerDid> : said}

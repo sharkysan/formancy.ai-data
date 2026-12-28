@@ -2,6 +2,7 @@ import type { IDatasource, IGetRowsParams, SortModelItem } from 'ag-grid-communi
 import type { DataClient, FormRecord, ListFilterTerm, ListSortTerm, PublishedForm, RecordListQuery } from '@formancy/data-client'
 import { sameSort } from './views.js'
 import { COUNT_BOUND, fieldHeading, recordKey } from '@formancy/data-client'
+import { grouped, listed, t, tCount } from './say.js'
 import type { Total } from './use-list-total.js'
 
 /*
@@ -13,8 +14,9 @@ import type { Total } from './use-list-total.js'
  * cell shows its label. The status line's sentences are derived from the
  * page's numbers, never typed per state.
  *
- * AG Grid's own words never reach the person: its overlays are off and its
- * loading cells are empty (grid-options.tsx), and the status line speaks.
+ * AG Grid's own words are few: its overlays are off and its loading cells
+ * are empty (grid-options.tsx), and the status line speaks. What it says of a
+ * header that sorts is put into the page's language there.
  */
 
 /** One column of a record grid: a field the person may read. */
@@ -125,20 +127,51 @@ export function cellText(row: GridRow | undefined, column: GridColumn): string {
       : JSON.stringify(value)
 }
 
-/** A number of rows as the page writes one: 1,240. The page's words are English. */
-const COUNT = new Intl.NumberFormat('en')
-export const grouped = (n: number): string => COUNT.format(n)
-
-const range = (from: number, to: number): string => `${grouped(from)}–${grouped(to)}`
-
-/** `['Order number', 'Status', 'Notes']` as "Order number, Status and Notes". */
-export function listed(words: readonly string[]): string {
-  return words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${String(words.at(-1))}`
-}
-
 /** What the line says while a block is asked for. */
 export function loading(start: number, size: number, noun?: string): string {
-  return noun === undefined ? `Loading rows ${range(start + 1, start + size)}.` : `Loading ${noun} rows ${range(start + 1, start + size)}.`
+  const rows = { from: grouped(start + 1), to: grouped(start + size) }
+  return noun === undefined ? t('Loading rows {from}–{to}.', rows) : t('Loading {title} rows {from}–{to}.', { title: noun, ...rows })
+}
+
+/** What the line says of an answer, the help under it, and whether Clear search is the way out. */
+interface Answered {
+  text: string
+  help: string | null
+  clear: boolean
+}
+
+/** What the line says of a list with no rows: what narrowed it -- the search, trimmed, and the filter on the fields of these labels -- or else what makes its first row. */
+function nothing(search: string, filtered: readonly string[], canCreate: boolean, title: string | undefined): Answered {
+  const fields = filtered.length === 0 ? null : listed(filtered)
+  if (search !== '') return { text: unmatched(search, fields, title), help: null, clear: true }
+  if (title === undefined) {
+    if (fields !== null) return { text: t('No records match the filter on {fields}.', { fields }), help: null, clear: false }
+    return { text: t('No records.'), help: canCreate ? t('New record starts the first one.') : null, clear: false }
+  }
+  if (fields !== null) return { text: t('No {title} rows match the filter on {fields}.', { title, fields }), help: null, clear: false }
+  return { text: t('No {title} rows.', { title }), help: canCreate ? t('New {title} starts the first one.', { title }) : null, clear: false }
+}
+
+/** What it says where a search narrowed it, alone or with a filter. */
+function unmatched(search: string, fields: string | null, title: string | undefined): string {
+  if (title === undefined) {
+    if (fields === null) return t('No records match “{search}”.', { search })
+    return t('No records match “{search}” and the filter on {fields}.', { search, fields })
+  }
+  if (fields === null) return t('No {title} rows match “{search}”.', { title, search })
+  return t('No {title} rows match “{search}” and the filter on {fields}.', { title, search, fields })
+}
+
+/** Which rows a page shows, and of how many where `total` says, or that more follow. */
+function shownRows(from: number, to: number, hasMore: boolean, total: Total | null, title: string | undefined): string {
+  const rows = { from: grouped(from), to: grouped(to) }
+  if (title === undefined) {
+    if (total === null) return t(hasMore ? 'Rows {from}–{to}; more follow.' : 'Rows {from}–{to}.', rows)
+    return t(total.more ? 'Rows {from}–{to} of more than {total}.' : 'Rows {from}–{to} of {total}.', { ...rows, total: grouped(total.count) })
+  }
+  const titled = { title, ...rows }
+  if (total === null) return t(hasMore ? '{title} rows {from}–{to}; more follow.' : '{title} rows {from}–{to}.', titled)
+  return t(total.more ? '{title} rows {from}–{to} of more than {total}.' : '{title} rows {from}–{to} of {total}.', { ...titled, total: grouped(total.count) })
 }
 
 /**
@@ -171,27 +204,16 @@ export function answered({
   untokened: number
   canCreate: boolean
   noun?: string
-}): { text: string; help: string | null; clear: boolean } {
-  const filter = filtered.length === 0 ? null : `the filter on ${listed(filtered)}`
-  if (count === 0 && start === 0) {
-    const searched = search.trim()
-    const rows = noun === undefined ? 'records' : `${noun} rows`
-    if (searched !== '') return { text: `No ${rows} match “${searched}”${filter === null ? '' : ` and ${filter}`}.`, help: null, clear: true }
-    if (filter !== null) return { text: `No ${rows} match ${filter}.`, help: null, clear: false }
-    if (noun !== undefined) return { text: `No ${noun} rows.`, help: canCreate ? `New ${noun} starts the first one.` : null, clear: false }
-    return { text: 'No records.', help: canCreate ? 'New record starts the first one.' : null, clear: false }
-  }
-  const shown = noun === undefined ? `Rows ${range(start + 1, start + count)}` : `${noun} rows ${range(start + 1, start + count)}`
-  const narrowed = filtered.length === 0 ? '' : ` Filtered by ${listed(filtered)}.`
+}): Answered {
+  if (count === 0 && start === 0) return nothing(search.trim(), filtered, canCreate, noun)
   // All of them on one page need no number beside the last row's, and a page past what was counted has none.
-  const of =
-    total === null || (start === 0 && !hasMore) || start + count > total.count
-      ? hasMore
-        ? '; more follow'
-        : ''
-      : ` of ${total.more ? 'more than ' : ''}${grouped(total.count)}`
-  const tail = untokened > 0 ? ` ${String(untokened)} of these rows cannot be opened.` : ''
-  return { text: `${shown}${of}.${narrowed}${tail}`, help: null, clear: false }
+  const of = total === null || (start === 0 && !hasMore) || start + count > total.count ? null : total
+  const text = [
+    shownRows(start + 1, start + count, hasMore, of, noun),
+    ...(filtered.length === 0 ? [] : [t('Filtered by {fields}.', { fields: listed(filtered) })]),
+    ...(untokened > 0 ? [tCount(untokened, '{n} of these rows cannot be opened.|one', '{n} of these rows cannot be opened.')] : []),
+  ].join(' ')
+  return { text, help: null, clear: false }
 }
 
 /** What the line says before a page asked for by its place, since the row it was to come after is gone (0237): the rows after that one moved up, one of them onto the page before. */

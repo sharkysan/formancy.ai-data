@@ -101,8 +101,28 @@
   gap: 0;
 }
 
-/* Who is signed in, over the way out. */
+/* Who is signed in and the language they read, over the way out: the choice
+   is quiet, since it is made once. */
+.forms-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.forms-person .language {
+  margin-inline-start: auto;
+  border-color: transparent;
+  background: transparent;
+}
+
+.forms-person:empty {
+  display: none;
+}
+
 .forms-who {
+  min-width: 0;
   max-width: 12rem;
   margin: 0;
   overflow: hidden;

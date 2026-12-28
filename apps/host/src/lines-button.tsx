@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { IMPORT_CSV, spoken } from './lines-said.js'
+import { t } from './say.js'
 import type { Lines } from './use-lines.js'
 
 /*
@@ -21,7 +22,7 @@ export function LinesButton({ lines, idBase }: { lines: Lines; idBase: string })
   return (
     <>
       <button type="button" className="button" id={`${idBase}-button`} ref={lines.buttonRef} onClick={lines.open}>
-        {IMPORT_CSV}
+        {t(IMPORT_CSV)}
       </button>
       <p role="status" id={`${idBase}-said`} className="lines-said" aria-labelledby={`${idBase}-button`}>
         {spoken(lines.run, lines.noun)}

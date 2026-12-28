@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { notCreatedOf } from './lines-file.js'
 import { LinesDownload } from './lines-download.js'
 import { CHECK_THEM, CLOSE, CONTINUE, DOWNLOAD_NOT_CREATED, outcomeSaid } from './lines-said.js'
+import { t } from './say.js'
 import type { Lines } from './use-lines.js'
 
 /*
@@ -44,19 +45,19 @@ export function LinesOutcome({ lines, idBase }: { lines: Lines; idBase: string }
       <div className="notice-actions">
         {run.state === 'in-doubt' ? (
           <button type="button" className="primary" aria-disabled={run.reading ? 'true' : undefined} onClick={() => runner.checkDoubt()}>
-            {CHECK_THEM}
+            {t(CHECK_THEM)}
           </button>
         ) : (
           <>
             {run.state === 'stopped' && run.remaining.length > 0 ? (
               <button type="button" className="primary" onClick={() => runner.resume()}>
-                {CONTINUE}
+                {t(CONTINUE)}
               </button>
             ) : null}
             <button type="button" className="button" onClick={lines.close}>
-              {CLOSE}
+              {t(CLOSE)}
             </button>
-            {notCreated ? <LinesDownload run={run} headings={headings} label={DOWNLOAD_NOT_CREATED} idBase={`${idBase}-not-created`} /> : null}
+            {notCreated ? <LinesDownload run={run} headings={headings} label={t(DOWNLOAD_NOT_CREATED)} idBase={`${idBase}-not-created`} /> : null}
           </>
         )}
       </div>

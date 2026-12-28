@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { CHOOSE_ANOTHER, DO_NOT_IMPORT, FILE_HINT, FILE_LABEL } from './lines-said.js'
+import { t } from './say.js'
 import type { Lines } from './use-lines.js'
 
 /*
@@ -28,7 +29,7 @@ export function LinesChoose({ lines, idBase }: { lines: Lines; idBase: string })
   return (
     <>
       <div className="field lines-file">
-        <label htmlFor={`${idBase}-input`}>{FILE_LABEL}</label>
+        <label htmlFor={`${idBase}-input`}>{t(FILE_LABEL)}</label>
         <input
           id={`${idBase}-input`}
           type="file"
@@ -43,9 +44,9 @@ export function LinesChoose({ lines, idBase }: { lines: Lines; idBase: string })
           }}
         />
         <p id={`${idBase}-hint`} className="hint">
-          {FILE_HINT}
+          {t(FILE_HINT)}
         </p>
-        <p role="status" id={`${idBase}-refusal`} className="notice-text lines-refusal" aria-label={FILE_REFUSAL}>
+        <p role="status" id={`${idBase}-refusal`} className="notice-text lines-refusal" aria-label={t(FILE_REFUSAL)}>
           {refusal?.message ?? ''}
         </p>
         {refusal === null || refusal.lines.length === 0 ? null : (
@@ -58,7 +59,7 @@ export function LinesChoose({ lines, idBase }: { lines: Lines; idBase: string })
       </div>
       <div className="notice-actions">
         <button type="button" className="button" onClick={lines.close}>
-          {DO_NOT_IMPORT}
+          {t(DO_NOT_IMPORT)}
         </button>
       </div>
     </>
@@ -70,10 +71,10 @@ function ChooseAgain({ lines }: { lines: Lines }): ReactElement {
   return (
     <div className="notice-actions">
       <button type="button" className="button" onClick={() => lines.runner.chooseAgain()}>
-        {CHOOSE_ANOTHER}
+        {t(CHOOSE_ANOTHER)}
       </button>
       <button type="button" className="button" onClick={lines.close}>
-        {DO_NOT_IMPORT}
+        {t(DO_NOT_IMPORT)}
       </button>
     </div>
   )

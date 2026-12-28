@@ -198,7 +198,7 @@ only enforcement is "we remember" says so plainly.
 | [0141](0141-a-lookups-record-opens-below-the-record.md) | A lookup's record opens below the record | accepted; amended by 0157; amended by 0218 |
 | [0142](0142-a-records-child-forms-are-tabs-beside-it.md) | A record's child forms are tabs beside it | accepted; extended by 0155; amended by 0218; amended by 0239 |
 | [0143](0143-a-form-is-listed-in-a-group.md) | A form is listed in a group | accepted; extended by 0144 |
-| [0144](0144-the-host-lists-its-forms-by-group.md) | The host lists its forms by group, with a search and the forms linked to the open one | accepted; amended by 0239 |
+| [0144](0144-the-host-lists-its-forms-by-group.md) | The host lists its forms by group, with a search and the forms linked to the open one | accepted; amended by 0239; amended by 0241 |
 | [0145](0145-the-layout-is-the-persons.md) | The layout is the person's: Stacked first, its height shared by a line they move, and the layout they chose kept | accepted; amended by 0210 |
 | [0146](0146-the-page-says-what-the-server-did.md) | The page says what the server did, and keeps the demo's controls out of the way | accepted; extended by 0179; narrowed by 0214; amended by 0237; amended by 0239 |
 | [0147](0147-the-studio-browses-with-the-filter-line-its-chips-and-a-box-under-each-header.md) | The studio browses with the filter line, its chips and a box under each header | accepted |
@@ -295,3 +295,4 @@ only enforcement is "we remember" says so plainly.
 | [0238](0238-on-a-phone-the-everyday-page-gives-the-window-to-the-list-and-its-pages-are-in-sight.md) | On a phone the everyday page gives the window to the list: two rows over it and two under it, its pages in sight, and As text in Display | accepted |
 | [0239](0239-the-everyday-page-says-each-thing-once-a-record-by-its-tab-and-a-form-by-its-title.md) | The everyday page says each thing once: a record by the first of its tabs, whose row holds what is done with it, and a form by its title | accepted |
 | [0240](0240-the-demos-foot-says-formancy-is-a-trademark-and-its-owner-is-named-in-the-legal-notice.md) | The live demo's foot says that “formancy” is a trademark, by country, and its owner is named in the legal notice it links | accepted |
+| [0241](0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md) | The host page speaks the person's language, English or German, and a text is written in English where it is said and is its own key | accepted |

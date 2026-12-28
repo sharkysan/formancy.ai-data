@@ -1,5 +1,6 @@
 import type { LookupOpen, PublishedForm, Refusal } from '@formancy/data-client'
 import { headingOf } from './heading.js'
+import { t } from './say.js'
 
 /*
  * What a record's panes offer under a lookup (0141): one Open per form the
@@ -49,9 +50,15 @@ export function namedOpens(opens: readonly LookupOpen[], labelOf: (field: string
     forms: forms.map(({ id, title }) => {
       const twin = forms.some((other) => other.id !== id && other.title === title)
       const shared = opens.some((other) => other.field !== field && other.forms.some((form) => form.title === title))
-      return { id, title, label: `Open${shared ? ` ${labelOf(field)}` : ''} in ${title}${twin ? ` (${id})` : ''}` }
+      return { id, title, label: openSaid(title, shared ? labelOf(field) : null, twin ? id : null) }
     }),
   }))
+}
+
+/** What an Open into the form `title` says, with the lookup's label and the form's id where it needs them. */
+function openSaid(title: string, field: string | null, id: string | null): string {
+  if (field === null) return id === null ? t('Open in {title}', { title }) : t('Open in {title} ({id})', { title, id })
+  return id === null ? t('Open {field} in {title}', { field, title }) : t('Open {field} in {title} ({id})', { field, title, id })
 }
 
 /** The Opens a record's panes offer, named: its form's, but under the level's parent field where it has one (`opensBelow`), each lookup called by its heading. */
@@ -117,7 +124,7 @@ function tokenOf(answer: unknown): string | null {
  * is the server's sentence.
  */
 export function openRefused(title: string, refusal: Pick<Refusal, 'code' | 'message'>): string {
-  return refusal.code === 'not-found' ? `${title} does not show you this record.` : refusal.message
+  return refusal.code === 'not-found' ? t('{title} does not show you this record.', { title }) : refusal.message
 }
 
 /**

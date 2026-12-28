@@ -1,5 +1,7 @@
 import type { Outcome, Refusal } from '@formancy/data-client'
 import type { PersonaCard, SessionIndex } from '@formancy/data-live-demo/worker'
+import type { Language } from './language.js'
+import { t } from './say.js'
 
 /*
  * The live demo's side of the host page (0070), for its build alone:
@@ -40,6 +42,9 @@ export interface DemoSession {
 
 /** What the demo's people open the page for (0234), each the first they may read: a clerk the orders to ship (0212), a bookkeeper the work to invoice. */
 export const DEMO_START = ['order', 'firm-order', 'firm-de-order'] as const
+
+/** The languages the demo is offered in: one, until its forms' names and its people have words in another (0241). */
+export const DEMO_LANGUAGES: readonly Language[] = ['en']
 
 const UNREACHABLE = 'The demo could not be reached.'
 const UNEXPECTED = 'The demo did not answer in a way this page understands.'
@@ -85,7 +90,7 @@ function isDemoToken(value: unknown): value is DemoToken {
 function refusal(status: number, body: unknown): Refusal {
   if (isRecord(body) && typeof body['code'] === 'string' && typeof body['message'] === 'string')
     return { ok: false, status, code: body['code'], message: body['message'] }
-  return { ok: false, status, code: 'unexpected', message: UNEXPECTED }
+  return { ok: false, status, code: 'unexpected', message: t(UNEXPECTED) }
 }
 
 /**
@@ -103,7 +108,7 @@ export function demoSession(fetch: typeof globalThis.fetch, base: string): DemoS
     try {
       response = await fetch(`${base}/session`, { ...init, redirect: 'manual' })
     } catch {
-      return { ok: false, status: 0, code: 'unreachable', message: UNREACHABLE }
+      return { ok: false, status: 0, code: 'unreachable', message: t(UNREACHABLE) }
     }
     let body: unknown
     try {

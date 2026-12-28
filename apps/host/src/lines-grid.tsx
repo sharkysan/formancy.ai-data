@@ -9,7 +9,8 @@ import { GRID_MODULES } from './grid-options.js'
 import { wellHeight } from './grid-sizing.js'
 import { roomGrid } from './grid-theme.js'
 import type { LinesChecks } from './lines-flow.js'
-import { ALL_LINES, count, LINE_COLUMN, linesOf, REFUSED_LINES, WILL_BE_COLUMN, willBe } from './lines-said.js'
+import { ALL_LINES, LINE_COLUMN, REFUSED_LINES, refusedSaid, WILL_BE_COLUMN, willBe } from './lines-said.js'
+import { grouped, t } from './say.js'
 import { Segmented } from './segmented.js'
 
 /*
@@ -37,6 +38,8 @@ interface LineRow {
   line: number
   /** The cells as the file holds them; null for a line the reader refused, whose cells nobody knows. */
   cells: readonly CsvCell[] | null
+  /** Whether the reader or the check refused it. */
+  refused: boolean
   willBe: string
 }
 
@@ -70,10 +73,12 @@ const OPTIONS: GridOptions<LineRow> = {
 /** Every line of `run`'s file, with what it will be. */
 function rowsOf(run: LinesChecks, headings: ReadonlyMap<string, string>): LineRow[] {
   const will = willBe(run, headings)
+  const refused = new Set(refusedSaid(run, headings).map(({ line }) => line))
   return run.file.lines.map((read): LineRow => ({
     id: String(read.line),
     line: read.line,
     cells: read.ok ? read.cells : null,
+    refused: refused.has(read.line),
     willBe: will.get(read.line) ?? '',
   }))
 }
@@ -102,26 +107,26 @@ export function LinesGrid({
   const [shown, setShown] = useState<Shown>('all')
   const [page, setPage] = useState(0)
   const all = useMemo(() => rowsOf(run, headings), [run, headings])
-  const rows = useMemo(() => (shown === 'all' ? all : all.filter((row) => row.willBe !== 'created')), [all, shown])
-  const refused = all.some((row) => row.willBe !== 'created')
+  const rows = useMemo(() => (shown === 'all' ? all : all.filter((row) => row.refused)), [all, shown])
+  const refused = all.some((row) => row.refused)
   const pages = Math.max(1, Math.ceil(rows.length / LIST_PAGE_SIZE))
   const at = Math.min(page, pages - 1)
   const slice = useMemo(() => rows.slice(at * LIST_PAGE_SIZE, (at + 1) * LIST_PAGE_SIZE), [rows, at])
   const source = useMemo(() => sourceOf(slice), [slice])
   const columnDefs = useMemo<Array<ColDef<LineRow>>>(
     () => [
-      { colId: 'line', headerName: LINE_COLUMN, width: 88, valueGetter: (params) => (params.data === undefined ? '' : String(params.data.line)) },
+      { colId: 'line', headerName: t(LINE_COLUMN), width: 88, valueGetter: (params) => (params.data === undefined ? '' : String(params.data.line)) },
       ...names.map((name, index): ColDef<LineRow> => ({
         colId: `column-${String(index)}`,
         headerName: name,
         valueGetter: (params) => params.data?.cells?.[index] ?? '',
       })),
-      { colId: 'will-be', headerName: WILL_BE_COLUMN, width: 360, valueGetter: (params) => params.data?.willBe ?? '' },
+      { colId: 'will-be', headerName: t(WILL_BE_COLUMN), width: 360, valueGetter: (params) => params.data?.willBe ?? '' },
     ],
     [names],
   )
   const heights = GRID_HEIGHTS[useContext(DensityContext)]
-  const label = `Lines of ${run.file.name}`
+  const label = t('Lines of {file}', { file: run.file.name })
   const first = at * LIST_PAGE_SIZE + 1
   const last = at * LIST_PAGE_SIZE + slice.length
 
@@ -129,12 +134,12 @@ export function LinesGrid({
     <div className="lines-grid">
       {refused ? (
         <Segmented
-          legend="Show"
+          legend={t('Show')}
           name={`${idBase}-shown`}
           className="lines-shown"
           options={[
-            { value: 'all', label: ALL_LINES },
-            { value: 'refused', label: REFUSED_LINES },
+            { value: 'all', label: t(ALL_LINES) },
+            { value: 'refused', label: t(REFUSED_LINES) },
           ]}
           value={shown}
           onChange={(value) => {
@@ -159,15 +164,15 @@ export function LinesGrid({
       </div>
       {pages === 1 ? null : (
         <div className="pager lines-pager">
-          <p role="status" className="status" aria-label="Lines shown">
-            Showing {count(first)}–{count(last)} of {linesOf(rows.length)}.
+          <p role="status" className="status" aria-label={t('Lines shown')}>
+            {t('Showing {first}–{last} of {count} lines.', { first: grouped(first), last: grouped(last), count: grouped(rows.length) })}
           </p>
           <div className="actions">
             <button type="button" className="button" aria-disabled={at === 0 ? 'true' : 'false'} onClick={() => setPage(Math.max(0, at - 1))}>
-              Previous lines
+              {t('Previous lines')}
             </button>
             <button type="button" className="button" aria-disabled={at === pages - 1 ? 'true' : 'false'} onClick={() => setPage(Math.min(pages - 1, at + 1))}>
-              Next lines
+              {t('Next lines')}
             </button>
           </div>
         </div>

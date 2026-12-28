@@ -1,5 +1,6 @@
 import type { FilterOp, LineField, ListFilterTerm } from '@formancy/data-client'
 import { headerCondition } from '@formancy/data-client'
+import { t } from './say.js'
 
 /*
  * What a column's filter panel holds while it is open (0205), as data: the
@@ -39,15 +40,15 @@ export type DraftRead = { ok: true; term: ListFilterTerm | null } | { ok: false;
 
 const BLANK: FilterDraft = { kept: null, emptiness: null, text: '', from: '', to: '', values: [] }
 
-/** A boolean's choices, in the words the line reads them by. */
-const YES_NO: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'true', label: 'yes' },
-  { value: 'false', label: 'no' },
+/** A boolean's choices, in the words a chip says them by. */
+const yesNo = (): ReadonlyArray<{ value: string; label: string }> => [
+  { value: 'true', label: t('yes') },
+  { value: 'false', label: t('no') },
 ]
 
 /** The values a column's condition is chosen from: a state's, an enum's, a check's list, a boolean's; none where they are typed. */
 export const choicesOf = (field: LineField): ReadonlyArray<{ value: string; label: string }> =>
-  field.input === 'boolean' ? YES_NO : field.input === 'lookup' ? [] : (field.values ?? [])
+  field.input === 'boolean' ? yesNo() : field.input === 'lookup' ? [] : (field.values ?? [])
 
 /** Whether a condition on `field` may name several values (0206): ticked where it may, and one chosen where it may not, as of a yes or no. */
 export const takesSeveral = (field: LineField): boolean => field.operators.includes('any-of')

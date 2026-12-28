@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { DENSITIES, DENSITY_LABELS } from './density.js'
 import type { Density } from './density.js'
+import { t } from './say.js'
 
 /**
  * Density (0209), at the foot of Forms beside Sign out: it is the viewer's
@@ -11,7 +12,7 @@ import type { Density } from './density.js'
 export function DensityChoice({ density, onDensity }: { density: Density; onDensity: (density: Density) => void }): ReactElement {
   return (
     <label className="density">
-      <span className="eyebrow">Density</span>
+      <span className="eyebrow">{t('Density')}</span>
       <select
         value={density}
         onChange={(event) => {
@@ -21,7 +22,7 @@ export function DensityChoice({ density, onDensity }: { density: Density; onDens
       >
         {DENSITIES.map((each) => (
           <option key={each} value={each}>
-            {DENSITY_LABELS[each]}
+            {t(DENSITY_LABELS[each])}
           </option>
         ))}
       </select>

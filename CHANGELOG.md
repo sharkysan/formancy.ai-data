@@ -20,6 +20,12 @@ which are kept unchanged under a heading of their own below it (0171).
   10,000, and `list` takes `skip`. An adapter of your own
   adds `count`, the audit has an operation `count`, and behind a Cloudflare Tunnel
   `tunnel-config` is run again.
+- **The host page speaks German**
+  ([0241](docs/decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)):
+  in the language a person chose, else their browser's, else English, with a choice beside who
+  is signed in and on the sign-in page. A form's labels are shown as published, and the
+  server's refusals in English. `Host` takes `languages`; the live demo offers English alone
+  for now.
 
 ### Changed
 

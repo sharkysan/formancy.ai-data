@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import type { OptionsSources, SubmitOutcome } from '@formancy/angular'
 import type { FormEngine } from '@formancy/core'
 import type { LookupOffer } from './lookup-opens.js'
+import { t } from './say.js'
 import type { StepPlace } from './state-step.js'
 
 /**
@@ -29,7 +30,7 @@ export function AngularForm({
   sources,
   offer,
   step,
-  submitLabel = 'Save',
+  submitLabel = t('Save'),
   onSubmit,
 }: {
   sheet: HTMLFormElement | null
@@ -85,5 +86,5 @@ export function AngularForm({
     }
   }, [sheet, engine, sources])
 
-  return problem === undefined ? null : <p role="alert">The Angular renderer did not start: {problem}</p>
+  return problem === undefined ? null : <p role="alert">{t('The Angular renderer did not start: {problem}', { problem })}</p>
 }

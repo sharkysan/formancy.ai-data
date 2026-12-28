@@ -5,6 +5,7 @@ import { resolveText } from '@formancy/spec'
 import type { FormSchema, Text } from '@formancy/spec'
 import { NOT_FOUND } from './deletion.js'
 import type { PaneWork, Said, Work } from './leave.js'
+import { t, tCount, tSaid } from './say.js'
 
 /*
  * One run of an action on the host page, decided here and only shown by
@@ -90,7 +91,7 @@ export type Run =
 export const IDLE: Run = { state: 'idle' }
 
 /** The dialog's submit: what follows it is the confirmation, never the run. */
-export const CONTINUE = 'Continue'
+export const CONTINUE = 'Continue|to the confirmation'
 /** The confirmation's lead where the administrator wrote no sentence of their own. */
 export const RUNS_ON = 'It runs in the database, over this record. This page cannot take it back.'
 /** The same, over the records chosen: one transaction, all or nothing (0165). */
@@ -122,18 +123,24 @@ export function words(form: Pick<FormSchema, 'i18n'>, text: Text | null): string
 /** Whether a run is over the records chosen of a page (0166), rather than the open record. */
 export const isSelection = (target: RunTarget): boolean => target.action.scope === 'selection'
 
-/** "1 record", "3 records". */
-export const counted = (n: number): string => `${String(n)} ${n === 1 ? 'record' : 'records'}`
+/** The records a sentence names, as a row's Delete names each: "Order 7, Order 8 and Order 9". */
+export function recordsSaid(noun: string, records: readonly string[]): Said {
+  const each = records.map((record) => tSaid('{title} {record}', { title: noun, record: { record } }))
+  const last = each.at(-1) ?? []
+  if (each.length < 2) return last
+  return tSaid('{names} and {last}', { names: each.slice(0, -1).reduce((names, next) => tSaid('{names}, {next}', { names, next })), last })
+}
 
 /** The region's question and title: "Close the order: Order 7", or over the records chosen, "Close the chosen orders: 3 records". */
 export function heading(target: RunTarget): Said {
-  if (isSelection(target)) return [`${target.label}: ${counted(target.records.length)}`]
-  return [`${target.label}: ${target.noun} `, { record: target.records[0]?.record ?? '' }]
+  const { label, noun, records } = target
+  if (isSelection(target)) return [tCount(records.length, '{label}: {n} record', '{label}: {n} records', { label })]
+  return tSaid('{label}: {title} {record}', { label, title: noun, record: { record: records[0]?.record ?? '' } })
 }
 
 /** What a run says once it is done: the administrator's sentence, or "Done.", and over the records chosen, how many it ran over. */
 export function doneText(target: RunTarget, said: string): string {
-  return isSelection(target) ? `${said} It ran over ${counted(target.records.length)}.` : said
+  return isSelection(target) ? `${said} ${tCount(target.records.length, 'It ran over {n} record.', 'It ran over {n} records.')}` : said
 }
 
 /** What a check found, in words: only what the reads showed -- of the one record, or of every record chosen. */
@@ -141,16 +148,16 @@ export function checkedText(found: RunChecked, many = false): string {
   switch (found.kind) {
     case 'unchanged':
       return many
-        ? 'The database shows it has not run: every record is still at the version you read.'
-        : 'The database shows it has not run: the record is still at the version you read.'
+        ? t('The database shows it has not run: every record is still at the version you read.')
+        : t('The database shows it has not run: the record is still at the version you read.')
     case 'changed':
-      return many ? 'It ran, or every record was changed since you read it.' : 'It ran, or the record was changed since you read it.'
+      return many ? t('It ran, or every record was changed since you read it.') : t('It ran, or the record was changed since you read it.')
     case 'mixed':
-      return 'It did not run, since a run changes every record or none; some of these records were changed or deleted since you read them.'
+      return t('It did not run, since a run changes every record or none; some of these records were changed or deleted since you read them.')
     case 'absent':
-      return many ? 'None of these records is there any more.' : NOT_FOUND
+      return many ? t('None of these records is there any more.') : t(NOT_FOUND)
     case 'unread':
-      return `${found.message} Whether it ran is still unknown.`
+      return `${found.message} ${t('Whether it ran is still unknown.')}`
   }
 }
 
@@ -230,7 +237,7 @@ export function checked(now: Run, found: readonly Outcome<FormRecord>[]): Run {
   if (now.state !== 'unknown') return now
   const each = now.unknown.records.map((sent, index): RunChecked => {
     const read = found[index]
-    if (read === undefined) return { kind: 'unread', message: 'The record was not read.' }
+    if (read === undefined) return { kind: 'unread', message: t('The record was not read.') }
     if (read.ok) return { kind: read.value.version === sent.version ? 'unchanged' : 'changed' }
     return read.status === 404 && read.code === 'not-found' ? { kind: 'absent' } : { kind: 'unread', message: read.message }
   })

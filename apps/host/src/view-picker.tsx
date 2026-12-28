@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import type { ListFilterTerm, ListSortTerm, ListView } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
+import { t } from './say.js'
 import { ServerDid } from './server-did.js'
 import { viewMatching } from './views.js'
 
@@ -113,10 +114,10 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
   /** The button the section's filter and sort press. */
   const pressed = offered !== null ? `${OFFERED}${offered.name}` : mine !== null ? `${MINE}${mine.name}` : yours ? OWN : ALL
   const choices: Choice[] = [
-    { key: ALL, name: 'All records', mine: false, lists: { filter: [], sort: [] } },
+    { key: ALL, name: t('All records'), mine: false, lists: { filter: [], sort: [] } },
     ...views.map((view) => ({ key: `${OFFERED}${view.name}`, name: view.name, mine: false, lists: view })),
     ...own.map((view) => ({ key: `${MINE}${view.name}`, name: view.name, mine: true, lists: view })),
-    ...(yours ? [{ key: OWN, name: 'Your own filter and sort', mine: false, lists: null }] : []),
+    ...(yours ? [{ key: OWN, name: t('Your own filter and sort'), mine: false, lists: null }] : []),
   ]
   /** The button the keyboard is on while it is in the row, null once it has left: the row's Tab stop goes with it, and is the button pressed otherwise. */
   const [focused, setFocused] = useState<string | null>(null)
@@ -167,7 +168,7 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
       <div
         ref={rowRef}
         role="toolbar"
-        aria-label="Views"
+        aria-label={t('Views')}
         className="view-row"
         onKeyDown={move}
         onBlur={(event) => {
@@ -190,7 +191,7 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
               onPick(choice.lists.filter, choice.lists.sort)
             }}
           >
-            {choice.mine ? <span className="view-whose">Your view</span> : null}
+            {choice.mine ? <span className="view-whose">{t('Your view')}</span> : null}
             {/* The space stands outside the span: a name can be computed from each element's text trimmed, which made it "Your viewRush". */}
             {choice.mine ? ` ${choice.name}` : choice.name}
           </button>
@@ -206,10 +207,10 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
               event.preventDefault()
               // An empty box is the conditions in words, which it offers.
               const given = name.trim() === '' ? named.trim() : name.trim()
-              void answer(() => onSave(given), `Saved your view “${given}”.`)
+              void answer(() => onSave(given), t('Saved your view “{name}”.', { name: given }))
             }}
           >
-            <label htmlFor={`${idBase}-name`}>Name of your view</label>
+            <label htmlFor={`${idBase}-name`}>{t('Name of your view')}</label>
             <input
               id={`${idBase}-name`}
               ref={nameRef}
@@ -222,7 +223,7 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
               onChange={(event) => setName(event.target.value)}
             />
             <button type="submit" className="button" aria-disabled={busy ? 'true' : undefined} aria-describedby={`${idBase}-said`}>
-              Save as view
+              {t('Save as view')}
             </button>
           </form>
         ) : mine !== null ? (
@@ -231,13 +232,13 @@ export function useViewPicker({ idBase, views, own, filter, sort, onPick, onSave
             className="button"
             aria-disabled={busy ? 'true' : undefined}
             aria-describedby={`${idBase}-said`}
-            onClick={() => void answer(() => onRemove(mine.name), `Removed your view “${mine.name}”.`)}
+            onClick={() => void answer(() => onRemove(mine.name), t('Removed your view “{name}”.', { name: mine.name }))}
           >
-            Remove your view
+            {t('Remove your view')}
           </button>
         ) : null}
         {/* Named, as Download's line is, so the grid's own line stays the section's first status with no name. */}
-        <p role="status" id={`${idBase}-said`} className="status view-said" data-kind={said?.kind} aria-label="Your views">
+        <p role="status" id={`${idBase}-said`} className="status view-said" data-kind={said?.kind} aria-label={t('Your views')}>
           {said?.said === undefined ? (said?.text ?? '') : <ServerDid said={said.said}>{said.text}</ServerDid>}
         </p>
       </>

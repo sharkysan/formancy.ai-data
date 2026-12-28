@@ -21,6 +21,7 @@ import type {
 import type { Work } from './leave.js'
 import { columnsMatched, mapOf, mappingOf, pick, twice } from './lines-mapping.js'
 import type { LinesMapping } from './lines-mapping.js'
+import { t } from './say.js'
 
 /*
  * One run of a CSV file's lines on the host page (0185), decided here and
@@ -187,8 +188,8 @@ export const CLOSED: LinesRun = { state: 'closed' }
 export const NOTHING_SENDABLE = 'No line of this file can be sent: each is said below. Mend them and choose the file again.'
 /** A page whose server sent none of its lines: its deadline passed before the first. */
 export const NONE_SENT = 'The data server stopped before the first line of this page: its time for one request ran out. Continue sends the lines not sent.'
-/** Before a read's own refusal, where Check them could not read a line. */
-export const CHECK_UNREAD = 'The check could not read it:'
+/** Where Check them could not read a line, with the read's own refusal. */
+export const CHECK_UNREAD = 'The check could not read it: {reason}'
 
 const numbered = (now: LinesRun): number => (now.state === 'closed' ? 0 : now.n) + 1
 
@@ -215,7 +216,7 @@ export function fileRead(now: LinesRun, read: LinesFile | LinesFileRefusal): Lin
   if (now.state !== 'reading' || now.file !== null) return now
   if (!read.ok) return { state: 'choosing', refusal: { message: read.message, lines: [] }, n: now.n }
   const probe = read.pages[0]?.lines[0]
-  if (probe === undefined) return { state: 'choosing', refusal: { message: NOTHING_SENDABLE, lines: read.refused }, n: now.n }
+  if (probe === undefined) return { state: 'choosing', refusal: { message: t(NOTHING_SENDABLE), lines: read.refused }, n: now.n }
   const file: LinesSource = { name: now.name, separator: read.separator, headers: read.headers, lines: read.lines }
   return { ...now, file, probe }
 }
@@ -350,7 +351,7 @@ function settle(
   const n = numbered(now)
   const next = { ...now, fates, remaining }
   if (doubt !== null) return { ...next, state: 'in-doubt', doubt, reading: false, n }
-  if (!progressed) return { ...next, state: 'stopped', refusal: NONE_SENT, n }
+  if (!progressed) return { ...next, state: 'stopped', refusal: t(NONE_SENT), n }
   if (remaining.length === 0) return { ...next, state: 'done', n }
   return now.stopping ? { ...next, state: 'stopped', refusal: null, n } : next
 }
@@ -392,7 +393,7 @@ export function checkDoubt(now: LinesRun): LinesRun {
 
 /** One line's fate from what Check them found of it; `null` where it was not sent after all, and goes back among the lines to send. */
 function fateFound(found: LineReconciliation): LineFate | null {
-  if (!found.ok) return { kind: 'doubt', message: `${CHECK_UNREAD} ${found.message}` }
+  if (!found.ok) return { kind: 'doubt', message: t(CHECK_UNREAD, { reason: found.message }) }
   switch (found.state) {
     case 'kept':
       if (found.outcome.ok) return { kind: 'created', record: found.outcome.value.record }

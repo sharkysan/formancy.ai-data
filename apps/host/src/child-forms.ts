@@ -1,5 +1,6 @@
 import type { DataClient, FormMenu, FormMenuEntry } from '@formancy/data-client'
 import type { ChildForm } from './children.js'
+import { t } from './say.js'
 import type { LevelForm } from './use-drill.js'
 
 /**
@@ -33,7 +34,7 @@ export async function childFormsOf(client: DataClient, menu: FormMenu, entry: Fo
  */
 export async function levelFormOf(client: DataClient, menu: FormMenu, formId: string): Promise<{ ok: true; form: LevelForm } | { ok: false; message: string }> {
   const entry = menu.forms.find((form) => form.id === formId)
-  if (entry === undefined) return { ok: false, message: `${formId} is not one of your forms.` }
+  if (entry === undefined) return { ok: false, message: t('{form} is not one of your forms.', { form: formId }) }
   const answer = await client.form(formId)
   return answer.ok ? { ok: true, form: { id: formId, menu: entry, definition: answer.value } } : { ok: false, message: answer.message }
 }

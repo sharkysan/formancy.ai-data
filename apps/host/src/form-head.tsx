@@ -4,6 +4,7 @@ import type { PublishedForm } from '@formancy/data-client'
 import { LAYOUT_LABELS, LAYOUTS } from './layout.js'
 import type { Layout } from './layout.js'
 import { operationTags } from './operations.js'
+import { t } from './say.js'
 import { Segmented } from './segmented.js'
 
 /**
@@ -19,7 +20,7 @@ export function savedWith(definition: PublishedForm, title: string): string | nu
   const field = definition.form.model.fields.find((each) => each.key === together.field)
   const opens = definition.opens.find((each) => each.field === together.field)?.forms[0]?.title
   const record = opens ?? (field === undefined ? together.field : fieldHeading(field))
-  return `${title} rows are added and removed with their ${record}, in its own save; a change to one made here is saved by itself.`
+  return t('{title} rows are added and removed with their {record}, in its own save; a change to one made here is saved by itself.', { title, record })
 }
 
 /**
@@ -56,7 +57,7 @@ export function FormHead({
         <h2 id="form-heading" className="form-title" tabIndex={-1} ref={headingRef}>
           <span>{title}</span> <code>{formId}</code>
         </h2>
-        <ul className="ops" aria-label="Operations">
+        <ul className="ops" aria-label={t('Operations')}>
           {operationTags(operations).map((tag) => (
             <li key={tag}>{tag}</li>
           ))}
@@ -64,17 +65,17 @@ export function FormHead({
         {together === null ? null : <p className="hint">{together}</p>}
       </div>
       <Segmented
-        legend="Layout"
+        legend={t('Layout')}
         name="layout"
         className="layout"
-        options={LAYOUTS.map((value) => ({ value, label: LAYOUT_LABELS[value] }))}
+        options={LAYOUTS.map((value) => ({ value, label: t(LAYOUT_LABELS[value]) }))}
         value={layout}
         onChange={onLayout}
         describedBy={note ? 'layout-note' : undefined}
       >
         {note ? (
           <p className="hint layout-note" id="layout-note">
-            In a window this narrow, Side by side is drawn stacked.
+            {t('In a window this narrow, Side by side is drawn stacked.')}
           </p>
         ) : null}
       </Segmented>

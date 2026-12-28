@@ -1,6 +1,7 @@
 import type { PublishedForm } from '@formancy/data-client'
 import type { FormSchema } from '@formancy/spec'
 import { labelOf, reachedFrom, stateOf } from './moves.js'
+import { inSentence, t } from './say.js'
 
 /*
  * A record's next step beside its state (0213): a button for each move the
@@ -75,26 +76,25 @@ export function stepsFrom(moves: PublishedForm['moves'], drawn: FormSchema, stor
   return steps.length === 0 ? null : { field: moves.field, from: labelOf(moves, from), steps }
 }
 
-/** A label in the middle of a sentence: its first letter small where the next one is, so an abbreviation -- "QA passed" -- keeps its own. */
-export const inSentence = (label: string): string => label.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase())
-
-/** `carries`: the press saves other work of the person's too, which the button says before it is pressed. */
-const marks = (carries: boolean): string => (carries ? 'Save and mark' : 'Mark')
-
-/** The step's button. */
-export const stepLabel = (label: string, carries: boolean): string => `${marks(carries)} as ${inSentence(label)}`
+/** The step's button. `carries`: the press saves other work of the person's too, which the button says before it is pressed. */
+export const stepLabel = (label: string, carries: boolean): string => t(carries ? 'Save and mark as {state}' : 'Mark as {state}', { state: inSentence(label) })
 
 /** The question its press asks. */
-export const stepQuestion = (label: string, carries: boolean): string => `${stepLabel(label, carries)}?`
+export const stepQuestion = (label: string, carries: boolean): string =>
+  t(carries ? 'Save and mark as {state}?' : 'Mark as {state}?', { state: inSentence(label) })
 
 /** The answer that takes the step: worded apart from the button that asked, which stays on the page beside it. */
-export const stepAnswer = (label: string, carries: boolean): string => `${marks(carries)} it as ${inSentence(label)}`
+export const stepAnswer = (label: string, carries: boolean): string =>
+  t(carries ? 'Save and mark it as {state}' : 'Mark it as {state}', { state: inSentence(label) })
 
 /** What is said where the step was, once the record is stored in the state it moved to (0220). */
-export const stepSaid = (label: string): string => `Marked as ${inSentence(label)}.`
+export const stepSaid = (label: string): string => t('Marked as {state}.', { state: inSentence(label) })
 
 /** What is at stake, under the question: the field by its heading, from where to where, that there is no way back where there is none, and what goes with it. */
 export function stepLead(field: string, from: string, to: Pick<StateStep, 'label' | 'returns'>, carries: boolean): string {
-  const moved = `${field} goes from ${from} to ${to.label}, and the record is saved at once.${to.returns ? '' : ' You cannot move it straight back.'}`
-  return carries ? `${moved} Your other changes to the record are saved with it.` : moved
+  return [
+    t('{field} goes from {from} to {to}, and the record is saved at once.', { field, from, to: to.label }),
+    ...(to.returns ? [] : [t('You cannot move it straight back.')]),
+    ...(carries ? [t('Your other changes to the record are saved with it.')] : []),
+  ].join(' ')
 }
