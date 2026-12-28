@@ -26,7 +26,7 @@ let spoken: { language: Language; locale: string } = { language: FIRST, locale: 
 /** The language the page speaks now. */
 export const language = (): Language => spoken.language
 
-/** The locale a number is grouped in and words are sorted by: the language as the person's browser asks for it, `de-CH` for `de`, or the language alone. */
+/** The locale a number is grouped in, words are sorted by and the server is asked for a form's names in (0242): the language as the person's browser asks for it, `de-CH` for `de`, or the language alone. */
 export const locale = (): string => spoken.locale
 
 /** The language part of a browser's tag: `de` of `de-CH`. */

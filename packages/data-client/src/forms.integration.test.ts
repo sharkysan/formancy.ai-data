@@ -1,5 +1,6 @@
 import { EDGE_VALUES } from '@formancy/data-fixtures'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
+import { createDataClient } from './client.js'
 import type { Refusal } from './client.js'
 import { ENGINES, startPlane } from './test-plane.js'
 import type { Plane } from './test-plane.js'
@@ -89,5 +90,46 @@ describe('the menu', () => {
     }
     expect(lines.get('k1:9007199254740993')).toBeGreaterThan(0)
     expect(lines.get(made.record ?? '')).toBe(0)
+  })
+})
+
+describe('a form in the language its page is in', () => {
+  // The whole way (0242): names an administrator published, asked for by a
+  // client that says its page's language, answered by the server from the
+  // store, on the menu, the form and a file of its records -- whose cells
+  // each engine's database holds and no language changes. A client that says
+  // none is answered as before, beside it.
+  test.each(ENGINES)('names itself, its fields and its file’s columns in it on $engine', async ({ connection }) => {
+    const formId = `${connection}-order`
+    const headers = { authorization: `Bearer ${plane.tokens.admin}`, 'content-type': 'application/json' }
+    const latest = (await (await fetch(`${plane.base}/v1/forms/${formId}/versions/latest`, { headers })).json()) as {
+      version: number
+      bundle: { presentation: object }
+    }
+    const translations = [{ language: 'de', title: 'Auftrag', group: 'Verkauf', fields: [{ field: 'customer', label: 'Kunde' }] }]
+    const bundle = { ...latest.bundle, presentation: { ...latest.bundle.presentation, translations } }
+    const published = await fetch(`${plane.base}/v1/forms/${formId}/versions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ expectedBase: latest.version, bundle }),
+    })
+    expect(published.status, await published.text()).toBe(201)
+
+    const german = createDataClient({ token: () => plane.tokens.clerk, base: plane.base, language: () => 'de-CH' })
+    const read = async (client: typeof german) => {
+      const entry = expectOk(await client.forms()).forms.find((form) => form.id === formId)
+      const { form } = expectOk(await client.form(formId))
+      const [header, ...lines] = (await expectOk(await client.exportRecords(formId)).file.text()).split('\r\n')
+      return {
+        menu: [entry?.title, entry?.group],
+        form: [form.title, form.model.fields.find((field) => field.key === 'customer')?.label],
+        columns: (header ?? '').split(',').filter((column) => /customer|kunde/i.test(column)),
+        lines,
+      }
+    }
+    const [english, spoken] = [await read(plane.client()), await read(german)]
+    expect(spoken).toEqual({ menu: ['Auftrag', 'Verkauf'], form: ['Auftrag', 'Kunde'], columns: ['Kunde', 'Kunde (key)'], lines: english.lines })
+    expect(english).toMatchObject({ menu: ['Order', 'Sales'], form: ['Order', 'Customer'], columns: ['Customer', 'Customer (key)'] })
+    expect(english.lines.length).toBeGreaterThan(1)
   })
 })

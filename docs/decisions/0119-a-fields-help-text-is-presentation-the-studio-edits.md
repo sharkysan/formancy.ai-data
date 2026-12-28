@@ -1,6 +1,6 @@
 # 0119 — A field's help text is presentation the studio edits, carried by its column through a regeneration
 
-- **Status:** accepted; extends [0030](0030-presentation-is-a-patch-over-the-generated-base.md): a field's presentation may set or remove its help text, and a rebase carries it by what the field stands for, as it carries a label; extends [0118](0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md): help text from a column's comment is replaced or removed in the studio, not only in the database
+- **Status:** accepted; extends [0030](0030-presentation-is-a-patch-over-the-generated-base.md): a field's presentation may set or remove its help text, and a rebase carries it by what the field stands for, as it carries a label; extends [0118](0118-generated-forms-move-to-spec-5-for-help-text-from-column-comments.md): help text from a column's comment is replaced or removed in the studio, not only in the database; amended by [0242](0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md): help text may be given in further languages, in the presentation, where the form has some to translate
 - **Date:** 2026-11-01
 - **Deciders:** Daniel Bacher
 - **Verified by:**

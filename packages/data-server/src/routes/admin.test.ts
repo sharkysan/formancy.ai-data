@@ -545,6 +545,36 @@ describe('the administrator plane', () => {
     expect(served.bundle.presentation.states).toEqual(states)
   })
 
+  // The form's names in another language (0242) are stored as they were
+  // given, and each is for something the form has: one for a field that is
+  // not there is refused at the write, naming it, whoever wrote it -- the
+  // studio, an import, a program -- since every write asks `storable`.
+  // Watched failing with the fit left out of it: the ghost was stored.
+  test('publishes a form’s names in another language, and refuses one for nothing the form has', async () => {
+    const proposal = (await app.inject({ method: 'POST', url: '/v1/form-proposals', headers: as('admin'), payload: PROPOSAL })).json()
+    const publish = (translations: unknown) =>
+      app.inject({
+        method: 'POST',
+        url: '/v1/forms/employee/versions',
+        headers: as('admin'),
+        payload: { expectedBase: null, bundle: { ...bundleOf(proposal), presentation: { ...EMPTY_PRESENTATION, translations } } },
+      })
+    const refused = await publish([{ language: 'de', title: 'Angestellte', fields: [{ field: 'ghost', label: 'Geist' }] }])
+    expect(refused.statusCode).toBe(422)
+    expect(refused.json()).toMatchObject({ code: 'invalid-bundle', problems: ['presentation: /translations/0/fields/0: the form has no field ghost'] })
+    const misspelt = await publish([{ language: 'DE', title: 'Angestellte' }])
+    expect(misspelt.json()).toMatchObject({
+      code: 'invalid-bundle',
+      problems: [expect.stringContaining('presentation: /translations/0/language must be a language')],
+    })
+    expect(await store.latest('employee')).toBeNull()
+    const translations = [{ language: 'de', title: 'Angestellte', fields: [{ field: 'name', label: 'Name' }] }]
+    const published = await publish(translations)
+    expect(published.statusCode, published.body).toBe(201)
+    const served = (await app.inject({ method: 'GET', url: '/v1/forms/employee/versions/latest', headers: as('admin') })).json()
+    expect(served.bundle.presentation.translations).toEqual(translations)
+  })
+
   // The group a form is listed under (0143) has one spelling for each
   // meaning: the default, the root schema's name in words, is the property
   // left out, so spelled out it is refused at the write, saying so; so is

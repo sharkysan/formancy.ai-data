@@ -24,7 +24,7 @@ import { linesRoutes } from './lines.js'
 import type { SendLines } from './lines.js'
 import { reconcile } from './reconcile.js'
 import type { Reconciliation } from './reconcile.js'
-import { bodyOf, INVALID_NAME, pathSegment, withoutTrailingSlashes } from './request.js'
+import { bodyOf, INVALID_NAME, languageQuery, pathSegment, withoutTrailingSlashes } from './request.js'
 import type { Request } from './request.js'
 import { saveOutcome } from './saves.js'
 import type { SaveOutcome } from './saves.js'
@@ -84,6 +84,19 @@ export interface DataClientOptions {
   base?: string
   /** Default the global `fetch`, bound. */
   fetch?: typeof fetch
+  /**
+   * The language the page is in, as a language tag -- `de`, `de-CH` --
+   * asked once per request, as `token` is, and sent with the three that
+   * answer in a form's own names: `forms`, `form` and `exportRecords`
+   * (0242). Each name is then in that language where the form has it, and as
+   * published otherwise. Left out, or `undefined`, all are as published:
+   * the client reads no language of the browser's, since only the page
+   * knows which it speaks. One that is no language tag is refused,
+   * `invalid-request`. A form asked for before the page changed its
+   * language stays in the one it was asked for in, until it is asked for
+   * again.
+   */
+  language?: () => string | undefined
 }
 
 /**
@@ -153,6 +166,9 @@ export function createDataClient(options: DataClientOptions) {
     if ('sent' in answer || !answer.answered) return answer
     return { answered: true, status: answer.response.status, body: await bodyOf(answer.response, request.signal) }
   }
+
+  /** The language asked for now, or none. */
+  const language = (): string | undefined => options.language?.()
 
   const invalidName: Refusal = { ok: false, status: 0, code: 'invalid-name', message: INVALID_NAME }
 
@@ -274,13 +290,19 @@ export function createDataClient(options: DataClientOptions) {
      * with its title, the operations the policy grants them and the children
      * a page may list under one of its records -- and nothing about any other
      * form. Opening one with `form` says what the database allows now.
+     * Titles and groups are in the client's `language` (0242).
      */
     forms: (signal?: AbortSignal): Promise<Outcome<FormMenu>> =>
-      call({ method: 'GET', names: [], route: () => '/v1/forms', read: (body) => (isFormMenu(body) ? body : undefined), signal }),
+      call({ method: 'GET', names: [], route: () => `/v1/forms${languageQuery(language())}`, read: (body) => (isFormMenu(body) ? body : undefined), signal }),
 
-    /** `GET /v1/forms/:id`: the published document, the operations this person may use, and the fields they may read. */
+    /** `GET /v1/forms/:id`: the published document, the operations this person may use, and the fields they may read, its names in the client's `language` (0242). */
     form: (formId: string): Promise<Outcome<PublishedForm>> =>
-      call({ method: 'GET', names: [formId], route: ([form]) => `/v1/forms/${String(form)}`, read: (body) => (isPublishedForm(body) ? body : undefined) }),
+      call({
+        method: 'GET',
+        names: [formId],
+        route: ([form]) => `/v1/forms/${String(form)}${languageQuery(language())}`,
+        read: (body) => (isPublishedForm(body) ? body : undefined),
+      }),
 
     /** `POST …/records/read`: one record by its token, with the version an update sends back. */
     read,
@@ -334,17 +356,18 @@ export function createDataClient(options: DataClientOptions) {
      * `export-timeout`, `export-busy`, `moved`, `unencodable` among the
      * server's codes -- and the name to save it under, `<form id>.csv`,
      * from the form's id and not from a header another origin cannot read
-     * (0060). Exactly the four keys are sent, in a POST body, so the search
-     * and a filter's values are in no URL. A
+     * (0060). Exactly the four keys are sent, and the client's `language`
+     * where it has one, which the header is in (0242), in a POST body, so
+     * the search and a filter's values are in no URL. A
      * 200 that is not CSV is `unexpected`; a body that did not arrive
      * whole is `incomplete`, never a file.
      */
-    exportRecords: async (formId: string, query: Partial<RecordExportQuery> = {}, signal?: AbortSignal): Promise<Outcome<RecordFile>> => {
+    exportRecords: async (formId: string, query: Partial<Omit<RecordExportQuery, 'language'>> = {}, signal?: AbortSignal): Promise<Outcome<RecordFile>> => {
       const file = await download({
         method: 'POST',
         names: [formId],
         route: ([form]) => `/v1/forms/${String(form)}/records/export`,
-        body: { search: query.search, sort: query.sort, parent: query.parent, filter: query.filter },
+        body: { search: query.search, sort: query.sort, parent: query.parent, filter: query.filter, language: language() },
         signal,
       })
       return file.ok ? { ok: true, value: { file: file.value, name: exportFileName(formId) } } : file

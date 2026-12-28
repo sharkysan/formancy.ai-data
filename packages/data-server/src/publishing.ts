@@ -5,6 +5,7 @@ import {
   startingStateProblems,
   stateLabelProblems,
   togetherBatchProblem,
+  translationProblems,
   unfilteredProblems,
   viewProblems,
 } from '@formancy/data-core'
@@ -54,11 +55,12 @@ const INVALID = 'The bundle cannot be published.'
  * (`unfilteredProblems`, 0123), every state it labels one its policy's
  * moves name (`stateLabelProblems`, 0129), every starting value it gives
  * the state field one a create starts a record in (`startingStateProblems`,
- * 0150), and its group never the default spelled out (`groupProblems`,
- * 0143), asked here for the same reason: a
+ * 0150), its group never the default spelled out (`groupProblems`,
+ * 0143), and each of its words in another language for something the form
+ * has (`translationProblems`, 0242), asked here for the same reason: a
  * view a later release no longer runs is not offered, a schema a later
- * release words otherwise leaves a group as it was, and the version is
- * still served. So is, on SQL Server, a together child's `max` rows within
+ * release words otherwise leaves a group as it was, a word for nothing is
+ * passed over, and the version is still served. So is, on SQL Server, a together child's `max` rows within
  * one batch's parameters (`togetherBatchProblem`, 0155): a prediction of
  * the batch this release builds, which a later one may bind otherwise --
  * and where it no longer fits, the menu turns the child's saves off and
@@ -93,6 +95,7 @@ export function storable(
     ...stateLabelProblems(bundle.presentation.states ?? [], bundle.policy),
     ...startingStateProblems(bundle.presentation.fields, bundle.policy),
     ...groupProblems(bundle.presentation.group, bundle.bindings.root, bundle.snapshot.kind),
+    ...translationProblems(bundle),
   ]
   if (views.length > 0) return refused(INVALID, { problems: views.map((problem) => `presentation: ${problem}`) })
   const batch = togetherBatchProblem(bundle.snapshot, bundle.bindings, bundle.policy)

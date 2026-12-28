@@ -9,6 +9,7 @@ import { describeSection, describeText, readGeneratedLayout, same } from './layo
 import { placements } from './placement.js'
 import type { CarriedMoves } from './rebase-moves.js'
 import { carryMoves } from './rebase-moves.js'
+import { carryTranslations } from './rebase-translations.js'
 import { carryViews } from './rebase-views.js'
 import { carriedStart, shownTogether, shownValue } from './starting-value.js'
 import { carryUnfiltered } from './unfiltered.js'
@@ -52,6 +53,7 @@ const RANK: Record<PresentationConflict['kind'], number> = {
   'default-respelled': 1,
   'action-dropped': 1,
   'action-input-dropped': 1,
+  'translation-dropped': 1,
 }
 
 /** A conflict with where it sorts: field subjects in old-base field order, then sections in old-base order, then views in their order. */
@@ -418,11 +420,15 @@ function carrySections(rebase: Rebase, ordered: ReadonlyMap<string, SectionPrese
  *   no field is said to move between sections that cannot be told apart;
  * - a list view (0105) follows the fields it names by what they stand for,
  *   and is dropped whole where one is gone or no longer offers what it asks
- *   (`view-dropped`, `rebase-views.ts`).
+ *   (`view-dropped`, `rebase-views.ts`);
+ * - a word in another language (0242) goes where what it is for goes, and
+ *   what is lost is said once for each language (`translation-dropped`,
+ *   `rebase-translations.ts`).
  *
  * Each rule is one step below, run in that order: the moves, what each
- * field now is, labels and spans, sections, then views. Conflicts tied on
- * subject and rank are said in the order the steps found them.
+ * field now is, labels and spans, sections, views, actions, then other
+ * languages. Conflicts tied on subject and rank are said in the order the
+ * steps found them.
  *
  * Pure and deterministic. It throws when the published presentation does
  * not apply to its own base, or the merged one to the new base: both are
@@ -523,8 +529,21 @@ export function rebasePresentation(published: Published, regenerated: Regenerate
 
   const applied = applyPresentation(regenerated.base, presentation, regenerated.bindings)
   if (!applied.ok) throw new Error(`the carried presentation does not apply to the regenerated base: ${applied.problems.join('; ')}`)
+  // Last, over the form as carried: a word in another language is for what is there now (0242).
+  const worded = viewed + (published.presentation.actions?.length ?? 0)
+  const translations = carryTranslations({
+    translations: published.presentation.translations ?? [],
+    follow: rebase.follow,
+    told: rebase.told,
+    into: { form: applied.form, base: regenerated.base, bindings: regenerated.bindings, presentation },
+    report: (index, conflict) => rebase.add(worded + index, conflict),
+  })
   conflicts.sort((left, right) => left.subject - right.subject || left.rank - right.rank)
-  return { presentation, form: applied.form, conflicts: conflicts.map((entry) => entry.conflict) }
+  return {
+    presentation: { ...presentation, ...(translations.length === 0 ? {} : { translations }) },
+    form: applied.form,
+    conflicts: conflicts.map((entry) => entry.conflict),
+  }
 }
 
 /**

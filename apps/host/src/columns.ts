@@ -1,6 +1,6 @@
 import type { ListFilterTerm, ListSortTerm, ListView, PublishedForm } from '@formancy/data-client'
 import type { GridColumn } from './grid-datasource.js'
-import { openingView, viewFiltering, viewMatching } from './views.js'
+import { keptName, openingView, viewFiltering, viewMatching } from './views.js'
 import { offeredWidths, readWidths, withWidths } from './widths.js'
 import type { ColumnWidth, WidthChange } from './widths.js'
 
@@ -84,7 +84,8 @@ export function showChoice(choices: readonly ColumnChoice[], field: string, show
 /**
  * What one viewer's browser keeps of a form's grid in one section: the
  * person's columns, when they arranged them; the widths they set, when they
- * set any (0151); and the list, when they chose one -- a view by its name,
+ * set any (0151); and the list, when they chose one -- a view by the name it
+ * is published under, so that another language finds it again (0242),
  * its own sort with it or the person's in its place; or a sort with no
  * view, where `[]` is every record, whatever the form's default view is.
  */
@@ -191,7 +192,7 @@ export function openGrid(kept: KeptGrid | null, columns: readonly GridColumn[], 
   const sortable = new Set(list?.sortable ?? [])
   const sort = kept?.sort?.filter((term) => sortable.has(term.field))
   const views = list?.views ?? []
-  const named = kept?.view === undefined ? undefined : views.find((view) => view.name === kept.view)
+  const named = kept?.view === undefined ? undefined : views.find((view) => keptName(view) === kept.view)
   if (named !== undefined) return { ...arranged, filter: named.filter, sort: sort ?? named.sort, listKept: true }
   if (kept?.view === undefined && sort !== undefined) return { ...arranged, filter: [], sort, listKept: true }
   const opening = openingView(views)
@@ -208,9 +209,9 @@ export function openGrid(kept: KeptGrid | null, columns: readonly GridColumn[], 
 function listOf(state: GridState, views: readonly ListView[]): Pick<KeptGrid, 'view' | 'sort'> {
   const sort = state.sort.map(({ field, direction }) => ({ field, direction }))
   const view = viewMatching(views, state.filter, state.sort)
-  if (view !== null) return { view: view.name }
+  if (view !== null) return { view: keptName(view) }
   const conditions = viewFiltering(views, state.filter)
-  return conditions === null ? { sort } : { view: conditions.name, sort }
+  return conditions === null ? { sort } : { view: keptName(conditions), sort }
 }
 
 /**

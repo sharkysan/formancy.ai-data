@@ -9,7 +9,9 @@ import { csvHeader, csvRecord } from './csv.js'
 import type { CsvCell } from './csv.js'
 import { readCsv } from './csv-read.js'
 import { exportColumns, exportText } from './export.js'
-import { lineAnswers, linesColumns, linesMap } from './lines.js'
+import { formInEach } from '../presentation/in-language.js'
+import { EMPTY_PRESENTATION } from '../presentation/types.js'
+import { headedIn, lineAnswers, linesColumns, linesMap } from './lines.js'
 import type { LinesColumn, LinesMap } from './lines.js'
 import { planCreate } from './plan.js'
 import { auditedForm, audited, AUDITED_POLICY, signedIn } from './test-stamps.js'
@@ -66,6 +68,53 @@ function exportHeaders(form: FormSchema = ORDER.form, bindings: FormBindings = O
   return exportColumns(form, bindings, readable).headers
 }
 const CLERK_READS = ['id', 'customer', 'order_date', 'status', 'amount', 'notes', 'group', 'employee', 'approved_by', 'paid']
+
+/** The order form as published, then in German, two of its fields named there and one lookup. */
+const EACH = formInEach({
+  form: ORDER.form,
+  base: ORDER.form,
+  bindings: ORDER.bindings,
+  snapshot: PG,
+  presentation: {
+    ...EMPTY_PRESENTATION,
+    translations: [
+      {
+        language: 'de',
+        fields: [
+          { field: 'customer', label: 'Kunde' },
+          { field: 'order_date', label: 'Datum' },
+          { field: 'notes', label: 'Bemerkungen' },
+        ],
+      },
+    ],
+  },
+})
+const [PUBLISHED, GERMAN] = EACH as [FormSchema, FormSchema]
+
+describe('the language a file is headed in', () => {
+  // Download CSV heads a file in its person's language (0242), and Import
+  // CSV reads one back: read by the published words alone, every German
+  // column of it was Not written. Watched failing so.
+  test('is the file’s own: an export in each language reads back column by column', () => {
+    for (const form of EACH) {
+      const headers = exportHeaders(form)
+      expect(headedIn(EACH, ORDER.bindings, headers)).toBe(form)
+      expect(fates(columnsOf(PG, headedIn(EACH, ORDER.bindings, headers), ORDER.bindings, ORDER_POLICY, CLERK, headers)).map(([, fate]) => fate)).toEqual(
+        fates(columnsOf(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, exportHeaders())).map(([, fate]) => fate),
+      )
+    }
+  })
+
+  // A person takes columns out and moves them, and the words left still
+  // say which language they are; where they do not, or are keys, the file
+  // is read as it always was.
+  test('is told by the columns left, and is the published one where nothing tells', () => {
+    expect(headedIn(EACH, ORDER.bindings, ['Bemerkungen', 'Amount', 'Kunde (key)'])).toBe(GERMAN)
+    expect(headedIn(EACH, ORDER.bindings, ['Notes', 'Amount', 'Kunde'])).toBe(PUBLISHED)
+    for (const headers of [['Amount', 'Status'], ['notes', 'amount'], ['x'], []])
+      expect(headedIn(EACH, ORDER.bindings, headers), headers.join()).toBe(PUBLISHED)
+  })
+})
 
 describe('the default map', () => {
   // 0079 let two fields share a label, and by name two columns headed

@@ -21,6 +21,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { ConfigurationStore } from '../config-store.js'
 import type { OpenConnection } from '../connections.js'
+import { queriedLanguage, spoken } from './asked-language.js'
 import { formActions } from './runtime-actions.js'
 import { bulkServed } from './runtime-bulk.js'
 import { planRefusal } from './runtime-errors.js'
@@ -38,8 +39,8 @@ export interface FormRouteSteps {
   /** The form's connection, or a reply already sent. */
   connection(bundle: PublishedBundle, reply: FastifyReply): Promise<OpenConnection | undefined>
   context(request: FastifyRequest): PolicyContext
-  /** Every published form as served, with this person's menu entry, or `null` when the store cannot list them (`servedForms`). */
-  served(request: FastifyRequest): Promise<ServedForm[] | null>
+  /** Every published form as served, with this person's menu entry in `language`, or `null` when the store cannot list them (`servedForms`). */
+  served(request: FastifyRequest, language: string | undefined): Promise<ServedForm[] | null>
   /** The root as the catalog describes it now, or the answer when it cannot be described. */
   describedRoot(bundle: PublishedBundle, open: OpenConnection): Promise<{ ok: true; described: DescribedTable } | { ok: false; answer: WriteAnswer }>
   /** A drift refusal of the database as it is now, said in the log with what blocks and never a value, and answered with the planner's sentence (0041). */
@@ -64,14 +65,24 @@ export interface FormRouteSteps {
  * reached is 503. The form is served with the defaults this person's
  * create would take, and no other (0149), and with the lookup its rows are
  * saved with their record through, if any (0155).
+ *
+ * With `?language=de-CH`, every word of the form -- its title, labels, help
+ * text, options and sections, its views' names, its states' labels, its
+ * actions' words, and the titles of the forms its lookups open in -- is in
+ * that language where the form has it, each as published otherwise; one
+ * that is no language tag is a 400 (0242). Read once, of the bundle as the
+ * store held it: what is offered and allowed is the same in every language.
  */
 export function registerFormRoute(app: FastifyInstance, steps: FormRouteSteps): void {
   app.get<{ Params: { id: string } }>('/v1/forms/:id', async (request, reply) => {
-    const bundle = await steps.published(request.params.id, reply)
-    if (bundle === undefined) return reply
+    const asked = queriedLanguage(request)
+    if (!asked.ok) return reply.code(400).send({ code: asked.code, message: asked.message })
+    const published = await steps.published(request.params.id, reply)
+    if (published === undefined) return reply
+    const bundle = spoken(published, asked.language)
     const actor = steps.context(request)
     // Every bundle as the menu reads them: for the create a together child narrows, and for the forms each lookup's record opens in (0140, 0155).
-    const served = await steps.served(request)
+    const served = await steps.served(request, asked.language)
     // What the policy grants of what the form offers, as the menu says it (0045), create as the menu narrows it (0155); then what the database allows now.
     const granted = grantedOperations(bundle.bindings, bundle.policy, actor)
     const allowed = createOffered(request.params.id, bundle, served) ? granted : granted.filter((operation) => operation !== 'create')

@@ -43,9 +43,14 @@ The page speaks English or German: your browser's language where it has it,
 and English otherwise, until you choose one, beside your name over Sign out or
 at the head of the sign-in card. The choice is kept in this browser. Another language draws
 the page anew: you stay on your form, the open record is closed, and what you
-typed and did not save is asked about first. A form's title and labels stay as
-they were published, and what the server refuses is said in English
+typed and did not save is asked about first. What the server refuses is said in
+English
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+What a form is called is its administrator's: its title, labels, options, views
+and states are in your language where the version published holds them in it, each
+as published where it does not, and Download CSV heads its file the same way. What
+you search for is what is stored, in any language
+([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
 A deployment offers fewer with `languages` of `apps/host/src/host.tsx`.
 
 Sign in with a host token, and the page opens the form you opened last in

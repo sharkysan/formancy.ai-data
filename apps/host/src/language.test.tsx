@@ -12,13 +12,13 @@ import { PREFERENCES } from './prefs.js'
 import { either, grouped, inSentence, listed, t, tCount, tNodes, tSaid } from './say.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { mount } from './test-host.js'
-import { MENU, memory } from './test-memory.js'
+import { MENU, memory, orderForm } from './test-memory.js'
 import { Workspace } from './workspace.js'
 
 /*
  * The language the page speaks (0241): which one a person arrives in, what
- * changing it does to what they were in the middle of, and how a text is put
- * into words. That no text goes round it is spoken.test.tsx's and
+ * changing it does to what they were in the middle of, how a text is put
+ * into words, and that the forms are asked for in it (0242). That no text goes round it is spoken.test.tsx's and
  * scripts/host-texts.test.mjs's.
  */
 
@@ -180,6 +180,93 @@ describe('the page', () => {
   // index.html has a title before any script runs, and the page puts the English of its own there: two titles would flicker one after the other.
   test('has the title index.html has', () => {
     expect(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'index.html'), 'utf8')).toContain(`<title>${TITLE}</title>`)
+  })
+})
+
+describe('the forms’ own names', () => {
+  /** What the server names the order, by the language it is asked in: a form with Swiss names beside its German ones. */
+  const TITLES: Readonly<Record<string, string>> = { de: 'Auftrag', 'de-DE': 'Auftrag', 'de-CH': 'Bestellung' }
+  /** A server of one form, each request it was sent recorded by its path and its query; the menu lost while `down`. */
+  function server(): { fetch: typeof fetch; asked: string[]; down: boolean } {
+    const json = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    const held = {
+      asked: [] as string[],
+      down: false,
+      fetch: (async (input) => {
+        const url = new URL(input instanceof Request ? input.url : input, 'http://host.test')
+        held.asked.push(`${url.pathname}${url.search}`)
+        const title = TITLES[url.searchParams.get('language') ?? ''] ?? 'Order'
+        if (url.pathname === '/v1/forms') {
+          if (held.down) throw new TypeError('Failed to fetch')
+          return json({ forms: [{ ...MENU.forms[0], title, children: [] }] })
+        }
+        if (url.pathname === '/v1/forms/order') return json(orderForm({ copied: [], form: { ...orderForm().form, title } }))
+        if (url.pathname.endsWith('/records/list')) return json({ rows: [], hasMore: false, next: null })
+        return json({ count: 0, more: false })
+      }) as typeof fetch,
+    }
+    return held
+  }
+  /** The open form's title: a person who may read one form arrives on it (0234). */
+  const title = async (): Promise<string | null> => (await screen.findByRole('heading', { level: 2, name: /order$/ })).textContent
+  const SESSION = {
+    personas: () =>
+      Promise.resolve({
+        ok: true,
+        value: {
+          personas: [{ id: 'clara', name: 'Clara', description: 'A clerk.' }],
+          idleMinutes: 5,
+          serverMinutes: 60,
+          connectionServers: 3,
+          free: 10,
+          full: null,
+        },
+      }),
+    signIn: () => Promise.resolve({ ok: true, value: { token: 'token', expiresAt: 1 } }),
+  } as unknown as DemoSession
+
+  // The page's own words turned German while the forms stayed "Order" would
+  // be the half page 0241 kept out of the demo: the menu was read in the
+  // language before. Watched failing with it not asked for again: the form
+  // opened as "Order" under a German page.
+  test('are asked for again in the language chosen, before the workspace is drawn in it', async () => {
+    const { fetch, asked } = server()
+    const user = mount(fetch, { session: SESSION })
+    await user.click(await screen.findByRole('button', { name: 'Sign in as Clara' }))
+    expect(await title()).toContain('Order')
+    const before = asked.length
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-DE', 'en'])
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
+    expect(await title()).toContain('Auftrag')
+    expect(screen.queryByText('Order')).toBeNull()
+    expect(focusedName()).toBe('Sprache')
+    // The menu first, then the form it names: never a form opened under the name it had.
+    expect(asked.slice(before).filter((url) => !url.includes('/records/'))).toEqual(['/v1/forms?language=de-DE', '/v1/forms/order?language=de-DE'])
+  })
+
+  // The region is the person's browser's, and where an administrator gave a
+  // Swiss name it is what a Swiss reader is asked for by: `de` alone would
+  // never find it. Watched failing with the language sent without it.
+  test('are asked for as the person’s browser has the language, its region with it', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-CH'])
+    const { fetch, asked } = server()
+    const user = mount(fetch, { session: SESSION })
+    await user.click(await screen.findByRole('button', { name: 'Als Clara anmelden' }))
+    expect(await title()).toContain('Bestellung')
+    expect(asked.slice(0, 2)).toEqual(['/v1/forms?language=de-CH', '/v1/forms/order?language=de-CH'])
+  })
+
+  // A person who asked for German gets the page in it, whatever became of
+  // one request: the forms keep the names they had, and stay to be opened.
+  test('stay as they were where the server does not answer, and the page speaks all the same', async () => {
+    const held = server()
+    const user = mount(held.fetch, { session: SESSION })
+    await user.click(await screen.findByRole('button', { name: 'Sign in as Clara' }))
+    expect(await title()).toContain('Order')
+    held.down = true
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
+    expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeTruthy()
+    expect(await title()).toContain('Order')
   })
 })
 

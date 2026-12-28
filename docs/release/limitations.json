@@ -624,7 +624,7 @@
       ]
     },
     "0030": {
-      "reviewed": "sha256:6a24a7024799a8b7b309cbeabcf8cbb8d6a9bdf728e5403d6eb139533a1f987f",
+      "reviewed": "sha256:79d84aa7d95e03c8e5275b7f1d94341fd9f69775901fa4b17a6c6f7026ac7654",
       "limitations": [
         {
           "area": "studio",
@@ -656,7 +656,7 @@
         },
         {
           "area": "studio",
-          "says": "Anything outside the presentation edits is refused at publish: translations, new sections and a numeric span."
+          "says": "Anything outside the presentation edits is refused at publish: a message catalogue in the form, new sections and a numeric span."
         },
         {
           "area": "operations",
@@ -2576,7 +2576,7 @@
       ]
     },
     "0079": {
-      "reviewed": "sha256:826874642cb03ed7b0f072518a371904183ad915fe14943e9486ee07dfadd035",
+      "reviewed": "sha256:11293ac4eea2b5d9c0d0841c1e4a20c6540dfbfaf3a747e4b8ab03f6c210b26f",
       "limitations": [
         {
           "area": "server",
@@ -3123,16 +3123,12 @@
       ]
     },
     "0105": {
-      "reviewed": "sha256:70de0e09db5d8852e7bbe58cb6f26f1ae504bdda68ff86ef0bf84f45f0dc9426",
+      "reviewed": "sha256:125d205d6347581cbf84d4a5b80c7fabd44b2773b3be194db5c95b37b3131243",
       "limitations": [
         {
           "area": "forms",
           "says": "A list view is only what a person could have built: conditions joined by AND and an order, with no value relative to the day or to the person, so overdue or assigned to me cannot be a view.",
           "heldBy": "packages/data-core/src/presentation/views.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "A view's name is text in one language, not a translatable message."
         },
         {
           "area": "host",
@@ -3479,12 +3475,8 @@
       ]
     },
     "0119": {
-      "reviewed": "sha256:0e2ebf52dc72e4dc1f552cbeae2299408bf54813384cb1c40c261e6c840a79dd",
+      "reviewed": "sha256:5065873e1041df63b992c3a1db019fac928fb5990682d34c09ddde5b6cd51f16",
       "limitations": [
-        {
-          "area": "studio",
-          "says": "A field's help text is one language, as its label is; translations stay outside the presentation."
-        },
         {
           "area": "studio",
           "says": "A version stored before 0118 has a spec 3 base and takes help text only once it is generated again.",
@@ -3664,12 +3656,8 @@
       ]
     },
     "0129": {
-      "reviewed": "sha256:55d990c71bf4d75e7f8f56a68cb6fda783c37ca69f67658565b084aa2f577c8d",
+      "reviewed": "sha256:47fb5a4f9d13d16e8f83462126c78c85c20e6bcbe35b454e6cb14fda820aea87",
       "limitations": [
-        {
-          "area": "studio",
-          "says": "A state's label is one text, not one for each language a form is shown in."
-        },
         {
           "area": "studio",
           "says": "A state is labelled only where the policy holds its field to moves, and only for the states the moves name: changing the moves after the labels may leave a state unlabelled, and a label of a state they no longer name is dropped from the next publish.",
@@ -3982,7 +3970,7 @@
       ]
     },
     "0143": {
-      "reviewed": "sha256:8f580e8c48b0327741cb10fff857c2f5a16e57ad8401b2a5bb511d4f3a6b85ff",
+      "reviewed": "sha256:bffe869e192760376cb3fe2ce9156ada1c0b78c7ef3cdca26b0ce0805ca25c49",
       "limitations": [
         {
           "area": "studio",
@@ -3996,7 +3984,7 @@
         },
         {
           "area": "studio",
-          "says": "A group is one text, not one for each language a form is shown in, and is each form's own: renaming a group is an edit and a publish of every form in it, and two forms that spell it differently, \"Sales\" and \"sales\", are in two groups."
+          "says": "A group is each form's own: renaming a group is an edit and a publish of every form in it, and two forms that spell it differently, \"Sales\" and \"sales\", are in two groups."
         },
         {
           "area": "forms",
@@ -5640,7 +5628,7 @@
       ]
     },
     "0182": {
-      "reviewed": "sha256:2c3be4f88b44cbb50aa5860c17a6f2a0d622e185fd887cf46e14d6fb32328d6a",
+      "reviewed": "sha256:119d62288003cf648d8dc5ea7300c50f7a759fa5bd9ce39ad781b928e99984ca",
       "limitations": [
         {
           "area": "writes",
@@ -6661,11 +6649,11 @@
       "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
     },
     "0241": {
-      "reviewed": "sha256:52ba397ef90d77f2b90bbcf66cab51c361fac2afc1cdbc40c9532d22e8e11fb8",
+      "reviewed": "sha256:e70ff2912aede219cc95bb943879a3e5e9252fb8355b35fdda327a41f73fa88a",
       "limitations": [
         {
           "area": "host",
-          "says": "The host page's own words are in English and German; in German a form's title and labels are as they were published, the server's refusals and the words of the typed filter are English, and dates and numbers are written as in English.",
+          "says": "The host page's own words are in English and German; in German the server's refusals and the words of the typed filter are English, and dates and numbers are written as in English.",
           "heldBy": "apps/host/src/spoken.test.tsx"
         },
         {
@@ -6676,6 +6664,42 @@
         {
           "area": "host",
           "says": "The live demo is offered in English alone."
+        }
+      ]
+    },
+    "0242": {
+      "reviewed": "sha256:882a87fe07edf7dd503cb6babf81b4d5cc10927c227d24555598d20a4a797029",
+      "limitations": [
+        {
+          "area": "studio",
+          "says": "The studio has no step to type a form's words in further languages: they are given by an import or by a program that publishes, and the studio carries them, shows them to a reviewer and leaves out those for what was taken away.",
+          "heldBy": "apps/studio/src/translations.test.tsx"
+        },
+        {
+          "area": "studio",
+          "says": "A published label, title or name that changes leaves its translations as they were, and nothing says that they may be old; a view renamed in the studio is another view and loses its names in further languages."
+        },
+        {
+          "area": "forms",
+          "says": "What is not the form's own is in no further language: a refusal names a view as it was published, and a condition through a lookup names the referenced table's column in the generator's words."
+        },
+        {
+          "area": "forms",
+          "says": "A file of records asked for in a further language has its header in it, and holds a state or an option as it is stored.",
+          "heldBy": "packages/data-server/src/routes/runtime-languages.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A search finds a state or an option by the text its column stores, not by the word a further language shows for it."
+        },
+        {
+          "area": "server",
+          "says": "A server of an earlier release refuses a version whose presentation holds words in further languages, and a file of records asked for in a language, so a deployment upgrades its server before its host page."
+        },
+        {
+          "area": "host",
+          "says": "Changing the host page's language asks the server for the forms again, and the page is empty until it answers; where it does not, the forms keep the names they had.",
+          "heldBy": "apps/host/src/language.test.tsx"
         }
       ]
     }

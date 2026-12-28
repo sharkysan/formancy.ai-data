@@ -3,6 +3,7 @@ import type { FormEvent, ReactElement, ReactNode } from 'react'
 import { createDataClient } from '@formancy/data-client'
 import type { DataClient, FormMenu } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
+import { locale } from './language.js'
 import { PersonaSignIn } from './persona-sign-in.js'
 import { t } from './say.js'
 
@@ -56,6 +57,9 @@ export function SignIn({ session, base = '', focus = false, language = null, ...
  * because it has no session of its own, and says so. The token goes into
  * the client's closure and nowhere else (0029): `token: () => held` is asked
  * on every request, and the field is emptied once the menu has answered.
+ * So is the language the page speaks (0242), as the person's browser has
+ * it: `de-CH` finds a form's Swiss names, then its German ones, where `de`
+ * would pass over the Swiss.
  * A refusal is the server's sentence, in its own words.
  *
  * `focus` takes the keyboard to the token when the question comes back after
@@ -78,7 +82,7 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base, language }: 
     setRefusal(null)
     onSigningIn()
     const held = token.trim()
-    const client = createDataClient({ token: () => held, fetch, base })
+    const client = createDataClient({ token: () => held, fetch, base, language: locale })
     const menu = await client.forms()
     if (menu.ok) setToken('')
     const refused = menu.ok ? await onSignedIn({ client, menu: menu.value }) : menu.message

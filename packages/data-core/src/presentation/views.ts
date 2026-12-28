@@ -235,9 +235,11 @@ export function storedViewFit(view: StoredListView, bindings: FormBindings, colu
  * each without its roles -- the administrator's, not the person's -- and
  * with its relative values resolved for them; a view naming an attribute
  * they do not carry is not offered. Whether each still fits what their list
- * offers, and which default opens their grid, is `listColumns`'.
+ * offers, and which default opens their grid, is `listColumns`'. A view
+ * named in the language asked for keeps the name it is published under
+ * (`inLanguage`, 0242); a stored one has none, which its shape refuses.
  */
-export function viewsFor(views: readonly StoredListView[], context: PolicyContext, today: string): ListView[] {
+export function viewsFor(views: ReadonlyArray<StoredListView & Pick<ListView, 'published'>>, context: PolicyContext, today: string): ListView[] {
   const offered: ListView[] = []
   for (const { roles, ...view } of views) {
     if (roles !== undefined && !roles.some((role) => context.actor.roles.includes(role))) continue

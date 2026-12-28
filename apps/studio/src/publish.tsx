@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { BuilderSession } from '@formancy/builder-core'
-import { defaultGroup, presentationOf, statesOf, togetherBatchProblem, unfilteredProblems, viewProblems } from '@formancy/data-core'
-import type { ActionPresentation, DriftChange, DriftReport, FormPolicy, ReassignedKey, StateLabel, StoredListView } from '@formancy/data-core'
+import { defaultGroup, fittingTranslations, presentationOf, statesOf, togetherBatchProblem, unfilteredProblems, viewProblems } from '@formancy/data-core'
+import type { ActionPresentation, DriftChange, DriftReport, FormPolicy, FormTranslation, ReassignedKey, StateLabel, StoredListView } from '@formancy/data-core'
 import { actionWordsProblems } from './action-words.js'
 import type { AdminClient, Bundle, Failure, Proposal, Published } from './api.js'
 import { describeRef } from './choice.js'
@@ -141,6 +141,7 @@ export function PublishStep({
   states = [],
   group,
   actions = [],
+  translations = [],
   policy,
   stale,
   regeneratedFrom = null,
@@ -165,6 +166,8 @@ export function PublishStep({
   group?: string | null
   /** The words of the form's actions typed in the Presentation step (0163); none, the property left out. */
   actions?: readonly ActionPresentation[]
+  /** The form's words in further languages, carried from the version it was regenerated from (0242): those for what the draft still has are published. */
+  translations?: readonly FormTranslation[]
   policy: FormPolicy
   stale: boolean
   /** The version the draft was regenerated from, which is its base; `null` for a draft generated afresh. */
@@ -254,7 +257,7 @@ export function PublishStep({
     const labelled = states.filter((entry) => named.includes(entry.state)).map((entry) => ({ ...entry }))
     // And the default group, the root schema's in words, is the group left out: the server refuses it spelled out (0143).
     const listed = group === undefined || group === defaultGroup(bindings.root, snapshot.kind) ? {} : { group }
-    const presentation = {
+    const chosen = {
       ...derived.presentation,
       ...(views.length === 0 ? {} : { views: [...views] }),
       ...(unfiltered.length === 0 ? {} : { unfiltered: [...unfiltered] }),
@@ -263,7 +266,12 @@ export function PublishStep({
       // No words, the property left out (0159): the server refuses `[]`.
       ...(actions.length === 0 ? {} : { actions: structuredClone([...actions]) }),
     }
-    const bundle: Bundle = { format: 2, connection, generation, base: form, presentation, form: session.exportDocument(), bindings, policy, snapshot }
+    const presented = session.exportDocument()
+    // A field's help text cleared, a view removed or renamed: its words in another language are for nothing now, and the server would refuse them (0242).
+    const said = { ...chosen, translations: structuredClone([...translations]) }
+    const fitting = fittingTranslations({ form: presented, base: form, bindings, presentation: said, policy, snapshot })
+    const presentation = { ...chosen, ...(fitting.length === 0 ? {} : { translations: fitting }) }
+    const bundle: Bundle = { format: 2, connection, generation, base: form, presentation, form: presented, bindings, policy, snapshot }
     const sent: Published = { version: expected ?? 0, bundle }
     setPending(true)
     setResult(null)

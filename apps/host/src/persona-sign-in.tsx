@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { createDataClient } from '@formancy/data-client'
+import { locale } from './language.js'
 import { Ring } from './ring.js'
 import type { DemoSession, PersonaCard, SessionIndex } from './demo.js'
 import type { Text } from './say.js'
@@ -140,7 +141,7 @@ export function PersonaSignIn({
       return
     }
     const held = started.value.token
-    const client = createDataClient({ token: () => held, fetch, base })
+    const client = createDataClient({ token: () => held, fetch, base, language: locale })
     setAsking('forms')
     const menu = await client.forms()
     const refused = menu.ok ? await onSignedIn({ client, menu: menu.value, name: persona.name }) : menu.message

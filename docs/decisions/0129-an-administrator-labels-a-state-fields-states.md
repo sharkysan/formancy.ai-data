@@ -1,6 +1,6 @@
 # 0129 — An administrator labels a state field's states
 
-- **Status:** accepted; extends [0030](0030-presentation-is-a-patch-over-the-generated-base.md): a presentation may hold the labels of the state field's states; amends [0127](0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md): a state is offered by the label its administrator gave it, where 0127 offered it as its column spells it
+- **Status:** accepted; extends [0030](0030-presentation-is-a-patch-over-the-generated-base.md): a presentation may hold the labels of the state field's states; amends [0127](0127-a-host-page-draws-a-state-field-as-the-moves-its-person-may-make.md): a state is offered by the label its administrator gave it, where 0127 offered it as its column spells it; amended by [0242](0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md): a state may have a label in further languages, whether or not it has one as published
 - **Date:** 2026-11-03
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/data-core/src/presentation/state-labels.test.ts`

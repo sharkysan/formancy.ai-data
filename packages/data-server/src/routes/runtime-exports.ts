@@ -18,6 +18,7 @@ import type { OpenConnection } from '../connections.js'
 import { EXPORT_DEADLINE_MS } from '../export-limits.js'
 import { lookupDeadline } from '../lookup-deadline.js'
 import { abandonment, unlessLeft } from './abandoned.js'
+import { spoken } from './asked-language.js'
 import type { Abandonment } from './abandoned.js'
 import { planRefusal } from './runtime-errors.js'
 import type { ListRouteSteps } from './runtime-lists.js'
@@ -219,6 +220,10 @@ async function made(steps: ExportRouteSteps, making: Making, header: string): Pr
  * whose order moved past it -- refuses the file as moved. A page refused for drift is said in the log as a list, the
  * decision it is; the audit names the request `export`, with the records
  * written and nothing the person sent (0023).
+ *
+ * With `language` in its body, the header is the labels in that language,
+ * each as published where the form has none (0242): the words the grid the
+ * file is of is headed by. Every cell is the stored value whatever it is.
  */
 export function registerExportRoute(app: FastifyInstance, steps: ExportRouteSteps): void {
   /** The connections an export is being made from, in this server. */
@@ -231,9 +236,10 @@ export function registerExportRoute(app: FastifyInstance, steps: ExportRouteStep
     const bundle = await steps.published(request.params.id, reply)
     if (bundle === undefined) return reply
     const context = steps.context(request)
-    const plan = planList(bundle.snapshot, bundle.bindings, bundle.policy, context, { ...query.query, after: null, limit: LIST_PAGE_SIZE })
+    const { language, ...selected } = query.query
+    const plan = planList(bundle.snapshot, bundle.bindings, bundle.policy, context, { ...selected, after: null, limit: LIST_PAGE_SIZE })
     if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
-    const columns = exportColumns(bundle.form, bundle.bindings, plan.fields)
+    const columns = exportColumns(spoken(bundle, language).form, bundle.bindings, plan.fields)
     const header = exportHeader(columns)
     if (!header.ok) return steps.answered(reply, refused(409, header.code, header.message))
     const lookups = new Map<string, Extract<LookupScope, { ok: true }>>()

@@ -169,6 +169,19 @@ describe('validateExportQuery', () => {
     }
   })
 
+  // The language names the file's columns (0242), so it is the file's alone:
+  // a list has no words of the form's in it. A tag that is none is refused
+  // as every route refuses one, never read as no language, which would head
+  // a German reader's file in English without a word. Watched failing with
+  // it passed on unread.
+  test('takes the language its header is in, and refuses one that is no tag', () => {
+    expect(validateExportQuery({ language: 'de-CH' })).toEqual({ ok: true, query: { search: '', sort: [], parent: null, filter: [], language: 'de-CH' } })
+    for (const language of ['', 'de_CH', null, ['de']])
+      expect(validateExportQuery({ language }), JSON.stringify(language)).toMatchObject({ ok: false, code: 'invalid-request' })
+    for (const refused of [validateListQuery({ language: 'de' }), validateCountQuery({ language: 'de' })])
+      expect(refused).toMatchObject({ ok: false, code: 'malformed' })
+  })
+
   // The search, the sort and the parent mean in a file what they mean in a
   // grid, so they are refused for what a list refuses them for.
   test('refuses a search, a sort or a parent a list refuses', () => {

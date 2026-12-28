@@ -748,11 +748,16 @@ it the rows kept on screen while the next are asked for are dimmed by a
 tenth, which is faint; the line above them says so in words.
 
 **The host page.** Its own words are English and German; the server's
-sentences are English in both, a form's labels are as published, and dates
+sentences are English in both, and dates
 and numbers are written alike in both. Another language draws the workspace
 anew, which closes the open record, and whether the German is good German
 is held by review alone
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+A form's words are in German where its administrator gave them, which only
+an import or a program does until the studio has a step for it; nothing
+says that a translation is older than the word it translates, and what is
+shown in German is searched for as it is stored
+([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
 "Load the
 saved record" discards the draft
 ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).

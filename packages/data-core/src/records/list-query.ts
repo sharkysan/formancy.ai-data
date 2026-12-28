@@ -1,5 +1,6 @@
 import { checkPage, checkSearch } from '../lookup/search.js'
 import type { PageErrorCode, SearchErrorCode } from '../lookup/search.js'
+import { askedLanguage } from '../presentation/language.js'
 import { COUNT_BOUND, LIST_PAGE_SIZE } from '../runtime.js'
 import type { ListSortTerm, RecordCountQuery, RecordExportQuery, RecordListQuery } from '../runtime.js'
 import { readFilter } from './filter.js'
@@ -30,12 +31,13 @@ export type ListQueryCheck = { ok: true; query: RecordListQuery } | ListQueryRef
 
 export type ExportQueryRefusal = { ok: false; code: SearchErrorCode | 'not-filterable'; message: string }
 
-export type ExportQueryCheck = { ok: true; query: RecordExportQuery } | ExportQueryRefusal
+/** An export's own refusal beside those it shares with a count: `invalid-request` for a language that is no tag (0242), in the words every route refuses one in. */
+export type ExportQueryCheck = { ok: true; query: RecordExportQuery } | ExportQueryRefusal | { ok: false; code: 'invalid-request'; message: string }
 
 export type CountQueryCheck = { ok: true; query: RecordCountQuery } | ExportQueryRefusal
 
 const LIST_PROPERTIES = new Set(['search', 'sort', 'parent', 'filter', 'after', 'skip', 'limit'])
-const EXPORT_PROPERTIES = new Set(['search', 'sort', 'parent', 'filter'])
+const EXPORT_PROPERTIES = new Set(['search', 'sort', 'parent', 'filter', 'language'])
 const COUNT_PROPERTIES = new Set(['search', 'parent', 'filter'])
 const DIRECTIONS: ReadonlySet<unknown> = new Set(['asc', 'desc'])
 
@@ -160,16 +162,28 @@ export function validateListQuery(query: unknown): ListQueryCheck {
 /**
  * The query an export pages the list by (0079), from a request's body: a
  * list's search, sort, parent and filter, each left out as a list's may
- * be, and nothing else. A cursor or a limit is refused with the rest: the server
- * reads every page, from the first record to the last.
+ * be, and the language its header is in (0242), and nothing else. A cursor
+ * or a limit is refused with the rest: the server reads every page, from
+ * the first record to the last.
  */
 export function validateExportQuery(query: unknown): ExportQueryCheck {
   if (!isRecord(query)) return malformed('An export query is an object.')
   if (others(query, EXPORT_PROPERTIES).length > 0)
-    return malformed('An export query has a search, a sort, a parent and a filter, and nothing else: the file holds every page.')
+    return malformed('An export query has a search, a sort, a parent, a filter and a language, and nothing else: the file holds every page.')
   const selected = selection(query)
   if (!selected.ok) return selected
-  return { ok: true, query: { search: selected.search, sort: selected.sort, parent: selected.parent, filter: selected.filter } }
+  const asked = askedLanguage(query['language'])
+  if (!asked.ok) return asked
+  return {
+    ok: true,
+    query: {
+      search: selected.search,
+      sort: selected.sort,
+      parent: selected.parent,
+      filter: selected.filter,
+      ...(asked.language === undefined ? {} : { language: asked.language }),
+    },
+  }
 }
 
 /** The query a count is made for (0236), from a request's body: a list's search, parent and filter, each left out as a list's may be, and nothing else. */

@@ -4,8 +4,10 @@ import type { DemoSession } from './demo.js'
 import { arrivingLanguage, LANGUAGES, speak, writeLanguage } from './language.js'
 import type { Language } from './language.js'
 import { LanguageChoice } from './language-choice.js'
+import { readPage } from './page.js'
 import type { Page } from './page.js'
 import { browserStorage } from './prefs.js'
+import { Ring } from './ring.js'
 import { SaveContext, saveFile } from './save-file.js'
 import type { SaveFile } from './save-file.js'
 import { t, tNodes } from './say.js'
@@ -39,6 +41,27 @@ export const NOT_LOADED = 'You are signed in, but the rest of this page could no
 const TRADEMARK = '“formancy” is a trademark registered in Switzerland and applied for in the European Union.'
 
 /**
+ * The workspace's frame while the forms are asked for in another language
+ * (0242): empty, since the forms there are named in the language before, and
+ * one opened now would keep that name for as long as it is open. An answer
+ * that is quick is not worth a flash of words (`opening-said`, 0231).
+ */
+function Renaming({ page }: { page: Page }): ReactElement {
+  return (
+    <div className="workspace" data-page={page}>
+      {/* Where the forms will be: the frame keeps its two columns. */}
+      <div />
+      <main id="host-main" className="workspace-main" tabIndex={-1}>
+        <p role="status" className="status opening-said" data-kind="loading">
+          <Ring />
+          {t('Asking the server for your forms…')}
+        </p>
+      </main>
+    </div>
+  )
+}
+
+/**
  * The host page: what a host application's people see of the forms published
  * to them, on the runtime plane and nothing else (0029, the mirror of 0024).
  * Signed out, it asks for a token; signed in, it is a workspace (0047) -- the
@@ -53,7 +76,10 @@ const TRADEMARK = '“formancy” is a trademark registered in Switzerland and a
  *
  * The page speaks one language at a time (0241, language.ts), and another
  * draws the workspace anew, for whoever is signed in: the address keeps the
- * form, its layout and its view, and the record open is closed.
+ * form, its layout and its view, and the record open is closed. The forms
+ * are asked for again first, since the server names them in the language
+ * they are asked for in (0242); where it does not answer, they keep the
+ * names they have, and the page speaks its new language all the same.
  *
  * The skip link puts the keyboard on main and does nothing else: it does not
  * navigate, so the address, which holds the workspace's state, and the
@@ -96,6 +122,8 @@ export function Host({
   })
   /** The language was changed from the workspace, which is drawn anew: the keyboard goes back to the choice. */
   const [turned, setTurned] = useState(false)
+  /** The forms are being asked for in the language just chosen, and the workspace waits for their names. */
+  const [renaming, setRenaming] = useState(false)
 
   useEffect(() => {
     document.documentElement.lang = spoken
@@ -106,7 +134,13 @@ export function Host({
     writeLanguage(storage, chosen)
     speak(chosen)
     setSpoken(chosen)
-    setTurned(signedIn !== null)
+    if (signedIn === null) return
+    setTurned(true)
+    setRenaming(true)
+    void signedIn.client.forms().then((menu) => {
+      if (menu.ok) setSignedIn({ ...signedIn, menu: menu.value })
+      setRenaming(false)
+    })
   }
 
   /** Signed in once the workspace is there to draw; the sentence to say where it is not. */
@@ -160,9 +194,11 @@ export function Host({
               language={<LanguageChoice offered={languages} onLanguage={choose} />}
             />
           </main>
+        ) : renaming ? (
+          <Renaming page={readPage(storage) ?? page ?? 'classic'} />
         ) : (
+          // Another language draws it anew: Renaming stood in its place.
           <signedIn.Workspace
-            key={spoken}
             signedIn={signedIn}
             languages={languages}
             onLanguage={choose}

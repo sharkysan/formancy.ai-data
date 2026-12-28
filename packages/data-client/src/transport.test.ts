@@ -242,6 +242,8 @@ describe('when the data server is not what answers', () => {
       viewed({ sort: [{ field: 'id', direction: 'up' }] }),
       viewed({ sort: {} }),
       viewed({ default: false }),
+      // The name a view in another language is published under (0242), which a page keeps the view by: text, or not there.
+      viewed({ published: null }),
       { searchable: [], sortable: ['id'], filterable: [], views: [] },
       { ...columns, filterable: [], own: [{ ...VIEW, default: true }] },
       { ...columns, filterable: [], own: [{ ...VIEW, name: null }] },
@@ -268,6 +270,7 @@ describe('when the data server is not what answers', () => {
       viewed({}),
       viewed({ default: true }),
       { ...columns, filterable: [], own: [VIEW] },
+      viewed({ published: 'Newest first' }),
     ]) {
       body = { ...FORM, list }
       expect(await client.form('pg-order'), JSON.stringify(list)).toEqual({ ok: true, value: body })
@@ -399,6 +402,43 @@ describe('when the data server is not what answers', () => {
     const outcome = await createDataClient({ token: () => 't', base }).form('pg-order')
     expect(outcome).toMatchObject({ ok: false, code: 'unexpected' })
     expect(asked).toEqual(['GET /v1/forms/pg-order Bearer t'])
+  })
+
+  // The page's language is asked for each time (0242), as the token is: a
+  // client made when the person signed in would otherwise answer in the
+  // language they began in for as long as they stay. In the query of the two
+  // that are GETs and the body of the one that is not, and in nothing else:
+  // a record holds no names, and a route that takes no language refuses one.
+  // Watched failing with the language read once, as the client was made.
+  test('sends the language the page is in now with the three that answer in names, and with nothing else', async () => {
+    const { base, asked } = await serve((request, response) => {
+      void drained(request).then((body) => {
+        asked[asked.length - 1] += body === '' ? '' : ` ${body}`
+        response.writeHead(204).end()
+      })
+    })
+    let spoken: string | undefined = 'de-CH'
+    const client = createDataClient({ token: () => 't', base, language: () => spoken })
+    await client.forms()
+    await client.form('pg-order')
+    await client.exportRecords('pg-order', { search: 'AG' })
+    await client.list('pg-order', { search: 'AG' })
+    await client.read('pg-order', 'k1:7')
+    spoken = 'en'
+    await client.form('pg-order')
+    spoken = undefined
+    await client.forms()
+    await client.exportRecords('pg-order', { search: 'AG' })
+    expect(asked).toEqual([
+      'GET /v1/forms?language=de-CH Bearer t',
+      'GET /v1/forms/pg-order?language=de-CH Bearer t',
+      'POST /v1/forms/pg-order/records/export Bearer t {"search":"AG","language":"de-CH"}',
+      'POST /v1/forms/pg-order/records/list Bearer t {"search":"AG"}',
+      'POST /v1/forms/pg-order/records/read Bearer t {"record":"k1:7"}',
+      'GET /v1/forms/pg-order?language=en Bearer t',
+      'GET /v1/forms Bearer t',
+      'POST /v1/forms/pg-order/records/export Bearer t {"search":"AG"}',
+    ])
   })
 
   // `fetch` resolves `.` and `..` segments before sending: `form('..')` would

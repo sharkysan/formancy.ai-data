@@ -285,9 +285,9 @@ What it does not do: a renamed column reads as one gone and one new, and its
 overrides are reported dropped rather than guessed across; a root whose own
 label is `Record` has two sections labelled Record, and when one of them
 comes or goes the rebase cannot tell which is left, so their overrides are
-reported dropped (`section-gone`) rather than put on the wrong one; help
-text, translations, `required`, a numeric span, a section added and a move
-that empties a section are refused, not carried. A version-1 reader before
+reported dropped (`section-gone`) rather than put on the wrong one; a
+message catalogue in the form, `required`, a numeric span, a section added
+and a move that empties a section are refused, not carried. A version-1 reader before
 0075 refuses a presentation holding a move, naming `/fields/N/section`.
 
 ### List views
@@ -339,6 +339,49 @@ Every read checks its shape: `null`, or words with no space at either
 end, no control character and no lone surrogate, at most `GROUP_LIMIT`
 (80) UTF-16 code units; an empty or blank group is refused, never read as
 `null`. `rebasePresentation` carries it as it is.
+
+### A form's words in further languages
+
+A presentation may hold what the form is called in further languages
+([0242](../../docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)):
+`translations`, one entry for each language, left out where there are none.
+
+```json
+[
+  {
+    "language": "de",
+    "title": "Auftrag",
+    "group": "Verkauf",
+    "fields": [
+      { "field": "notes", "label": "Bemerkungen", "description": "Sieht der Kunde." },
+      { "field": "paid", "options": [{ "value": "true", "label": "Ja" }] }
+    ],
+    "sections": [{ "anchor": { "label": "Order", "occurrence": 0 }, "label": "Auftrag" }],
+    "states": [{ "state": "placed", "label": "Aufgegeben" }],
+    "views": [{ "view": "Open", "name": "Offen" }],
+    "actions": [{ "action": "close", "label": "Abschliessen" }]
+  },
+  { "language": "de-CH", "title": "Bestellung" }
+]
+```
+
+```ts
+import { askedLanguage, inLanguage, translationProblems, translationShapeProblems } from '@formancy/data-core'
+
+translationShapeProblems(presentation.translations) // on every read: known words, each one a person can read, nothing twice
+translationProblems(bundle) // at a write: each for something the form has, in the form's order, and no two views of one name
+askedLanguage('de-CH') // → { ok: true, language: 'de-CH' }, or the refusal every route gives
+inLanguage(bundle, 'de-CH') // the bundle in those words: de-CH's, else de's, else as published, and nothing else of it changed
+```
+
+`description`, and an action's `confirm` and `done`, are refused where the
+form has none to translate, and `group` where it is in none. A state may
+have a label here and none as published. `inLanguage` leaves each view the
+name it is published under as `published`, where the two differ: keep a
+person's choice of a view by that. `headedIn(formInEach(bundle), bindings,
+headers)` is the form a CSV file is headed in the words of.
+`rebasePresentation` carries each word with what it is for, and says what
+a language lost once, as `translation-dropped`.
 
 ## Lookups
 
