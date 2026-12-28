@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { createDataClient } from '@formancy/data-client'
 import { Ring } from './ring.js'
 import type { DemoSession, PersonaCard, SessionIndex } from './demo.js'
@@ -62,6 +62,7 @@ export function PersonaSignIn({
   onSigningIn,
   onSignedIn,
   focus,
+  language,
 }: {
   session: DemoSession
   fetch: typeof globalThis.fetch
@@ -69,6 +70,7 @@ export function PersonaSignIn({
   onSigningIn: () => void
   onSignedIn: (signedIn: SignedIn) => Promise<string | null>
   focus: boolean
+  language?: ReactNode
 }): ReactElement {
   const [index, setIndex] = useState<SessionIndex | null>(null)
   const [asking, setAsking] = useState<Asking>('people')
@@ -148,9 +150,12 @@ export function PersonaSignIn({
 
   return (
     <section className="card signin" aria-labelledby="signin-heading">
-      <h2 id="signin-heading" className="card-heading">
-        {t('Sign in')}
-      </h2>
+      <div className="card-head">
+        <h2 id="signin-heading" className="card-heading">
+          {t('Sign in')}
+        </h2>
+        {language}
+      </div>
       {index === null ? null : (
         <p className="lede">
           {t(

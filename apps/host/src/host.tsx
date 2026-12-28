@@ -146,7 +146,6 @@ export function Host({
               )}
             </p>
           ) : null}
-          {signedIn === null ? <LanguageChoice offered={languages} onLanguage={choose} /> : null}
         </header>
 
         {signedIn === null ? (
@@ -158,6 +157,7 @@ export function Host({
               onSigningIn={() => void workspace().catch(() => undefined)}
               onSignedIn={enter}
               focus={signedOut}
+              language={<LanguageChoice offered={languages} onLanguage={choose} />}
             />
           </main>
         ) : (

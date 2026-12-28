@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactElement } from 'react'
+import type { FormEvent, ReactElement, ReactNode } from 'react'
 import { createDataClient } from '@formancy/data-client'
 import type { DataClient, FormMenu } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
@@ -30,6 +30,8 @@ interface SignInProps {
   base?: string
   /** The live demo's session (0070): with one, a visitor signs in as one of its people instead of pasting a token. */
   session?: DemoSession | undefined
+  /** The choice of the page's language, at the card's head (0241). */
+  language?: ReactNode
 }
 
 /**
@@ -37,8 +39,12 @@ interface SignInProps {
  * the demo's people (persona-sign-in.tsx). Without a session nothing of
  * the demo is drawn, and the token form is what it always was.
  */
-export function SignIn({ session, base = '', focus = false, ...rest }: SignInProps): ReactElement {
-  return session === undefined ? <TokenSignIn {...rest} base={base} focus={focus} /> : <PersonaSignIn {...rest} session={session} base={base} focus={focus} />
+export function SignIn({ session, base = '', focus = false, language = null, ...rest }: SignInProps): ReactElement {
+  return session === undefined ? (
+    <TokenSignIn {...rest} base={base} focus={focus} language={language} />
+  ) : (
+    <PersonaSignIn {...rest} session={session} base={base} focus={focus} language={language} />
+  )
 }
 
 /**
@@ -55,7 +61,7 @@ export function SignIn({ session, base = '', focus = false, ...rest }: SignInPro
  * `focus` takes the keyboard to the token when the question comes back after
  * Sign out, whose button went with the workspace it was on.
  */
-function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<Omit<SignInProps, 'session'>>): ReactElement {
+function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base, language }: Required<Omit<SignInProps, 'session'>>): ReactElement {
   const tokenField = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (focus) tokenField.current?.focus()
@@ -82,9 +88,12 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<O
 
   return (
     <section className="card signin" aria-labelledby="signin-heading">
-      <h2 id="signin-heading" className="card-heading">
-        {t('Sign in')}
-      </h2>
+      <div className="card-head">
+        <h2 id="signin-heading" className="card-heading">
+          {t('Sign in')}
+        </h2>
+        {language}
+      </div>
       <p className="lede">
         {t(
           'In a real host the application’s own session supplies the token, and the person never sees it. This page has no session, so paste a token your host issued.',

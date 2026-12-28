@@ -41,7 +41,7 @@ still hears the record's heading, and that a record was opened
 
 The page speaks English or German: your browser's language where it has it,
 and English otherwise, until you choose one, beside your name over Sign out or
-on the sign-in page. The choice is kept in this browser. Another language draws
+at the head of the sign-in card. The choice is kept in this browser. Another language draws
 the page anew: you stay on your form, the open record is closed, and what you
 typed and did not save is asked about first. A form's title and labels stay as
 they were published, and what the server refuses is said in English

@@ -23,7 +23,7 @@ page gave it none.
 
 **A person reads the page in the language they chose, else in the first their browser asks for
 that the page has, else in English.** The choice stands over Sign out, beside who is signed in,
-and on the sign-in page, each language named in itself; it is kept in the browser as the density
+and at the head of the sign-in card, each language named in itself; it is kept in the browser as the density
 is. On a phone it is folded away with the forms, whose row has no room for it (0238). `<html lang>`, the page's title and the forms' engines follow it.
 
 **A text is written in English where it is said, and is its own key.** `t('Created record

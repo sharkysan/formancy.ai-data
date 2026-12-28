@@ -465,9 +465,9 @@ async function run(gate, browser) {
         check('the browser names itself to AG Grid as 0058’s table says', agGridRowProblem(gate.asked, 'claimsSafari', said))
         check('the browser names its platform to AG Grid as 0058’s table says', agGridRowProblem(gate.asked, 'claimsMacOs', said))
 
-        // Signed out: the skip link first, on screen, and then the token --
-        // the whole screen's purpose. Once the screen is there: "load" fires
-        // before React has rendered it.
+        // Signed out: the skip link first, on screen, then the page's
+        // language (0241) and the token -- the whole screen's purpose. Once
+        // the screen is there: "load" fires before React has rendered it.
         const token = page.getByLabel('Host token')
         await token.waitFor()
         await page.keyboard.press('Tab')
@@ -481,7 +481,12 @@ async function run(gate, browser) {
         const skipAudit = await audit(page, skip)
         check('the skip link, shown: axe finds nothing', skipAudit.violations.length === 0 ? null : skipAudit.violations.join('; '))
         await page.keyboard.press('Tab')
-        check('and the next Tab reaches the host token', await focusedOn(page, token))
+        check(
+          'and the next Tab reaches the choice of a language, main’s first control',
+          await focusedOn(page, page.getByRole('combobox', { name: 'Language', exact: true })),
+        )
+        await page.keyboard.press('Tab')
+        check('and the one after it the host token', await focusedOn(page, token))
         await measured(page, 'Signed out')
 
         const run = { record: await plane.order(2), customer: 9000 + pass, reached }
