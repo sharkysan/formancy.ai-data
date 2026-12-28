@@ -193,7 +193,7 @@ const firmWords = (trade: Trade): Readonly<Record<FirmFormName, GermanWords>> =>
       billing_street: 'Rechnungsadresse',
       billing_postcode: 'Rechnungs-PLZ',
       billing_city: 'Rechnungsort',
-      billing_business: 'Empfänger ist Firma',
+      billing_business: 'Empfänger ist eine Firma',
       performed_on: 'Ausgeführt am',
       invoice_no: 'Rechnungs-Nr.',
       invoiced_on: 'Rechnungsdatum',
@@ -240,11 +240,11 @@ const firmWords = (trade: Trade): Readonly<Record<FirmFormName, GermanWords>> =>
   },
   payment: { title: 'Zahlung', fields: { id: 'Nummer', fk_payment_invoice: 'Rechnung', paid_on: 'Bezahlt am', amount: 'Betrag' } },
   reminder: { title: 'Mahnung', fields: { id: 'Nummer', fk_reminder_invoice: 'Rechnung', sent_on: 'Versandt am', level: 'Mahnstufe', fee: 'Mahngebühr' } },
-  'turnover-month': { title: 'Umsatz je Monat', fields: { month: 'Monat', amount: 'Betrag', label: 'Monat kurz', business_year: 'Geschäftsjahr' } },
+  'turnover-month': { title: 'Umsatz je Monat', fields: { month: 'Monat', amount: 'Betrag', label: 'Monat (kurz)', business_year: 'Geschäftsjahr' } },
   'turnover-customer': { title: 'Umsatz je Kunde', fields: { year: 'Jahr', fk_turnover_customer_customer: 'Kunde', name: 'Name', amount: 'Betrag' } },
   'turnover-group': {
     title: 'Umsatz je Artikelgruppe',
-    fields: { month: 'Monat', fk_turnover_group_group: 'Artikelgruppe', name: 'Bezeichnung', amount: 'Betrag', label: 'Monat kurz' },
+    fields: { month: 'Monat', fk_turnover_group_group: 'Artikelgruppe', name: 'Bezeichnung', amount: 'Betrag', label: 'Monat (kurz)' },
   },
   contents: { title: 'Datenbestand', fields: { place: 'Reihenfolge', name: 'Name', holds: 'Inhalt', row_count: 'Einträge' } },
 })

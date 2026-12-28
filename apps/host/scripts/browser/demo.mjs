@@ -166,7 +166,7 @@ async function germanPass({ browser, address, check, timed }) {
   await page.getByRole('navigation', { name: 'Formulare', exact: true }).getByRole('link', { name: 'Auftrag', exact: true }).first().waitFor(WITHIN)
   await page.getByRole('grid', { name: 'Datensätze', exact: true }).getByRole('columnheader', { name: 'Auftragsdatum' }).first().waitFor(WITHIN)
   check('the menu has Auftrag, and its list is headed Auftragsdatum', null)
-  await page.getByRole('combobox', { name: 'Sprache', exact: true }).selectOption('en')
+  await page.getByRole('combobox', { name: 'Sprache / Language', exact: true }).selectOption('en')
   await page.getByRole('navigation', { name: 'Forms', exact: true }).getByRole('link', { name: 'Order', exact: true }).first().waitFor(WITHIN)
   await grid(records(page), 'Records').getByRole('columnheader', { name: 'Order date' }).first().waitFor(WITHIN)
   check('English chosen, the page and its forms are in English', (await lang()) === 'en' ? null : `its lang is ${await lang()}`)

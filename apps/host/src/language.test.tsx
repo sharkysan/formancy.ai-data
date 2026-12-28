@@ -165,7 +165,7 @@ describe('the page', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
     expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeTruthy()
     expect(screen.getByText('Clara')).toBeTruthy()
-    expect(focusedName()).toBe('Sprache')
+    expect(focusedName()).toBe('Sprache / Language')
     expect(document.documentElement.lang).toBe('de')
   })
 
@@ -239,7 +239,7 @@ describe('the forms’ own names', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
     expect(await title()).toContain('Auftrag')
     expect(screen.queryByText('Order')).toBeNull()
-    expect(focusedName()).toBe('Sprache')
+    expect(focusedName()).toBe('Sprache / Language')
     // The menu first, then the form it names: never a form opened under the name it had.
     expect(asked.slice(before).filter((url) => !url.includes('/records/'))).toEqual(['/v1/forms?language=de-DE', '/v1/forms/order?language=de-DE'])
   })

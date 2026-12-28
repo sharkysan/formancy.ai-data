@@ -133,7 +133,7 @@ describe('the demo’s sign-in, turned to another language', () => {
     await waitFor(() => expect(focusedName()).toBe('Sign in as Clara'))
     await turnTo(user, 'Deutsch')
     await waitFor(() => expect(described()).toEqual(saidOf('de')))
-    expect(focusedName()).toBe('Sprache')
+    expect(focusedName()).toBe('Sprache / Language')
   })
 
   // The Worker may be gone by then, or the network: the people are who they

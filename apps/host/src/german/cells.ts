@@ -2,7 +2,7 @@
 export const CELLS = {
   // grid-edit.ts
   'This row cannot be edited: it holds no version a save is checked against.':
-    'Diese Zeile lässt sich nicht bearbeiten: Ohne Version ist beim Speichern nicht zu erkennen, ob sie inzwischen geändert wurde.',
+    'Diese Zeile lässt sich nicht bearbeiten: Beim Speichern wäre nicht zu erkennen, ob sie inzwischen jemand geändert hat.',
   'You may read these records, not change them.': 'Sie dürfen diese Datensätze lesen, aber nicht ändern.',
   'This version has ended: it is history, and nothing in it changes.': 'Diese Version ist beendet: Sie gehört zum Verlauf und lässt sich nicht mehr ändern.',
   'The row is being saved: F2 waits for its answer.': 'Die Zeile wird gerade gespeichert: Mit F2 bearbeiten Sie sie, sobald die Antwort da ist.',
@@ -14,7 +14,7 @@ export const CELLS = {
   "{field} is worked out by the record's form.": '{field} wird vom Formular des Datensatzes berechnet.',
   '{field} is not written from this form.': '{field} lässt sich über dieses Formular nicht ändern.',
   '{field} is changed once the record is created.': '{field} lässt sich ändern, sobald der Datensatz angelegt ist.',
-  'You may read {field}, not change it.': 'Sie dürfen {field} lesen, aber nicht ändern.',
+  'You may read {field}, not change it.': 'Das Feld „{field}“ dürfen Sie lesen, aber nicht ändern.',
   '{field} is given when the record is created.': '{field} wird beim Anlegen des Datensatzes festgelegt.',
   "{field} is hidden in the record's form now.": '{field} ist im Formular des Datensatzes derzeit ausgeblendet.',
   '{field} has nowhere to move to.': '{field}: Es ist kein Wechsel möglich.',
@@ -30,11 +30,11 @@ export const CELLS = {
   'No new row opens under it until it is checked.': 'Bis das geprüft ist, öffnet sich darunter keine neue Zeile.',
   'Saved {title} {record}.': '{title} {record} gespeichert.',
   'Created {title} {record}.': '{title} {record} angelegt.',
-  'Not saved: {field} is to fix.': 'Nicht gespeichert: Korrigieren Sie {field}.',
+  'Not saved: {field} is to fix.': 'Nicht gespeichert. Bitte korrigieren: {field}.',
   "Not saved: {field} is to fix, and {fields} in the record's form.":
-    'Nicht gespeichert: Korrigieren Sie {field} in der Zeile und {fields} im Formular des Datensatzes.',
-  "Not saved: {field} is to fix in the record's form.": 'Nicht gespeichert: Korrigieren Sie {field} im Formular des Datensatzes.',
-  "Not saved: {fields} are to fix in the record's form.": 'Nicht gespeichert: Korrigieren Sie {fields} im Formular des Datensatzes.',
+    'Nicht gespeichert. Bitte korrigieren: {field} in der Zeile, {fields} im Formular des Datensatzes.',
+  "Not saved: {field} is to fix in the record's form.": 'Nicht gespeichert. Bitte im Formular des Datensatzes korrigieren: {field}.',
+  "Not saved: {fields} are to fix in the record's form.": 'Nicht gespeichert. Bitte im Formular des Datensatzes korrigieren: {fields}.',
 
   // grid-keys.ts: read out on every cell the keyboard reaches, so short.
   'Space opens this record. Enter opens it and moves to it.': 'Leertaste öffnet den Datensatz. Eingabetaste öffnet ihn und wechselt dorthin.',
@@ -68,5 +68,5 @@ export const CELLS = {
   'Open in {title} ({id})': 'In „{title}“ ({id}) öffnen',
   'Open {field} in {title}': '{field} in „{title}“ öffnen',
   'Open {field} in {title} ({id})': '{field} in „{title}“ ({id}) öffnen',
-  '{title} does not show you this record.': '{title} zeigt Ihnen diesen Datensatz nicht.',
+  '{title} does not show you this record.': 'In „{title}“ ist dieser Datensatz für Sie nicht sichtbar.',
 } as const

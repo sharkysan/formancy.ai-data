@@ -34,7 +34,7 @@ export const LISTS = {
 
   // view-picker.tsx
   Views: 'Ansichten',
-  'All records': 'Alle Datensätze',
+  'All records': 'Alle',
   'Your own filter and sort': 'Eigene Filterung und Sortierung',
   'Your view': 'Ihre Ansicht',
   'Your views': 'Ihre Ansichten',
@@ -63,11 +63,11 @@ export const LISTS = {
   '{column} is {width} pixels wide.': '{column} ist {width} Pixel breit.',
 
   // header-cell.tsx, filter-panel.tsx
-  'Filter {column}': '{column} filtern',
-  'Filter {column}, filtered': '{column} filtern, Filter aktiv',
+  'Filter {column}': 'Nach {column} filtern',
+  'Filter {column}, filtered': 'Nach {column} filtern, Filter aktiv',
   '{condition}. Done keeps it; what you set here takes its place.':
     '{condition}. „Fertig“ behält diese Bedingung; was Sie hier einstellen, tritt an ihre Stelle.',
-  'Clear|a filter': 'Aufheben',
+  'Clear|a filter': 'Filter entfernen',
 
   // filter-values.tsx, filter-draft.ts
   'Whole days in UTC.': 'Ganze Tage in UTC.',
@@ -91,10 +91,11 @@ export const LISTS = {
   // filter-terms.ts
   '“{value}”': '„{value}“',
   '{label} is {value}': '{label} ist {value}',
+  '{label} is {value}|yes or no': '{label}: {value}',
   '{label} contains “{text}”': '{label} enthält „{text}“',
   '{label} has no value': '{label} hat keinen Wert',
   '{label} has a value': '{label} hat einen Wert',
-  '{label} is between {from} and {to}': '{label} ist zwischen {from} und {to}',
+  '{label} is between {from} and {to}': '{label} von {from} bis {to}',
   '{label} is over {from}': '{label} ist größer als {from}',
   '{label} is at least {from}': '{label} ist mindestens {from}',
   '{label} is under {to}': '{label} ist kleiner als {to}',
@@ -102,13 +103,13 @@ export const LISTS = {
   '{label} is over {from} and under {to}': '{label} ist größer als {from} und kleiner als {to}',
   '{label} is over {from} and at most {to}': '{label} ist größer als {from} und höchstens {to}',
   '{label} is at least {from} and under {to}': '{label} ist mindestens {from} und kleiner als {to}',
-  '{label} is after {from}': '{label} ist nach dem {from}',
-  '{label} is on or after {from}': '{label} ist frühestens am {from}',
-  '{label} is before {to}': '{label} ist vor dem {to}',
-  '{label} is on or before {to}': '{label} ist spätestens am {to}',
-  '{label} is after {from} and before {to}': '{label} ist nach dem {from} und vor dem {to}',
-  '{label} is after {from} and on or before {to}': '{label} ist nach dem {from} und spätestens am {to}',
-  '{label} is on or after {from} and before {to}': '{label} ist frühestens am {from} und vor dem {to}',
+  '{label} is after {from}': '{label} nach dem {from}',
+  '{label} is on or after {from}': '{label} ab {from}',
+  '{label} is before {to}': '{label} vor dem {to}',
+  '{label} is on or before {to}': '{label} bis {to}',
+  '{label} is after {from} and before {to}': '{label} nach dem {from} und vor dem {to}',
+  '{label} is after {from} and on or before {to}': '{label} nach dem {from} und bis {to}',
+  '{label} is on or after {from} and before {to}': '{label} ab {from} und vor dem {to}',
   '{condition}, whole days in UTC': '{condition}, ganze Tage in UTC',
   '{condition}, whole days as stored': '{condition}, ganze Tage wie gespeichert',
 
@@ -116,13 +117,13 @@ export const LISTS = {
   'Filtered by': 'Filter:',
   'Remove {condition}': 'Bedingung entfernen: {condition}',
   'Undo removing {condition}': 'Entfernen rückgängig machen: {condition}',
-  'Clear filter': 'Filter aufheben',
-  'Undo clearing the filter': 'Aufheben des Filters rückgängig machen',
+  'Clear filter': 'Filter entfernen',
+  'Undo clearing the filter': 'Entfernen des Filters rückgängig machen',
   'No rows match all of these.': 'Keine Zeile erfüllt alle diese Bedingungen.',
   'Try without {condition}': 'Ohne diese Bedingung versuchen: {condition}',
   'As text': 'Als Text',
   'Filter a column by its funnel, or by Alt+Down on its header. On a cell, = keeps the rows with its value.':
-    'Eine Spalte filtern Sie über den Trichter in ihrer Überschrift oder dort mit Alt+Pfeil nach unten. In einer Zelle lässt die Taste = nur die Zeilen mit demselben Wert stehen.',
+    'Filtern: Trichter in der Spaltenüberschrift oder dort Alt+Pfeil nach unten. In einer Zelle filtert die Taste = nach deren Wert.',
 
   // filter-line.tsx
   Filter: 'Filter',
@@ -132,7 +133,7 @@ export const LISTS = {
   'Conditions joined by and, applied with Enter.': 'Bedingungen werden mit „and“ verbunden und mit der Eingabetaste angewendet.',
 
   // download.tsx
-  'Download CSV': 'CSV herunterladen',
+  'Download CSV': 'CSV exportieren',
   'Making {name}.': '{name} wird erstellt.',
 
   // grid-datasource.ts
@@ -152,7 +153,7 @@ export const LISTS = {
   'No {title} rows match “{search}” and the filter on {fields}.': '{title}: Zu „{search}“ und dem Filter auf {fields} wurden keine Zeilen gefunden.',
   'No {title} rows match the filter on {fields}.': '{title}: Zum Filter auf {fields} wurden keine Zeilen gefunden.',
   'No {title} rows.': '{title}: keine Zeilen.',
-  'New {title} starts the first one.': 'Mit „{title} (neu)“ legen Sie die erste an.',
+  'New {title} starts the first one.': 'Mit „Neue Zeile“ legen Sie die erste an.',
   'Rows {from}–{to}.': 'Zeilen {from}–{to}.',
   'Rows {from}–{to}; more follow.': 'Zeilen {from}–{to}; weitere folgen.',
   'Rows {from}–{to} of {total}.': 'Zeilen {from}–{to} von {total}.',

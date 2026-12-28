@@ -1,10 +1,10 @@
 /** A record's rows, Drill down and deleting one record. */
 export const ROWS = {
   // children.tsx, one-child.tsx, opened-said.ts
-  '{title} rows are listed once this {parent} is saved.': '{title}: Die Zeilen erscheinen, sobald der Datensatz „{parent}“ gespeichert ist.',
+  '{title} rows are listed once this {parent} is saved.': '{title}: Die Zeilen erscheinen, sobald „{parent}“ gespeichert ist.',
   'For {parent} {record}': 'Zu {parent} {record}',
   'Delete {title}': '{title} löschen',
-  '{title} is added once this {parent} is saved.': '{title}: Sie können den Eintrag hinzufügen, sobald der Datensatz „{parent}“ gespeichert ist.',
+  '{title} is added once this {parent} is saved.': '{title}: Sie können den Eintrag hinzufügen, sobald „{parent}“ gespeichert ist.',
   'Loading {title}.': '{title} wird geladen.',
   'This {parent} has no {title} yet.': '{title}: Zum Datensatz „{parent}“ gibt es noch keinen Eintrag.',
   'This {parent} has no {title}.': '{title}: Zum Datensatz „{parent}“ gibt es keinen Eintrag.',
@@ -33,7 +33,7 @@ export const ROWS = {
   'Load this line': 'Zeile neu laden',
 
   // rows-said.ts
-  'To be deleted': 'Zu löschen',
+  'To be deleted': 'Zum Löschen vorgemerkt',
   New: 'Neu',
   'Changed by someone else': 'Von jemand anderem geändert',
   Changed: 'Geändert',
@@ -43,11 +43,11 @@ export const ROWS = {
   '{n} {title} rows changed': '{n} Zeilen in „{title}“ geändert',
   '{n} {title} row deleted': '{n} Zeile in „{title}“ gelöscht',
   '{n} {title} rows deleted': '{n} Zeilen in „{title}“ gelöscht',
-  '{n} {title} row to be deleted': '{n} Zeile in „{title}“ zu löschen',
-  '{n} {title} rows to be deleted': '{n} Zeilen in „{title}“ zu löschen',
+  '{n} {title} row to be deleted': '{n} Zeile in „{title}“ zum Löschen vorgemerkt',
+  '{n} {title} rows to be deleted': '{n} Zeilen in „{title}“ zum Löschen vorgemerkt',
   '{n} changed': '{n} geändert',
   '{n} deleted': '{n} gelöscht',
-  '{n} to be deleted': '{n} zu löschen',
+  '{n} to be deleted': '{n} zum Löschen vorgemerkt',
   'Saved the {parent}.': '{parent} gespeichert.',
   'Saved the {parent}: {changes}.': '{parent} gespeichert: {changes}.',
   '{n} {title} row': '{n} Zeile in „{title}“',
@@ -112,7 +112,7 @@ export const ROWS = {
   'Delete {title} {record}?': '{title} {record} löschen?',
   'Deleted {title} {record}.': '{title} {record} gelöscht.',
   'Closed {title} {record}.': '{title} {record} geschlossen.',
-  'It is still stored, at the version you saw.': 'Der Datensatz ist noch gespeichert, in der Version, die Sie gesehen haben.',
+  'It is still stored, at the version you saw.': 'Der Datensatz ist noch gespeichert, so wie Sie ihn gesehen haben.',
   'It is still stored, and has changed since you saw it.': 'Der Datensatz ist noch gespeichert und wurde geändert, seit Sie ihn gesehen haben.',
   'Whether it was deleted is still unknown.': 'Ob der Datensatz gelöscht wurde, ist weiterhin nicht bekannt.',
   'The check could not tell.': 'Die Prüfung konnte das nicht klären.',

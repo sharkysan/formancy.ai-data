@@ -528,6 +528,13 @@ html:has(.page.in [data-page='everyday']):where(:not(.sheet *, .grid-bench *)) {
   }
 }
 
+/* The bar's words are longer in German: a shorter box keeps them on one row at 64rem. */
+@media (max-width: 70rem) {
+  .bar .search-block {
+    flex-basis: 14rem;
+  }
+}
+
 @media (max-width: 40rem) {
   .bar,
   .workspace[data-page='everyday'] .master .toolbar,

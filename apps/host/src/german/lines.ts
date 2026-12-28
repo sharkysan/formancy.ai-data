@@ -5,7 +5,7 @@ export const LINES = {
   'Do not import': 'Nicht importieren',
   'CSV file': 'CSV-Datei',
   'A file this form’s Download CSV made, or any other CSV file, whose columns you then give their fields: UTF-8, a comma or a semicolon between cells, at most 16 MB.':
-    'Eine Datei, die „CSV herunterladen“ in diesem Formular erstellt hat, oder eine andere CSV-Datei, deren Spalten Sie danach den Feldern zuordnen: als UTF-8 gespeichert, die Zellen durch Komma oder Semikolon getrennt, höchstens 16 MB groß.',
+    'Eine Datei, die „CSV exportieren“ in diesem Formular erstellt hat, oder eine andere CSV-Datei, deren Spalten Sie danach den Feldern zuordnen: als UTF-8 gespeichert, die Zellen durch Komma oder Semikolon getrennt, höchstens 16 MB groß.',
   'Check the lines': 'Zeilen prüfen',
   'Change the columns': 'Spaltenzuordnung ändern',
   'Choose another file': 'Andere Datei wählen',
@@ -21,13 +21,13 @@ export const LINES = {
   'Checking the lines': 'Zeilen werden geprüft',
   'Creating records': 'Datensätze werden angelegt',
   'Give each column the field it fills, or Not written. A lookup’s column holds its key, as Download CSV heads it “(key)”, or the label its options show, which fills it where exactly one option bears that label.':
-    'Ordnen Sie jeder Spalte das Feld zu, das sie füllt, oder wählen Sie „Nicht übernehmen“. Die Spalte eines Auswahlfelds enthält entweder seinen Schlüssel – „CSV herunterladen“ setzt dann „(key)“ in die Kopfzeile – oder die Bezeichnung, die seine Optionen zeigen. Eine Bezeichnung füllt das Feld nur, wenn genau eine Option sie trägt.',
+    'Ordnen Sie jeder Spalte das Feld zu, das sie füllt, oder wählen Sie „Nicht übernehmen“. Die Spalte eines Auswahlfelds enthält entweder seinen Schlüssel – „CSV exportieren“ setzt dann „(key)“ in die Kopfzeile – oder die Bezeichnung, die seine Optionen zeigen. Eine Bezeichnung füllt das Feld nur, wenn genau eine Option sie trägt.',
   'Read as separated by semicolons.': 'Mit Semikolon als Trennzeichen gelesen.',
   'Nothing has been written.': 'Es wurde nichts gespeichert.',
   'Nothing has been written yet.': 'Es wurde noch nichts gespeichert.',
   'Nothing is written while the lines are checked.': 'Während der Prüfung wird nichts gespeichert.',
   'Each line is created on its own: one the database refuses then is named, and the others are created. Nothing is undone.':
-    'Jede Zeile wird für sich angelegt: Lehnt die Datenbank dabei eine ab, wird sie genannt, und die übrigen werden angelegt. Nichts wird rückgängig gemacht.',
+    'Jede Zeile wird für sich angelegt: Lehnt die Datenbank dabei eine ab, wird sie genannt, und die übrigen werden angelegt. Bereits angelegte Datensätze bleiben bestehen.',
   '{first} to {last}': '{first} bis {last}',
   'line {lines}': 'Zeile {lines}',
   'lines {lines}': 'Zeilen {lines}',
@@ -72,8 +72,8 @@ export const LINES = {
   'Reading {file}…': '{file} wird gelesen…',
   'Checked {done} of {count} line.': '{done} von {count} Zeile geprüft.',
   'Checked {done} of {count} lines.': '{done} von {count} Zeilen geprüft.',
-  'Answered {done} of {count} line.': '{done} von {count} Zeile beantwortet.',
-  'Answered {done} of {count} lines.': '{done} von {count} Zeilen beantwortet.',
+  'Answered {done} of {count} line.': '{done} von {count} Zeile verarbeitet.',
+  'Answered {done} of {count} lines.': '{done} von {count} Zeilen verarbeitet.',
   'Checking {count} line of {file}.': '{count} Zeile aus {file} wird geprüft.',
   'Checking {count} lines of {file}.': '{count} Zeilen aus {file} werden geprüft.',
   'Stopped checking after {done} of {count} line.': 'Prüfung nach {done} von {count} Zeile angehalten.',
@@ -126,5 +126,5 @@ export const LINES = {
   'The refused lines': 'Abgelehnte Zeilen',
 
   // lines-progress.tsx
-  'Stops once the page out is answered.': 'Hält an, sobald die gesendeten Zeilen beantwortet sind.',
+  'Stops once the page out is answered.': 'Hält an, sobald die gesendeten Zeilen verarbeitet sind.',
 } as const

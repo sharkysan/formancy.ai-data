@@ -16,26 +16,26 @@ export const RECORD = {
   'This form has no save whose outcome is unknown.': 'In diesem Formular gibt es kein Speichern, dessen Ausgang unbekannt ist.',
   'There is no saved record to load: this form has not been saved yet.':
     'Es gibt keinen gespeicherten Stand zum Laden: Dieses Formular wurde noch nicht gespeichert.',
-  'There is no saved record to read again.': 'Es gibt keinen gespeicherten Datensatz, der noch einmal gelesen werden kann.',
+  'There is no saved record to read again.': 'Es gibt keinen gespeicherten Datensatz, der neu geladen werden kann.',
 
   // pane.tsx
   'Your changes are still in the form.': 'Ihre Änderungen stehen noch im Formular.',
   'Loaded the saved record. Your changes were discarded.': 'Der gespeicherte Stand wurde geladen. Ihre Änderungen wurden verworfen.',
   'Loaded the saved record.': 'Der gespeicherte Stand wurde geladen.',
   'Read the record again at its new version. The changes to its rows are kept, each at the version it was read at: press Save to store them.':
-    'Der Datensatz wurde auf seinem neuen Stand noch einmal gelesen. Die Änderungen an seinen Zeilen bleiben erhalten, jede zu dem Stand, auf dem die Zeile gelesen wurde. Drücken Sie „Speichern“, um sie zu speichern.',
+    'Der Datensatz wurde neu geladen. Ihre Änderungen an seinen Zeilen sind noch da, aber noch nicht gespeichert: Drücken Sie „Speichern“. Hat inzwischen jemand anderes eine dieser Zeilen geändert, wird sie dabei abgelehnt.',
   'Read the record again at its new version, and discarded what you typed into it. The changes to its rows are kept, each at the version it was read at: press Save to store them.':
-    'Der Datensatz wurde auf seinem neuen Stand noch einmal gelesen. Was Sie darin eingegeben hatten, wurde verworfen. Die Änderungen an seinen Zeilen bleiben erhalten, jede zu dem Stand, auf dem die Zeile gelesen wurde. Drücken Sie „Speichern“, um sie zu speichern.',
-  'Keep my line changes': 'Meine Zeilenänderungen behalten',
+    'Der Datensatz wurde neu geladen, und was Sie darin eingegeben hatten, wurde verworfen. Ihre Änderungen an seinen Zeilen sind noch da, aber noch nicht gespeichert: Drücken Sie „Speichern“. Hat inzwischen jemand anderes eine dieser Zeilen geändert, wird sie dabei abgelehnt.',
+  'Keep my line changes': 'Meine Änderungen an den Zeilen behalten',
 
   // detail.tsx, and master-panes.ts
   'No record open': 'Kein Datensatz geöffnet',
   'Next version of {record}': 'Nächste Version von {record}',
   'Back {place}': 'Zurück {place}',
   'to the records': 'zu den Datensätzen',
-  'Go to its row': 'Zu seiner Zeile',
-  'Duplicate record': 'Datensatz duplizieren',
-  Duplicate: 'Duplizieren',
+  'Go to its row': 'Zur Zeile in der Liste',
+  'Duplicate record': 'Datensatz kopieren',
+  Duplicate: 'Kopieren',
   'Change from a date': 'Ab einem Datum ändern',
   'Delete record': 'Datensatz löschen',
   'Close record': 'Datensatz schließen',
@@ -43,7 +43,7 @@ export const RECORD = {
   'Choose a row under Records.': 'Wählen Sie eine Zeile unter „Datensätze“.',
   '{space} opens a row. {enter} opens it and moves here.': '{space} öffnet eine Zeile. {enter} öffnet sie und wechselt hierher.',
   Space: 'Leertaste',
-  Enter: 'Eingabe',
+  Enter: 'Eingabetaste',
 
   // record-bar.tsx
   'Record token': 'Kennung des Datensatzes',
@@ -93,12 +93,12 @@ export const RECORD = {
   'Taken back: {record}.': 'Rückgängig gemacht: {record}.',
   'Taking it back…': 'Wird rückgängig gemacht…',
   'Taken back.': 'Rückgängig gemacht.',
-  'What was typed since is still in the form, not saved.': 'Was seither eingegeben wurde, steht noch im Formular und ist nicht gespeichert.',
+  'What was typed since is still in the form, not saved.': 'Was seitdem eingegeben wurde, steht noch im Formular und ist nicht gespeichert.',
   'Not taken back: this record has changed since.': 'Nicht rückgängig gemacht: Der Datensatz wurde inzwischen geändert.',
   'Loading it drops what is typed and not saved.': 'Beim Laden geht verloren, was eingegeben und nicht gespeichert ist.',
   'It may have been taken back: the answer was lost.': 'Möglicherweise wurde es rückgängig gemacht: Die Antwort ging verloren.',
   'Check whether it was taken back': 'Prüfen, ob es rückgängig gemacht wurde',
-  'Undo waits for the answer to what was sent last.': 'Rückgängig machen geht erst, wenn beantwortet ist, was zuletzt gesendet wurde.',
+  'Undo waits for the answer to what was sent last.': 'Rückgängig machen können Sie erst, wenn der Server geantwortet hat.',
   '{field}: {problems}': '{field}: {problems}',
   'Not taken back.': 'Nicht rückgängig gemacht.',
   'It could not be checked: {why} Whether it was taken back is still unknown.':

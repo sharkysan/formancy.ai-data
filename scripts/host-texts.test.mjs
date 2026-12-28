@@ -56,8 +56,9 @@ describe('the German of the host page', () => {
   })
 
   // A gap the German leaves out drops a record's name or a number, and one it has besides is drawn as "undefined".
-  test('has the gaps of the English', () => {
-    expect(texts.filter(([, text, german]) => gaps(text).join() !== gaps(german).join())).toEqual([])
+  test('has the gaps of the English, but for the two that name a button under its form’s heading', () => {
+    const others = texts.filter(([, text, german]) => gaps(text).join() !== gaps(german).join()).map(([, text]) => text)
+    expect(others).toEqual(['New {title}|a row', 'New {title} starts the first one.'])
   })
 
   // A sentence reworded in English leaves its German behind under the old words.

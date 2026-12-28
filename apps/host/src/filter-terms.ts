@@ -175,7 +175,9 @@ export function summaryOf(
     input === 'lookup' ? t('“{value}”', { value: named(field?.records, value) ?? recordKey(value) }) : quoted(named(field?.choices, value) ?? value, input)
   switch (term.op) {
     case 'equals':
-      return t('{label} is {value}', { label, value: said(term.value) })
+      return input === 'boolean'
+        ? t('{label} is {value}|yes or no', { label, value: said(term.value) })
+        : t('{label} is {value}', { label, value: said(term.value) })
     case 'any-of':
       return t('{label} is {value}', { label, value: either(term.values.map(said)) })
     case 'range': {
