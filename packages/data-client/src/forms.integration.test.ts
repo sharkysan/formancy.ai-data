@@ -124,12 +124,13 @@ describe('a form in the language its page is in', () => {
         menu: [entry?.title, entry?.group],
         form: [form.title, form.model.fields.find((field) => field.key === 'customer')?.label],
         columns: (header ?? '').split(',').filter((column) => /customer|kunde/i.test(column)),
-        lines,
+        // The seeded order's: the other files of this suite save orders of their own while this one reads.
+        line: lines.find((line) => line.startsWith('9007199254740993,')),
       }
     }
     const [english, spoken] = [await read(plane.client()), await read(german)]
-    expect(spoken).toEqual({ menu: ['Auftrag', 'Verkauf'], form: ['Auftrag', 'Kunde'], columns: ['Kunde', 'Kunde (key)'], lines: english.lines })
+    expect(spoken).toEqual({ menu: ['Auftrag', 'Verkauf'], form: ['Auftrag', 'Kunde'], columns: ['Kunde', 'Kunde (key)'], line: english.line })
     expect(english).toMatchObject({ menu: ['Order', 'Sales'], form: ['Order', 'Customer'], columns: ['Customer', 'Customer (key)'] })
-    expect(english.lines.length).toBeGreaterThan(1)
+    expect(english.line).toContain('Muster AG')
   })
 })
