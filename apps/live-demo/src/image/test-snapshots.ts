@@ -16,8 +16,9 @@ import type { DemoFormSpec, Proposal } from './forms.js'
  * are written one column to a line: a line this does not know is an error,
  * and never a column left out.
  *
- * Only the names, types, keys and lists of values are said: what the demo's
- * account may do is accounts.sql's, and what PostgreSQL makes of it all is
+ * What the demo's account may write there is accounts.sql's, read too: a
+ * version column it may not update is a field like any other, and has a name
+ * a person reads. What PostgreSQL makes of it all is
  * publish.integration.test.ts's, which publishes these forms from the real
  * snapshot.
  */
@@ -49,6 +50,13 @@ function listCheck(column: string, rest: string): CheckMeta[] {
   const values = (found[2] as string).split(', ').map((value) => `${value}::character varying`)
   return [{ name: found[1] as string, expression: `((${column})::text = ANY ((ARRAY[${values.join(', ')}])::text[]))`, enforced: true, validated: true }]
 }
+
+/** The columns the demo's account may update, as `schema.table column`. It may insert into no table of a firm's. */
+const UPDATES = new Set(
+  [...read('deploy', 'demo', 'accounts.sql').matchAll(/^grant update \((.+?)\) on (.+?) to formancy_demo;$/gm)].flatMap(([, columns = '', tables = '']) =>
+    tables.split(', ').flatMap((table) => columns.split(', ').map((column) => `${table} ${column}`)),
+  ),
+)
 
 /** One table of firm.sql, as `schema`'s; `keyOf` says the key of a table made before it. */
 function tableOf(schema: string, name: string, lines: readonly string[], keyOf: (table: string) => string[]): ObjectMeta {
@@ -87,7 +95,7 @@ function tableOf(schema: string, name: string, lines: readonly string[], keyOf: 
         defaultExpression: byDefault,
         generated: rest.includes('as identity') ? 'identity-always' : rest.includes('stored') ? 'computed' : 'none',
         comment: null,
-        access: { select: true, insert: true, update: true },
+        access: { select: true, insert: false, update: UPDATES.has(`${schema}.${name} ${own}`) },
       })
     } else if (!ROW_CHECK.test(line)) throw new Error(`firm.sql, ${name}: ${JSON.stringify(line)} is no line this test reads`)
   }

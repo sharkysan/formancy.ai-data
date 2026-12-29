@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import type { DemoSession } from './demo.js'
+import { GERMAN } from './german/index.js'
 import { TITLE } from './host.js'
 import { arrivingLanguage, language, locale, speak } from './language.js'
 import type { Language } from './language.js'
 import { PREFERENCES } from './prefs.js'
 import { either, grouped, inSentence, listed, t, tCount, tNodes, tSaid } from './say.js'
+import type { Text } from './say.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { mount } from './test-host.js'
 import { MENU, memory, orderForm } from './test-memory.js'
@@ -87,6 +89,13 @@ describe('a text of the page', () => {
   })
 
   // Swiss German has no ß; a value a person typed keeps the one it has.
+  // A context the page did not know as one was drawn: a button was called "New Delivery|a row, by name", in English alone.
+  test.each(BOTH)('has no context left on it, whichever text it is, in %s', (spoken) => {
+    speak(spoken)
+    const drawn = (Object.keys(GERMAN) as Text[]).map((text) => (t as (text: Text) => string)(text))
+    expect(drawn.filter((said) => said.includes('|'))).toEqual([])
+  })
+
   test('has no ß where the browser asks for Swiss German, and leaves a value as it is', () => {
     speak('de', ['de-CH'])
     expect(t('Close')).toBe('Schliessen')

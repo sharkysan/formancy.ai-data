@@ -43,7 +43,7 @@ const SWISS = /^de-(?:CH|LI)\b/i
 /** The words of `text`, its gaps still open. */
 function words(text: Text): string {
   const spoken = language()
-  if (spoken === 'en') return text.replace(/\|[a-z ]+$/, '')
+  if (spoken === 'en') return text.replace(/\|[^|{}]*$/, '')
   const said = WORDS[spoken][text]
   return SWISS.test(locale()) ? said.replaceAll('ß', 'ss').replaceAll('„', '«').replaceAll('“', '»') : said
 }

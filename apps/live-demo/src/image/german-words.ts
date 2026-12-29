@@ -129,6 +129,7 @@ const firmWords = (trade: Trade): Readonly<Record<FirmFormName, GermanWords>> =>
       payment_days: trade.paymentDays,
       business: 'Geschäftskunde',
       active: 'Aktiv',
+      row_version: 'Version',
     },
   },
   installation: {
