@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fullSaid, PERSONAS, PREFIX, sessionIndex, signInAnswer } from '@formancy/data-live-demo/worker'
 import type { Full, SignInResult } from '@formancy/data-live-demo/worker'
@@ -74,7 +74,8 @@ describe('what became of a sign-in', () => {
     expect(alert.textContent).toBe(fullSaid(full))
     expect(before(alert, people)).toBe(true)
     expect(pressed.getAttribute('aria-busy')).toBeNull()
-    expect(scrolled.mock.contexts.at(-1)?.contains(alert)).toBe(true)
+    // After the alert is drawn, never with it: an effect scrolls, and a reader of the page may come before it.
+    await waitFor(() => expect(scrolled.mock.contexts.at(-1)?.contains(alert)).toBe(true))
     expect(scrolled.mock.calls.every(([options]) => options?.block === 'nearest')).toBe(true)
   })
 
