@@ -93,7 +93,8 @@ of value added tax, to the cent
   ([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).
 - PostgreSQL only. Cloudflare decrypts what you send, and holds what you
   type in your container until it stops: the data is synthetic, and what
-  you type should be too.
+  you type should be too. The sign-in page says so, in English and German:
+  a name the sample makes up may still sound like a firm there is.
 
 **What it costs the rightsholder.** Cloudflare's Workers Paid plan, and for
 each running server its memory and disk, and its CPU while busy. The cap

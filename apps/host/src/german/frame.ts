@@ -30,6 +30,7 @@ export const FRAME = {
   // persona-sign-in.tsx, demo.ts
   'Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work in. They stop {idle} minutes after your last request, and {most} minutes after they started at the latest, and everything you changed goes with them.':
     'Wählen Sie, wer Sie sein möchten. Auf Cloudflare starten dann ein Datenserver und eine PostgreSQL-Datenbank nur für Sie, mit Beispieldaten der Firmen (Mandanten), in denen diese Personen arbeiten. Beide werden {idle} Minuten nach Ihrer letzten Anfrage beendet, spätestens {most} Minuten nach dem Start. Ihre Änderungen werden dann gelöscht.',
+  'The companies and people here are invented. Please type nothing real.': 'Firmen und Personen sind hier erfunden. Bitte geben Sie nichts Echtes ein.',
   'Starting your own server and database: the first start takes a few seconds.':
     'Ihr eigener Server und Ihre eigene Datenbank starten: Beim ersten Mal dauert das einige Sekunden.',
   'This page looks again by itself: the buttons work as soon as one is free.':
