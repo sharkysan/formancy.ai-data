@@ -184,7 +184,7 @@ describe.each(ENGINES)('the open record edited in its row on $engine', (engine: 
     await retype(user, '7')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(document.activeElement).toBe(cellOf(token, 'amount')), ARRIVES)
-    expect(cellOf(token, 'amount').textContent).toBe('1.0000')
+    expect(cellOf(token, 'amount').textContent).toBe('1.00')
     await user.keyboard('{F2}')
     await waitFor(() => expect(focusedName()).toBe(`Amount, Order ${recordKey(token)}`), ARRIVES)
     await user.keyboard('{Tab}')

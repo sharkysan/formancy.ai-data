@@ -111,6 +111,7 @@ export const LISTS = {
   '{label} is after {from} and on or before {to}': '{label} nach dem {from} und bis {to}',
   '{label} is on or after {from} and before {to}': '{label} ab {from} und vor dem {to}',
   '{condition}, whole days in UTC': '{condition}, ganze Tage in UTC',
+  '{time} UTC': '{time} UTC',
   '{condition}, whole days as stored': '{condition}, ganze Tage wie gespeichert',
 
   // filter-chips.tsx, grid-filter.tsx

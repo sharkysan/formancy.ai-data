@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import {
+  CellStyleModule,
   ColumnApiModule,
   ColumnAutoSizeModule,
   CustomEditorModule,
@@ -86,7 +87,7 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  * on them (0105), CustomEditorModule for the open record's cells' editors (0179),
  * PinnedRowModule for the new record's row and those created under the
  * page (0180), LocaleModule for the words of AG Grid's own a header still
- * says (0241);
+ * says (0241), CellStyleModule for the amounts, which stand to the right (0245);
  * grid-keys.test.tsx fails on the console error AG Grid writes for an
  * option whose module is missing.
  */
@@ -102,6 +103,7 @@ export const GRID_MODULES: readonly Module[] = [
   CustomEditorModule,
   PinnedRowModule,
   LocaleModule,
+  CellStyleModule,
 ]
 ModuleRegistry.registerModules([...GRID_MODULES])
 
@@ -210,6 +212,8 @@ export function columnDefsOf(
       colId: column.key,
       headerName: column.label,
       valueGetter: (params) => cellText(edit === undefined ? params.data : edit.drawn(params.data), column),
+      // AG Grid's own way to set a column to the right, header and all: the digits of an amount stand under those of the amounts above (0245).
+      ...(column.written === 'decimal' ? { type: 'rightAligned' } : {}),
       sortable: column.sortable,
       unSortIcon: column.sortable,
       hide: !column.shown,

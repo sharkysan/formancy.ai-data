@@ -301,7 +301,7 @@ describe('what a panel applies', () => {
   test('says a condition no control shows in the chips’ words', async () => {
     await mount([{ field: 'amount', op: 'range', from: '1000', to: null, exclusive: 'from' }])
     await userEvent.setup().click(await funnel('Amount'))
-    expect(within(panel('Amount') as HTMLElement).getByText(/^Amount is over 1000\. Done keeps it/)).toBeTruthy()
+    expect(within(panel('Amount') as HTMLElement).getByText(/^Amount is over 1,000\. Done keeps it/)).toBeTruthy()
   })
 })
 

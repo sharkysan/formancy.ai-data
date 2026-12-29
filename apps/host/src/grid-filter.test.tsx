@@ -185,7 +185,7 @@ describe('the filter line', () => {
       ],
     ])
     expect(line().value).toBe('status = on_hold and amount > 1000')
-    expect(chips()).toEqual(['Notes contains “urgent”', 'Status is “on_hold”', 'Amount is over 1000'])
+    expect(chips()).toEqual(['Notes contains “urgent”', 'Status is “on_hold”', 'Amount is over 1,000'])
   })
 
   // A line it cannot read sends nothing, keeps every character and the

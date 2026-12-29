@@ -3689,7 +3689,7 @@
       ]
     },
     "0131": {
-      "reviewed": "sha256:ca66929d1715f95bd9d64d1d587433ccf887b94c1357eec5051e70b95fbdf21a",
+      "reviewed": "sha256:730be2d19ba49d5c6c01988a4125992a7f9891396d59e3b74e0bd5aa8d375a6c",
       "limitations": [
         {
           "area": "host",
@@ -6649,7 +6649,7 @@
       "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
     },
     "0241": {
-      "reviewed": "sha256:e53b613917c0b42d10a70bdd0219695ba528181af94429f095f16ba773b448df",
+      "reviewed": "sha256:816c5160d5dd5633d23907dd772ab9c913669e2c4c333e5555b5a2f2cc3f7de2",
       "limitations": [
         {
           "area": "host",
@@ -6658,7 +6658,7 @@
         },
         {
           "area": "host",
-          "says": "The host page's words are in English and German; in German the words of the typed filter are English, and dates and numbers are written as in English.",
+          "says": "The host page's words are in English and German; in German the words of the typed filter are English.",
           "heldBy": "apps/host/src/spoken.test.tsx"
         }
       ]
@@ -6730,6 +6730,21 @@
           "area": "host",
           "says": "In German the live demo's sample data is as it is, and its Worker answers a request that says no language, such as a list's or a save's once the server has stopped, in English.",
           "heldBy": "apps/live-demo/src/worker/handle.test.ts"
+        }
+      ]
+    },
+    "0245": {
+      "reviewed": "sha256:71ed73afc141df81acfc0fc3a3ec007c7783390bac4971b1ad3fdeb45a250971",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A list writes days, times and amounts as the reader's browser has its region, so two people may read one list differently: 05/06/2026 is a day in May to one and in June to the other. The form's own box for an amount holds the stored digits, 4401.5000 beside 4,401.50.",
+          "heldBy": "apps/host/src/region.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A lookup's label that holds a day, and a field its list offers no filter on, are written as they are stored.",
+          "heldBy": "apps/host/src/grid-datasource.test.ts"
         }
       ]
     }

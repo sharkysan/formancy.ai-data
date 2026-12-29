@@ -673,6 +673,9 @@ get*](../../README.md#what-you-get) is the short version, and
   what the server refuses them included. A host of your own says it in any
   language by one function it gives the client
   ([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
+- **A list writes days and amounts as the person's region does**, 19.05.2025 and
+  4'401.50 for a Swiss browser, with the amounts to the right and none rounded
+  ([0245](../decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)).
 - **A form is published once and read in several languages.** A version
   holds the form's words in as many as its administrator gives -- its title
   and group, its labels, help text and options, its sections, states, views

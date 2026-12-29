@@ -1,6 +1,8 @@
 import type { IDatasource, IGetRowsParams, SortModelItem } from 'ag-grid-community'
-import type { DataClient, FormRecord, ListFilterTerm, ListSortTerm, PublishedForm, RecordListQuery } from '@formancy/data-client'
+import type { DataClient, FilterableField, FormRecord, ListFilterTerm, ListSortTerm, PublishedForm, RecordListQuery } from '@formancy/data-client'
 import { sameSort } from './views.js'
+import { regional } from './region.js'
+import type { Written } from './region.js'
 import { COUNT_BOUND, fieldHeading, recordKey } from '@formancy/data-client'
 import { grouped, listed, t, tCount } from './say.js'
 import type { Total } from './use-list-total.js'
@@ -28,6 +30,8 @@ export interface GridColumn {
   source: string | null
   /** What the form calls the values the field is chosen from, each by the value, where that is another word than the value: a form in a further language (0242). */
   choices?: ReadonlyMap<string, string>
+  /** What the column holds, where a region has a way of its own to write it (0245). */
+  written?: Written
 }
 
 /** One row as a grid holds it: the record, its id in the grid, and the labels of its lookup answers. */
@@ -57,10 +61,17 @@ export const REFUSED_FILTER_HELP = 'Change the condition in Filter and press Ent
  */
 export const STANDING_HELP = 'The rows shown are the list before this one, and stay until Ask again lists the new one.'
 
+/** What a column the filter has this offer for holds, by the server's word: whose clock a time is on, a day, or an exact amount. */
+export function writtenOf(offer: Pick<FilterableField, 'input' | 'days'> | undefined): Written | null {
+  if (offer === undefined) return null
+  return offer.days ?? (offer.input === 'date' || offer.input === 'decimal' ? offer.input : null)
+}
+
 /** The readable fields of `definition`, in the form's order, without the parent's field in a child grid. */
 export function columnsOf(definition: PublishedForm, parentField: string | null): GridColumn[] {
   const readable = new Set(definition.readable)
   const sortable = new Set(definition.list?.sortable ?? [])
+  const offers = new Map((definition.list?.filterable ?? []).map((offer) => [offer.field, offer]))
   return definition.form.model.fields
     .filter((field) => readable.has(field.key) && field.key !== parentField)
     .map((field) => {
@@ -68,12 +79,14 @@ export function columnsOf(definition: PublishedForm, parentField: string | null)
       const choices = new Map(
         (field.options ?? []).flatMap(({ value, label }) => (typeof label === 'string' && label !== value ? [[value, label] as const] : [])),
       )
+      const written = writtenOf(offers.get(field.key))
       return {
         key: field.key,
         label: fieldHeading(field),
         sortable: sortable.has(field.key),
         source: typeof source === 'string' ? source : null,
         ...(choices.size === 0 ? {} : { choices }),
+        ...(written === null ? {} : { written }),
       }
     })
 }
@@ -124,7 +137,7 @@ export function rowsOf(records: readonly FormRecord[], start: number): GridRow[]
   }))
 }
 
-/** What a cell shows: a lookup's label where the server gave one, its record's key where it gave none (0218), a value the field is chosen from by the form's word for it (0244), otherwise the answer as the form holds it. */
+/** What a cell shows: a lookup's label where the server gave one, its record's key where it gave none (0218), a value the field is chosen from by the form's word for it (0244), a day, a time and an amount as the person's region writes them (0245), otherwise the answer as the form holds it. */
 export function cellText(row: GridRow | undefined, column: GridColumn): string {
   if (row === undefined) return ''
   const label = row.labels[column.key]
@@ -133,6 +146,7 @@ export function cellText(row: GridRow | undefined, column: GridColumn): string {
   if (column.source !== null && typeof value === 'string') return recordKey(value)
   const chosen = column.choices?.get(String(value))
   if (chosen !== undefined) return chosen
+  if (column.written !== undefined && typeof value === 'string') return regional(value, column.written)
   return value === null || value === undefined
     ? ''
     : typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint'

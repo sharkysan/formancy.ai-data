@@ -1046,7 +1046,10 @@ user interface is the rule, and this is what each part of it rests on.
   ([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
   The live demo's forms, its people and what its Worker says are in both
   ([0244](../decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)).
-  The studio and the examples page are in English.
+  The studio and the examples page are in English. Days, times and amounts
+  in a list and its conditions are written by the browser's region, whatever
+  the language, and are never another value than the stored one
+  ([0245](../decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)).
 - **One shell for every page of the site**
   ([formancy.ai 0106](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0106-one-shell-for-every-page-of-the-site.md))
   has nothing to hold yet: `formancy.ai/data` is not a page, the
