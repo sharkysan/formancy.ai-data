@@ -4,6 +4,7 @@ import type { ListFilterTerm } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
 import { summaryOf } from './filter-terms.js'
 import type { PanelField } from './filter-terms.js'
+import { t } from './say.js'
 
 /*
  * The conditions a grid's filter holds, each a chip in plain words --
@@ -94,7 +95,7 @@ export function FilterChips({
     const term = filter[index]
     if (term === undefined) return
     const next = filter.filter((_, at) => at !== index)
-    removing(next, `removing ${words(term)}`)
+    removing(next, t('Undo removing {condition}', { condition: words(term) }))
     after(() => {
       const then = next[index] ?? next[index - 1]
       if (then === undefined) undoRef.current?.focus()
@@ -103,7 +104,7 @@ export function FilterChips({
   }
 
   function clear(): void {
-    removing([], 'clearing the filter')
+    removing([], t('Undo clearing the filter'))
     after(() => undoRef.current?.focus())
   }
 
@@ -121,7 +122,7 @@ export function FilterChips({
       {filter.length === 0 ? null : (
         <>
           <p className="filter-label" id={`${idBase}-active`}>
-            Filtered by
+            {t('Filtered by')}
           </p>
           <ul className="filter-terms" aria-labelledby={`${idBase}-active`}>
             {filter.map((term, index) => (
@@ -130,7 +131,7 @@ export function FilterChips({
                 <button
                   type="button"
                   className="button quiet filter-chip-remove"
-                  aria-label={`Remove ${words(term)}`}
+                  aria-label={t('Remove {condition}', { condition: words(term) })}
                   ref={(element) => {
                     if (element === null) removes.current.delete(term.field)
                     else removes.current.set(term.field, element)
@@ -145,20 +146,20 @@ export function FilterChips({
             ))}
           </ul>
           <button type="button" className="button" onClick={clear}>
-            Clear filter
+            {t('Clear filter')}
           </button>
         </>
       )}
       {undo === null ? null : (
         <button type="button" className="button quiet filter-wraps" ref={undoRef} onClick={putBack}>
-          Undo {undo.words}
+          {undo.words}
         </button>
       )}
       {empty && last !== undefined ? (
         <p className="filter-dead-end">
-          No rows match all of these.{' '}
+          {t('No rows match all of these.')}{' '}
           <button type="button" className="button filter-wraps" onClick={() => remove(filter.length - 1)}>
-            Try without {words(last)}
+            {t('Try without {condition}', { condition: words(last) })}
           </button>
         </p>
       ) : null}

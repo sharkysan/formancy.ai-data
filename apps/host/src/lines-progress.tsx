@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
-import { CHANGE_COLUMNS, CONTINUE, count, DO_NOT_IMPORT, linesOf, progressOf, STOP } from './lines-said.js'
+import { answeredSaid, CHANGE_COLUMNS, checkedSaid, CONTINUE, DO_NOT_IMPORT, progressOf, STOP } from './lines-said.js'
+import { t } from './say.js'
 import type { Lines } from './use-lines.js'
 
 /*
@@ -27,13 +28,13 @@ export function LinesProgress({ lines, idBase }: { lines: Lines; idBase: string 
     return (
       <div className="notice-actions">
         <button type="button" className="primary" onClick={() => runner.resume()}>
-          {CONTINUE}
+          {t(CONTINUE)}
         </button>
         <button type="button" className="button" onClick={() => runner.changeColumns()}>
-          {CHANGE_COLUMNS}
+          {t(CHANGE_COLUMNS)}
         </button>
         <button type="button" className="button" onClick={lines.close}>
-          {DO_NOT_IMPORT}
+          {t(DO_NOT_IMPORT)}
         </button>
       </div>
     )
@@ -46,12 +47,10 @@ export function LinesProgress({ lines, idBase }: { lines: Lines; idBase: string 
     <>
       <div className="lines-progress">
         <progress id={`${idBase}-progress`} aria-label={progress.name} max={progress.max} value={progress.value} />
-        <p className="notice-text">
-          {checking ? 'Checked' : 'Answered'} {count(progress.value)} of {linesOf(progress.max)}.
-        </p>
+        <p className="notice-text">{checking ? checkedSaid(progress.value, progress.max) : answeredSaid(progress.value, progress.max)}</p>
       </div>
       <p id={`${idBase}-stopping`} className="notice-text">
-        {run.stopping ? STOPPING : ''}
+        {run.stopping ? t(STOPPING) : ''}
       </p>
       <div className="notice-actions">
         <button
@@ -61,16 +60,16 @@ export function LinesProgress({ lines, idBase }: { lines: Lines; idBase: string 
           aria-describedby={run.stopping ? `${idBase}-stopping` : undefined}
           onClick={() => runner.stop()}
         >
-          {STOP}
+          {t(STOP)}
         </button>
         {checking && run.matched ? (
           <button type="button" className="button" onClick={() => runner.changeColumns()}>
-            {CHANGE_COLUMNS}
+            {t(CHANGE_COLUMNS)}
           </button>
         ) : null}
         {checking ? (
           <button type="button" className="button" onClick={lines.close}>
-            {DO_NOT_IMPORT}
+            {t(DO_NOT_IMPORT)}
           </button>
         ) : null}
       </div>

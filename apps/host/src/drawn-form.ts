@@ -3,6 +3,7 @@ import type { FormEngine } from '@formancy/core'
 import type { FormRecord, PublishedForm } from '@formancy/data-client'
 import type { FormSchema } from '@formancy/spec'
 import { drawnCopies } from './drawn-copies.js'
+import { engineLocale } from './language.js'
 import { liveEngine } from './live-engine.js'
 import type { LiveEngine } from './live-engine.js'
 import { stateOf } from './moves.js'
@@ -54,7 +55,7 @@ export interface DrawnForm {
 export function drawnForm({ definition, fixed, formId }: { definition: PublishedForm; fixed: readonly string[]; formId: string }): DrawnForm {
   const copies = drawnCopies(definition, fixed)
   const over = (schema: FormSchema, initialValue: unknown): FormEngine =>
-    createFormEngine({ schema, formId, ...(initialValue === undefined ? {} : { initialValue }), capabilities: CAPABILITIES })
+    createFormEngine({ schema, formId, ...(initialValue === undefined ? {} : { initialValue }), ...engineLocale(), capabilities: CAPABILITIES })
   let live: LiveEngine | null = null
   /** The state the form open now is drawn for: null for a record in none, a new one and a copy among them; undefined where it draws no moves. */
   let drawnAt: string | null | undefined

@@ -3,6 +3,7 @@ import type { ReactElement, RefObject } from 'react'
 import type { FormMenuEntry } from '@formancy/data-client'
 import { DensityContext, GRID_HEIGHTS } from './density.js'
 import { Ring } from './ring.js'
+import { t } from './say.js'
 
 /**
  * A form chosen under Forms, until the page can draw it (0231): its title
@@ -37,7 +38,7 @@ export function FormOpening({
         <>
           <p role="status" className="status opening-said" data-kind="loading">
             <Ring />
-            Opening {entry.title}…
+            {t('Opening {title}…', { title: entry.title })}
           </p>
           <div className="opening-rows" aria-hidden="true" style={{ backgroundSize: `100% ${String(row)}px` }} />
         </>

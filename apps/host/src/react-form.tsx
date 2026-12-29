@@ -5,6 +5,7 @@ import { ErrorSummary, FormancyForm, FormancyProvider, OptionsSourcesProvider, u
 import type { OptionsSources, SubmitOutcome } from '@formancy/react'
 import { besideChoice, besideOpen, OPEN_GLYPH, underOpens } from './lookup-opens.js'
 import type { LookupOffer } from './lookup-opens.js'
+import { t } from './say.js'
 import type { StepPlace } from './state-step.js'
 
 /** A form with no steps to draw has nothing to hear of them. */
@@ -44,7 +45,7 @@ export function ReactForm({
   sources,
   offer,
   step,
-  submitLabel = 'Save',
+  submitLabel = t('Save'),
   onSubmit,
 }: {
   engine: FormEngine

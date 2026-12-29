@@ -6,6 +6,7 @@ import { FilterChips, useUndo } from './filter-chips.js'
 import { FilterLine } from './filter-line.js'
 import { lineFields } from './filter-terms.js'
 import type { PanelField } from './filter-terms.js'
+import { t } from './say.js'
 
 /*
  * A grid's filter in its toolbar (0205): how a column is filtered, said for
@@ -24,7 +25,7 @@ export function AsText({ idBase, open, onToggle }: { idBase: string; open: boole
       <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
         <path d={open ? 'M2 4l4 4 4-4' : 'M4 2l4 4-4 4'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      As text
+      {t('As text')}
     </button>
   )
 }
@@ -66,7 +67,7 @@ export function GridFilter({
         <>
           <div className={typed === undefined ? 'filter-bar' : undefined}>
             <p className={typed === undefined ? 'hint filter-hint' : 'unseen'} id={`${idBase}-hint`}>
-              Filter a column by its funnel, or by Alt+Down on its header. On a cell, = keeps the rows with its value.
+              {t('Filter a column by its funnel, or by Alt+Down on its header. On a cell, = keeps the rows with its value.')}
             </p>
             {typed === undefined ? <AsText idBase={idBase} open={typing} onToggle={setTyping} /> : null}
           </div>
@@ -76,7 +77,7 @@ export function GridFilter({
               fields={line}
               filter={filter}
               onFilter={onFilter}
-              onClear={() => undoing.removing([], 'clearing the filter')}
+              onClear={() => undoing.removing([], t('Undo clearing the filter'))}
               slash={slash}
               // At once, in the key's own press: a line still hidden takes no focus.
               onReveal={() => flushSync(() => setTyping(true))}

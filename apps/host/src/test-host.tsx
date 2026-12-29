@@ -9,6 +9,7 @@ import { recordKey } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
 import { PATIENCE } from './guard.js'
 import { Host } from './host.js'
+import type { Language } from './language.js'
 import type { Page } from './page.js'
 import type { SaveFile } from './save-file.js'
 import type { Plane } from './test-plane.js'
@@ -57,7 +58,7 @@ export interface Saved {
  */
 export function mount(
   fetch: typeof globalThis.fetch,
-  page: { base?: string; session?: DemoSession; save?: SaveFile; page?: Page; start?: readonly string[] } = {},
+  page: { base?: string; session?: DemoSession; save?: SaveFile; page?: Page; start?: readonly string[]; languages?: readonly Language[] } = {},
 ): User {
   servedDocument()
   const root = document.createElement('div')

@@ -221,7 +221,8 @@ export function everydayJourney({ check }) {
         // The form's definition held back, as the first asking of a server that has slept takes a second and more (0231).
         let letGo = () => {}
         const held = new Promise((resolve) => (letGo = resolve))
-        const definition = `**/v1/forms/${SAVED_ORDER}`
+        // By its path: the page asks for it in its language, which is the address's query (0242).
+        const definition = (url) => url.pathname === `/v1/forms/${SAVED_ORDER}`
         await page.route(definition, async (route) => {
           await held
           await route.continue()

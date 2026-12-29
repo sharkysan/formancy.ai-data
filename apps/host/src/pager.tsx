@@ -2,6 +2,7 @@ import type { ReactElement, RefObject } from 'react'
 import { useId } from 'react'
 import type { Said } from './leave.js'
 import { Pages } from './pages.js'
+import { t } from './say.js'
 import { ServerDid } from './server-did.js'
 import type { Total } from './use-list-total.js'
 import { Words } from './words.js'
@@ -92,12 +93,12 @@ export function Pager({
         )}
         {status.clear ? (
           <button type="button" className="button" onClick={onClear}>
-            Clear search
+            {t('Clear search')}
           </button>
         ) : null}
         {status.retry ? (
           <button type="button" className="button" ref={retryRef} aria-disabled={asking ? 'true' : undefined} onClick={onRetry}>
-            Ask again
+            {t('Ask again')}
           </button>
         ) : null}
       </div>

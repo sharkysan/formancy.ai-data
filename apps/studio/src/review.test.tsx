@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { describeReassigned } from '@formancy/data-core'
-import type { FormPolicy, StoredListView } from '@formancy/data-core'
+import type { FormPolicy, FormTranslation, StoredListView } from '@formancy/data-core'
 import { createAdminClient } from './api.js'
 import { ReviewStep } from './review.js'
 import { audit, findStatus, focusedName, goTo, mount, paragraphs, pressEnter, servedDocument, signIn, statuses, unnamed } from './test-studio.js'
@@ -364,6 +364,34 @@ describe('what a draft shows its reviewer', () => {
     expect(await audit()).toEqual([])
     expect(items(await open(user, review, 2), 'Group')).toEqual(['No group'])
     expect(items(await open(user, review, 3), 'Group')).toEqual(['Sales (the default)'])
+  })
+
+  // The paper shows the draft as published, so a German name on it would be
+  // approved by somebody who never saw it, and read by every German reader
+  // (0242). Each is said after what it is for, in the draft's own words; a
+  // draft without any says nothing of them. Watched failing with them left
+  // out of the draft's view.
+  test('shows its words in further languages, language by language, each after what it is for', async () => {
+    const bundle = await orderBundle(plane)
+    if (bundle.format !== 2) throw new Error('the order bundle is not format 2')
+    const german: FormTranslation = {
+      language: 'de',
+      title: 'Auftrag',
+      group: 'Verkauf',
+      fields: [{ field: 'notes', label: 'Bemerkungen' }],
+      sections: [{ anchor: { label: 'Order', occurrence: 0 }, label: 'Der Auftrag' }],
+      views: [{ view: 'Placed', name: 'Aufgegeben' }],
+    }
+    const views: StoredListView[] = [{ name: 'Placed', filter: [{ field: 'status', op: 'equals', value: 'placed' }], sort: [] }]
+    const translations = [german, { language: 'fr', title: 'Commande' }]
+    await submit(plane, TOKENS.admin, null, { ...bundle, presentation: { ...bundle.presentation, views, translations } })
+    await submit(plane, TOKENS.admin, null, bundle)
+    const { user, review } = await reviewAs(TOKENS.publisher)
+    const region = await open(user, review, 1)
+    expect(items(region, 'In de')).toEqual(['Title: Auftrag', 'Group: Verkauf', 'Notes: Bemerkungen', 'Section Order: Der Auftrag', 'View Placed: Aufgegeben'])
+    expect(items(region, 'In fr')).toEqual(['Title: Commande'])
+    expect(await audit()).toEqual([])
+    expect(within(await open(user, review, 2)).queryByRole('heading', { name: 'In de' })).toBeNull()
   })
 })
 

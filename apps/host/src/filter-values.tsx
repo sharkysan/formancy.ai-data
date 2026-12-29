@@ -4,6 +4,8 @@ import { recordKey } from '@formancy/data-client'
 import type { FilterDays, LineField, LookupRow } from '@formancy/data-client'
 import { choicesOf, shapeOf, takesSeveral } from './filter-draft.js'
 import type { FilterDraft } from './filter-draft.js'
+import { t } from './say.js'
+import type { Text } from './say.js'
 import type { LookupSearch } from './use-lookup-search.js'
 
 /*
@@ -40,7 +42,7 @@ export interface FilterValuesProps {
 /** From how many values on a column's are ticked all at once: fewer are ticked as fast. */
 const MANY = 5
 
-const DAYS: Readonly<Record<FilterDays, string>> = { utc: 'Whole days in UTC.', wall: 'Whole days as stored.' }
+const DAYS = { utc: 'Whole days in UTC.', wall: 'Whole days as stored.' } as const satisfies Readonly<Record<FilterDays, Text>>
 
 /** Whether an input method is composing a word, whose Enter and Esc are its own; 229 is what Safari reports for the last key of one. */
 export const composing = (event: globalThis.KeyboardEvent): boolean => event.isComposing || event.keyCode === 229
@@ -57,14 +59,14 @@ export function FilterValues(props: FilterValuesProps): ReactElement {
       return (
         <>
           <Range {...props} />
-          {nullable ? <Emptiness {...props} legend="Or only whether it has a value" /> : null}
+          {nullable ? <Emptiness {...props} legend={t('Or only whether it has a value')} /> : null}
         </>
       )
     case 'text':
       return (
         <>
           <div className="field">
-            <label htmlFor={`${idBase}-text`}>{field.operators.includes('contains') ? 'Contains' : 'Is'}</label>
+            <label htmlFor={`${idBase}-text`}>{field.operators.includes('contains') ? t('Contains') : t('Is')}</label>
             <input
               id={`${idBase}-text`}
               type="text"
@@ -76,27 +78,27 @@ export function FilterValues(props: FilterValuesProps): ReactElement {
               onChange={(event) => onEdit({ text: event.target.value })}
             />
           </div>
-          {nullable ? <Emptiness {...props} legend="Or only whether it has a value" /> : null}
+          {nullable ? <Emptiness {...props} legend={t('Or only whether it has a value')} /> : null}
         </>
       )
     case 'lookup':
       return (
         <>
           <LookupBox {...props} />
-          {nullable ? <Emptiness {...props} legend="Or only whether it has a value" /> : null}
+          {nullable ? <Emptiness {...props} legend={t('Or only whether it has a value')} /> : null}
         </>
       )
     case 'choice':
       return takesSeveral(field) ? (
         <>
           <Ticks {...props} />
-          {nullable ? <Emptiness {...props} legend="Or only whether it has a value" /> : null}
+          {nullable ? <Emptiness {...props} legend={t('Or only whether it has a value')} /> : null}
         </>
       ) : (
         <Choices {...props} nullable={nullable} />
       )
     case 'none':
-      return <Emptiness {...props} legend="Has a value" />
+      return <Emptiness {...props} legend={t('Has a value')} />
   }
 }
 
@@ -110,7 +112,7 @@ function Range({ idBase, field, days, draft, refused, onEdit }: FilterValuesProp
       <div className="filter-range">
         {(['from', 'to'] as const).map((side) => (
           <div className="field" key={side}>
-            <label htmlFor={`${idBase}-${side}`}>{side === 'from' ? 'From' : 'To'}</label>
+            <label htmlFor={`${idBase}-${side}`}>{side === 'from' ? t('From') : t('To')}</label>
             <input
               id={`${idBase}-${side}`}
               {...typed}
@@ -124,7 +126,7 @@ function Range({ idBase, field, days, draft, refused, onEdit }: FilterValuesProp
       </div>
       {days === null ? null : (
         <p className="hint" id={`${idBase}-days`}>
-          {DAYS[days]}
+          {t(DAYS[days])}
         </p>
       )}
     </>
@@ -146,9 +148,9 @@ function Emptiness({ idBase, draft, onEdit, legend }: FilterValuesProps & { lege
   return (
     <fieldset className="filter-choices">
       <legend>{legend}</legend>
-      <Radio name={name} label="Any" checked={draft.emptiness === null} onCheck={() => onEdit({ emptiness: null })} />
-      <Radio name={name} label="Empty" checked={draft.emptiness === 'null'} onCheck={() => onEdit({ emptiness: 'null' })} />
-      <Radio name={name} label="Not empty" checked={draft.emptiness === 'not-null'} onCheck={() => onEdit({ emptiness: 'not-null' })} />
+      <Radio name={name} label={t('Any')} checked={draft.emptiness === null} onCheck={() => onEdit({ emptiness: null })} />
+      <Radio name={name} label={t('Empty')} checked={draft.emptiness === 'null'} onCheck={() => onEdit({ emptiness: 'null' })} />
+      <Radio name={name} label={t('Not empty')} checked={draft.emptiness === 'not-null'} onCheck={() => onEdit({ emptiness: 'not-null' })} />
     </fieldset>
   )
 }
@@ -172,13 +174,13 @@ function Ticks({ field, draft, onEdit }: FilterValuesProps): ReactElement {
   const all = choices.every(({ value }) => draft.values.includes(value))
   return (
     <fieldset className="filter-choices">
-      <legend>Is any of</legend>
+      <legend>{t('Is any of')}</legend>
       {choices.map(({ value, label }) => (
         <Tick key={value} label={label} checked={draft.values.includes(value)} onTick={() => onEdit({ values: ticked(draft.values, value) })} />
       ))}
       {choices.length < MANY ? null : (
         <button type="button" className="button quiet" onClick={() => onEdit({ values: all ? [] : choices.map(({ value }) => value) })}>
-          {all ? 'Select none' : 'Select all'}
+          {all ? t('Select none') : t('Select all')}
         </button>
       )}
     </fieldset>
@@ -190,10 +192,10 @@ function Choices({ idBase, field, draft, onEdit, nullable }: FilterValuesProps &
   const name = `${idBase}-choice`
   return (
     <fieldset className="filter-choices">
-      <legend>Is</legend>
+      <legend>{t('Is')}</legend>
       <Radio
         name={name}
-        label="Any"
+        label={t('Any')}
         checked={draft.kept === null && draft.values.length === 0 && draft.emptiness === null}
         onCheck={() => onEdit({ values: [] })}
       />
@@ -208,8 +210,8 @@ function Choices({ idBase, field, draft, onEdit, nullable }: FilterValuesProps &
       ))}
       {nullable ? (
         <>
-          <Radio name={name} label="Empty" checked={draft.emptiness === 'null'} onCheck={() => onEdit({ emptiness: 'null' })} />
-          <Radio name={name} label="Not empty" checked={draft.emptiness === 'not-null'} onCheck={() => onEdit({ emptiness: 'not-null' })} />
+          <Radio name={name} label={t('Empty')} checked={draft.emptiness === 'null'} onCheck={() => onEdit({ emptiness: 'null' })} />
+          <Radio name={name} label={t('Not empty')} checked={draft.emptiness === 'not-null'} onCheck={() => onEdit({ emptiness: 'not-null' })} />
         </>
       ) : null}
     </fieldset>
@@ -281,7 +283,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPi
   const shared = (row: LookupRow): boolean => found.some((other) => other !== row && other.label.toLowerCase() === row.label.toLowerCase())
   return (
     <div className="field">
-      <label htmlFor={`${idBase}-text`}>Find a record</label>
+      <label htmlFor={`${idBase}-text`}>{t('Find a record')}</label>
       <input
         id={`${idBase}-text`}
         type="text"
@@ -309,7 +311,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPi
         id={`${idBase}-records`}
         className="filter-options filter-records"
         role="listbox"
-        aria-label={`Records of ${field.label}`}
+        aria-label={t('Records of {field}', { field: field.label })}
         hidden={!listed}
         // A press on the list, its scroll bar included, keeps the keyboard in the box.
         onMouseDown={(event) => event.preventDefault()}
@@ -323,7 +325,7 @@ function LookupBox({ idBase, field, draft, refused, onEdit, lookup, picked, onPi
       </ul>
       {standing.length === 0 ? null : (
         <fieldset className="filter-choices">
-          <legend>{takesSeveral(field) ? 'Is any of' : 'Is'}</legend>
+          <legend>{takesSeveral(field) ? t('Is any of|records') : t('Is')}</legend>
           {standing.map((token) => (
             <Tick
               key={token}

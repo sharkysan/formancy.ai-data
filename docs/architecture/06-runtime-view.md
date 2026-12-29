@@ -211,6 +211,10 @@ moment can both succeed, and nothing deletes a draft (0065).
    says nothing, and none over its engine's own default schema
    (`presentation/group.ts`,
    [0143](../decisions/0143-a-form-is-listed-in-a-group.md)).
+   With `?language=de-CH`, each title and group is in that language where
+   the form has it there, and as published otherwise: `inLanguage` over
+   each bundle as it is read, before anything else reads it
+   ([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
    No database is asked
    ([0045](../decisions/0045-the-runtime-plane-lists-the-forms-a-person-may-read-and-nothing-about-the-others.md)),
    and Forms (`apps/host/src/forms-nav.tsx`) draws the menu
@@ -280,8 +284,7 @@ costs: every menu reads and validates every published form; a form it
 names can be 409 `drift` when opened, since only opening asks the database
 (0045); a form whose presentation names no group moves with the words a
 release gives its schema (0143); the host's list keeps a letter's marks
-in Find a form, "zurich" finding no "Zürich", and orders its groups as
-English words whatever the reader's language (0144); a layout kept in a
+in Find a form, "zurich" finding no "Zürich" (0144); a layout kept in a
 viewer's browser is the last viewer's on a shared machine, and Stacked's
 limits are worked out from the stylesheets' heights, not measured (0145);
 a host with no
@@ -311,6 +314,10 @@ line (0059).
    `copied`, and `writable`, the fields each write it offers accepts from
    this person, by the over-posting check
    ([0117](../decisions/0117-a-form-names-what-each-write-accepts-and-a-host-page-sends-nothing-none-accepts.md)).
+   With `?language=de-CH` the form's words, its views' names and its states'
+   and actions' words are in that language where it has them; a view so
+   named says beside it the name it is published under, by which the host
+   page keeps the view a person picked (0242).
 2. The Records panel (`apps/host/src/record-grid.tsx`, `grid-datasource.ts`)
    asks one `POST /v1/forms/:id/records/list` per block of AG Grid's
    infinite row model, the search applied once the typing stops, or at
@@ -843,7 +850,9 @@ and is planned without the record as read is refused `record-not-read`.
    ([0191](../decisions/0191-a-lookup-may-be-narrowed-by-another-field-of-its-record-and-a-save-checks-the-value-the-record-will-hold.md)) -- carries the presentation by
    `rebasePresentation` -- its list views by what their fields stand for,
    each dropped whole, `view-dropped`, where a field is gone or no longer
-   offers what it asks (0105) -- and lists conflicts and reassigned keys
+   offers what it asks (0105), its words in further languages with what
+   each is for, `translation-dropped` once for each language that lost some
+   (0242) -- and lists conflicts and reassigned keys
    (0030, 0039); the studio publishes the result as in 6.3.
 5. `POST /v1/forms/:id/restorations` loads the version validated, discovers
    the database and asks `servable` (`publishing.ts`): another engine is
@@ -889,7 +898,8 @@ and a publisher alone restores any version, unreviewed ones too (0065).
    statement, as a list's does
    ([0044](../decisions/0044-a-forms-records-are-listed-a-page-at-a-time-under-its-read-policy.md)).
    `exportColumns` (`packages/data-core/src/records/export.ts`) takes the
-   readable fields in the form's order and heads each; each lookup among
+   readable fields in the form's order and heads each, in the body's
+   `language` where the form has a label in it (0242); each lookup among
    them is scoped by `lookupScope` (`routes/runtime-lookups.ts`) under the
    person's read filter, and a filter the policy refuses refuses the file.
 3. The connection's gate: one export at a time per allowlisted connection
@@ -1787,7 +1797,10 @@ The reading of the file is data-core's (`records/csv-read.ts`,
    statement, and a form a together child requires rows of, 403 in a
    create's words (`createdWithRows`).
 3. The columns: `linesColumns`, over the request's map or the headers'
-   default, each column written to its field or said with why not -- a
+   default -- read by the words of whichever of the form's languages
+   names the most of them (`headedIn`, 0242), so a file downloaded in
+   German reads back for whoever imports it -- each column written to its
+   field or said with why not -- a
    lookup's label column written where no column holds its key, and not
    written beside one; a map it cannot read, a header two fields answer
    or a field every create needs with no column is 422 `file-columns`

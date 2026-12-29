@@ -97,6 +97,19 @@ h1:where(:not(.sheet *, .grid-bench *)) {
   padding: 1.25rem 1.5rem;
 }
 
+/* The page's language at its end, before the first thing to read (0241). */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.card-head .card-heading {
+  margin: 0;
+}
+
 .card-heading {
   margin: 0 0 0.5rem;
   font-family: var(--display);

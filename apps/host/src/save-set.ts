@@ -12,9 +12,10 @@ import type {
 } from '@formancy/data-client'
 import type { ChildForm } from './children.js'
 import { clearedSince } from './cleared.js'
-import { listed } from './grid-datasource.js'
 import { rowsBack, rowsRestored } from './rows-back.js'
-import { boundSaid, changesSaid, countsOf, markOf, mayOf } from './rows-said.js'
+import { boundSaid, countsOf, createdSaid, markOf, mayOf, savedSaid } from './rows-said.js'
+import type { StoredRows } from './rows-said.js'
+import { t } from './say.js'
 import { createSession, NEWER } from './session.js'
 import type { SaveResult, Session } from './session.js'
 import { withoutField } from './widgets.js'
@@ -353,7 +354,10 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
       else {
         child.rows = child.rows.filter((each) => each !== row)
         child.open = null
-        child.note = `${child.form.menu.title} ${recordKey(key)} was deleted by someone else: your change to it was discarded.`
+        child.note = t('{title} {record} was deleted by someone else: your change to it was discarded.', {
+          title: child.form.menu.title,
+          record: recordKey(key),
+        })
       }
       notify()
       return read.ok ? { kind: 'loaded' } : { kind: 'gone' }
@@ -488,8 +492,8 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
   /** What a save stored, applied to the rows as they were taken; and the record's result said with them. */
   function stored(saved: Extract<SaveOutcome, { ok: true }>['value'], taken: TakenRows, result: SaveResult): SaveResult {
     const record = saved.record.record ?? 'new'
-    const said: string[] = []
-    let newer = result.message.endsWith(NEWER)
+    const said: StoredRows[] = []
+    let newer = result.message.endsWith(t(NEWER))
     for (const { child: key, changes: sent } of taken.sent) {
       const child = children.get(key)
       if (child === undefined) continue
@@ -521,18 +525,16 @@ export function createSaveSet({ client, formId, parentNoun, forms }: SaveSetOpti
         row.drafts = null
       })
       child.parent = record
-      const words = changesSaid(child.form.menu.title, counts, 'deleted')
-      if (words !== null) said.push(words)
+      said.push({ title: child.form.menu.title, counts })
     }
 
-    const tail = newer ? ` ${NEWER}` : ''
-    const rows = said.length === 0 ? '' : listed(said)
+    const tail = newer ? ` ${t(NEWER)}` : ''
     notify()
     if (result.kind === 'created') {
-      const made = saved.record.record === null ? 'Created' : `Created record ${recordKey(saved.record.record)}`
-      return { kind: 'created', message: `${made}${rows === '' ? '' : ` with ${rows.replace(/ added/g, '')}`}.${tail}` }
+      const key = saved.record.record === null ? null : recordKey(saved.record.record)
+      return { kind: 'created', message: `${createdSaid(key, said)}${tail}` }
     }
-    return result.kind === 'saved' ? { kind: 'saved', message: `Saved the ${parentNoun}${rows === '' ? '' : `: ${rows}`}.${tail}` } : result
+    return result.kind === 'saved' ? { kind: 'saved', message: `${savedSaid(parentNoun, said)}${tail}` } : result
   }
 
   /**

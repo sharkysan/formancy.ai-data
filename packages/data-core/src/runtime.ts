@@ -92,10 +92,14 @@ export type FilterableField = { field: string; offered: boolean; related?: { loo
  * offered it: conditions and an order a person picks together, each term
  * exactly what a list request carries (`ListFilterTerm`, `ListSortTerm`),
  * so a picked view is a list request and nothing else. `default` is `true`
- * on the one view a grid opens on, and absent on every other.
+ * on the one view a grid opens on, and absent on every other. `published`
+ * is there where `name` is in the language asked for (0242): the name the
+ * view is published under, which is the same in every language, so a page
+ * that keeps which view its person chose keeps it by this one.
  */
 export interface ListView {
   name: string
+  published?: string
   filter: ListFilterTerm[]
   sort: ListSortTerm[]
   default?: true
@@ -416,9 +420,11 @@ export interface RecordCount {
  * limit: the server pages the list itself, from the first record to the
  * last, under the read right a list has and no other. A POST, so the search
  * never appears in a URL, as a list's does not. In a body every property
- * may be left out, as in a list's.
+ * may be left out, as in a list's. `language` is the one the file's header
+ * is in (0242), left out for the labels as published: it names the columns
+ * and chooses no record, and a cell holds the stored value in every one.
  */
-export type RecordExportQuery = Pick<RecordListQuery, 'search' | 'sort' | 'parent' | 'filter'>
+export type RecordExportQuery = Pick<RecordListQuery, 'search' | 'sort' | 'parent' | 'filter'> & { language?: string }
 
 /**
  * The most bytes an exported file may have (0079): 16 MiB of UTF-8, the

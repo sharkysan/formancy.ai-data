@@ -21,7 +21,7 @@ Apache-2.0 `@formancy/spec` for types only.
 ## What it exports
 
 ```ts
-createDataClient({ token, base?, fetch? }) // → { forms, form, read, list, exportRecords, create, update, supersede, delete, deleteChosen, updateChosen, save, runAction, checkLines, createLines, linesAnswer, reconcile, reconcileChosen, reconcileLines, query, resolve, saveView, removeView }
+createDataClient({ token, base?, fetch?, language? }) // → { forms, form, read, list, exportRecords, create, update, supersede, delete, deleteChosen, updateChosen, save, runAction, checkLines, createLines, linesAnswer, reconcile, reconcileChosen, reconcileLines, query, resolve, saveView, removeView }
 isUnknownWrite(outcome) // → whether a create, update or delete's outcome is an UnknownWrite
 isUnknownAction(outcome) // → whether a run's outcome is an UnknownAction
 isUnknownLines(outcome) // → whether a page of a file's lines is an UnknownLines
@@ -43,7 +43,7 @@ only for an abort the caller asked for, with the AbortError it raised.
 
 | Function | Route |
 |---|---|
-| `forms(signal?)` | `GET /v1/forms` → `{ forms: [{ id, title, operations, children }] }` |
+| `forms(signal?)` | `GET /v1/forms` → `{ forms: [{ id, title, group, operations, children }] }` |
 | `form(formId)` | `GET /v1/forms/:id` → `{ form, operations, readable, list, deleting, copied, versions, writable, moves, opens, together, actions, bulk }` |
 | `read(formId, record)` | `POST /v1/forms/:id/records/read` |
 | `list(formId, query?, signal?)` | `POST /v1/forms/:id/records/list` → `{ rows, hasMore, next }` |
@@ -327,6 +327,18 @@ children, or a child without `one`, or a section whose `when` is not a
 field and a text, a number or a yes/no, is `unexpected`; so is an entry
 without a group, as a server older than 0143 answers, or with one that is
 neither text nor `null`: upgrade the server before the client.
+
+`language`, a function as `token` is and asked as often, says which language
+the page is in, as a language tag
+([0242](../../docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)):
+`createDataClient({ token, language: () => 'de-CH' })`. `forms`, `form` and
+`exportRecords` are then answered in the form's own words in that language
+where it has them, each as published where not. A page that changes its
+language asks for them again. A view named in another language than the
+published has the published name as `published`: keep a person's choice of
+a view by that. Without `language` nothing is sent, and nothing is read of
+the browser's. A server older than 0242 answers the first two as published
+and refuses the file, so upgrade the server before the client.
 
 ## The rules it keeps for a host
 

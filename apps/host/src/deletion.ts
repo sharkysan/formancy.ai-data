@@ -1,5 +1,6 @@
 import type { Deleting, DeleteOutcome, Reconciliation, UnknownWrite } from '@formancy/data-client'
 import type { PaneWork, Said, Work } from './leave.js'
+import { t, tSaid } from './say.js'
 
 /*
  * One deletion on the host page (0053), decided here and only shown by the
@@ -101,30 +102,31 @@ export function rowTarget(
 
 /** What the delete does, and what it also does, one sentence each, from the form's `deleting`. */
 export function lead(deleting: Deleting): string[] {
-  return [REMOVED, ...(deleting.cascades ? [CASCADES] : []), ...(deleting.clears ? [CLEARS] : []), ...(deleting.restricted ? [RESTRICTED] : [])]
+  return [t(REMOVED), ...(deleting.cascades ? [t(CASCADES)] : []), ...(deleting.clears ? [t(CLEARS)] : []), ...(deleting.restricted ? [t(RESTRICTED)] : [])]
 }
 
 /** The confirmation's question: "Delete Order 1003?". */
 export function heading(target: DeleteTarget): Said {
-  return [`Delete ${target.noun} `, { record: target.record }, '?']
+  return tSaid('Delete {title} {record}?', { title: target.noun, record: { record: target.record } })
 }
 
 /** What the grid says first once the record has gone from it: deleted, or closed after a 404. */
 export function gone(target: DeleteTarget, word: 'Deleted' | 'Closed'): Said {
-  return [`${word} ${target.noun} `, { record: target.record }, '.']
+  const values = { title: target.noun, record: { record: target.record } }
+  return word === 'Deleted' ? tSaid('Deleted {title} {record}.', values) : tSaid('Closed {title} {record}.', values)
 }
 
 /** What a check found, in words: only what the read showed. */
 export function checkedText(found: Checked): string {
   switch (found.kind) {
     case 'absent':
-      return NOT_FOUND
+      return t(NOT_FOUND)
     case 'unchanged':
-      return 'It is still stored, at the version you saw.'
+      return t('It is still stored, at the version you saw.')
     case 'changed':
-      return 'It is still stored, and has changed since you saw it.'
+      return t('It is still stored, and has changed since you saw it.')
     case 'unread':
-      return `${found.message} Whether it was deleted is still unknown.`
+      return `${found.message} ${t('Whether it was deleted is still unknown.')}`
   }
 }
 
@@ -175,7 +177,7 @@ export function checking(now: Deletion): Deletion {
 export function checkedOf(found: Reconciliation): Checked {
   if (!found.ok) return { kind: 'unread', message: found.message }
   if (found.state === 'absent' || found.state === 'unchanged' || found.state === 'changed') return { kind: found.state }
-  return { kind: 'unread', message: 'The check could not tell.' }
+  return { kind: 'unread', message: t('The check could not tell.') }
 }
 
 /** What the check's read showed (0031): its own state, which takes the keyboard. */

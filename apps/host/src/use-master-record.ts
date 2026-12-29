@@ -8,6 +8,7 @@ import type { MasterOpen } from './detail.js'
 import { DISPLAY_BUTTON } from './display.js'
 import { copiedLine, copyOf, leftOut } from './duplicate.js'
 import { useGuardContext } from './guard.js'
+import { seen } from './leave.js'
 import type { Said } from './leave.js'
 import { useMasterPanes } from './master-panes.js'
 import type { SaveFrom } from './pane-reach.js'
@@ -16,6 +17,7 @@ import type { Opening } from './opening.js'
 import type { OpenHow, RecordGridHandle, RowAt } from './record-grid.js'
 import { useTabStart } from './record-tabs.js'
 import type { SaveSet } from './save-set.js'
+import { tSaid } from './say.js'
 import { passOverSecondPress } from './second-press.js'
 import type { SaveResult, Session } from './session.js'
 
@@ -38,7 +40,15 @@ import type { SaveResult, Session } from './session.js'
  * lanes, as what changes when the way a record opens or is answered does.
  */
 
-export const DISCARDED: Said = ['Discarded the unsaved changes. ']
+/** What a line says first of a request that dropped work, if it did. */
+const droppedSaid = (discarded: boolean): Said => (discarded ? tSaid('Discarded the unsaved changes.') : [])
+
+/** `sentences` one after the other. One alone stays the object it is, by which the page knows a sentence that is only to be heard (`seen`). */
+function inTurn(...sentences: readonly Said[]): Said {
+  const said = sentences.filter((sentence) => sentence.length > 0)
+  const [only] = said
+  return only !== undefined && said.length === 1 ? only : said.flatMap((sentence, at) => (at === 0 ? [...sentence] : [' ', ...sentence]))
+}
 
 export interface MasterRecordOptions {
   client: DataClient
@@ -164,7 +174,7 @@ export function useMasterRecord({
     const before = record()
     return () => {
       const made = before === undefined ? record() : undefined
-      return made === undefined ? [] : ['Created record ', { record: made }, '. ']
+      return made === undefined ? [] : tSaid('Created record {record}.', { record: { record: made } })
     }
   }
 
@@ -200,7 +210,7 @@ export function useMasterRecord({
         const made = since()
         opening.read(request, token, discarded, {
           opened: (now) => {
-            opened(now.token, [...made, ...(now.discarded ? DISCARDED : []), 'Opened ', { record: token }, '.'])
+            opened(now.token, inTurn(made, droppedSaid(now.discarded), seen(tSaid('Opened {record}.', { record: { record: token } }))))
             if (moves) toDetail()
             else if (now.discarded) after(toRow)
             if (then !== undefined) after(then)
@@ -227,7 +237,8 @@ export function useMasterRecord({
     setName(null)
     setStored(null)
     setLoadRefusal(null)
-    say([...made, ...(discarded ? DISCARDED : []), both ? 'Both forms are empty, for a new record.' : 'The form is empty, for a new record.'])
+    const empty = seen(tSaid(both ? 'Both forms are empty, for a new record.' : 'The form is empty, for a new record.'))
+    say(inTurn(made, droppedSaid(discarded), empty))
   }
 
   function startNew(): void {
@@ -293,7 +304,7 @@ export function useMasterRecord({
               setLoadRefusal(null)
               const line =
                 kind === 'duplicate' ? copiedLine(done.token, leftOut(definition.form.model.fields, record, copied), both) : nextLine(done.token, both)
-              say([...(done.discarded ? DISCARDED : []), ...line])
+              say(inTurn(droppedSaid(done.discarded), line))
               toDetail()
             },
             refused: (message) => say([message], 'refused'),
@@ -318,13 +329,8 @@ export function useMasterRecord({
         const made = since()
         opening.read(request, token, discarded, {
           opened: (now) => {
-            opened(now.token, [
-              ...made,
-              ...(now.discarded ? DISCARDED : []),
-              'Loaded record ',
-              { record: token },
-              both ? ' into both forms.' : ' into the form.',
-            ])
+            const loaded = tSaid(both ? 'Loaded record {record} into both forms.' : 'Loaded record {record} into the form.', { record: { record: token } })
+            opened(now.token, inTurn(made, droppedSaid(now.discarded), seen(loaded)))
             if (over) toDetail()
           },
           refused: (message) => {
@@ -349,7 +355,7 @@ export function useMasterRecord({
     if (from === 'form') grid.current?.reload()
     opening.answered(result, session, (now) => {
       tabs.created()
-      opened(now.token, now.discarded ? [...DISCARDED, 'Opened ', { record: now.token }, '.'] : undefined)
+      opened(now.token, now.discarded ? inTurn(droppedSaid(true), tSaid('Opened {record}.', { record: { record: now.token } })) : undefined)
     })
     if (result.kind === 'saved') storedIn(session)
   }

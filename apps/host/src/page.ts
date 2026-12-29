@@ -1,6 +1,7 @@
 import { createContext, useCallback, useMemo, useState } from 'react'
 import type { Density } from './density.js'
 import { browserStorage, PREFERENCES, readPreference, writePreference } from './prefs.js'
+import type { Text } from './say.js'
 
 /*
  * Which of its two pages the workspace is drawn as (0210): Everyday, one bar
@@ -13,7 +14,7 @@ import { browserStorage, PREFERENCES, readPreference, writePreference } from './
 export const PAGES = ['everyday', 'classic'] as const
 export type Page = (typeof PAGES)[number]
 
-export const PAGE_LABELS: Readonly<Record<Page, string>> = { everyday: 'Everyday', classic: 'Classic' }
+export const PAGE_LABELS = { everyday: 'Everyday', classic: 'Classic' } as const satisfies Readonly<Record<Page, Text>>
 
 /** What is the viewer's and holds for every form: the page and its density (0209), and their way to choose each. */
 export interface Frame {

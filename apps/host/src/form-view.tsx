@@ -20,6 +20,7 @@ import type { GridRow } from './grid-datasource.js'
 import { useGuardContext } from './guard.js'
 import { LastSaveContext, LastSaveLine, useLastSave, useListed } from './last-save-line.js'
 import type { Layout, View } from './layout.js'
+import { RENDERER_NAMES } from './leave.js'
 import { levelOpens } from './lookup-opens.js'
 import { FrameContext } from './page.js'
 import { renderersOf } from './panes.js'
@@ -29,6 +30,7 @@ import { DELETE_COLUMN } from './record-grid.js'
 import type { RecordGridHandle } from './record-grid.js'
 import { Records } from './records.js'
 import { RecordTabs } from './record-tabs.js'
+import { t, tSaid } from './say.js'
 import { childTabs } from './tabs.js'
 import { focusChoice } from './segmented.js'
 import { useActions } from './selection-bar.js'
@@ -38,7 +40,7 @@ import { useDrill } from './use-drill.js'
 import { useGridEdit } from './use-grid-edit.js'
 import type { FormOf } from './use-drill.js'
 import { passOverSecondPress } from './second-press.js'
-import { DISCARDED, useMasterRecord } from './use-master-record.js'
+import { useMasterRecord } from './use-master-record.js'
 
 /**
  * One open form (0047): its header -- the title and id, what this person
@@ -272,7 +274,7 @@ export function FormView({
       const now = openRef.current
       if (now?.kind === 'record' && grid.current?.focusRecord(now.token) === true) return
       recordsHeading.current?.focus()
-      if (now?.kind === 'record') grid.current?.say(['Record ', { record: now.token }, ' is not on this page.'])
+      if (now?.kind === 'record') grid.current?.say(tSaid('Record {record} is not on this page.', { record: { record: now.token } }))
     })
   }
 
@@ -292,7 +294,7 @@ export function FormView({
       { kind: 'close', record: from },
       (discarded) => {
         master.empty()
-        if (discarded) grid.current?.say(DISCARDED)
+        if (discarded) grid.current?.say(tSaid('Discarded the unsaved changes.'))
         after(() => {
           if (from === null) master.newRef.current?.focus()
           else if (grid.current?.focusRecord(from, grid.current.columnIn(from)) !== true) recordsHeading.current?.focus()
@@ -304,12 +306,13 @@ export function FormView({
 
   function chooseRenderer(choice: RendererChoice): void {
     const hides = renderersOf(renderer).filter((which) => !renderersOf(choice).includes(which))
-    const shows = { react: 'React', angular: 'Angular', both: 'Both' }[choice]
+    const shows = choice === 'both' ? t('Both') : RENDERER_NAMES[choice]
     ask(
       { kind: 'renderer', hides, shows },
       (discarded) => {
         onRenderer(choice)
-        if (discarded) say([...DISCARDED, `Showing ${shows}.`])
+        const showing = choice === 'both' ? t('Showing Both.') : t('Showing {renderer}.', { renderer: shows })
+        if (discarded) say([`${t('Discarded the unsaved changes.')} ${showing}`])
       },
       // Display is put away as the question is asked (0239).
       () => focusChoice(`renderer-${formId}`, renderer, DISPLAY_BUTTON),
@@ -320,7 +323,7 @@ export function FormView({
   function deleteOpen(): void {
     const now = openRef.current
     if (now?.kind !== 'record') return
-    if (saving) say([SAVE_OUT], 'refused')
+    if (saving) say(tSaid(SAVE_OUT), 'refused')
     else removal.ask(detailTarget(title, now.token, removal.heard(now.token)))
   }
 
@@ -329,7 +332,7 @@ export function FormView({
     const now = openRef.current
     const target = rowTarget(title, row, now?.kind === 'record' ? { record: now.token, heard: removal.heard(now.token) } : null)
     if (target === null) return
-    if (target.open && saving) grid.current?.say([SAVE_OUT])
+    if (target.open && saving) grid.current?.say(tSaid(SAVE_OUT))
     else removal.ask(target)
   }
 

@@ -16,16 +16,17 @@
  */
 
 import type { Page } from './page.js'
+import type { Text } from './say.js'
 
 export const LAYOUTS = ['side-by-side', 'stacked', 'separate', 'drill'] as const
 export type Layout = (typeof LAYOUTS)[number]
 
-export const LAYOUT_LABELS: Readonly<Record<Layout, string>> = {
+export const LAYOUT_LABELS = {
   'side-by-side': 'Side by side',
   stacked: 'Stacked',
   separate: 'Separate views',
   drill: 'Drill down',
-}
+} as const satisfies Readonly<Record<Layout, Text>>
 
 export const VIEWS = ['records', 'record'] as const
 export type View = (typeof VIEWS)[number]

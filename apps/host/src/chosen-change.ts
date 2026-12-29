@@ -3,10 +3,12 @@ import type { FormEngine } from '@formancy/core'
 import { fieldHeading } from '@formancy/data-client'
 import type { PublishedForm } from '@formancy/data-client'
 import type { FieldDef, FormSchema } from '@formancy/spec'
+import { engineLocale } from './language.js'
 import type { Said } from './leave.js'
 import { reachedFrom, withMovesOver } from './moves.js'
 import { words } from './running.js'
 import { CAPABILITIES } from './drawn-form.js'
+import { t, tCount, tSaid } from './say.js'
 import type { Renderer } from './session.js'
 import { onlyFields } from './widgets.js'
 
@@ -37,8 +39,8 @@ export const CHANGE_CHOSEN = 'Change the chosen…'
 export const FIELDS_LEGEND = 'Fields to change'
 /** Under them, what ticking one does. */
 export const TICK_FIELDS = 'Tick each field to change: it is set to the value you give it in every chosen record, and one left empty is cleared.'
-/** The paper's name, before its renderer's. */
-export const VALUES = 'Values to set'
+/** The paper's name, with its renderer's. */
+export const VALUES = 'Values to set, {renderer}'
 /** While Continue reads the label of each record a lookup it sets names. */
 export const NAMING = 'Reading the name of each record a lookup names…'
 /** A field ticked and left empty, as the confirmation says its value. */
@@ -60,20 +62,28 @@ export const CHANGE_HELD = 'A change of this record with the chosen records has 
 /** A press of Save once the change is answered and before the record is read again: it would name the version from before. */
 export const CHANGE_READING = 'The record is being read again after it was changed with the chosen records; nothing was sent.'
 
-/** After the open record's name, where it was changed and its read again was refused, before the server's sentence (0162). */
-export const READ_AGAIN_REFUSED = 'could not be read again after the change, so its forms were left at the version from before it:'
+/** Of the open record, where it was changed and its read again was refused, before the server's sentence (0162). */
+export const LEFT_BEFORE = '{title} {record} could not be read again after the change, so its forms were left at the version from before it:'
+/** The same after the record's name, in English: what the suites read of it. */
+export const READ_AGAIN_REFUSED = LEFT_BEFORE.replace('{title} {record} ', '')
 
 /** What the state field does where the change sets it: each record moves from its own state, or is named (0127, 0175). */
 export const movesEach = (label: string, n: number): string =>
-  n === 1
-    ? `${label} moves from the state the record is in: if it may not move there, the record is named, and left as it was.`
-    : `${label} moves from each record’s own state: one that may not move there is named, and left as it was.`
+  tCount(
+    n,
+    '{label} moves from the state the record is in: if it may not move there, the record is named, and left as it was.',
+    '{label} moves from each record’s own state: one that may not move there is named, and left as it was.',
+    { label },
+  )
 
 /** Under the state field's box, where no chosen record may move from the state the page read it in: it cannot be ticked (0127). */
 export const stuck = (label: string, n: number): string =>
-  n === 1
-    ? `${label} cannot be changed here: the chosen record may not move from the state it is in.`
-    : `${label} cannot be changed here: none of the chosen records may move from the state it is in.`
+  tCount(
+    n,
+    '{label} cannot be changed here: the chosen record may not move from the state it is in.',
+    '{label} cannot be changed here: none of the chosen records may move from the state it is in.',
+    { label },
+  )
 
 /** A field a change may set, by its key, and what the page calls it. */
 export interface ChangeField {
@@ -159,7 +169,7 @@ export function changeEngine(
       held[field.key] !== undefined ? [[field.key, held[field.key]]] : field.type === 'checkbox' ? [[field.key, false]] : [],
     ),
   )
-  return createFormEngine({ schema, formId: `${formId}-change-${renderer}`, initialValue, capabilities: CAPABILITIES })
+  return createFormEngine({ schema, formId: `${formId}-change-${renderer}`, initialValue, ...engineLocale(), capabilities: CAPABILITIES })
 }
 
 /** Whether an answer is none: a field ticked and left empty. */
@@ -185,7 +195,7 @@ export function chosenLookups(form: FormSchema, answers: Readonly<Record<string,
  * else as the renderer gave it, which is the spelling it is sent in.
  */
 function valueSaid(form: FormSchema, field: FieldDef, value: unknown, named: ReadonlyMap<string, string>): Said {
-  if (empty(value)) return [CLEARED]
+  if (empty(value)) return [t(CLEARED)]
   if (field.optionsSource !== undefined) {
     const label = named.get(field.key)
     return label === undefined ? [{ record: String(value) }] : [label]
@@ -198,7 +208,7 @@ function valueSaid(form: FormSchema, field: FieldDef, value: unknown, named: Rea
     })
     return [each.join(', ')]
   }
-  if (typeof value === 'boolean') return [value ? 'yes' : 'no']
+  if (typeof value === 'boolean') return [value ? t('yes') : t('no')]
   return [typeof value === 'string' || typeof value === 'number' ? String(value) : JSON.stringify(value)]
 }
 
@@ -206,40 +216,105 @@ function valueSaid(form: FormSchema, field: FieldDef, value: unknown, named: Rea
 export function valuesSaid(form: FormSchema, answers: Readonly<Record<string, unknown>>, named: ReadonlyMap<string, string>): Said[] {
   return form.model.fields
     .filter((field) => field.key in answers)
-    .map((field) => [`${fieldHeading(field)}: `, ...valueSaid(form, field, answers[field.key], named)])
+    .map((field) => tSaid('{label}: {value}', { label: fieldHeading(field), value: valueSaid(form, field, answers[field.key], named) }))
 }
 
 /** What changing the records does, one sentence each: each on its own -- of one record, its update's own -- each record's move where the state field is set, and what a field cleared leaves. */
 export function lead(definition: PublishedForm, answers: Readonly<Record<string, unknown>>, n: number): string[] {
   const state = definition.moves === null ? undefined : definition.form.model.fields.find((field) => field.key === definition.moves?.field)
   return [
-    n === 1 ? ONE_CHANGED : EACH_CHANGED,
+    n === 1 ? t(ONE_CHANGED) : t(EACH_CHANGED),
     ...(state === undefined || !(state.key in answers) ? [] : [movesEach(fieldHeading(state), n)]),
-    ...(Object.values(answers).some((value) => value === null) ? [CLEARS] : []),
+    ...(Object.values(answers).some((value) => value === null) ? [t(CLEARS)] : []),
   ]
+}
+
+/** "2 of 4 records have changed since this page read them: …": what a check found moved on, of `all`. */
+function foundCount(found: number, all: number): string {
+  if (found > 1) return t('{found} of {all} records have changed since this page read them: this change, or somebody else’s, changed them.', { found, all })
+  return tCount(
+    all,
+    '{found} of {n} record has changed since this page read it: this change, or somebody else’s, changed it.',
+    '{found} of {n} records has changed since this page read it: this change, or somebody else’s, changed it.',
+    { found },
+  )
+}
+
+/**
+ * "1 of 3 records is still at the version this page read, not changed; 1
+ * cannot be found any more; whether the other …": what a check that found
+ * none moved on read of `all` -- `kept` at the version sent, `gone` ones it
+ * could not find, its record gone or no longer one the person may see, and
+ * `unread` not at all.
+ */
+function readCount({ kept, gone, unread, all }: { kept: number; gone: number; unread: number; all: number }): string {
+  if (kept === 0) {
+    if (unread === 0) return tCount(all, '{n} of {n} record cannot be found any more.', '{n} of {n} records cannot be found any more.')
+    return tCount(
+      unread,
+      '{gone} of {all} records cannot be found any more; whether the other was changed is still unknown.',
+      '{gone} of {all} records cannot be found any more; whether the others were changed is still unknown.',
+      { gone, all },
+    )
+  }
+  if (unread === 0) {
+    return tCount(
+      kept,
+      '{kept} of {all} records is still at the version this page read, not changed; {gone} cannot be found any more.',
+      '{kept} of {all} records are still at the version this page read, not changed; {gone} cannot be found any more.',
+      { kept, gone, all },
+    )
+  }
+  if (gone === 0) {
+    return kept === 1
+      ? tCount(
+          unread,
+          '{kept} of {all} records is still at the version this page read, not changed; whether the other was changed is still unknown.',
+          '{kept} of {all} records is still at the version this page read, not changed; whether the others were changed is still unknown.',
+          { kept, all },
+        )
+      : tCount(
+          unread,
+          '{kept} of {all} records are still at the version this page read, not changed; whether the other was changed is still unknown.',
+          '{kept} of {all} records are still at the version this page read, not changed; whether the others were changed is still unknown.',
+          { kept, all },
+        )
+  }
+  return kept === 1
+    ? tCount(
+        unread,
+        '{kept} of {all} records is still at the version this page read, not changed; {gone} cannot be found any more; whether the other was changed is still unknown.',
+        '{kept} of {all} records is still at the version this page read, not changed; {gone} cannot be found any more; whether the others were changed is still unknown.',
+        { kept, gone, all },
+      )
+    : tCount(
+        unread,
+        '{kept} of {all} records are still at the version this page read, not changed; {gone} cannot be found any more; whether the other was changed is still unknown.',
+        '{kept} of {all} records are still at the version this page read, not changed; {gone} cannot be found any more; whether the others were changed is still unknown.',
+        { kept, gone, all },
+      )
 }
 
 /** How the page says what became of the records of a change: the words chosen-request.ts's outcome is said in. */
 export const CHANGE_WORDS = {
-  verb: 'Change',
-  done: 'Changed',
-  past: 'changed',
-  request: 'change',
+  /** The confirmation's question over `n` records, and without its question mark the title of what it asks first and of what the server answered. */
+  question: (title: string, n: number): string => tCount(n, 'Change {n} chosen {title} record?', 'Change {n} chosen {title} records?', { title }),
+  title: (title: string, n: number): string => tCount(n, 'Change {n} chosen {title} record', 'Change {n} chosen {title} records', { title }),
+  done: (done: number, all: number): string => tCount(all, 'Changed {done} of {n} record.', 'Changed {done} of {n} records.', { done }),
   refused: 'Not changed',
+  refusedOne: 'Not changed.',
   none: NONE_CHANGED,
   mayHave: 'It may have been changed.',
-  notSent: 'Not sent, so not changed:',
+  notSent: 'Not sent, so not changed: {records}.',
   notSentOne: 'Not sent, so not changed.',
+  stillChosen: 'Still chosen after the change: {records}.',
   found: MOVED,
-  /** After "2 of 4 records ": what a check found of those moved on since the page read them. */
-  foundCount: (found: number): string =>
-    `${found === 1 ? 'has' : 'have'} changed since this page read ${found === 1 ? 'it' : 'them'}: this change, or somebody else’s, changed ${found === 1 ? 'it' : 'them'}.`,
-  /** After "1 of 2 records ": what a check found of those still at the version sent. */
-  keptCount: (kept: number): string => `${kept === 1 ? 'is' : 'are'} still at the version this page read, not changed`,
+  foundCount,
+  readCount,
   /** A record a check found at the version sent: not changed. */
-  kept: (): string => 'It is still at the version you saw.',
+  kept: (): string => t('It is still at the version you saw.'),
   /** A record the check could not read. */
-  unread: (message: string): string => `${message} Whether it was changed is still unknown.`,
+  unread: (message: string): string => `${message} ${t('Whether it was changed is still unknown.')}`,
   sending: 'Changing…',
   held: CHANGE_HELD,
   work: { out: 'changing', unknown: 'change-unknown' },

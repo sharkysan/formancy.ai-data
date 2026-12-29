@@ -4,6 +4,7 @@ import { notCreatedFile, notCreatedOf } from './lines-file.js'
 import type { LinesChecks } from './lines-flow.js'
 import { leftOutSaid } from './lines-said.js'
 import { SaveContext } from './save-file.js'
+import { t } from './say.js'
 
 /*
  * Download the refused lines, in the preview, and Download the lines not
@@ -37,7 +38,7 @@ export function LinesDownload({
     }
     save(made.file, made.name)
     const left = leftOutSaid(made.left, run.file.name)
-    setSaid({ n: (said?.n ?? 0) + 1, text: [`Made ${made.name}; your browser saves it.`, ...(left === null ? [] : [left])].join(' ') })
+    setSaid({ n: (said?.n ?? 0) + 1, text: [t('Made {name}; your browser saves it.', { name: made.name }), ...(left === null ? [] : [left])].join(' ') })
   }
 
   return (

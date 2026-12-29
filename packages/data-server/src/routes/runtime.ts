@@ -397,7 +397,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
   // The forms this person may read (0045): from the published bundles and the policy, asking no database.
   const menu = { store, connections: () => registry.ids(), context }
   registerMenuRoute(app, menu)
-  const served = (request: FastifyRequest) => servedForms(menu, request)
+  const served = (request: FastifyRequest, language?: string) => servedForms(menu, request, language)
 
   // The form as this person may see it now: the policy's grant, then what the database as it is now allows (0041).
   registerFormRoute(app, { store, published, connection, context, served, describedRoot, driftAnswer, columns: personColumns, answered })

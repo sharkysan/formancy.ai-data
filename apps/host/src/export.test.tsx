@@ -212,9 +212,9 @@ describe.each(ENGINES)('Download CSV on $engine', (engine) => {
     await waitFor(() => expect(exportLine('Records').textContent).toBe(made(engine.formId)), ARRIVES)
     expect(focusedName()).toBe('Download CSV')
     const sent = exportsSent(plane.sent, engine.formId)
-    // No condition applied, so an empty filter: filter.test.tsx holds a filtered file (0104).
+    // No condition applied, so an empty filter: filter.test.tsx holds a filtered file (0104). The language is the page's (0242): jsdom's browser asks for American English.
     expect(sent.map((request) => JSON.parse(request.body ?? '{}') as unknown)).toEqual([
-      { search: notes, sort: [{ field: 'id', direction: 'desc' }], parent: null, filter: [] },
+      { search: notes, sort: [{ field: 'id', direction: 'desc' }], parent: null, filter: [], language: 'en-US' },
     ])
     expect(kept.saved).toHaveLength(1)
     const [saved] = kept.saved
@@ -362,7 +362,7 @@ describe.each(ENGINES)('Download CSV on $engine', (engine) => {
     const parent = { field: 'order', record: order }
     const sort = [{ field: 'line_no', direction: 'desc' as const }]
     expect(exportsSent(plane.sent, engine.lines).map((request) => JSON.parse(request.body ?? '{}') as unknown)).toEqual([
-      { search: '', sort, parent, filter: [] },
+      { search: '', sort, parent, filter: [], language: 'en-US' },
     ])
     const [saved] = kept.saved
     if (saved === undefined) throw new Error('nothing was saved')

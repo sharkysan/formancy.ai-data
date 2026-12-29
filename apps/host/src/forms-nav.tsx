@@ -5,11 +5,14 @@ import { DensityChoice } from './density-choice.js'
 import { FindForm, plain } from './find-form.js'
 import { FormGroups } from './form-groups.js'
 import { formList } from './form-list.js'
+import { LanguageChoice } from './language-choice.js'
+import type { Language } from './language.js'
 import type { Layout } from './layout.js'
 import { LinkedForms, useKeptKeyboard } from './linked-forms.js'
 import type { Linked } from './linked-forms.js'
 import { PageChoice } from './page-choice.js'
 import type { Frame } from './page.js'
+import { t } from './say.js'
 
 /** From how many forms on the sheet has a box to find one in: fewer are read at a glance. */
 const FINDS_FROM = 9
@@ -22,7 +25,7 @@ export const PAGE_CHOICE = 'page-choice'
  * (0144): Find a form (`find-form.tsx`), then the forms under their groups
  * (`form-groups.tsx`, 0143), narrowed as the person types, then the forms
  * linked to the one open (`linked-forms.tsx`), then what is the person's and no form's: Density
- * (`density-choice.tsx`, 0209) and Sign out. A sidebar on
+ * (`density-choice.tsx`, 0209), the page's language (`language-choice.tsx`, 0241) and Sign out. A sidebar on
  * a wide window and a band of tabs on a narrower one (UX-SPEC §5.4). The
  * search narrows the groups and not the linked forms, and stays as typed
  * after a form is chosen until the person empties it.
@@ -50,6 +53,8 @@ export function FormsNav({
   onSearch,
   onChoose: choose,
   onSignOut,
+  languages = [],
+  onLanguage = () => undefined,
 }: {
   menu: FormMenu
   current: string | null
@@ -72,6 +77,9 @@ export function FormsNav({
   /** A form chosen; `from` is what the keyboard goes back to if the person keeps their unsaved work. */
   onChoose: (formId: string, from: HTMLElement) => void
   onSignOut: () => void
+  /** The languages the page is offered in (0241): none to choose where it is given none. */
+  languages?: readonly Language[]
+  onLanguage?: (chosen: Language) => void
 }): ReactElement {
   const [unfolded, setUnfolded] = useState(false)
   const folds = frame.page === 'everyday' && narrow && current !== null
@@ -100,13 +108,13 @@ export function FormsNav({
   }
 
   return (
-    <nav className={sheet ? 'forms-sheet' : 'forms'} aria-label="Forms">
+    <nav className={sheet ? 'forms-sheet' : 'forms'} aria-label={t('Forms')}>
       <h2 className={sheet ? 'forms-sheet-heading' : 'eyebrow forms-heading'} id="forms-heading" tabIndex={-1} ref={headingRef}>
-        {!sheet ? 'Forms' : menu.forms.length === 0 ? 'No forms you may read' : 'Choose a form'}
+        {t(!sheet ? 'Forms' : menu.forms.length === 0 ? 'No forms you may read' : 'Choose a form')}
       </h2>
       {folds ? (
         <button type="button" className="button forms-toggle" aria-expanded={!folded} aria-controls="forms-fold" onClick={() => setUnfolded(folded)}>
-          {folded ? 'Show the forms' : 'Hide the forms'}
+          {t(folded ? 'Show the forms' : 'Hide the forms')}
           <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 16 16">
             <path
               d={folded ? 'm4 6 4 4 4-4' : 'm4 10 4-4 4 4'}
@@ -122,7 +130,7 @@ export function FormsNav({
       <div id="forms-fold" className="forms-fold" hidden={folded}>
         {menu.forms.length === 0 ? (
           <p role="status" className="status">
-            Ask your administrator for access, then sign in again.
+            {t('Ask your administrator for access, then sign in again.')}
           </p>
         ) : sheet && menu.forms.length < FINDS_FROM ? null : (
           <FindForm
@@ -152,9 +160,12 @@ export function FormsNav({
             {sheet ? null : <DensityChoice density={frame.density} onDensity={frame.onDensity} />}
           </>
         )}
-        {who === undefined ? null : <p className="forms-who">{who}</p>}
+        <div className="forms-person">
+          {who === undefined ? null : <p className="forms-who">{who}</p>}
+          <LanguageChoice offered={languages} onLanguage={onLanguage} />
+        </div>
         <button type="button" className="button" ref={signOutRef} onClick={onSignOut}>
-          Sign out
+          {t('Sign out')}
         </button>
       </div>
     </nav>

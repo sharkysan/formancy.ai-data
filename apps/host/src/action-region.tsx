@@ -4,11 +4,11 @@ import type { OptionsSources } from '@formancy/react'
 import type { ActionFlow } from './action-flow.js'
 import { AngularForm } from './angular-mount.js'
 import { SAVE_OUT } from './deletion.js'
-import { RENDERER_NAMES, WORK } from './leave.js'
-import type { Said } from './leave.js'
+import { heldSaid, RENDERER_NAMES } from './leave.js'
 import { ReactForm } from './react-form.js'
-import { checkedText, CONTINUE, heading, isSelection, NONE_CHANGED, READ_AGAIN, RUNNING, RUNS_ON, RUNS_OVER_CHOSEN } from './running.js'
+import { checkedText, CONTINUE, heading, isSelection, NONE_CHANGED, READ_AGAIN, recordsSaid, RUNNING, RUNS_ON, RUNS_OVER_CHOSEN } from './running.js'
 import type { RunTarget } from './running.js'
+import { t, tSaid } from './say.js'
 import { ServerDid } from './server-did.js'
 import { DECLINED_BY, RegionHeading, Words } from './words.js'
 
@@ -51,14 +51,8 @@ import { DECLINED_BY, RegionHeading, Words } from './words.js'
  * did not, it did not run, and the page is read again.
  */
 
-/** "It is about Order 7 and Order 9.": the records a refusal of a run over a selection names, as a row's Delete names each. */
-function about(target: RunTarget, named: readonly string[]): Said {
-  const each = named.flatMap((record, index): Said => [index === 0 ? '' : index === named.length - 1 ? ' and ' : ', ', `${target.noun} `, { record }])
-  return ['It is about ', ...each, '.']
-}
-
 /** What the page offers to read again: over a selection, its page; over the open record, the saved record. */
-const loadLabel = (target: RunTarget): string => (isSelection(target) ? 'Read the page again' : 'Load the saved record')
+const loadLabel = (target: RunTarget): string => (isSelection(target) ? t('Read the page again') : t('Load the saved record'))
 
 /** A dialog asks for typed answers, never a lookup: its renderer is handed no option source. */
 const NO_SOURCES: OptionsSources = {}
@@ -106,21 +100,21 @@ function ActionDialog({ flow, idBase }: { flow: ActionFlow; idBase: string }): R
       </RegionHeading>
       <form
         className="sheet"
-        aria-label={`${now.target.label}, ${RENDERER_NAMES[flow.renderer]}`}
+        aria-label={t('{label}, {renderer}', { label: now.target.label, renderer: RENDERER_NAMES[flow.renderer] })}
         data-formancy-theme="blueprint"
         noValidate
         onSubmit={(event) => event.preventDefault()}
         ref={setSheet}
       >
         {flow.renderer === 'react' ? (
-          <ReactForm engine={now.dialog} sources={NO_SOURCES} submitLabel={CONTINUE} onSubmit={flow.answered} />
+          <ReactForm engine={now.dialog} sources={NO_SOURCES} submitLabel={t(CONTINUE)} onSubmit={flow.answered} />
         ) : (
-          <AngularForm sheet={sheet} engine={now.dialog} sources={NO_SOURCES} submitLabel={CONTINUE} onSubmit={flow.answered} />
+          <AngularForm sheet={sheet} engine={now.dialog} sources={NO_SOURCES} submitLabel={t(CONTINUE)} onSubmit={flow.answered} />
         )}
       </form>
       <div className="notice-actions">
         <button type="button" className="button" onClick={flow.keep}>
-          Keep it
+          {t('Keep it|and run nothing')}
         </button>
       </div>
     </div>
@@ -151,25 +145,24 @@ function ActionConfirm({ flow, idBase }: { flow: ActionFlow; idBase: string }): 
         <Words said={[...heading(now.target), '?']} />
       </RegionHeading>
       <div id={`${idBase}-lead`}>
-        <p className="notice-text">{flow.confirmation(now.target.action) ?? (isSelection(now.target) ? RUNS_OVER_CHOSEN : RUNS_ON)}</p>
-        {discards.length === 0 ? null : <p className="notice-text">{READ_AGAIN}</p>}
+        <p className="notice-text">{flow.confirmation(now.target.action) ?? (isSelection(now.target) ? t(RUNS_OVER_CHOSEN) : t(RUNS_ON))}</p>
+        {discards.length === 0 ? null : <p className="notice-text">{t(READ_AGAIN)}</p>}
       </div>
       {discards.length === 0 ? null : (
         <ul id={`${idBase}-list`} className="notice-list">
           {discards.map((pane) => (
             <li key={`${pane.owner} ${String(pane.renderer)}`}>
-              <Words said={pane.name} />
-              {pane.renderer === null ? '' : `, ${RENDERER_NAMES[pane.renderer]}`}: {pane.work === null ? '' : WORK[pane.work]}
+              <Words said={heldSaid(pane)} />
             </li>
           ))}
         </ul>
       )}
       <p role="status" id={`${idBase}-status`} className="notice-text pending">
-        {sending ? RUNNING : waits ? SAVE_OUT : ''}
+        {sending ? t(RUNNING) : waits ? t(SAVE_OUT) : ''}
       </p>
       <div className="notice-actions run-actions">
         <button type="button" className="button" aria-disabled={busy} onClick={() => (sending ? undefined : flow.keep())}>
-          Keep it
+          {t('Keep it|and run nothing')}
         </button>
         <button
           type="button"
@@ -178,7 +171,7 @@ function ActionConfirm({ flow, idBase }: { flow: ActionFlow; idBase: string }): 
           aria-describedby={waits ? `${idBase}-status` : undefined}
           onClick={() => (sending ? undefined : flow.confirm())}
         >
-          Run it
+          {t('Run it')}
         </button>
       </div>
     </div>
@@ -192,24 +185,27 @@ function ActionOutcome({ flow, idBase }: { flow: ActionFlow; idBase: string }): 
   const region = { role: 'region', 'aria-labelledby': headingId, tabIndex: -1, ref: flow.regionRef } as const
   const closes = (
     <button type="button" className="button" onClick={flow.close}>
-      Close
+      {t('Close')}
     </button>
   )
   if (now.state === 'done') {
-    const described = now.reread === null ? `${idBase}-done` : `${idBase}-done ${idBase}-unread`
     return (
-      <div {...region} className="notice" data-kind="done" aria-describedby={described}>
+      <div {...region} className="notice" data-kind="done" aria-describedby={now.reread === null ? `${idBase}-done` : `${idBase}-done ${idBase}-unread`}>
         <RegionHeading level={4} id={headingId}>
           <Words said={heading(now.target)} />
         </RegionHeading>
         <p id={`${idBase}-done`} className="notice-text">
           <ServerDid said={now.n}>{now.said}</ServerDid>
         </p>
-        {now.reread === null ? null : <p id={`${idBase}-unread`} className="notice-text">{`It ran, and the record could not be read again: ${now.reread}`}</p>}
+        {now.reread === null ? null : (
+          <p id={`${idBase}-unread`} className="notice-text">
+            {t('It ran, and the record could not be read again: {message}', { message: now.reread })}
+          </p>
+        )}
         <div className="notice-actions">
           {now.reread === null ? null : (
             <button type="button" className="button" onClick={flow.load}>
-              Load the saved record
+              {t('Load the saved record')}
             </button>
           )}
           {closes}
@@ -231,24 +227,24 @@ function ActionOutcome({ flow, idBase }: { flow: ActionFlow; idBase: string }): 
     return (
       <div {...region} className="notice" data-kind="refused" aria-describedby={described}>
         <RegionHeading level={4} id={headingId}>
-          Not run
+          {t('Not run')}
         </RegionHeading>
         <p id={`${idBase}-message`} className="notice-text">
           {now.message}
         </p>
         {now.declined ? (
           <p id={`${idBase}-declined`} className="notice-text">
-            {DECLINED_BY}
+            {t(DECLINED_BY)}
           </p>
         ) : null}
         {named ? (
           <p id={`${idBase}-about`} className="notice-text">
-            <Words said={about(now.target, now.named)} />
+            <Words said={tSaid('It is about {records}.', { records: recordsSaid(now.target.noun, now.named) })} />
           </p>
         ) : null}
         {many ? (
           <p id={`${idBase}-none`} className="notice-text">
-            {NONE_CHANGED}
+            {t(NONE_CHANGED)}
           </p>
         ) : null}
         <div className="notice-actions">
@@ -269,7 +265,7 @@ function ActionOutcome({ flow, idBase }: { flow: ActionFlow; idBase: string }): 
   return (
     <div {...region} className="notice" data-kind="unknown">
       <RegionHeading level={4} id={headingId}>
-        It may have run
+        {t('It may have run')}
       </RegionHeading>
       <p className="notice-text">{now.unknown.message}</p>
       <p role="status" className="notice-text">
@@ -278,12 +274,12 @@ function ActionOutcome({ flow, idBase }: { flow: ActionFlow; idBase: string }): 
       <div className="notice-actions">
         {unread ? (
           <button type="button" className="button" aria-disabled={now.state === 'unknown' && now.checking ? 'true' : undefined} onClick={flow.check}>
-            Check whether it ran
+            {t('Check whether it ran')}
           </button>
         ) : null}
         {found?.kind === 'unchanged' ? (
           <button type="button" className="button" onClick={flow.again}>
-            Run it again
+            {t('Run it again')}
           </button>
         ) : null}
         {found?.kind === 'changed' || found?.kind === 'mixed' ? (

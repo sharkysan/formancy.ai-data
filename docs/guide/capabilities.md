@@ -667,6 +667,20 @@ get*](../../README.md#what-you-get) is the short version, and
   default and no fields named, nothing offered on a form that offers no
   create of one record, and a grant there listed to remove
   ([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
+- **The host page speaks English or German**, the language a person chose
+  or their browser's
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+- **A form is published once and read in several languages.** A version
+  holds the form's words in as many as its administrator gives -- its title
+  and group, its labels, help text and options, its sections, states, views
+  and actions -- and a request says which it is answered in, by `language`
+  on the menu, a form and a file of its records, or by the client's option
+  for all three. Each word is the region's, else the language's, else as
+  published, and nothing decided or stored differs by it. A file is headed
+  in its person's language and reads back in whichever it is headed in.
+  The words are given by an import or a program: the studio carries them
+  and shows them to a reviewer, and has no step to type them in yet
+  ([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
 - **A person is shown the forms they may read**, and nothing about any
   other, each with the forms whose rows a page may list below one of its
   records, derived from the published forms' foreign keys and types without

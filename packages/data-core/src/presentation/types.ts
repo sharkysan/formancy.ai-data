@@ -2,6 +2,7 @@ import type { FormSchema, Text } from '@formancy/spec'
 import type { FieldBinding } from '../generate/types.js'
 import type { StoredListView } from '../runtime.js'
 import type { ActionPresentation } from './actions.js'
+import type { FormTranslation } from './translations.js'
 
 /**
  * The version of `PresentationOverrides` this release writes and reads. A
@@ -86,7 +87,9 @@ export interface SectionPresentation {
  * Filter panel leaves out (0123), the labels of a state field's states
  * (0129), the group the form is listed under (0143), a field's starting
  * value (0150) and the words of the form's actions (0159). Each entry holds
- * only what differs from the base, so a presentation has one spelling.
+ * only what differs from the base, so a presentation has one spelling. And,
+ * which the studio carries and does not edit yet, the form's words in
+ * further languages (0242).
  */
 export interface PresentationOverrides {
   version: typeof PRESENTATION_VERSION
@@ -104,6 +107,8 @@ export interface PresentationOverrides {
   group?: string | null
   /** The words of the form's actions, in the bindings' order; left out when there are none, never `[]` (`actions.ts`, 0159). */
   actions?: ActionPresentation[]
+  /** The form's words in further languages, one entry for each; left out when there are none, never `[]` (`translations.ts`, 0242). */
+  translations?: FormTranslation[]
 }
 
 export type PresentationCheck = { ok: true; presentation: PresentationOverrides } | { ok: false; problems: string[] }
@@ -174,6 +179,8 @@ export type PresentationConflict =
   | { kind: 'action-dropped'; action: string; resolution: 'dropped'; message: string }
   /** The words of one field of an action's dialog the rebase could not carry (0159): the regenerated dialog has no field of its key. */
   | { kind: 'action-input-dropped'; action: string; input: string; resolution: 'dropped'; message: string }
+  /** Words in another language whose field, view or other thing the regenerated form does not have (0242). One for each language, whose `message` names them all. */
+  | { kind: 'translation-dropped'; language: string; resolution: 'dropped'; message: string }
 
 export interface RebasedPresentation {
   presentation: PresentationOverrides

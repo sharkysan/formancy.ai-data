@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { DeleteFlow } from './delete-flow.js'
 import { checkedText, NOT_FOUND } from './deletion.js'
+import { t, tSaid } from './say.js'
 import { DECLINED_BY, RegionHeading, Words } from './words.js'
 import type { RegionLevel } from './words.js'
 
@@ -32,12 +33,12 @@ export function DeleteOutcome({ flow, level, idBase }: { flow: DeleteFlow; level
     return (
       <div {...region} className="notice" data-kind="gone">
         <RegionHeading level={level} id={headingId}>
-          <Words said={[`Cannot find ${now.target.noun} `, { record: now.target.record }]} />
+          <Words said={tSaid('Cannot find {title} {record}', { title: now.target.noun, record: { record: now.target.record } })} />
         </RegionHeading>
-        <p className="notice-text">{NOT_FOUND}</p>
+        <p className="notice-text">{t(NOT_FOUND)}</p>
         <div className="notice-actions">
           <button type="button" className="button" onClick={flow.closeRecord}>
-            Close the record
+            {t('Close the record')}
           </button>
         </div>
       </div>
@@ -47,18 +48,18 @@ export function DeleteOutcome({ flow, level, idBase }: { flow: DeleteFlow; level
     return (
       <div {...region} className="notice" data-kind="refused">
         <RegionHeading level={level} id={headingId}>
-          Not deleted
+          {t('Not deleted')}
         </RegionHeading>
         <p className="notice-text">{now.message}</p>
-        {now.declined ? <p className="notice-text">{DECLINED_BY}</p> : null}
+        {now.declined ? <p className="notice-text">{t(DECLINED_BY)}</p> : null}
         <div className="notice-actions">
           {now.stale ? (
             <button type="button" className="button" onClick={flow.load}>
-              Load the saved record
+              {t('Load the saved record')}
             </button>
           ) : null}
           <button type="button" className="button" onClick={flow.close}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>
@@ -70,7 +71,7 @@ export function DeleteOutcome({ flow, level, idBase }: { flow: DeleteFlow; level
   return (
     <div {...region} className="notice" data-kind="unknown">
       <RegionHeading level={level} id={headingId}>
-        It may have been deleted
+        {t('It may have been deleted')}
       </RegionHeading>
       <p className="notice-text">{now.unknown.message}</p>
       <p role="status" className="notice-text">
@@ -79,22 +80,22 @@ export function DeleteOutcome({ flow, level, idBase }: { flow: DeleteFlow; level
       <div className="notice-actions">
         {unread ? (
           <button type="button" className="button" aria-disabled={now.state === 'unknown' && now.checking ? 'true' : undefined} onClick={flow.check}>
-            Check whether it was deleted
+            {t('Check whether it was deleted')}
           </button>
         ) : null}
         {found?.kind === 'absent' ? (
           <button type="button" className="button" onClick={flow.closeRecord}>
-            Close the record
+            {t('Close the record')}
           </button>
         ) : null}
         {found?.kind === 'unchanged' ? (
           <button type="button" className="button danger" onClick={flow.again}>
-            Delete it again
+            {t('Delete it again')}
           </button>
         ) : null}
         {found?.kind === 'changed' ? (
           <button type="button" className="button" onClick={flow.load}>
-            Load the saved record
+            {t('Load the saved record')}
           </button>
         ) : null}
       </div>

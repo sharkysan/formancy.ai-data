@@ -9,6 +9,7 @@ import type { Said } from './leave.js'
 import { useOpening } from './opening.js'
 import type { Opening } from './opening.js'
 import type { SaveSet } from './save-set.js'
+import { tSaid } from './say.js'
 import { createSession } from './session.js'
 import type { Session } from './session.js'
 import { useSaveSet } from './together.js'
@@ -51,10 +52,10 @@ export function useMasterPanes({
         paneEntry('master', session, (): Said => {
           const now = open.current
           return now?.kind === 'record'
-            ? [`${title} `, { record: now.token }]
+            ? tSaid('{title} {record}', { title, record: { record: now.token } })
             : now?.kind === 'next'
-              ? ['Next version of ', { record: now.of }]
-              : ['New record']
+              ? tSaid('Next version of {record}', { record: { record: now.of } })
+              : tSaid('New record')
         }),
       ),
     [sessions, title, open],

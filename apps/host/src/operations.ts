@@ -1,7 +1,9 @@
 import type { PublishedForm } from '@formancy/data-client'
+import { t } from './say.js'
+import type { Text } from './say.js'
 
 /** What each operation is called on its tag. */
-const TAGS: Readonly<Record<string, string>> = { read: 'Read', create: 'Create', update: 'Update', delete: 'Delete' }
+const TAGS = { read: 'Read', create: 'Create', update: 'Update', delete: 'Delete' } as const satisfies Readonly<Record<string, Text>>
 
 /**
  * The open form's tags of what this person may do with it, in the server's
@@ -11,5 +13,5 @@ const TAGS: Readonly<Record<string, string>> = { read: 'Read', create: 'Create',
  * the server's own word.
  */
 export function operationTags(operations: PublishedForm['operations']): string[] {
-  return operations.map((operation) => TAGS[operation] ?? operation)
+  return operations.map((operation) => (Object.hasOwn(TAGS, operation) ? t(TAGS[operation]) : operation))
 }

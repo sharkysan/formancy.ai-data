@@ -1,5 +1,6 @@
 import type { FormRecord, PublishedForm } from '@formancy/data-client'
 import type { Said } from './leave.js'
+import { tSaid } from './say.js'
 
 /*
  * Change from a date (0115): the open version of a chain read again, and
@@ -22,9 +23,10 @@ export function isOpen(answers: Readonly<Record<string, unknown>> | null, versio
 
 /** What the line says once the next version is open: what the person does next. */
 export function nextLine(token: string, both: boolean): Said {
-  return [
-    `${both ? 'Both forms hold' : 'The form holds'} the next version of `,
-    { record: token },
-    ': give the date it starts, change what changes, and save. Saving ends this version on that date.',
-  ]
+  return tSaid(
+    both
+      ? 'Both forms hold the next version of {record}: give the date it starts, change what changes, and save. Saving ends this version on that date.'
+      : 'The form holds the next version of {record}: give the date it starts, change what changes, and save. Saving ends this version on that date.',
+    { record: { record: token } },
+  )
 }

@@ -16,6 +16,7 @@ import { RecordGrid } from './record-grid.js'
 import type { OpenHow, RecordGridHandle, RowAt, RowDelete } from './record-grid.js'
 import { RecordTree } from './record-tree.js'
 import { RecordsSearch } from './records-search.js'
+import { t } from './say.js'
 import { Segmented } from './segmented.js'
 import { SelectionBar } from './selection-bar.js'
 import type { Selection } from './selection-bar.js'
@@ -178,7 +179,7 @@ export function Records({
   )
   const newRecord = canCreate ? (
     <button type="button" className={everyday ? 'button' : 'primary'} ref={newRef} onClick={onNew}>
-      New record
+      {t('New record')}
     </button>
   ) : null
   const files = (
@@ -193,12 +194,12 @@ export function Records({
   const shape =
     tree === null ? null : (
       <Segmented
-        legend="Show the records as"
+        legend={t('Show the records as')}
         name="records-shape"
         className="records-shape"
         options={[
-          { value: 'grid', label: 'Grid' },
-          { value: 'tree', label: 'Tree' },
+          { value: 'grid', label: t('Grid') },
+          { value: 'tree', label: t('Tree') },
         ]}
         value={list.shape}
         onChange={list.setShape}
@@ -218,12 +219,12 @@ export function Records({
                 {shape}
                 {phone && !treeShown && filters ? (
                   <Segmented
-                    legend="Filter as text"
+                    legend={t('Filter as text')}
                     name="records-typed"
                     className="display-choice"
                     options={[
-                      { value: 'off', label: 'Off' },
-                      { value: 'on', label: 'On' },
+                      { value: 'off', label: t('Off') },
+                      { value: 'on', label: t('On') },
                     ]}
                     value={typed[0] ? 'on' : 'off'}
                     onChange={(value) => typed[1](value === 'on')}
@@ -239,13 +240,13 @@ export function Records({
             {treeShown || !filters || phone ? null : <AsText idBase="records-filter" open={typed[0]} onToggle={typed[1]} />}
           </EverydayBar>
           <span id="records-heading" className="unseen">
-            Records
+            {t('Records')}
           </span>
         </>
       ) : (
         <div className="section-head">
           <h3 id="records-heading" className="section-heading" tabIndex={-1} ref={headingRef}>
-            Records
+            {t('Records')}
           </h3>
           {newRecord}
           {files}

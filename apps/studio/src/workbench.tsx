@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import { defaultGroup, formGroup } from '@formancy/data-core'
-import type { ActionPresentation, FormPolicy, MetadataSnapshot, StateLabel, StoredListView } from '@formancy/data-core'
+import type { ActionPresentation, FormPolicy, FormTranslation, MetadataSnapshot, StateLabel, StoredListView } from '@formancy/data-core'
 import type { Regeneration } from '@formancy/data-server'
 import { reviewedBy } from './api.js'
 import { BrowseStep } from './browse.js'
@@ -81,6 +81,13 @@ interface Generated {
   group: string | null
   /** The words of its actions (0159, 0163), in the bindings' order, each only what differs from the generator's; `[]` for none, which the publish leaves out. */
   actions: ActionPresentation[]
+  /**
+   * The form's words in further languages (0242), as the version the draft
+   * was regenerated from holds them; `[]` for none. No step edits them yet:
+   * they are carried, and the publish leaves out those for what the draft
+   * no longer has.
+   */
+  translations: FormTranslation[]
   carried: Carried | null
 }
 
@@ -164,6 +171,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
       states: [],
       group: defaultGroup(outcome.value.bindings.root, outcome.value.snapshot.kind),
       actions: [],
+      translations: [],
       carried: null,
     })
     setPolicy((previous) => withRequiredLookupPins(previous, outcome.value.bindings))
@@ -188,6 +196,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
         views: previous.views,
         unfiltered: previous.unfiltered,
         actions: previous.actions,
+        translations: previous.translations,
       },
       outcome.value,
     )
@@ -204,6 +213,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
       group: previous.group,
       // An action's words follow it by its name, as a regeneration carries them (0159).
       actions: carried.actions,
+      translations: carried.translations,
       carried: carriedAgain(previous.carried, previous.proposal.bindings, carried, outcome.value.bindings),
     })
     setPolicy((current) => withRequiredLookupPins(current, outcome.value.bindings))
@@ -256,6 +266,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
       states: regeneration.presentation.states ?? [],
       group: formGroup(regeneration.presentation.group, bindings.root, snapshot.kind),
       actions: regeneration.presentation.actions ?? [],
+      translations: regeneration.presentation.translations ?? [],
       carried: {
         from: `version ${String(version)}`,
         version,
@@ -346,7 +357,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
         )
     }
     if (generated === null) return null
-    const { proposal, session, request, views, unfiltered, states, group, actions, carried } = generated
+    const { proposal, session, request, views, unfiltered, states, group, actions, translations, carried } = generated
     const open = asked(carried, policy)
     switch (current) {
       case 'generate':
@@ -404,6 +415,7 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
             states={states}
             group={group}
             actions={actions}
+            translations={translations}
             policy={policy}
             stale={stale}
             regeneratedFrom={carried?.version ?? null}

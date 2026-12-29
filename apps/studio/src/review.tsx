@@ -8,6 +8,7 @@ import { describeRef } from './choice.js'
 import { labelOf } from './document.js'
 import { Changes } from './drift-change.js'
 import { DraftPolicy } from './draft-policy.js'
+import { DraftWords } from './draft-words.js'
 import { useFocusAfterRender } from './focus.js'
 import { SavedView } from './list-views.js'
 import { FormPaper } from './preview.js'
@@ -311,6 +312,7 @@ function DraftView({
           <li>{groupSaid(bundle)}</li>
         </ul>
       </div>
+      <DraftWords translations={bundle.presentation.translations ?? []} document={bundle.form} />
       {!pending ? null : (
         <div className="decide">
           {draft.refuses.approve !== undefined && draft.refuses.reject !== undefined ? null : (

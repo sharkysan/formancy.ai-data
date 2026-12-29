@@ -538,7 +538,8 @@ describe.each(ENGINES)("a form's list views on $engine", (engine) => {
     plane.sent.length = 0
     await user.click(exportButton('Records'))
     await waitFor(() => expect(exportLine('Records').textContent).toBe(`Made ${engine.formId}.csv; your browser saves it.`), ARRIVES)
-    const query: RecordExportQuery = { search: '', sort: LARGE.sort, parent: null, filter: LARGE.filter }
+    // The language the header is in is the page's (0242): jsdom's browser asks for American English.
+    const query: RecordExportQuery = { search: '', sort: LARGE.sort, parent: null, filter: LARGE.filter, language: 'en-US' }
     expect(
       plane.sent
         .filter((request) => request.path === `/v1/forms/${engine.formId}/records/export`)

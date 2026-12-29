@@ -85,7 +85,11 @@ existed would be documented and inert.
   its form is listed under, `group`, text of at most 80 characters or
   `null` for none (0143); every read checks its shape, and publish refuses
   the default spelled out: the root schema's name in words, or none for
-  the engine's own default schema, `public` or `dbo`. Reads
+  the engine's own default schema, `public` or `dbo`. It may hold the
+  form's words in further languages, `translations`, one entry for each
+  ([0242](../../docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)):
+  every read checks their shape, and publish that each is for something
+  the form has. Reads
   do check what the stored request alone decides — its title, root,
   confirmed version column, pins over written fields and lookups — against
   the base and bindings, because a regeneration generates from that request;
@@ -475,7 +479,8 @@ existed would be documented and inert.
   ([0079](../../docs/decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md),
   0104), under the read right a list has and no other: offered where `GET`
   sends a `list`, and refused as a list is, a filter it does not offer
-  `not-filterable` among them. Its body is those four keys and nothing else
+  `not-filterable` among them. Its body is those four keys and `language`,
+  the one its header is in (0242), and nothing else
   (400 `malformed`). The server pages the list itself, the list's own
   request -- the filter planned once -- after the last row of each page
   (0108), one guarded statement a page decided
@@ -581,7 +586,8 @@ existed would be documented and inert.
   one to `LIST_PAGE_SIZE` lines, each `cells` one per header, text or
   `null`, as the reader made them, and `map` one entry per header where
   the person gave the columns their fields -- otherwise the headers'
-  default, `linesMap` -- under the policy's `bulk.create`, each role one
+  default, `linesMap`, by the words of the form's language that names the
+  most of them (0242) -- under the policy's `bulk.create`, each role one
   `operations.create` grants, on a form that offers a create alone
   ([0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)). Each reads the body first, 400; then
   before any statement 403 for a person the grant does not name and 403 or
@@ -661,7 +667,13 @@ existed would be documented and inert.
   a store that cannot list its forms is 500 `store-unavailable`, naming
   no path. It asks no database, and costs about 2 ms a published form,
   measured once in-process (0045), which any host token can ask for and
-  only the rate limit bounds. Audited as `form-list`, with no form,
+  only the rate limit bounds. With `?language=de-CH` each title and group
+  is in that language where the form has it there, else in `de`, else as
+  published, and `GET /v1/forms/:id` takes the same for every word of the
+  form; one that is no language tag is 400 `invalid-request`, and no
+  header is read for it
+  ([0242](../../docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
+  Audited as `form-list`, with no form,
   version or record. `routes/runtime-menu.test.ts` holds the route over a
   real store and a registry that refuses every connection;
   `routes/runtime.test.ts` that a form it names opens with the operations

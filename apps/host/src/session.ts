@@ -18,6 +18,7 @@ import type { Stored, TakenRows, WithRows } from './with-rows.js'
 import { clearedSince } from './cleared.js'
 import { drawnForm } from './drawn-form.js'
 import { forgetNames, namesOf, readNamed } from './names.js'
+import { t } from './say.js'
 import { storedInto } from './stored-answers.js'
 
 /*
@@ -140,7 +141,7 @@ export const CHANGED_SINCE_UNKNOWN =
   'This save was not stored: the record has changed since it was read, perhaps by the save before it, which may have been stored. Check whether it was saved.'
 
 /** What `check()` answers when this form has no save whose outcome is unknown. */
-const NOTHING_TO_CHECK: Reconciliation = { ok: false, status: 0, code: 'nothing-to-check', message: 'This form has no save whose outcome is unknown.' }
+const nothingToCheck = (): Reconciliation => ({ ok: false, status: 0, code: 'nothing-to-check', message: t('This form has no save whose outcome is unknown.') })
 
 export interface SessionState {
   /** The record's token, once there is one: read, or created here. */
@@ -204,8 +205,8 @@ function same(a: unknown, b: unknown): boolean {
 /** What a save the server answered says, before anything is applied. */
 function said(outcome: WriteOutcome, created: boolean): string {
   if (!outcome.ok) return outcome.message
-  if (!created) return SAVED
-  return outcome.value.record === null ? 'Created.' : `Created record ${recordKey(outcome.value.record)}.`
+  if (!created) return t(SAVED)
+  return outcome.value.record === null ? t('Created.') : t('Created record {record}.', { record: recordKey(outcome.value.record) })
 }
 
 export function createSession({ client, formId, definition, renderer, namespace, fixed = [], rows }: SessionOptions) {
@@ -302,7 +303,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
       here.write.record === at.record &&
       here.write.version === at.version
     ) {
-      return { kind: 'unknown', message: CHANGED_SINCE_UNKNOWN, unknown: here.write }
+      return { kind: 'unknown', message: t(CHANGED_SINCE_UNKNOWN), unknown: here.write }
     }
     // Answered: an earlier unknown save of this form is no longer the last one.
     if (here !== undefined) lost = undefined
@@ -321,7 +322,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
     lastChange =
       created || record === null || version === null ? null : { record, over: at.version, version, before, sent: submitted, after: baseline, rows: [] }
     const message = said(outcome, created)
-    return { kind: created ? 'created' : 'saved', message: newer ? `${message} ${NEWER}` : message }
+    return { kind: created ? 'created' : 'saved', message: newer ? `${message} ${t(NEWER)}` : message }
   }
 
   async function send(engine: FormEngine, generation: number, answers: Record<string, unknown>, taken: TakenRows | null): Promise<SaveResult> {
@@ -340,7 +341,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
         record === undefined ? { create: { answers: sent } } : { update: { record, version: version ?? '', answers: moved ? sent : {} } }
       const outcome = await rows.send(change, taken)
       const own = recordOutcome(outcome)
-      if (current().generation !== generation) return { kind: 'replaced', message: `${REPLACED} ${said(own, record === undefined)}` }
+      if (current().generation !== generation) return { kind: 'replaced', message: `${t(REPLACED)} ${said(own, record === undefined)}` }
       const result = settle(engine, generation, submitted, { record, version }, own, record === undefined)
       const withRows = rows.settle(outcome, taken, result.kind === 'stale' && record !== undefined && !moved ? { ...result, keep: true } : result)
       if (lastChange !== null && outcome.ok) lastChange = { ...lastChange, rows: rows.back(taken, outcome.value) }
@@ -355,7 +356,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
           : await client.update(formId, { record, version: version ?? '', answers: sent })
     // Load or New replaced the form while this was in flight: the answer must
     // not move the new form's record, and is still said, as the old form's.
-    if (current().generation !== generation) return { kind: 'replaced', message: `${REPLACED} ${said(outcome, record === undefined)}` }
+    if (current().generation !== generation) return { kind: 'replaced', message: `${t(REPLACED)} ${said(outcome, record === undefined)}` }
     return settle(engine, generation, submitted, follows ?? { record, version }, outcome, record === undefined)
   }
 
@@ -442,7 +443,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
      * stale save. Null when it opened; otherwise the server's sentence.
      */
     async reload(): Promise<string | null> {
-      if (state.record === undefined) return 'There is no saved record to load: this form has not been saved yet.'
+      if (state.record === undefined) return t('There is no saved record to load: this form has not been saved yet.')
       const read = await readNamed(client, formId, form, state.record)
       if (!read.ok) return read.message
       open(read.value)
@@ -465,7 +466,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
      */
     async keepRows(): Promise<string | null> {
       const token = state.record
-      if (token === undefined || rows === undefined) return 'There is no saved record to read again.'
+      if (token === undefined || rows === undefined) return t('There is no saved record to read again.')
       const read = await readNamed(client, formId, form, token)
       if (!read.ok) return read.message
       open(read.value)
@@ -480,18 +481,18 @@ export function createSession({ client, formId, definition, renderer, namespace,
     async save(submitted: Submitted): Promise<SaveResult | null> {
       if (!submitted.ok || !isAnswers(submitted.data)) return null
       const { engine, generation } = current()
-      if (saving?.generation === generation) return { kind: 'busy', message: BUSY }
-      if (lostHere()?.held === true) return { kind: 'held', message: HELD }
+      if (saving?.generation === generation) return { kind: 'busy', message: t(BUSY) }
+      if (lostHere()?.held === true) return { kind: 'held', message: t(HELD) }
       const holding = [...holds.values()][0]
       if (holding !== undefined) return { kind: 'held', message: holding }
       // The rows go with it where they hold a change (0155): each changed row's form submitted first, and none refusing.
       const carried = state.follows === undefined && rows?.carries(state.record) === true
       // Held by another pane's save of the same rows: the set is the record's, whichever renderer sent it.
       const held = carried ? (rows?.held(state.record) ?? null) : null
-      if (held === 'busy') return { kind: 'busy', message: BUSY }
-      if (held === 'held') return { kind: 'held', message: HELD }
+      if (held === 'busy') return { kind: 'busy', message: t(BUSY) }
+      if (held === 'held') return { kind: 'held', message: t(HELD) }
       const taken = carried ? (rows?.take(state.record) ?? null) : null
-      if (carried && taken === null) return { kind: 'rows', message: ROW_REFUSED }
+      if (carried && taken === null) return { kind: 'rows', message: t(ROW_REFUSED) }
       const promise: Promise<SaveResult | null> = send(engine, generation, submitted.data, taken)
         .then((result) => {
           // A record created: the rows held for a new one are its own now, whether or not this save carried them (0155).
@@ -532,7 +533,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
      * undefined while nothing does: a grid's edit of the record waits as its
      * Save does (0179), and a new record's row is held with it (0180).
      */
-    held: (): string | undefined => [...holds.values()][0] ?? (lostHere()?.held === true ? HELD : undefined),
+    held: (): string | undefined => [...holds.values()][0] ?? (lostHere()?.held === true ? t(HELD) : undefined),
     /** What this form's last save changed, for an Undo of it (0217); null for a create, and where it has saved nothing since it was opened. */
     change: (): SavedChange | null => lastChange,
     /** A save of the record this form did not send -- an Undo (0217) -- is out until `sent` settles: a press of Save, a step and Delete wait for it as for the form's own. */
@@ -566,7 +567,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
      */
     async check(): Promise<Reconciliation> {
       const here = lostHere()
-      if (here === undefined) return NOTHING_TO_CHECK
+      if (here === undefined) return nothingToCheck()
       const found = await client.reconcile(formId, here.write)
       if (found.ok && found.state === 'absent' && lostHere() === here) here.held = false
       return found

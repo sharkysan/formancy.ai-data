@@ -953,6 +953,13 @@ and each of these fails on the change that breaks what it holds:
   room and Blueprint draw with has a face in the build, and the apps import
   the same faces; it reads no JavaScript
   ([0072](../decisions/0072-the-apps-serve-their-own-fonts-and-no-page-asks-another-host-for-anything.md)).
+- **What the host page says.** `scripts/host-texts.test.mjs` parses the
+  page's sources: no words in them go round `say.ts`, and each text of
+  `src/german/` is there once, with the gaps of its English, and is still
+  said. That each text has German is the type check's. What neither sees, a
+  constant drawn as it is written, is `apps/host/src/spoken.test.tsx`'s,
+  which walks the page in a language nobody speaks
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
 - **This documentation.** `scripts/architecture.test.mjs`: `docs/README.md`
   and these twelve sections exist; the building blocks name every workspace
   package and app; every decision record is linked from a section; every

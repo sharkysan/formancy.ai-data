@@ -4,6 +4,7 @@ import { LIST_PAGE_SIZE } from '@formancy/data-client'
 import { CANNOT_OPEN, loading, MOVED_UP, REFUSED_FILTER_HELP, STANDING_HELP, STARTED_AGAIN } from './grid-datasource.js'
 import type { Said } from './leave.js'
 import type { Status } from './pager.js'
+import { t } from './say.js'
 
 /*
  * What a record grid's line says, and which page its pager is on
@@ -165,7 +166,7 @@ export function useGridLine({
         setStatus((now) => (now.before === undefined ? now : { ...now, text: [...now.before, text] }))
       },
       moved: () => {
-        removedLine.current ??= [MOVED_UP]
+        removedLine.current ??= [t(MOVED_UP)]
       },
       refused: (message, code, ahead, stands) => {
         retrying.current = false
@@ -174,7 +175,7 @@ export function useGridLine({
         setStatus({
           kind: 'refused',
           text: first([message]),
-          help: filterRefused ? REFUSED_FILTER_HELP : stands ? STANDING_HELP : null,
+          help: filterRefused ? t(REFUSED_FILTER_HELP) : stands ? t(STANDING_HELP) : null,
           clear: false,
           retry: !filterRefused,
           said: null,
@@ -184,7 +185,7 @@ export function useGridLine({
       },
       restart: () => {
         retrying.current = false
-        removedLine.current = [STARTED_AGAIN]
+        removedLine.current = [t(STARTED_AGAIN)]
       },
       removed: (said) => {
         removedLine.current = said
@@ -206,7 +207,7 @@ export function useGridLine({
         })
       },
       cannotOpen: () => {
-        setStatus({ kind: 'refused', text: [CANNOT_OPEN], help: null, clear: false, retry: false, said: null })
+        setStatus({ kind: 'refused', text: [t(CANNOT_OPEN)], help: null, clear: false, retry: false, said: null })
       },
       stuck: () => {
         if (beforeAsk.current !== null) setStatus(beforeAsk.current)

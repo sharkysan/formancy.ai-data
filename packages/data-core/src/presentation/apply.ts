@@ -1,13 +1,14 @@
 import type { FormSchema, Text } from '@formancy/spec'
 import type { FieldBinding, FormBindings } from '../generate/types.js'
-import type { FieldAnchor, PresentationOverrides, PresentedForm, SectionAnchor, StartingValue } from './types.js'
+import type { FieldAnchor, PresentationOverrides, PresentedForm, StartingValue } from './types.js'
 import { actionPresentationProblems, actionShapeProblems } from './actions.js'
 import { fieldAnchor, PRESENTATION_VERSION } from './types.js'
-import { copyOf, describeSection, hasKeys, isRecord, isText, readGeneratedLayout, same } from './layout.js'
+import { copyOf, describeSection, hasKeys, isRecord, isSectionAnchor, isText, readGeneratedLayout, same, SECTION_ANCHOR } from './layout.js'
 import { groupShapeProblems } from './group.js'
 import { homeOf, placements } from './placement.js'
 import { isStartingValue, NEVER_TAKEN_AWAY, noStartingValue, shownTogether, startingValue } from './starting-value.js'
 import { stateLabelShapeProblems } from './state-labels.js'
+import { translationShapeProblems } from './translations.js'
 import { unfilteredShapeProblems } from './unfiltered.js'
 import { viewShapeProblems } from './views.js'
 
@@ -17,18 +18,6 @@ function isAnchor(value: unknown): value is FieldAnchor {
   if (value['kind'] === 'lookup') return hasKeys(value, ['kind', 'foreignKey']) && typeof value['foreignKey'] === 'string'
   return false
 }
-
-function isSectionAnchor(value: unknown): value is SectionAnchor {
-  return (
-    isRecord(value) &&
-    hasKeys(value, ['label', 'occurrence']) &&
-    typeof value['label'] === 'string' &&
-    Number.isSafeInteger(value['occurrence']) &&
-    (value['occurrence'] as number) >= 0
-  )
-}
-
-const SECTION_ANCHOR = 'must be { label, occurrence } with a whole occurrence of at least 0'
 
 function describeAnchor(anchor: FieldAnchor): string {
   return anchor.kind === 'column' ? `column ${anchor.column}` : `the lookup over ${anchor.foreignKey}`
@@ -86,16 +75,18 @@ function sectionShapeProblems(entry: unknown, at: string, seen: Set<string>): st
 /**
  * Every reason a value is not a presentation this release reads, by shape
  * alone: version 1, only the known properties, no field or section named
- * twice, list views shaped as `viewShapeProblems` reads them (0105), and a
- * group that is words or `null` (`groupShapeProblems`, 0143).
- * Whether it fits a base is `applyPresentation`'s question, and whether its
- * views fit the bindings `viewProblems`'.
+ * twice, list views shaped as `viewShapeProblems` reads them (0105), a
+ * group that is words or `null` (`groupShapeProblems`, 0143), and its words
+ * in other languages as `translationShapeProblems` reads them (0242).
+ * Whether it fits a base is `applyPresentation`'s question, whether its
+ * views fit the bindings `viewProblems`', and whether its words in another
+ * language are for what the form has `translationProblems`'.
  */
 export function presentationShapeProblems(value: unknown): string[] {
   if (!isRecord(value)) return ['a presentation is an object']
   const problems: string[] = []
   for (const key of Object.keys(value)) {
-    if (!['version', 'fields', 'sections', 'views', 'unfiltered', 'states', 'group', 'actions'].includes(key))
+    if (!['version', 'fields', 'sections', 'views', 'unfiltered', 'states', 'group', 'actions', 'translations'].includes(key))
       problems.push(`${key} is not a property of a presentation`)
   }
   if (Object.hasOwn(value, 'actions')) problems.push(...actionShapeProblems(value['actions']))
@@ -103,6 +94,7 @@ export function presentationShapeProblems(value: unknown): string[] {
   if (Object.hasOwn(value, 'unfiltered')) problems.push(...unfilteredShapeProblems(value['unfiltered']))
   if (Object.hasOwn(value, 'states')) problems.push(...stateLabelShapeProblems(value['states']))
   if (Object.hasOwn(value, 'group')) problems.push(...groupShapeProblems(value['group']))
+  if (Object.hasOwn(value, 'translations')) problems.push(...translationShapeProblems(value['translations']))
   if (value['version'] !== PRESENTATION_VERSION) problems.push(`version must be ${String(PRESENTATION_VERSION)}`)
   const fields = value['fields']
   const sections = value['sections']

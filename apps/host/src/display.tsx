@@ -5,6 +5,7 @@ import { DENSITIES, DENSITY_LABELS } from './density.js'
 import { LAYOUT_LABELS, LAYOUTS } from './layout.js'
 import type { Layout } from './layout.js'
 import { FrameContext, PAGE_LABELS, PAGES } from './page.js'
+import { t } from './say.js'
 import { Segmented } from './segmented.js'
 import { useOver } from './use-over.js'
 import type { CloseHow } from './use-over.js'
@@ -47,7 +48,7 @@ export function Display({ laying, children }: { laying: Laying; children?: React
         aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(anchor === null ? event.currentTarget : null)}
       >
-        Display
+        {t('Display')}
       </button>
       {anchor === null ? null : (
         <DisplayPanel
@@ -96,48 +97,48 @@ function DisplayPanel({
     <div ref={panel} className="over display" role="dialog" aria-labelledby={`${idBase}-title`} style={place} onKeyDown={keyDown}>
       <div className="over-head">
         <p className="over-title" id={`${idBase}-title`}>
-          Display
+          {t('Display')}
         </p>
         <button type="button" className="button quiet" onClick={() => onClose('back')}>
-          Close
+          {t('Close')}
         </button>
       </div>
       <Segmented
-        legend="Density"
+        legend={t('Density')}
         name={`${idBase}-density`}
         className="display-choice"
-        options={DENSITIES.map((value) => ({ value, label: DENSITY_LABELS[value] }))}
+        options={DENSITIES.map((value) => ({ value, label: t(DENSITY_LABELS[value]) }))}
         value={density}
         onChange={onDensity}
       />
       <Segmented
-        legend="Layout"
+        legend={t('Layout')}
         name={`${idBase}-layout`}
         className="display-choice"
-        options={LAYOUTS.map((value) => ({ value, label: LAYOUT_LABELS[value] }))}
+        options={LAYOUTS.map((value) => ({ value, label: t(LAYOUT_LABELS[value]) }))}
         value={laying.layout}
         onChange={laying.onLayout}
         describedBy={laying.note ? `${idBase}-note` : undefined}
       >
         {laying.note ? (
           <p className="hint" id={`${idBase}-note`}>
-            In a window this narrow, Side by side is drawn stacked.
+            {t('In a window this narrow, Side by side is drawn stacked.')}
           </p>
         ) : null}
       </Segmented>
       {children}
       <Segmented
-        legend="Page"
+        legend={t('Page|of the two')}
         name={`${idBase}-page`}
         className="display-choice"
-        options={PAGES.map((value) => ({ value, label: PAGE_LABELS[value] }))}
+        options={PAGES.map((value) => ({ value, label: t(PAGE_LABELS[value]) }))}
         value={page}
         onChange={onPage}
       />
       {laying.demo}
       <div className="actions">
         <button type="button" className="button" onClick={() => onClose('back')}>
-          Done
+          {t('Done')}
         </button>
       </div>
     </div>,

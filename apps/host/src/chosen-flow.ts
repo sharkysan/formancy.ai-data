@@ -35,6 +35,7 @@ import { useGuardContext, useRegistered } from './guard.js'
 import type { PaneEntry } from './guard.js'
 import { gridOwner, unlisted } from './leave.js'
 import type { PaneWork } from './leave.js'
+import { t } from './say.js'
 import type { Renderer, Submitted } from './session.js'
 
 /*
@@ -287,7 +288,7 @@ function confirmRequest(flow: FlowState): void {
   flow.set(out)
   flow.sent.current += 1
   const mine = flow.sent.current
-  if (open !== null) for (const session of sessions) session.hold(wordsOf(out.kind).held, 'bulk')
+  if (open !== null) for (const session of sessions) session.hold(t(wordsOf(out.kind).held), 'bulk')
   const records = out.target.records.map(({ record, version }) => ({ record, version }))
   const asked: Promise<DeleteChosenOutcome | UpdateChosenOutcome> =
     out.kind === 'delete' ? client.deleteChosen(entry.id, { records }) : client.updateChosen(entry.id, { records, answers: out.change?.answers ?? {} })
@@ -352,7 +353,7 @@ function readChanged(flow: FlowState, open: string, discards: readonly PaneWork[
   const read = (): void => {
     if (flow.sent.current === mine) release(flow)
   }
-  for (const session of sessions) session.hold(CHANGE_READING, 'bulk')
+  for (const session of sessions) session.hold(t(CHANGE_READING), 'bulk')
   const agreed = discards.flatMap((pane) => (pane.renderer === null ? [] : [pane.renderer]))
   opening.readAgain({ kind: 'changed-chosen', record: open, agreed }, open, {
     opened: () => {

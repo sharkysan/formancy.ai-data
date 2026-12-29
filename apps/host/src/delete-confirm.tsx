@@ -3,7 +3,8 @@ import type { Deleting } from '@formancy/data-client'
 import type { DeleteFlow } from './delete-flow.js'
 import { DeleteOutcome } from './delete-outcome.js'
 import { DELETING, DISCARDED_WITH_IT, heading, lead, SAVE_OUT } from './deletion.js'
-import { RENDERER_NAMES, WORK } from './leave.js'
+import { heldSaid } from './leave.js'
+import { t } from './say.js'
 import { RegionHeading, Words } from './words.js'
 import type { RegionLevel } from './words.js'
 
@@ -61,24 +62,23 @@ export function DeleteRegion({
             {sentence}
           </p>
         ))}
-        {discards.length === 0 ? null : <p className="notice-text">{DISCARDED_WITH_IT}</p>}
+        {discards.length === 0 ? null : <p className="notice-text">{t(DISCARDED_WITH_IT)}</p>}
       </div>
       {discards.length === 0 ? null : (
         <ul id={`${idBase}-list`} className="notice-list">
           {discards.map((pane) => (
             <li key={`${pane.owner} ${String(pane.renderer)}`}>
-              <Words said={pane.name} />
-              {pane.renderer === null ? '' : `, ${RENDERER_NAMES[pane.renderer]}`}: {pane.work === null ? '' : WORK[pane.work]}
+              <Words said={heldSaid(pane)} />
             </li>
           ))}
         </ul>
       )}
       <p role="status" id={`${idBase}-status`} className="notice-text pending">
-        {sending ? DELETING : waits ? SAVE_OUT : ''}
+        {sending ? t(DELETING) : waits ? t(SAVE_OUT) : ''}
       </p>
       <div className="notice-actions delete-actions">
         <button type="button" className="button" aria-disabled={busy} onClick={() => (sending ? undefined : flow.keep())}>
-          Keep it
+          {t('Keep it')}
         </button>
         <button
           type="button"
@@ -87,7 +87,7 @@ export function DeleteRegion({
           aria-describedby={waits ? `${idBase}-status` : undefined}
           onClick={() => (sending ? undefined : flow.confirm())}
         >
-          Delete it
+          {t('Delete it')}
         </button>
       </div>
     </div>

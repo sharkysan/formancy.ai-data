@@ -16,6 +16,9 @@ export function pathSegment(name: string): string | undefined {
   return encodeURIComponent(name)
 }
 
+/** The query a GET asks a form's names in `language` by (0242), or none. */
+export const languageQuery = (language: string | undefined): string => (language === undefined ? '' : `?language=${encodeURIComponent(language)}`)
+
 /** The body as JSON, or undefined when it is not JSON or could not be read. An abort while reading rethrows. */
 export async function bodyOf(response: Response, signal: AbortSignal | undefined): Promise<unknown> {
   let text: string

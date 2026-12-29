@@ -3,6 +3,7 @@ import { creatableOf } from './lines-flow.js'
 import { LinesDownload } from './lines-download.js'
 import { LinesGrid } from './lines-grid.js'
 import { CHANGE_COLUMNS, columnsSaid, CREATE_THEM, DO_NOT_IMPORT, DOWNLOAD_REFUSED, refusedSaid } from './lines-said.js'
+import { t } from './say.js'
 import type { Lines } from './use-lines.js'
 
 /*
@@ -39,7 +40,7 @@ export function LinesPreview({ lines, idBase }: { lines: Lines; idBase: string }
       {columns.length === 0 ? null : (
         <>
           <h5 id={`${idBase}-columns-heading`} className="lines-subheading">
-            What each column does
+            {t('What each column does')}
           </h5>
           <ul className="notice-list" aria-labelledby={`${idBase}-columns-heading`}>
             {columns.map((said, index) => (
@@ -51,7 +52,7 @@ export function LinesPreview({ lines, idBase }: { lines: Lines; idBase: string }
       {refused.length === 0 ? null : (
         <>
           <h5 id={`${idBase}-refused-heading`} className="lines-subheading">
-            The refused lines
+            {t('The refused lines')}
           </h5>
           <ul className="notice-list" aria-labelledby={`${idBase}-refused-heading`}>
             {refused.map(({ line, said }) => (
@@ -64,16 +65,16 @@ export function LinesPreview({ lines, idBase }: { lines: Lines; idBase: string }
       <div className="notice-actions">
         {creatable ? (
           <button type="button" className="primary" onClick={() => lines.runner.create()}>
-            {CREATE_THEM}
+            {t(CREATE_THEM)}
           </button>
         ) : null}
         <button type="button" className="button" onClick={lines.close}>
-          {DO_NOT_IMPORT}
+          {t(DO_NOT_IMPORT)}
         </button>
         <button type="button" className="button" onClick={() => lines.runner.changeColumns()}>
-          {CHANGE_COLUMNS}
+          {t(CHANGE_COLUMNS)}
         </button>
-        {refused.length === 0 ? null : <LinesDownload run={run} headings={headings} label={DOWNLOAD_REFUSED} idBase={`${idBase}-refused`} />}
+        {refused.length === 0 ? null : <LinesDownload run={run} headings={headings} label={t(DOWNLOAD_REFUSED)} idBase={`${idBase}-refused`} />}
       </div>
     </>
   )

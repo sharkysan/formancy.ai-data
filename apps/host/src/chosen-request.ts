@@ -1,14 +1,15 @@
 import type { FormEngine } from '@formancy/core'
 import { isUnknownChosen, isUnknownWrite } from '@formancy/data-client'
 import type { ChangedRecordOutcome, ChosenRecordOutcome, DeleteChosenOutcome, Reconciliation, UnknownChosen, UpdateChosenOutcome } from '@formancy/data-client'
-import { CHANGE_WORDS, READ_AGAIN_REFUSED } from './chosen-change.js'
-import { DELETE_WORDS, STILL_OPEN } from './chosen-deletion.js'
+import { CHANGE_WORDS, LEFT_BEFORE } from './chosen-change.js'
+import { DELETE_WORDS, LEFT_OPEN } from './chosen-deletion.js'
 import { chosenText, holdsAsked } from './chosen-rows.js'
 import { checkedOf, NOT_FOUND } from './deletion.js'
-import { listed } from './grid-datasource.js'
 import type { PaneWork, Said, Work } from './leave.js'
-import { counted } from './running.js'
+import { recordsSaid } from './running.js'
 import type { RunRecord } from './running.js'
+import { listed, t, tSaid } from './say.js'
+import type { Text } from './say.js'
 import { DECLINED_BY } from './words.js'
 
 /*
@@ -133,45 +134,44 @@ export type ChosenRequest =
 
 export const IDLE: ChosenRequest = { state: 'idle' }
 
-/** How the page says what became of the records, in each request's words, which only differ in what they name. */
+/**
+ * How the page says what became of the records: each request's sentences
+ * whole, one for each case, since another language orders the words of a
+ * sentence as no verb or clause put into it would fit (0241).
+ */
 interface OutcomeWords {
-  verb: string
-  done: string
-  past: string
-  request: string
-  refused: string
-  none: string
-  mayHave: string
-  notSent: string
-  notSentOne: string
-  found: string
-  foundCount: (found: number) => string
-  keptCount: (kept: number) => string
+  question: (title: string, n: number) => string
+  title: (title: string, n: number) => string
+  done: (done: number, all: number) => string
+  /** The title of a request refused whole; and before why one record was not done, on its box. */
+  refused: Text
+  refusedOne: Text
+  none: Text
+  mayHave: Text
+  notSent: Text
+  notSentOne: Text
+  stillChosen: Text
+  found: Text
+  /** What a check found done, of `all`; and where it found none, what it read: `kept` or `gone` is not none, and `kept` is not `all`. */
+  foundCount: (found: number, all: number) => string
+  readCount: (read: { kept: number; gone: number; unread: number; all: number }) => string
   kept: (changed: boolean) => string
   unread: (message: string) => string
-  sending: string
-  held: string
+  sending: Text
+  held: Text
   work: { out: Work; unknown: Work }
 }
 
-const WORDS: Readonly<Record<ChosenKind, OutcomeWords>> = { delete: DELETE_WORDS, change: CHANGE_WORDS }
+const WORDS = { delete: DELETE_WORDS, change: CHANGE_WORDS } as const satisfies Readonly<Record<ChosenKind, OutcomeWords>>
 
 /** A request's words, by its kind. */
-export const wordsOf = (kind: ChosenKind): OutcomeWords => WORDS[kind]
-
-/** "3 chosen Order records", "1 chosen Order record". */
-const chosenOf = (target: ChosenTarget): string => {
-  const n = target.records.length
-  return `${String(n)} chosen ${target.noun} ${n === 1 ? 'record' : 'records'}`
-}
+export const wordsOf = (kind: ChosenKind): (typeof WORDS)[ChosenKind] => WORDS[kind]
 
 /** The confirmation's question -- "Delete 3 chosen Order records?", "Change 3 chosen Order records?" -- and without its question mark, the title of what it asks first and what the server answered. */
 export function heading(kind: ChosenKind, target: ChosenTarget, asking: boolean): string {
-  return `${WORDS[kind].verb} ${chosenOf(target)}${asking ? '?' : ''}`
+  const { noun, records } = target
+  return asking ? WORDS[kind].question(noun, records.length) : WORDS[kind].title(noun, records.length)
 }
-
-/** "Deleted 2 of 3 records.", "Changed 11 of 12 records." */
-export const doneText = (kind: ChosenKind, done: number, n: number): string => `${WORDS[kind].done} ${String(done)} of ${counted(n)}.`
 
 const numbered = (now: ChosenRequest): number => (now.state === 'idle' ? 0 : now.n) + 1
 
@@ -217,7 +217,7 @@ export function send(now: ChosenRequest, records: readonly RunRecord[]): ChosenR
 export function fateOf(kind: ChosenKind, outcome: ChosenRecordOutcome | ChangedRecordOutcome): Fate {
   if (outcome.ok) return { kind: 'done' }
   if (outcome.code === 'not-sent') return { kind: 'not-sent' }
-  if (isUnknownWrite(outcome)) return { kind: 'unknown', said: `${outcome.message} ${WORDS[kind].mayHave}` }
+  if (isUnknownWrite(outcome)) return { kind: 'unknown', said: `${outcome.message} ${t(WORDS[kind].mayHave)}` }
   if (outcome.status === 404 && outcome.code === 'not-found') return { kind: 'not-found' }
   return { kind: 'refused', message: outcome.message, declined: outcome.code === 'declined' }
 }
@@ -294,7 +294,7 @@ function fateRead(kind: ChosenKind, read: Reconciliation): Fate {
     if (!read.ok) return read.status === 404 && read.code === 'not-found' ? { kind: 'not-found' } : { kind: 'unknown', said: CHANGE_WORDS.unread(read.message) }
     if (read.state === 'changed') return { kind: 'found' }
     if (read.state === 'unchanged') return { kind: 'kept', changed: false }
-    return { kind: 'unknown', said: CHANGE_WORDS.unread('The check could not tell.') }
+    return { kind: 'unknown', said: CHANGE_WORDS.unread(t('The check could not tell.')) }
   }
   const found = checkedOf(read)
   switch (found.kind) {
@@ -362,12 +362,12 @@ export function readRefused(now: ChosenRequest, record: string, message: string)
 
 /** "Order 3 could not be read again after the change, so its forms were left at the version from before it: …": the server's sentence last. */
 export function readRefusedText(noun: string, unread: { record: string; message: string }): Said {
-  return [`${noun} `, { record: unread.record }, ` ${READ_AGAIN_REFUSED} ${unread.message}`]
+  return [...tSaid(LEFT_BEFORE, { title: noun, record: { record: unread.record } }), ` ${unread.message}`]
 }
 
 /** "Order 3 is still open in the detail, …": what the region says of the open record a check found gone, left open. */
 export function stillOpenText(noun: string, record: string): Said {
-  return [`${noun} `, { record }, ` ${STILL_OPEN}`]
+  return tSaid(LEFT_OPEN, { title: noun, record: { record } })
 }
 
 /** Closed by another request, Keep them, or Close: only what holds no work closes. */
@@ -397,19 +397,19 @@ function words(kind: ChosenKind, fate: Fate): string {
   const said = WORDS[kind]
   switch (fate.kind) {
     case 'refused':
-      return fate.declined ? `${fate.message} ${DECLINED_BY}` : fate.message
+      return fate.declined ? `${fate.message} ${t(DECLINED_BY)}` : fate.message
     case 'not-found':
-      return NOT_FOUND
+      return t(NOT_FOUND)
     case 'unknown':
       return fate.said
     case 'kept':
       return said.kept(fate.changed)
     case 'found':
-      return said.found
+      return t(said.found)
     case 'lost':
-      return said.mayHave
+      return t(said.mayHave)
     case 'not-sent':
-      return said.notSentOne
+      return t(said.notSentOne)
     case 'done':
       return ''
   }
@@ -424,11 +424,11 @@ function words(kind: ChosenKind, fate: Fate): string {
 export function marksOf(now: ChosenRequest): ReadonlyMap<string, string> {
   if (now.state !== 'answered') return new Map()
   const left = leftOf(now)
-  const not = WORDS[now.kind].refused
+  const not = t(WORDS[now.kind].refusedOne)
   return new Map(
     now.each
       .filter(({ record }) => !left.has(record))
-      .map(({ record, fate }) => [record, unknownFate(fate) || fate.kind === 'not-sent' ? words(now.kind, fate) : `${not}. ${words(now.kind, fate)}`]),
+      .map(({ record, fate }) => [record, unknownFate(fate) || fate.kind === 'not-sent' ? words(now.kind, fate) : `${not} ${words(now.kind, fate)}`]),
   )
 }
 
@@ -436,11 +436,9 @@ export function marksOf(now: ChosenRequest): ReadonlyMap<string, string> {
 export function settledText(now: ChosenRequest, left: readonly string[], name: (token: string) => string): string {
   if (now.state !== 'answered') return chosenText(left.length)
   const kept = now.each.filter(({ record }) => left.includes(record)).map(({ record }) => name(record))
-  return kept.length === 0 ? chosenText(left.length) : `${chosenText(left.length)} Still chosen after the ${WORDS[now.kind].request}: ${listed(kept)}.`
+  if (kept.length === 0) return chosenText(left.length)
+  return `${chosenText(left.length)} ${t(WORDS[now.kind].stillChosen, { records: listed(kept) })}`
 }
-
-/** After "1 of 2 records ", or after "; 1 ": those a change's check could not find, its record gone or no longer one the person may see. */
-const GONE_COUNT = 'cannot be found any more'
 
 /**
  * What the answered region says first: how many of the records this
@@ -454,21 +452,17 @@ export function summary(now: ChosenRequest & { state: 'answered' }): string {
   const said = WORDS[now.kind]
   const n = now.each.length
   const counting = (kind: Fate['kind']): number => now.each.filter(({ fate }) => fate.kind === kind).length
-  if (!now.lost) return doneText(now.kind, counting('done'), n)
-  if (counting('lost') > 0 || now.unknown === null) return now.unknown?.message ?? said.mayHave
+  if (!now.lost) return said.done(counting('done'), n)
+  if (counting('lost') > 0 || now.unknown === null) return now.unknown?.message ?? t(said.mayHave)
   const found = counting('found')
-  if (found > 0) return `${String(found)} of ${counted(n)} ${said.foundCount(found)}`
+  if (found > 0) return said.foundCount(found, n)
   const kept = counting('kept')
-  if (kept === n) return said.none
+  if (kept === n) return t(said.none)
   // A change's check answers a record it cannot find as not found: a fate known, never one still unknown.
   const gone = counting('not-found')
   // Nothing read yet, or no read answered: every record still may have been done, as the client said.
   if (kept + gone === 0) return now.unknown.message
-  const known = [...(kept === 0 ? [] : [[kept, said.keptCount(kept)] as const]), ...(gone === 0 ? [] : [[gone, GONE_COUNT] as const])]
-  const clauses = known.map(([count, what], index) => `${index === 0 ? `${String(count)} of ${counted(n)}` : String(count)} ${what}`)
-  const rest = n - kept - gone
-  const others = rest === 1 ? 'the other was' : 'the others were'
-  return `${[...clauses, ...(rest === 0 ? [] : [`whether ${others} ${said.past} is still unknown`])].join('; ')}.`
+  return said.readCount({ kept, gone, unread: n - kept - gone, all: n })
 }
 
 /** Whether the count is said in the room's teal, as what the server did (0146): only where this request's answer says it did some. */
@@ -496,13 +490,19 @@ export function frameOf(now: ChosenRequest & { state: 'answered' }): 'unknown' |
  */
 export function lines(now: ChosenRequest & { state: 'answered' }): Array<{ record: string; said: Said }> {
   const named = now.each.filter(({ fate }) => fate.kind !== 'done' && fate.kind !== 'not-sent' && fate.kind !== 'lost' && !(now.lost && fate.kind === 'found'))
-  return named.map(({ record, fate }) => ({ record, said: [`${now.target.noun} `, { record }, `: ${words(now.kind, fate)}`] }))
+  return named.map(({ record, fate }) => ({
+    record,
+    said: tSaid('{title} {record}: {said}', { title: now.target.noun, record: { record }, said: words(now.kind, fate) }),
+  }))
 }
 
 /** "Not sent, so not deleted: Order 11 and Order 12.", or nothing where the request sent every record. */
 export function notSent(now: ChosenRequest & { state: 'answered' }): Said | null {
   const left = now.each.filter(({ fate }) => fate.kind === 'not-sent')
   if (left.length === 0) return null
-  const each = left.flatMap(({ record }, index): Said => [index === 0 ? ' ' : index === left.length - 1 ? ' and ' : ', ', `${now.target.noun} `, { record }])
-  return [WORDS[now.kind].notSent, ...each, '.']
+  const records = recordsSaid(
+    now.target.noun,
+    left.map(({ record }) => record),
+  )
+  return tSaid(WORDS[now.kind].notSent, { records })
 }

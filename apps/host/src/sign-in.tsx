@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactElement } from 'react'
+import type { FormEvent, ReactElement, ReactNode } from 'react'
 import { createDataClient } from '@formancy/data-client'
 import type { DataClient, FormMenu } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
+import { locale } from './language.js'
 import { PersonaSignIn } from './persona-sign-in.js'
+import { t } from './say.js'
 
 /** Signed in: the client that speaks for the person, and the forms the server says they may read. */
 export interface SignedIn {
@@ -29,6 +31,8 @@ interface SignInProps {
   base?: string
   /** The live demo's session (0070): with one, a visitor signs in as one of its people instead of pasting a token. */
   session?: DemoSession | undefined
+  /** The choice of the page's language, at the card's head (0241). */
+  language?: ReactNode
 }
 
 /**
@@ -36,8 +40,12 @@ interface SignInProps {
  * the demo's people (persona-sign-in.tsx). Without a session nothing of
  * the demo is drawn, and the token form is what it always was.
  */
-export function SignIn({ session, base = '', focus = false, ...rest }: SignInProps): ReactElement {
-  return session === undefined ? <TokenSignIn {...rest} base={base} focus={focus} /> : <PersonaSignIn {...rest} session={session} base={base} focus={focus} />
+export function SignIn({ session, base = '', focus = false, language = null, ...rest }: SignInProps): ReactElement {
+  return session === undefined ? (
+    <TokenSignIn {...rest} base={base} focus={focus} language={language} />
+  ) : (
+    <PersonaSignIn {...rest} session={session} base={base} focus={focus} language={language} />
+  )
 }
 
 /**
@@ -49,12 +57,15 @@ export function SignIn({ session, base = '', focus = false, ...rest }: SignInPro
  * because it has no session of its own, and says so. The token goes into
  * the client's closure and nowhere else (0029): `token: () => held` is asked
  * on every request, and the field is emptied once the menu has answered.
+ * So is the language the page speaks (0242), as the person's browser has
+ * it: `de-CH` finds a form's Swiss names, then its German ones, where `de`
+ * would pass over the Swiss.
  * A refusal is the server's sentence, in its own words.
  *
  * `focus` takes the keyboard to the token when the question comes back after
  * Sign out, whose button went with the workspace it was on.
  */
-function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<Omit<SignInProps, 'session'>>): ReactElement {
+function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base, language }: Required<Omit<SignInProps, 'session'>>): ReactElement {
   const tokenField = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (focus) tokenField.current?.focus()
@@ -71,7 +82,7 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<O
     setRefusal(null)
     onSigningIn()
     const held = token.trim()
-    const client = createDataClient({ token: () => held, fetch, base })
+    const client = createDataClient({ token: () => held, fetch, base, language: locale })
     const menu = await client.forms()
     if (menu.ok) setToken('')
     const refused = menu.ok ? await onSignedIn({ client, menu: menu.value }) : menu.message
@@ -81,16 +92,20 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<O
 
   return (
     <section className="card signin" aria-labelledby="signin-heading">
-      <h2 id="signin-heading" className="card-heading">
-        Sign in
-      </h2>
+      <div className="card-head">
+        <h2 id="signin-heading" className="card-heading">
+          {t('Sign in')}
+        </h2>
+        {language}
+      </div>
       <p className="lede">
-        In a real host the application&rsquo;s own session supplies the token, and the person never sees it. This page has no session, so paste a token your
-        host issued.
+        {t(
+          'In a real host the application’s own session supplies the token, and the person never sees it. This page has no session, so paste a token your host issued.',
+        )}
       </p>
       <form onSubmit={(event) => void submit(event)}>
         <div className="field">
-          <label htmlFor="token">Host token</label>
+          <label htmlFor="token">{t('Host token')}</label>
           <input
             ref={tokenField}
             id="token"
@@ -104,13 +119,13 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base }: Required<O
           />
         </div>
         <p className="hint" id="token-hint">
-          {TOKEN_KEPT}
+          {t(TOKEN_KEPT)}
         </p>
         <button type="submit" className="primary">
-          Sign in
+          {t('Sign in')}
         </button>
         <p role="status" className="hint">
-          {asking ? 'Asking the server for your forms…' : ''}
+          {asking ? t('Asking the server for your forms…') : ''}
         </p>
       </form>
       {refusal === null ? null : (

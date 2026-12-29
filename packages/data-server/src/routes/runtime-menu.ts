@@ -3,6 +3,7 @@ import type { FormMenu, MenuBundle, MenuForm, PolicyContext, PublishedTable } fr
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify'
 import type { ConfigurationStore } from '../config-store.js'
 import { loadPublished } from '../published.js'
+import { queriedLanguage, spoken } from './asked-language.js'
 
 /** What the menu route borrows from the runtime plane. */
 export interface MenuRouteSteps {
@@ -30,19 +31,21 @@ const STORE_UNAVAILABLE = { code: 'store-unavailable', message: 'The forms canno
  * left in a shape the check passes and the menu cannot read -- leaves that
  * form out, and the log says which and why; never a 500, which would let one
  * damaged file hide every form from everybody, and answer with what the
- * error said.
+ * error said. Its title and its group are in `language`, where one is asked
+ * for and the form has them in it (0242).
  */
 async function entry(
   store: ConfigurationStore,
   allowed: readonly string[],
   id: string,
   context: PolicyContext,
+  language: string | undefined,
   log: FastifyBaseLogger,
 ): Promise<ServedForm | undefined> {
   try {
     const loaded = await loadPublished(store, id, log)
     if (!loaded.ok) return undefined
-    const { bundle } = loaded
+    const bundle = spoken(loaded.bundle, language)
     if (!allowed.includes(bundle.connection)) {
       log.error({ form: id, connection: bundle.connection }, 'a published form names a connection the allowlist does not have, and is not served')
       return undefined
@@ -71,9 +74,11 @@ async function entry(
  * forms -- which the log says. What the menu answers from, what a form's
  * lookups are matched against (0140), and what the create and save routes
  * find a together child of a record among (0155): one reading for all of
- * them, so a bundle the menu leaves out is no child anywhere.
+ * them, so a bundle the menu leaves out is no child anywhere. Named in
+ * `language` for the two that name them to a person, and as published for
+ * the routes that write, whose refusals are as published (0242).
  */
-export async function servedForms(steps: MenuRouteSteps, request: FastifyRequest): Promise<ServedForm[] | null> {
+export async function servedForms(steps: MenuRouteSteps, request: FastifyRequest, language?: string): Promise<ServedForm[] | null> {
   let ids: string[]
   try {
     ids = await steps.store.list()
@@ -85,15 +90,15 @@ export async function servedForms(steps: MenuRouteSteps, request: FastifyRequest
   const allowed = steps.connections()
   const forms: ServedForm[] = []
   for (const id of ids) {
-    const read = await entry(steps.store, allowed, id, context, request.log)
+    const read = await entry(steps.store, allowed, id, context, language, request.log)
     if (read !== undefined) forms.push(read)
   }
   return forms
 }
 
 /** Every published form as this person's menu reads it, or `null` when the store cannot list them (`servedForms`). */
-export async function menuForms(steps: MenuRouteSteps, request: FastifyRequest): Promise<MenuForm[] | null> {
-  return (await servedForms(steps, request))?.map((served) => served.form) ?? null
+export async function menuForms(steps: MenuRouteSteps, request: FastifyRequest, language?: string): Promise<MenuForm[] | null> {
+  return (await servedForms(steps, request, language))?.map((served) => served.form) ?? null
 }
 
 /**
@@ -153,10 +158,16 @@ export function createOffered(id: string, parent: PublishedTable, served: readon
  * be a statement per form, and one database out of reach would hide forms
  * on every other. A store that cannot list its forms is a 500 that says
  * only that. The audit names the operation `form-list`, and no form.
+ *
+ * With `?language=de-CH`, the titles and the groups are in that language
+ * where a form has them in it, each as published otherwise; one that is no
+ * language tag is a 400 (0242). The order stays the ids'.
  */
 export function registerMenuRoute(app: FastifyInstance, steps: MenuRouteSteps): void {
   app.get('/v1/forms', async (request, reply) => {
-    const forms = await menuForms(steps, request)
+    const asked = queriedLanguage(request)
+    if (!asked.ok) return reply.code(400).send({ code: asked.code, message: asked.message })
+    const forms = await menuForms(steps, request, asked.language)
     if (forms === null) return reply.code(500).send(STORE_UNAVAILABLE)
     return formMenu(forms) satisfies FormMenu
   })

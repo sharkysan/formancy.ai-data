@@ -5,6 +5,7 @@ import { hearWrites } from './hear-writes.js'
 import { gridOwner } from './leave.js'
 import type { Said } from './leave.js'
 import { reachOf } from './pane-reach.js'
+import { t, tSaid } from './say.js'
 import type { Session } from './session.js'
 import { changedIn, checkedSaid, LOADING_DROPS, MAY_HAVE_GONE, refusedSaid, savedSaid, takenBackSaid, takesBack, TAKING_BACK } from './take-back.js'
 import type { Named, TakesBack } from './take-back.js'
@@ -111,7 +112,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
   const say = (said: Said, kind: LastSaveNow['kind'], offer: Offer | null = null): void =>
     tell({ ...now, said, kind, offer, n: now.n + 1, waits: waits(offer) })
   /** A record that has moved on, with the way to it as it is now where a form `loads` it. */
-  const sayLoads = (sentence: string, loads: boolean): void => say([loads ? `${sentence} ${LOADING_DROPS}` : sentence], 'refused', loads ? 'load' : null)
+  const sayLoads = (sentence: string, loads: boolean): void => say([loads ? `${sentence} ${t(LOADING_DROPS)}` : sentence], 'refused', loads ? 'load' : null)
   /** The button as it may be pressed now; nothing said anew. */
   const refresh = (): void => {
     if (now.waits !== waits(now.offer)) tell({ ...now, waits: waits(now.offer) })
@@ -172,8 +173,8 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     state = 'sending'
     lost = null
     for (const session of holding(at)) session.during(sent)
-    say([TAKING_BACK], 'pending', 'undo')
-    const outcome = await sent.catch(() => ({ ok: false as const, status: 0, code: 'not-sent', message: 'Nothing was sent.' }))
+    say(tSaid(TAKING_BACK), 'pending', 'undo')
+    const outcome = await sent.catch(() => ({ ok: false as const, status: 0, code: 'not-sent', message: t('Nothing was sent.') }))
     if (left !== mine) return
     state = 'rest'
     if (outcome.ok) {
@@ -182,7 +183,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     } else if (isUnknownWrite(outcome)) {
       state = 'lost'
       lost = outcome
-      say([MAY_HAVE_GONE], 'refused', 'check')
+      say(tSaid(MAY_HAVE_GONE), 'refused', 'check')
     } else {
       // Changed since, the lists show it, and a form that holds what it held before is offered the record as it is now.
       const stale = outcome.status === 409 && outcome.code === 'stale'
@@ -263,7 +264,7 @@ export function createLastSave({ client, sessions }: { client: DataClient; sessi
     entry: {
       owner: gridOwner('master'),
       renderer: null,
-      name: () => (held === null ? [] : [`${held.noun} `, { record: held.record }]),
+      name: () => (held === null ? [] : tSaid('{title} {record}', { title: held.noun, record: { record: held.record } })),
       // Out, it is the save of a form that holds the record, which the guard asks already.
       work: () => (state === 'lost' ? 'unknown' : state === 'sending' && held !== null && holding(held).length === 0 ? 'saving' : null),
       discard() {

@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import { completeFilterLine, parseFilterLine, printFilterLine } from '@formancy/data-client'
 import type { LineField, LineOption, LineRefusal, ListFilterTerm } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
+import { t } from './say.js'
 
 /*
  * A grid's filter as a line a person types: `status = placed and amount >
@@ -169,7 +170,7 @@ export function FilterLine({
   return (
     <div className="filter-line">
       <label htmlFor={`${idBase}-input`} id={`${idBase}-label`}>
-        Filter
+        {t('Filter')}
       </label>
       <div className="filter-line-box">
         <input
@@ -201,7 +202,7 @@ export function FilterLine({
             setOpen(false)
           }}
         />
-        <ul id={`${idBase}-options`} className="filter-options" role="listbox" aria-label="What may come next" hidden={!shown}>
+        <ul id={`${idBase}-options`} className="filter-options" role="listbox" aria-label={t('What may come next')} hidden={!shown}>
           {completion.options.map((option, index) => (
             <li
               key={`${option.label}-${option.insert}`}
@@ -221,7 +222,7 @@ export function FilterLine({
         </ul>
       </div>
       <p className="hint filter-hint" id={`${idBase}-hint`}>
-        {pending ? 'Not applied yet: Enter applies it, Esc puts back the filter.' : 'Conditions joined by and, applied with Enter.'}
+        {pending ? t('Not applied yet: Enter applies it, Esc puts back the filter.') : t('Conditions joined by and, applied with Enter.')}
       </p>
       <p role="status" id={`${idBase}-problem`} className="status filter-problem" data-kind="refused" aria-labelledby={`${idBase}-label`}>
         {refusal === null ? '' : refusal.message}

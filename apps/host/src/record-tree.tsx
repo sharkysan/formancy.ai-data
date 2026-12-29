@@ -4,6 +4,7 @@ import type { DataClient, FormRecord, PublishedForm } from '@formancy/data-clien
 import { LIST_PAGE_SIZE, recordKey } from '@formancy/data-client'
 import { recordName } from './crumbs.js'
 import type { OpenHow } from './grid-keys.js'
+import { t } from './say.js'
 import { emptyLevelLine } from './tree-lines.js'
 
 /*
@@ -82,7 +83,7 @@ export function RecordTree({
   const [roots, setRoots] = useState<Level | null>(null)
   const [nodes, setNodes] = useState<ReadonlyMap<string, Node>>(new Map())
   const [focused, setFocused] = useState<string | null>(null)
-  const [line, setLine] = useState('Loading the records with no parent.')
+  const [line, setLine] = useState(t('Loading the records with no parent.'))
   const items = useRef(new Map<string, HTMLLIElement>())
 
   const nameOf = (row: FormRecord): string => recordName(definition.form.model.fields, row.answers, field) ?? recordKey(row.record ?? '')
@@ -270,7 +271,7 @@ export function RecordTree({
             void more(parent)
           }}
         >
-          More records
+          {t('More records')}
         </li>,
       )
     }

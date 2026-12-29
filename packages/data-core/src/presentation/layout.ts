@@ -52,6 +52,20 @@ export function copyOf<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
+/** Whether a value names a generated section: the label the generator wrote, and which of the sections with that label. */
+export function isSectionAnchor(value: unknown): value is SectionAnchor {
+  return (
+    isRecord(value) &&
+    hasKeys(value, ['label', 'occurrence']) &&
+    typeof value['label'] === 'string' &&
+    Number.isSafeInteger(value['occurrence']) &&
+    (value['occurrence'] as number) >= 0
+  )
+}
+
+/** What a value that is no section anchor must be. */
+export const SECTION_ANCHOR = 'must be { label, occurrence } with a whole occurrence of at least 0'
+
 /** How a person reads a section anchor in a message. */
 export function describeSection(anchor: SectionAnchor): string {
   return anchor.occurrence === 0 ? `"${anchor.label}"` : `"${anchor.label}" (occurrence ${String(anchor.occurrence)})`

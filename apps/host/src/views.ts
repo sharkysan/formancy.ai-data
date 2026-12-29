@@ -49,6 +49,9 @@ export function viewFiltering(views: readonly ListView[], filter: readonly ListF
   return filter.length === 0 ? null : (views.find((view) => sameFilter(view.filter, filter)) ?? null)
 }
 
+/** The name a view is kept by (0151): the one it is published under, which is the same whichever language it is shown in (0242). */
+export const keptName = (view: ListView): string => view.published ?? view.name
+
 /** The view a grid opens on: the one the server offered as the default, or null for every record. */
 export function openingView(views: readonly ListView[]): ListView | null {
   return views.find((view) => view.default === true) ?? null

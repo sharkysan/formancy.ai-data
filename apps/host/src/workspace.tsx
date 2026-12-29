@@ -12,6 +12,8 @@ import { FormOpening } from './form-opening.js'
 import { FormView } from './form-view.js'
 import { FormsNav, PAGE_CHOICE } from './forms-nav.js'
 import { GuardContext, useGuard } from './guard.js'
+import { LANGUAGE_CHOICE } from './language-choice.js'
+import type { Language } from './language.js'
 import { arrival, usualLayout } from './layout.js'
 import type { Layout, Place, View } from './layout.js'
 import { FrameContext, usePage } from './page.js'
@@ -53,6 +55,9 @@ export function Workspace({
   onSignOut,
   page: otherwise = 'classic',
   start = [],
+  languages = [],
+  onLanguage = () => undefined,
+  turned: again = false,
 }: {
   signedIn: SignedIn
   onSignOut: () => void
@@ -60,6 +65,11 @@ export function Workspace({
   page?: Page
   /** The forms a person who has opened none yet arrives on, the first they may read (0234): the deployment's. */
   start?: readonly string[]
+  /** The languages the page is offered in (0241): none to choose where it is given none. */
+  languages?: readonly Language[]
+  onLanguage?: (chosen: Language) => void
+  /** Drawn anew in another language: the keyboard goes back to the choice of it. */
+  turned?: boolean
 }): ReactElement {
   const { client, menu } = signedIn
   const guard = useGuard()
@@ -159,16 +169,18 @@ export function Workspace({
   )
 
   // Arriving: the form to open (0234) with the keyboard on its title, as
-  // when it is chosen, or the keyboard on the list of forms; and the entry
+  // when it is chosen, or the keyboard on the list of forms, or, drawn anew in
+  // another language, on the choice of it; and the entry
   // the page arrived on marked as its own -- an address it does not read
   // written over. Leaving: a form still asked for is nobody's, neither to
   // draw nor to come back to.
   useEffect(() => {
-    if (first.form !== null) {
-      formHeading.current?.focus()
-      void openForm(first.form, { focus: 'arriving', push: false })
-    } else {
-      formsHeading.current?.focus()
+    const choice = again ? document.getElementById(LANGUAGE_CHOICE) : null
+    choice?.focus()
+    // On a phone it is folded away with the forms.
+    if (choice === null || document.activeElement !== choice) (first.form === null ? formsHeading : formHeading).current?.focus()
+    if (first.form !== null) void openForm(first.form, { focus: again ? false : 'arriving', push: false })
+    else {
       write(placeRef.current, false)
     }
     return () => {
@@ -236,6 +248,14 @@ export function Workspace({
 
   const signOut = (): void => guard.ask({ kind: 'sign-out' }, onSignOut, () => signOutRef.current?.focus())
 
+  /** Another language draws the workspace anew, so a form that holds work is asked about first. */
+  const speak = (chosen: Language): void =>
+    guard.ask(
+      { kind: 'language' },
+      () => onLanguage(chosen),
+      () => document.getElementById(LANGUAGE_CHOICE)?.focus(),
+    )
+
   const forms = (
     <FormsNav
       menu={menu}
@@ -255,6 +275,8 @@ export function Workspace({
       onSearch={setSearch}
       onChoose={choose}
       onSignOut={signOut}
+      languages={languages}
+      onLanguage={speak}
     />
   )
   // No form to open (0234): the forms are what there is to do, so they are the page, which is the same whichever page a form will be drawn on.

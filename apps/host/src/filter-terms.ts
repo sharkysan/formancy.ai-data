@@ -1,6 +1,8 @@
 import type { FilterDays, FilterInput, FilterableField, LineField, ListFilterTerm, PublishedForm, StateMoves } from '@formancy/data-client'
 import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { Known } from './known-records.js'
+import { either, t } from './say.js'
+import type { Text } from './say.js'
 
 /*
  * What a grid's filter offers and says (0104), as data: the fields a list
@@ -15,12 +17,6 @@ import type { Known } from './known-records.js'
  * checked or respelled here: whether it is one the column can hold is the
  * server's to say (`not-filterable`), in its own sentence.
  */
-
-/** What a chip says of an operator with no value. */
-const NO_VALUE_WORDS: Readonly<Record<'null' | 'not-null', string>> = {
-  null: 'has no value',
-  'not-null': 'has a value',
-}
 
 /** A field the filter offers: the server's offer, the field's label in the form, the values its select in the form is chosen from -- an enum's, a check's list -- and a lookup's records the grid has heard of (0135). */
 export interface PanelField extends FilterableField {
@@ -131,21 +127,33 @@ export function viewName(filter: readonly ListFilterTerm[], fields: readonly Pan
 
 /** A value as a condition's sentence quotes it: text in quotes, a boolean as yes or no, anything else as typed. */
 function quoted(value: string, input: FilterInput | null): string {
-  if (input === 'boolean') return value === 'true' ? 'yes' : value === 'false' ? 'no' : value
-  return input === 'text' || input === 'uuid' ? `“${value}”` : value
-}
-
-/** One bound of a range, worded for what it bounds -- a day, or a number -- and for whether it leaves out its own value (0130). */
-function bound(side: 'from' | 'to', input: FilterInput | null, exclusive: boolean): string {
-  if (input === 'date') return side === 'from' ? (exclusive ? 'after' : 'on or after') : exclusive ? 'before' : 'on or before'
-  return side === 'from' ? (exclusive ? 'over' : 'at least') : exclusive ? 'under' : 'at most'
+  if (input === 'boolean') return value === 'true' ? t('yes') : value === 'false' ? t('no') : value
+  return input === 'text' || input === 'uuid' ? t('“{value}”', { value }) : value
 }
 
 /** What a time's range is whole days on, said after it: the one place a condition is shown in words (0104). */
-const DAYS: Readonly<Record<FilterDays, string>> = { utc: ', whole days in UTC', wall: ', whole days as stored' }
+const DAYS = { utc: '{condition}, whole days in UTC', wall: '{condition}, whole days as stored' } as const satisfies Readonly<Record<FilterDays, Text>>
 
-/** `a`, `a or b`, `a, b or c`: what a condition of several values holds one of (0206). */
-const either = (values: readonly string[]): string => (values.length < 2 ? (values[0] ?? '') : `${values.slice(0, -1).join(', ')} or ${values.at(-1) ?? ''}`)
+/** A range as a sentence, worded for what it bounds -- a day, or a number -- and for whether each bound leaves out its own value (0130). */
+function rangeSaid(label: string, { from, to, exclusive }: Extract<ListFilterTerm, { op: 'range' }>, input: FilterInput | null): string {
+  const day = input === 'date'
+  const after = exclusive === 'from' || exclusive === 'both'
+  const before = exclusive === 'to' || exclusive === 'both'
+  if (from !== null && to !== null) {
+    const by = { label, from, to }
+    if (after && before) return t(day ? '{label} is after {from} and before {to}' : '{label} is over {from} and under {to}', by)
+    if (after) return t(day ? '{label} is after {from} and on or before {to}' : '{label} is over {from} and at most {to}', by)
+    if (before) return t(day ? '{label} is on or after {from} and before {to}' : '{label} is at least {from} and under {to}', by)
+    return t('{label} is between {from} and {to}', by)
+  }
+  if (from !== null) {
+    if (day) return t(after ? '{label} is after {from}' : '{label} is on or after {from}', { label, from })
+    return t(after ? '{label} is over {from}' : '{label} is at least {from}', { label, from })
+  }
+  const by = { label, to: to ?? '' }
+  if (day) return t(before ? '{label} is before {to}' : '{label} is on or before {to}', by)
+  return t(before ? '{label} is under {to}' : '{label} is at most {to}', by)
+}
 
 /** A condition as a sentence, by its field's label: what a chip says and its Remove names. */
 export function summaryOf(term: ListFilterTerm, field: (Pick<PanelField, 'label' | 'input' | 'records'> & { days?: FilterDays | null }) | undefined): string {
@@ -153,26 +161,21 @@ export function summaryOf(term: ListFilterTerm, field: (Pick<PanelField, 'label'
   const input = field?.input ?? null
   // A lookup's record by the label the grid heard for it, or its key where it heard none (0135, 0218).
   const said = (value: string): string =>
-    input === 'lookup' ? `“${field?.records?.find((record) => record.value === value)?.label ?? recordKey(value)}”` : quoted(value, input)
+    input === 'lookup' ? t('“{value}”', { value: field?.records?.find((record) => record.value === value)?.label ?? recordKey(value) }) : quoted(value, input)
   switch (term.op) {
     case 'equals':
-      return `${label} is ${said(term.value)}`
+      return t('{label} is {value}', { label, value: said(term.value) })
     case 'any-of':
-      return `${label} is ${either(term.values.map(said))}`
+      return t('{label} is {value}', { label, value: either(term.values.map(said)) })
     case 'range': {
-      const days = field?.days === undefined || field.days === null ? '' : DAYS[field.days]
-      if (term.from !== null && term.to !== null && term.exclusive === undefined) return `${label} is between ${term.from} and ${term.to}${days}`
-      const leaves = (side: 'from' | 'to'): boolean => term.exclusive === side || term.exclusive === 'both'
-      const bounds = [
-        ...(term.from === null ? [] : [`${bound('from', input, leaves('from'))} ${term.from}`]),
-        ...(term.to === null ? [] : [`${bound('to', input, leaves('to'))} ${term.to}`]),
-      ]
-      return `${label} is ${bounds.join(' and ')}${days}`
+      const condition = rangeSaid(label, term, input)
+      return field?.days === undefined || field.days === null ? condition : t(DAYS[field.days], { condition })
     }
     case 'contains':
-      return `${label} contains ${quoted(term.text, 'text')}`
+      return t('{label} contains “{text}”', { label, text: term.text })
     case 'null':
+      return t('{label} has no value', { label })
     case 'not-null':
-      return `${label} ${NO_VALUE_WORDS[term.op]}`
+      return t('{label} has a value', { label })
   }
 }

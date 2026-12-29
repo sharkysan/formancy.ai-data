@@ -2,6 +2,7 @@ import { optionsStatus } from '@formancy/core/words'
 import type { FormText } from '@formancy/core/words'
 import type { RemoteCompleteness, RemoteOption } from '@formancy/spec'
 import type { EditKey } from './cell-editors.js'
+import { t } from './say.js'
 
 /*
  * A lookup edited in its cell of the Records grid (0181), decided once
@@ -124,10 +125,10 @@ export function statusOf(
 }
 
 /** What the grid's line says of text that names no option, left in the cell: the answer kept, in the form's words for it. */
-export const refusedSaid = (label: string, text: FormText): string => `${label} keeps its answer. ${text('error.option')}`
+export const refusedSaid = (label: string, text: FormText): string => `${t('{field} keeps its answer.', { field: label })} ${text('error.option')}`
 
 /** What the grid's line says of a search that could not be answered -- refused, past its deadline, or lost on the way: the form's words. */
-export const failedSaid = (label: string, text: FormText): string => `${label}: ${text('options.failed')}`
+export const failedSaid = (label: string, text: FormText): string => t('{field}: {said}', { field: label, said: text('options.failed') })
 
 /**
  * Which side of its cell the list hangs on, and how tall it may be: below

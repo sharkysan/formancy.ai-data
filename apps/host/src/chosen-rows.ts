@@ -1,9 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { recordKey } from '@formancy/data-client'
 import type { GridRow } from './grid-datasource.js'
-import { listed } from './grid-datasource.js'
-import { counted } from './running.js'
 import type { RunRecord } from './running.js'
+import { listed, t, tCount } from './say.js'
 import type { SessionState } from './session.js'
 
 /*
@@ -84,10 +83,17 @@ export interface ChosenRows {
 export const NONE_CHOSEN = 'Nothing chosen.'
 
 /** "3 chosen." */
-export const chosenText = (n: number): string => (n === 0 ? NONE_CHOSEN : `${String(n)} chosen.`)
+export const chosenText = (n: number): string => (n === 0 ? t(NONE_CHOSEN) : t('{n} chosen.', { n }))
 
 /** What the line says when a page of another list, or another page, cleared a choice: a choice is of the page shown (0166). */
-export const clearedText = (n: number): string => `The choice of ${counted(n)} was cleared: a choice is of the page shown. ${NONE_CHOSEN}`
+export function clearedText(n: number): string {
+  const cleared = tCount(
+    n,
+    'The choice of {n} record was cleared: a choice is of the page shown.',
+    'The choice of {n} records was cleared: a choice is of the page shown.',
+  )
+  return `${cleared} ${t(NONE_CHOSEN)}`
+}
 
 /** A row that can be chosen: one a run could address, by its token at a version. */
 const addressable = (row: GridRow): row is GridRow & { record: string; version: string } => row.record !== null && row.version !== null
@@ -97,8 +103,8 @@ export function createChosenRows(noun: string): ChosenRows {
   /** The page the choice is of, and its rows as drawn last, each version as last heard. */
   let shown: { list: ListIdentity; start: number; rows: Array<{ record: string; version: string; answers: GridRow['answers'] }> } | null = null
   let chosen = new Set<string>()
-  let state: ChoiceNow = { chosen, said: NONE_CHOSEN, count: 0, marks: new Map() }
-  const name = (token: string): string => `${noun} ${recordKey(token)}`
+  let state: ChoiceNow = { chosen, said: t(NONE_CHOSEN), count: 0, marks: new Map() }
+  const name = (token: string): string => t('{title} {record}', { title: noun, record: recordKey(token) })
 
   /** The choice changed: every change but a request's answer drops the marks, which say why the records it left were not done. */
   function set(next: Set<string>, said = chosenText(next.size), marks: ReadonlyMap<string, string> = new Map()): void {
@@ -127,7 +133,10 @@ export function createChosenRows(noun: string): ChosenRows {
       const gone = [...chosen].filter((token) => !on.has(token))
       if (gone.length === 0) return
       const kept = new Set([...chosen].filter((token) => on.has(token)))
-      set(kept, `${listed(gone.map(name))} ${gone.length === 1 ? 'is' : 'are'} no longer on this page, so not chosen. ${chosenText(kept.size)}`)
+      const left = tCount(gone.length, '{records} is no longer on this page, so not chosen.', '{records} are no longer on this page, so not chosen.', {
+        records: listed(gone.map(name)),
+      })
+      set(kept, `${left} ${chosenText(kept.size)}`)
     },
     heard(record, version) {
       const row = shown?.rows.find((each) => each.record === record)

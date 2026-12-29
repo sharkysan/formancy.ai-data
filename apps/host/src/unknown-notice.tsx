@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactElement, RefObject } from 'react'
 import { recordKey } from '@formancy/data-client'
 import type { FormRecord, Reconciliation } from '@formancy/data-client'
+import { t } from './say.js'
 import type { Session } from './session.js'
 import { NoticeHeading } from './words.js'
 
@@ -13,25 +14,29 @@ export const ALLOWED = 'Press Save to enter it again.'
  * to load when there is one. `origin` is where the save's answer was lost.
  */
 export function verdict(found: Reconciliation, origin: 'database' | 'transport' | undefined): { text: string; current?: FormRecord } {
-  if (!found.ok) return { text: `It could not be checked: ${found.message} Whether the save was stored is still unknown.` }
+  if (!found.ok) return { text: t('It could not be checked: {why} Whether the save was stored is still unknown.', { why: found.message }) }
   switch (found.state) {
     case 'unchanged':
-      return { text: 'Not in the record yet. Saving again is safe: press Save; it is stored at most once.' }
+      return { text: t('Not in the record yet. Saving again is safe: press Save; it is stored at most once.') }
     case 'changed':
-      return { text: 'The record has changed since it was read, by this save or by someone else.', current: found.current }
+      return { text: t('The record has changed since it was read, by this save or by someone else.'), current: found.current }
     case 'present':
       return {
-        text: `A record with this key is stored, record ${recordKey(String(found.current.record))}. Load it to see whether it holds what was entered here.`,
+        text: t('A record with this key is stored, record {record}. Load it to see whether it holds what was entered here.', {
+          record: recordKey(String(found.current.record)),
+        }),
         current: found.current,
       }
     case 'absent':
-      return { text: 'This form cannot find a record with its key. Saving it again is safe: the key stops a second copy.' }
+      return { text: t('This form cannot find a record with its key. Saving it again is safe: the key stops a second copy.') }
     case 'unverifiable':
       return {
         text:
           origin === 'transport'
-            ? 'This form cannot tell: the answer was lost before the server could say which record it made. Check by your own means; entering it again may store it twice.'
-            : 'This form cannot tell: the database numbers new records. Check by your own means; entering it again may store it twice.',
+            ? t(
+                'This form cannot tell: the answer was lost before the server could say which record it made. Check by your own means; entering it again may store it twice.',
+              )
+            : t('This form cannot tell: the database numbers new records. Check by your own means; entering it again may store it twice.'),
       }
   }
 }
@@ -93,19 +98,19 @@ export function UnknownNotice({
   return (
     <div role="region" aria-labelledby={label} tabIndex={-1} ref={noticeRef} className="notice" data-kind="unknown">
       <NoticeHeading level={noticeLevel} id={noticeId}>
-        It may have been saved
+        {t('It may have been saved')}
       </NoticeHeading>
       <p className="notice-text">{message}</p>
       <p role="status" className="notice-text">
-        {allowed ? ALLOWED : (found?.text ?? '')}
+        {allowed ? t(ALLOWED) : (found?.text ?? '')}
       </p>
       <div className="notice-actions">
         <button type="button" className="button" onClick={() => void check()}>
-          Check whether it was saved
+          {t('Check whether it was saved')}
         </button>
         {current === undefined ? null : (
           <button type="button" className="button" onClick={() => onLoad(current)}>
-            Load the saved record
+            {t('Load the saved record')}
           </button>
         )}
         {found?.unverifiable === true && !allowed && !confirming ? (
@@ -118,14 +123,14 @@ export function UnknownNotice({
               focusOn('allow')
             }}
           >
-            Enter it again anyway
+            {t('Enter it again anyway')}
           </button>
         ) : null}
       </div>
       {confirming ? (
         <div role="group" aria-labelledby={`${noticeId}-confirm`} className="notice-actions">
           <p id={`${noticeId}-confirm`} className="notice-text">
-            Only if you have checked that it is not stored: entering it again may store it twice.
+            {t('Only if you have checked that it is not stored: entering it again may store it twice.')}
           </p>
           <button
             type="button"
@@ -138,7 +143,7 @@ export function UnknownNotice({
               focusOn('notice')
             }}
           >
-            Allow saving it again
+            {t('Allow saving it again')}
           </button>
           <button
             type="button"
@@ -148,7 +153,7 @@ export function UnknownNotice({
               focusOn('again')
             }}
           >
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       ) : null}

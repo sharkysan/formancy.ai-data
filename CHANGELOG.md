@@ -20,6 +20,16 @@ which are kept unchanged under a heading of their own below it (0171).
   10,000, and `list` takes `skip`. An adapter of your own
   adds `count`, the audit has an operation `count`, and behind a Cloudflare Tunnel
   `tunnel-config` is run again.
+- **The host page speaks German**
+  ([0241](docs/decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)):
+  in the language a person chose, else their browser's, else English, with a choice beside who
+  is signed in and on the sign-in page. The server's refusals stay in English. `Host` takes
+  `languages`; the live demo offers English alone for now.
+- **A form's words in further languages**
+  ([0242](docs/decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)):
+  a presentation holds them as `translations`; `language` on the menu, a form and an export asks
+  for them, as the client's option does, and the host page asks in its own. The studio carries
+  them and has no step to type them in yet. Upgrade the server before the host page.
 
 ### Changed
 

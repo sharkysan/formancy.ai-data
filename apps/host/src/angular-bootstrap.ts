@@ -10,6 +10,7 @@ import { HOST_OFFER } from './angular-offer.js'
 import { HOST_SAVE } from './angular-save.js'
 import { HOST_STEP } from './angular-step.js'
 import type { LookupOffer } from './lookup-opens.js'
+import { t } from './say.js'
 import type { StepPlace } from './state-step.js'
 
 /**
@@ -38,7 +39,7 @@ export async function mountAngularForm(
   sources: OptionsSources,
   save: (outcome: SubmitOutcome) => void,
   offer: LookupOffer | null,
-  label = 'Save',
+  label = t('Save'),
   step: StepPlace | null = null,
 ): Promise<() => void> {
   const root = document.createElement('formancy-data-host-form')

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactElement, RefObject } from 'react'
 import { clampSplit, lineLimits, stepShare } from './prefs.js'
 import type { Axis, Limits, Shares } from './prefs.js'
+import { t } from './say.js'
 
 /** A rem in pixels, as the document has it now. */
 const rem = (): number => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
@@ -144,7 +145,11 @@ export function Split({
       aria-valuenow={value}
       aria-valuemin={limits.min}
       aria-valuemax={limits.max}
-      aria-valuetext={axis === 'width' ? `Records ${String(value)}%, the record ${String(100 - value)}%` : `Records ${String(value)}% of the window's height`}
+      aria-valuetext={
+        axis === 'width'
+          ? t('Records {records}%, the record {record}%', { records: value, record: 100 - value })
+          : t("Records {records}% of the window's height", { records: value })
+      }
       tabIndex={0}
       className={axis === 'width' ? 'split' : 'stack-line'}
       onKeyDown={(event) => {

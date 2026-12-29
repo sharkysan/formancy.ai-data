@@ -6,8 +6,9 @@ import type { ChosenFlow } from './chosen-flow.js'
 import { frameOf, heading, lines, notSent, readRefusedText, saysDone, stillOpenText, summary, wordsOf } from './chosen-request.js'
 import type { ChosenRequest } from './chosen-request.js'
 import { SAVE_OUT } from './deletion.js'
-import { RENDERER_NAMES, WORK } from './leave.js'
+import { heldSaid } from './leave.js'
 import type { PaneWork } from './leave.js'
+import { t } from './say.js'
 import { ServerDid } from './server-did.js'
 import { DECLINED_BY, RegionHeading, Words } from './words.js'
 
@@ -62,8 +63,7 @@ function Discards({ discards, id }: { discards: readonly PaneWork[]; id: string 
     <ul id={id} className="notice-list">
       {discards.map((pane) => (
         <li key={`${pane.owner} ${String(pane.renderer)}`}>
-          <Words said={pane.name} />
-          {pane.renderer === null ? '' : `, ${RENDERER_NAMES[pane.renderer]}`}: {pane.work === null ? '' : WORK[pane.work]}
+          <Words said={heldSaid(pane)} />
         </li>
       ))}
     </ul>
@@ -132,15 +132,15 @@ function ChosenConfirm({ flow, idBase }: { flow: ChosenFlow; idBase: string }): 
       </RegionHeading>
       <div id={`${idBase}-lead`}>
         <Lead flow={flow} now={now} />
-        {discards.length === 0 ? null : <p className="notice-text">{deletes ? DISCARDED_WITH_THEM : READ_AGAIN_CHANGED}</p>}
+        {discards.length === 0 ? null : <p className="notice-text">{deletes ? t(DISCARDED_WITH_THEM) : t(READ_AGAIN_CHANGED)}</p>}
       </div>
       {discards.length === 0 ? null : <Discards discards={discards} id={`${idBase}-list`} />}
       <p role="status" id={`${idBase}-status`} className="notice-text pending">
-        {sending ? wordsOf(now.kind).sending : waits ? SAVE_OUT : ''}
+        {sending ? t(wordsOf(now.kind).sending) : waits ? t(SAVE_OUT) : ''}
       </p>
       <div className="notice-actions delete-actions">
         <button type="button" className="button" aria-disabled={busy} onClick={() => (sending ? undefined : flow.keep())}>
-          Keep them
+          {deletes ? t('Keep them') : t('Keep them|and change none')}
         </button>
         <button
           type="button"
@@ -149,7 +149,7 @@ function ChosenConfirm({ flow, idBase }: { flow: ChosenFlow; idBase: string }): 
           aria-describedby={waits ? `${idBase}-status` : undefined}
           onClick={() => (sending ? undefined : flow.confirm())}
         >
-          {deletes ? 'Delete them' : 'Change them'}
+          {deletes ? t('Delete them') : t('Change them')}
         </button>
       </div>
     </div>
@@ -169,7 +169,7 @@ const regionOf = (flow: ChosenFlow, idBase: string) => ({ role: 'region', 'aria-
 function Close({ flow }: { flow: ChosenFlow }): ReactElement {
   return (
     <button type="button" className="button" onClick={flow.close}>
-      Close
+      {t('Close')}
     </button>
   )
 }
@@ -177,22 +177,26 @@ function Close({ flow }: { flow: ChosenFlow }): ReactElement {
 /** The request refused whole, in the server's words: nothing done to any record. */
 function ChosenRefused({ flow, now, idBase }: Answered<'refused'>): ReactElement {
   const said = wordsOf(now.kind)
-  const described = now.declined ? `${idBase}-message ${idBase}-declined ${idBase}-none` : `${idBase}-message ${idBase}-none`
   return (
-    <div {...regionOf(flow, idBase)} className="notice" data-kind="refused" aria-describedby={described}>
+    <div
+      {...regionOf(flow, idBase)}
+      className="notice"
+      data-kind="refused"
+      aria-describedby={now.declined ? `${idBase}-message ${idBase}-declined ${idBase}-none` : `${idBase}-message ${idBase}-none`}
+    >
       <RegionHeading level={4} id={`${idBase}-heading`}>
-        {said.refused}
+        {t(said.refused)}
       </RegionHeading>
       <p id={`${idBase}-message`} className="notice-text">
         {now.message}
       </p>
       {now.declined ? (
         <p id={`${idBase}-declined`} className="notice-text">
-          {DECLINED_BY}
+          {t(DECLINED_BY)}
         </p>
       ) : null}
       <p id={`${idBase}-none`} className="notice-text">
-        {said.none}
+        {t(said.none)}
       </p>
       <div className="notice-actions">
         <Close flow={flow} />
@@ -250,12 +254,12 @@ function ChosenAnswered({ flow, now, idBase }: Answered<'answered'>): ReactEleme
       <div className="notice-actions">
         {open === null ? null : (
           <button type="button" className="button" onClick={flow.closeRecord}>
-            Close the record
+            {t('Close the record')}
           </button>
         )}
         {frame === 'unknown' ? (
           <button type="button" className="button" aria-disabled={now.checking ? 'true' : undefined} onClick={flow.check}>
-            Check them
+            {t('Check them')}
           </button>
         ) : (
           <Close flow={flow} />

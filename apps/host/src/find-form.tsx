@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { KeyboardEvent, ReactElement, RefObject } from 'react'
 import type { FormMenuEntry } from '@formancy/data-client'
 import { matchSaying } from './form-list.js'
+import { t } from './say.js'
 
 /** Whether an input method is composing a word, whose Enter and Esc are its own; 229 is what Safari reports for the last key of one. */
 export const composing = (event: KeyboardEvent): boolean => event.nativeEvent.isComposing || event.keyCode === 229
@@ -54,7 +55,7 @@ export function FindForm({
 
   return (
     <div className="forms-find">
-      <label htmlFor={`${id}-find`}>Find a form</label>
+      <label htmlFor={`${id}-find`}>{t('Find a form')}</label>
       <input
         id={`${id}-find`}
         type="text"
@@ -78,7 +79,7 @@ export function FindForm({
             box.current?.focus()
           }}
         >
-          Clear the search
+          {t('Clear the search')}
         </button>
       ) : null}
     </div>

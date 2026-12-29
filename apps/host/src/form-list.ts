@@ -1,4 +1,6 @@
 import type { FormMenu, FormMenuEntry, LookupOpen } from '@formancy/data-client'
+import { locale } from './language.js'
+import { t } from './say.js'
 
 /*
  * What the host's list of forms shows (0144): the forms of the menu under
@@ -30,15 +32,15 @@ export interface FormList {
 }
 
 /**
- * Headings compared as English words, as the page's language is: the
- * alphabet's order whatever the case, a letter with a mark beside the
- * letter, and a number by its value, "Region 2" before "Region 10".
+ * Headings compared as words of the page's language: the alphabet's order
+ * whatever the case, a letter with a mark beside the letter, and a number
+ * by its value, "Region 2" before "Region 10".
  */
-const WORDS = new Intl.Collator('en', { numeric: true })
+const words = (): Intl.Collator => new Intl.Collator(locale(), { numeric: true })
 
 /** `left` and `right` as words, and two the words call equal -- "Sales" and "sales", two groups (0143) -- by their codepoints. */
-function byHeading(left: string, right: string): number {
-  return WORDS.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0)
+function byHeading(by: Intl.Collator, left: string, right: string): number {
+  return by.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0)
 }
 
 /** Letters as a search compares them: composed, so a keyboard's u and a combining mark is ü, and in lower case. Marks are kept. */
@@ -56,12 +58,13 @@ function folded(text: string): string {
  */
 export function formList(forms: readonly FormMenuEntry[], search: string): FormList {
   const wanted = folded(search.trim())
+  const by = words()
   const all = new Map<string, FormMenuEntry[]>()
-  for (const form of [...forms].sort((left, right) => WORDS.compare(left.title, right.title) || byHeading(left.id, right.id))) {
+  for (const form of [...forms].sort((left, right) => by.compare(left.title, right.title) || byHeading(by, left.id, right.id))) {
     const heading = form.group ?? NO_GROUP
     all.set(heading, [...(all.get(heading) ?? []), form])
   }
-  const headings = [...all.keys()].sort((left, right) => (left === NO_GROUP ? 1 : right === NO_GROUP ? -1 : byHeading(left, right)))
+  const headings = [...all.keys()].sort((left, right) => (left === NO_GROUP ? 1 : right === NO_GROUP ? -1 : byHeading(by, left, right)))
   const groups = headings
     .map((heading) => ({ heading, forms: (all.get(heading) ?? []).filter((form) => folded(form.title).includes(wanted) || folded(form.id).includes(wanted)) }))
     .filter((group) => group.forms.length > 0)
@@ -79,9 +82,9 @@ export function formList(forms: readonly FormMenuEntry[], search: string): FormL
 export function matchSaying(search: string, matched: number, total: number): string {
   const typed = search.trim()
   if (typed === '') return ''
-  if (matched === 0) return `No form’s title or id holds “${typed}”.`
-  if (matched === 1) return `1 of ${String(total)} forms matches. Enter opens it.`
-  return `${String(matched)} of ${String(total)} forms match.`
+  if (matched === 0) return t('No form’s title or id holds “{typed}”.', { typed })
+  if (matched === 1) return t('1 of {total} forms matches. Enter opens it.', { total })
+  return t('{matched} of {total} forms match.', { matched, total })
 }
 
 /** A form linked to the open one: where its fields lead, where rows refer to its records, or both. */
@@ -122,5 +125,6 @@ export function linkedForms(menu: FormMenu, open: FormMenuEntry, opens: readonly
  * "rightwards arrow", or not at all.
  */
 export function linkWords({ fields, rows }: { fields: boolean; rows: boolean }, title: string): string {
-  return [...(fields ? [`where ${title}’s fields lead`] : []), ...(rows ? [`rows that refer to ${title}`] : [])].join(', and ')
+  if (fields && rows) return t('where {title}’s fields lead, and rows that refer to {title}', { title })
+  return fields ? t('where {title}’s fields lead', { title }) : rows ? t('rows that refer to {title}', { title }) : ''
 }

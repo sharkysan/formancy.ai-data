@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { arrange, moveChoice, showChoice } from './columns.js'
 import type { ArrangedColumn, ColumnChoice } from './columns.js'
 import type { GridColumn } from './grid-datasource.js'
+import { t } from './say.js'
 import { stepWidth, widthSaid } from './widths.js'
 import type { Measured, WidthChange } from './widths.js'
 
@@ -127,7 +128,7 @@ export function ColumnsPanel({
         <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
           <path d={open ? 'M2 4l4 4 4-4' : 'M4 2l4 4-4 4'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Columns
+        {t('Columns')}
       </button>
       <div id={`${idBase}-tool`} className="columns-tool" hidden={!open}>
         <div className="columns-box">
@@ -141,7 +142,7 @@ export function ColumnsPanel({
                     type="checkbox"
                     id={id}
                     checked={column.shown}
-                    aria-label={`Show ${column.label}`}
+                    aria-label={t('Show {column}', { column: column.label })}
                     aria-disabled={last ? 'true' : undefined}
                     aria-describedby={last ? onlyId : undefined}
                     onChange={(event) => change(showChoice(current, column.key, event.target.checked))}
@@ -150,38 +151,48 @@ export function ColumnsPanel({
                   <button
                     type="button"
                     className="button"
-                    aria-label={`Move ${column.label} up`}
+                    aria-label={t('Move {column} up', { column: column.label })}
                     aria-disabled={index === 0 ? 'true' : undefined}
                     onClick={() => change(moveChoice(current, column.key, -1))}
                   >
-                    Up
+                    {t('Up')}
                   </button>
                   <button
                     type="button"
                     className="button"
-                    aria-label={`Move ${column.label} down`}
+                    aria-label={t('Move {column} down', { column: column.label })}
                     aria-disabled={index === arranged.length - 1 ? 'true' : undefined}
                     onClick={() => change(moveChoice(current, column.key, 1))}
                   >
-                    Down
+                    {t('Down')}
                   </button>
                   <span className="columns-width">
-                    <button type="button" className="button columns-step" aria-label={`Make ${column.label} narrower`} onClick={() => step(column, -1)}>
+                    <button
+                      type="button"
+                      className="button columns-step"
+                      aria-label={t('Make {column} narrower', { column: column.label })}
+                      onClick={() => step(column, -1)}
+                    >
                       <Sign path={MINUS} />
                     </button>
-                    <button type="button" className="button columns-step" aria-label={`Make ${column.label} wider`} onClick={() => step(column, 1)}>
+                    <button
+                      type="button"
+                      className="button columns-step"
+                      aria-label={t('Make {column} wider', { column: column.label })}
+                      onClick={() => step(column, 1)}
+                    >
                       <Sign path={PLUS} />
                     </button>
                     <button
                       type="button"
                       className="button"
-                      aria-label={`Fit ${column.label} to its content`}
+                      aria-label={t('Fit {column} to its content', { column: column.label })}
                       onClick={() => {
                         onWidths([{ field: column.key, width: null }])
                         say(widthSaid(column.label, 0, 'fitted'))
                       }}
                     >
-                      Fit
+                      {t('Fit')}
                     </button>
                   </span>
                 </li>
@@ -190,11 +201,11 @@ export function ColumnsPanel({
           </ul>
           {one ? (
             <p className="hint columns-hint" id={onlyId}>
-              One column stays shown: a row is opened through its cells.
+              {t('One column stays shown: a row is opened through its cells.')}
             </p>
           ) : null}
           <button type="button" className="button" onClick={onReset}>
-            Reset columns
+            {t('Reset columns')}
           </button>
           <p role="status" id={`${idBase}-said`} className="status columns-said" data-kind="answer" aria-labelledby={`${idBase}-toggle`}>
             {said === null ? '' : <span key={said.count}>{said.text}</span>}

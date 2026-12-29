@@ -31,7 +31,8 @@ import { columnsOf, prepare, type Prepared } from './prepare.js'
  * export's for this person, so a form whose labels repeat reads back;
  * otherwise each header by the heading of a field the person knows of, or
  * else by its key, and a header two fields answer refuses the file. A
- * caller's map stands in for the default whole.
+ * caller's map stands in for the default whole. The headings are those of
+ * one language, the file's own (`headedIn`, 0242).
  *
  * Every column not written is said, with why: no field, the database's,
  * the context's, the server's stamp, the policy's, or a lookup's label
@@ -116,6 +117,29 @@ function answering(known: readonly FieldBinding[], name: (binding: FieldBinding)
 
 const listed = (keys: readonly string[]): string => (keys.length === 1 ? (keys[0] as string) : `${keys.slice(0, -1).join(', ')} and ${keys.at(-1) as string}`)
 const counted = (count: number): string => (count === 2 ? 'two' : String(count))
+
+/**
+ * The one of `forms` a file headed `headers` is headed in (0242): the form
+ * as published, or in one of the further languages it has words in
+ * (`formInEach`), whichever heads the most of the file's columns, and the
+ * first of those that head as many. An export's header is in the language
+ * its person reads (0079), and the file goes to somebody who may read
+ * another: so a file is read by the language it is in, and nobody has to
+ * say which. Its sentences name the fields as the file does.
+ */
+export function headedIn(forms: readonly [FormSchema, ...FormSchema[]], bindings: FormBindings, headers: readonly string[]): FormSchema {
+  const heads = (form: FormSchema): number => {
+    const headings = headingsOf(form)
+    const named = new Set(
+      bindings.fields.flatMap((binding) => {
+        const heading = headings.get(binding.field) ?? binding.field
+        return binding.kind === 'lookup' ? [heading, `${heading} (key)`] : [heading]
+      }),
+    )
+    return headers.filter((header) => named.has(header)).length
+  }
+  return forms.reduce((best, form) => (heads(form) > heads(best) ? form : best), forms[0])
+}
 
 /**
  * The default map of a file headed `headers`: the export's own column by

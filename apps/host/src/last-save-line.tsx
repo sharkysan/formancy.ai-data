@@ -4,6 +4,8 @@ import type { DataClient } from '@formancy/data-client'
 import { useGuardContext, useRegistered } from './guard.js'
 import { createLastSave } from './last-save.js'
 import type { LastSave, Offer } from './last-save.js'
+import { t } from './say.js'
+import type { Text } from './say.js'
 import { ServerDid } from './server-did.js'
 import { CHECK_IT_WENT, UNDO_WAITS } from './take-back.js'
 import { useUndoKey } from './undo-key.js'
@@ -28,7 +30,7 @@ export function useListed(last: LastSave | null, formId: string, reload: () => v
 }
 
 /** What each button is called. */
-const DOES: Readonly<Record<Offer, string>> = { undo: 'Undo', check: CHECK_IT_WENT, load: 'Load the saved record' }
+const DOES = { undo: 'Undo', check: CHECK_IT_WENT, load: 'Load the saved record' } as const satisfies Readonly<Record<Offer, Text>>
 
 /**
  * The line that says what was saved last, with Undo until the next thing is
@@ -83,7 +85,7 @@ function Line({ last, framed }: { last: LastSave; framed: boolean }): ReactEleme
       data-framed={framed ? '' : undefined}
       // Said once, its place at the page's end is kept: gone between one save's words and the next's, the page would move under the pointer on Save.
       data-kept={n > 0 ? '' : undefined}
-      {...(quiet ? {} : { role: 'group', 'aria-label': 'Last save' })}
+      {...(quiet ? {} : { role: 'group', 'aria-label': t('Last save') })}
       tabIndex={-1}
       ref={line}
       onFocus={() => {
@@ -93,7 +95,7 @@ function Line({ last, framed }: { last: LastSave; framed: boolean }): ReactEleme
         held.current = false
       }}
     >
-      <p role="status" aria-label="Last save" className="status" data-kind={kind === 'refused' ? 'refused' : 'answer'}>
+      <p role="status" aria-label={t('Last save')} className="status" data-kind={kind === 'refused' ? 'refused' : 'answer'}>
         <span id={`${id}-said`}>
           {kind === 'stored' && !quiet ? (
             <ServerDid said={n}>
@@ -123,14 +125,14 @@ function Line({ last, framed }: { last: LastSave; framed: boolean }): ReactEleme
                 if (press.detail <= 1) last.press(offer)
               }}
             >
-              {DOES[offer]}
+              {t(DOES[offer])}
             </button>
           </>
         )}
       </p>
       {waits && offer === 'undo' ? (
         <span id={`${id}-waits`} hidden>
-          {UNDO_WAITS}
+          {t(UNDO_WAITS)}
         </span>
       ) : null}
     </div>

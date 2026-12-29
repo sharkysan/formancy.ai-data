@@ -208,7 +208,8 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
       { field: 'notes', op: 'contains', text: notes },
       { field: 'amount', op: 'range', from: '2', to: null },
     ]
-    const query: RecordExportQuery = { search: '', sort: [], parent: null, filter }
+    // The language the header is in is the page's (0242): jsdom's browser asks for American English.
+    const query: RecordExportQuery = { search: '', sort: [], parent: null, filter, language: 'en-US' }
     const bodies = plane.sent
       .filter((request) => request.path === `/v1/forms/${engine.formId}/records/export`)
       .map((request) => JSON.parse(request.body ?? '{}') as unknown)
@@ -372,7 +373,13 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     plane.sent.length = 0
     await user.click(exportButton('Delivery'))
     await waitFor(() => expect(exportLine('Delivery').textContent).toBe(`Made ${engine.deliveries}.csv; your browser saves it.`), ARRIVES)
-    const query: RecordExportQuery = { search: '', sort: [], parent, filter: [{ field: 'id', op: 'equals', value: String(deliveries[1]).toUpperCase() }] }
+    const query: RecordExportQuery = {
+      search: '',
+      sort: [],
+      parent,
+      filter: [{ field: 'id', op: 'equals', value: String(deliveries[1]).toUpperCase() }],
+      language: 'en-US',
+    }
     expect(
       plane.sent
         .filter((request) => request.path === `/v1/forms/${engine.deliveries}/records/export`)

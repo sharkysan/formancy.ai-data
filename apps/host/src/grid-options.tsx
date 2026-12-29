@@ -4,6 +4,7 @@ import {
   ColumnAutoSizeModule,
   CustomEditorModule,
   InfiniteRowModelModule,
+  LocaleModule,
   ModuleRegistry,
   PaginationModule,
   PinnedRowModule,
@@ -27,6 +28,7 @@ import type { KeyCallbacks } from './grid-keys.js'
 import { ROOM_GRID, roomGrid } from './grid-theme.js'
 import { funnelKey, HeaderCell } from './header-cell.js'
 import type { GridEdit } from './grid-edit-api.js'
+import { t } from './say.js'
 import { changedWidths, headerFloor, WIDEST } from './widths.js'
 import type { ColumnWidth, WidthChange } from './widths.js'
 
@@ -83,7 +85,8 @@ import type { ColumnWidth, WidthChange } from './widths.js'
  * ColumnApiModule for reading the headers' sort and showing the section's
  * on them (0105), CustomEditorModule for the open record's cells' editors (0179),
  * PinnedRowModule for the new record's row and those created under the
- * page (0180);
+ * page (0180), LocaleModule for the words of AG Grid's own a header still
+ * says (0241);
  * grid-keys.test.tsx fails on the console error AG Grid writes for an
  * option whose module is missing.
  */
@@ -98,6 +101,7 @@ export const GRID_MODULES: readonly Module[] = [
   ColumnApiModule,
   CustomEditorModule,
   PinnedRowModule,
+  LocaleModule,
 ]
 ModuleRegistry.registerModules([...GRID_MODULES])
 
@@ -312,6 +316,12 @@ export function gridOptionsFor({ labelledBy, firstColumn, on }: { labelledBy: st
     scrollbarWidth: 16,
     // Tab, what is said of a row, and what a press or a key on it asks: the keys' (grid-keys.ts).
     ...keys.grid,
+    // Heard on a header that sorts: the last of AG Grid's own words that reach a person (0241).
+    localeText: {
+      ariaSortableColumn: t('Press ENTER to sort'),
+      // Its own gaps are written `${name}`.
+      ariaSortPriority: t('Sort priority {priority} of {count}', { priority: '${priority}', count: '${count}' }),
+    },
     onGridReady: (event) => {
       event.api.setGridAriaProperty('labelledby', labelledBy)
       seed(event.api)

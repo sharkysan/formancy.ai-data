@@ -85,9 +85,12 @@ function isFilterableField(value: unknown): value is FilterableField {
  * descending, and `default` absent or `true`. A picker sends what a view
  * holds as a list request, so one it could not send is not the server's.
  * Each condition's values are the server's to check, as a person's are.
+ * `published` is absent or the name a view in another language is published
+ * under (0242).
  */
 function isListView(value: unknown): value is ListView {
   if (!isRecord(value) || typeof value['name'] !== 'string') return false
+  if (Object.hasOwn(value, 'published') && typeof value['published'] !== 'string') return false
   const { filter, sort } = value
   const isCondition = (term: unknown) =>
     isRecord(term) && typeof term['field'] === 'string' && typeof term['op'] === 'string' && Object.hasOwn(FILTER_OPERATORS, term['op'])

@@ -8,9 +8,11 @@ import { focusField, told, usePaneReach } from './pane-reach.js'
 import type { SaveFrom } from './pane-reach.js'
 import { useGuardContext } from './guard.js'
 import { LastSaveContext } from './last-save-line.js'
+import { RENDERER_NAMES } from './leave.js'
 import type { LeaveRequest } from './leave.js'
 import type { LookupOffer } from './lookup-opens.js'
 import { ReactForm } from './react-form.js'
+import { t } from './say.js'
 import { ServerDid } from './server-did.js'
 import { SAVED, SAVING } from './session.js'
 import type { SaveResult, Session, Submitted } from './session.js'
@@ -19,9 +21,6 @@ import { stepPlace, StepRegion } from './step-region.js'
 import { TAKEN_BACK } from './take-back.js'
 import { UnknownNotice } from './unknown-notice.js'
 import { DECLINED_BY, NoticeHeading } from './words.js'
-
-/** How a renderer is written for a person. */
-const NAMES = { react: 'React', angular: 'Angular' } as const
 
 /** What the notice says beside the server's sentence after a stale save: the draft is not lost. */
 export const DRAFT_KEPT = 'Your changes are still in the form.'
@@ -149,7 +148,7 @@ export function Pane({
 }): ReactElement {
   const { engine, generation } = useSyncExternalStore(session.subscribe, session.opened)
   const steady = useSteadyOffer(offer)
-  const name = NAMES[session.renderer]
+  const name = RENDERER_NAMES[session.renderer]
   const headingId = `pane-${idBase}-${session.renderer}`
   const Heading = level === 4 ? 'h4' : 'h6'
   const heading = useRef<HTMLHeadingElement>(null)
@@ -177,7 +176,7 @@ export function Pane({
   const loaded = useCallback(
     (typed: boolean) => {
       setReloaded(session.opened().generation)
-      say(typed ? DISCARDED : LOADED)
+      say(t(typed ? DISCARDED : LOADED))
       onLoaded?.()
     },
     [session, say, onLoaded],
@@ -219,7 +218,7 @@ export function Pane({
         <Heading id={headingId} className="pane-heading" tabIndex={-1} ref={heading}>
           {name}
         </Heading>
-        <p role="status" className="saved" data-kind={line.kind} data-plain={line.text === SAVED ? '' : undefined}>
+        <p role="status" className="saved" data-kind={line.kind} data-plain={line.text === t(SAVED) ? '' : undefined}>
           {line.generation !== generation ? '' : line.said === null ? line.text : <ServerDid said={line.said}>{line.text}</ServerDid>}
         </p>
       </div>
@@ -256,7 +255,7 @@ export function Pane({
             const problem = await session.keepRows()
             if (problem === null) {
               setReloaded(session.opened().generation)
-              say(discarded ? KEPT_DISCARDED : KEPT)
+              say(t(discarded ? KEPT_DISCARDED : KEPT))
             } else if (discarded) {
               // The notice went with the form discarded: the line says it.
               say(problem, 'refused')
@@ -354,7 +353,7 @@ function PaneBody({
     // About a row saved with the record (0155): its tab takes the keyboard there, and this line says nothing was saved.
     if (result?.kind === 'rows') {
       setNotice(null)
-      say(`Not saved. ${result.message}`, 'refused')
+      say(`${t('Not saved.')} ${result.message}`, 'refused')
       return
     }
     setNotice(null)
@@ -366,7 +365,7 @@ function PaneBody({
     if (result?.kind === 'invalid') {
       // From the grid the keyboard stays there, on the first invalid cell it shows (use-grid-edit.ts).
       if (from === 'form') toShow.current?.()
-      say(`Not saved. ${result.message}${result.declined === true ? ` ${DECLINED_BY}` : ''}`, 'refused')
+      say(`${t('Not saved.')} ${result.message}${result.declined === true ? ` ${t(DECLINED_BY)}` : ''}`, 'refused')
     } else say(result === null ? '' : result.message, 'answer', result?.kind === 'saved' || result?.kind === 'created')
   }
 
@@ -374,7 +373,7 @@ function PaneBody({
     // The line changes as soon as a save is sent, so the answer is heard even
     // when its words are the last save's: "Saved." twice in a row is no change
     // to a live region, and nothing would be said.
-    if (outcome.ok) say(SAVING, 'pending')
+    if (outcome.ok) say(t(SAVING), 'pending')
     const result = await session.save(outcome)
     show(result, from)
     told(session, result, from)
@@ -419,7 +418,7 @@ function PaneBody({
       },
       restored: (first: boolean) => {
         say('')
-        if (first) restoredNow.current?.({ kind: 'saved', message: TAKEN_BACK }, 'form')
+        if (first) restoredNow.current?.({ kind: 'saved', message: t(TAKEN_BACK) }, 'form')
       },
       load: () => void loadNow.current(),
     }),
@@ -455,25 +454,25 @@ function PaneBody({
       ) : notice === null ? null : (
         <div role="region" aria-labelledby={`${named} ${noticeId}`} tabIndex={-1} ref={noticeRef} className="notice" data-kind={notice.kind}>
           <NoticeHeading level={noticeLevel} id={noticeId}>
-            Not saved
+            {t('Not saved')}
           </NoticeHeading>
           <p className="notice-text">{notice.message}</p>
-          {notice.kind === 'declined' ? <p className="notice-text">{DECLINED_BY}</p> : null}
+          {notice.kind === 'declined' ? <p className="notice-text">{t(DECLINED_BY)}</p> : null}
           {notice.kind === 'stale' ? (
             <>
-              <p className="notice-text">{DRAFT_KEPT}</p>
+              <p className="notice-text">{t(DRAFT_KEPT)}</p>
               {notice.keep === true ? (
                 <div className="notice-actions">
                   <button type="button" className="button" onClick={() => void keep()}>
-                    Keep my line changes
+                    {t('Keep my line changes')}
                   </button>
                   <button type="button" className="button" onClick={() => void reload()}>
-                    Load the saved record
+                    {t('Load the saved record')}
                   </button>
                 </div>
               ) : (
                 <button type="button" className="button" onClick={() => void reload()}>
-                  Load the saved record
+                  {t('Load the saved record')}
                 </button>
               )}
             </>
@@ -482,7 +481,7 @@ function PaneBody({
       )}
       <form
         className="sheet"
-        aria-label={`${title}, ${name}`}
+        aria-label={t('{title}, {renderer}', { title, renderer: name })}
         data-formancy-theme="blueprint"
         noValidate
         onSubmit={(event) => event.preventDefault()}

@@ -11,6 +11,7 @@ import type { ChosenOptions } from './chosen-flow-state.js'
 import { ChosenRegion } from './chosen-region.js'
 import { hearForms, NONE_CHOSEN, useChosenRows } from './chosen-rows.js'
 import type { ChoiceNow, ChosenRows } from './chosen-rows.js'
+import { t } from './say.js'
 
 /*
  * What a person does with the records chosen, above the records grid
@@ -90,11 +91,11 @@ export function SelectionBar({
   const all = useRef<HTMLButtonElement>(null)
   const hint = `${idBase}-hint`
   /** What a press of a button over the choice does while nothing is chosen: says what to do first, sending nothing. */
-  const first = (): void => rows.clear(`${NONE_CHOSEN} ${CHOOSE_FIRST}`)
+  const first = (): void => rows.clear(`${t(NONE_CHOSEN)} ${t(CHOOSE_FIRST)}`)
   const waiting = { 'aria-disabled': none ? 'true' : undefined, 'aria-describedby': none ? hint : undefined } as const
   return (
     <>
-      <div className="choice-bar" role="group" aria-label="Chosen records">
+      <div className="choice-bar" role="group" aria-label={t('Chosen records')}>
         {(foot && none ? [] : flow.actions).map((action) => (
           <button
             key={action.name}
@@ -109,19 +110,19 @@ export function SelectionBar({
         ))}
         {request.changes.length > 0 && !(foot && none) ? (
           <button type="button" className="button" ref={request.changeRef} {...waiting} onClick={() => (none ? first() : request.askChange())}>
-            {CHANGE_CHOSEN}
+            {t(CHANGE_CHOSEN)}
           </button>
         ) : null}
         {request.deletes && !(foot && none) ? (
           <button type="button" className="button" ref={request.deleteRef} {...waiting} onClick={() => (none ? first() : request.askDelete())}>
-            {DELETE_CHOSEN}
+            {t(DELETE_CHOSEN)}
           </button>
         ) : null}
         <p role="status" id={`${idBase}-status`} className={foot && none ? 'unseen' : 'choice-status'}>
           <span key={now.count}>{now.said}</span>
         </p>
         <button type="button" className="button quiet" ref={all} onClick={() => rows.all()}>
-          Choose every record on this page
+          {t('Choose every record on this page')}
         </button>
         {foot && none ? null : (
           <button
@@ -131,15 +132,15 @@ export function SelectionBar({
             onClick={() => {
               // Gone with the choice it cleared: the keyboard goes to the button that chooses again.
               if (foot) all.current?.focus()
-              rows.clear(none ? `${NONE_CHOSEN} ${NOTHING_TO_CLEAR}` : undefined)
+              rows.clear(none ? `${t(NONE_CHOSEN)} ${t(NOTHING_TO_CLEAR)}` : undefined)
             }}
           >
-            Clear the choice
+            {t('Clear the choice')}
           </button>
         )}
         {none && !foot ? (
           <p id={hint} className="hint choice-hint">
-            {CHOOSE_FIRST}
+            {t(CHOOSE_FIRST)}
           </p>
         ) : null}
       </div>

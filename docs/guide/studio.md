@@ -353,6 +353,16 @@ the box, and the publish leaves the default out; Generate again and a
 regeneration keep the group, and a reviewer sees it under the draft's
 policy, "(the default)" after it where the draft names none
 ([0143](../decisions/0143-a-form-is-listed-in-a-group.md)).
+A version may hold the form's words in further languages, given by an
+import or by a program that publishes: `translations` in its presentation,
+as [the core package](../../packages/data-core/README.md#a-forms-words-in-further-languages)
+shows them. The studio has no step to type them in yet. It keeps them
+through Generate again and a regeneration, says for each language what was
+lost with a field or a view that is gone, leaves out of the publish the
+words for what you took away -- a view you rename is another view, and
+loses its other names -- and shows a reviewer each word under what it is
+for, language by language
+([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
 
 Its suite runs the real server in the test — `createDataServer` with a fake
 connection registry over snapshots captured from the shared fixture, as every

@@ -350,6 +350,21 @@ describe('what a section opens on', () => {
     expect(openGrid({ version: 1, view: 'Gone' }, COLUMNS, LIST)).toMatchObject({ filter: [], sort: NEWEST.sort, listKept: false })
   })
 
+  // The same view named in another language (0242) is the same view: a
+  // person who changes the page's language must find the list they left, and
+  // find it again when they change back. So a view is kept by the name it is
+  // published under, which the server sends beside the one it shows
+  // (watched failing with each half kept or looked for by the name shown:
+  // the default view for "Grosse Aufträge").
+  test('a view is the same one in every language', () => {
+    const german: ListColumns = { ...LIST, views: [NEWEST, { ...LARGE, name: 'Grosse Aufträge', published: LARGE.name }] }
+    const byId = [{ field: 'id', direction: 'asc' as const }]
+    const listing = { choices: defaultChoices(COLUMNS), widths: [], columnsKept: false, listKept: true, filter: LARGE.filter }
+    for (const sort of [LARGE.sort, byId]) expect(keptOf({ ...listing, sort }, german.views)).toEqual(keptOf({ ...listing, sort }, LIST.views))
+    for (const offered of [german, LIST])
+      expect(openGrid({ version: 1, view: LARGE.name }, COLUMNS, offered)).toMatchObject({ filter: LARGE.filter, sort: LARGE.sort, listKept: true })
+  })
+
   // A view kept with the person's sort opens on its conditions in that
   // sort, its terms no longer sortable dropped; with the view gone, the
   // sort alone would stand for conditions nobody can name, so the default

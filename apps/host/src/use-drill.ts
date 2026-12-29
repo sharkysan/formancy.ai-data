@@ -13,6 +13,7 @@ import type { LeaveRequest, PaneWork, Said } from './leave.js'
 import { openRefused } from './lookup-opens.js'
 import type { LookupOffer, NamedOpen, OpenChoice } from './lookup-opens.js'
 import { namesOf, readNamed } from './names.js'
+import { openedSaid, startedSaid } from './opened-said.js'
 
 /*
  * Drill down's levels (0090), as one open form holds them: level 0 is its
@@ -177,8 +178,6 @@ export interface LookupAt {
 /** Whether `step` was opened from the section `owner`. */
 const fromSection = (step: DrillStep | undefined, owner: string): boolean => step?.through.kind === 'child' && step.through.from === owner
 
-const DISCARDED: Said = ['Discarded the unsaved changes. ']
-
 export function useDrill({
   client,
   layout,
@@ -308,7 +307,7 @@ export function useDrill({
         asked.current += 1
         const mine = asked.current
         if (wanted.kind === 'new') {
-          placeRow(from, null, [...(discarded ? DISCARDED : []), `A new ${title}, for ${from.parentNoun} `, { record: from.parent }, '.'])
+          placeRow(from, null, startedSaid(title, from.parentNoun, from.parent, discarded))
           show(from.level + 1, false)
           return
         }
@@ -327,7 +326,7 @@ export function useDrill({
           guard.askOnAnswer(
             request,
             (again) => {
-              placeRow(from, record, [...(discarded || again ? DISCARDED : []), 'Opened ', { record: record.record ?? wanted.token }, '.'])
+              placeRow(from, record, openedSaid(record.record ?? wanted.token, discarded || again))
               show(from.level + 1, false)
             },
             back.toRow,
@@ -385,12 +384,7 @@ export function useDrill({
             guard.askOnAnswer(
               request,
               (again) => {
-                place(level, form.form, { kind: 'lookup', field, from: from.owner }, record, [
-                  ...(discarded || again ? DISCARDED : []),
-                  'Opened ',
-                  { record: record.record ?? token },
-                  '.',
-                ])
+                place(level, form.form, { kind: 'lookup', field, from: from.owner }, record, openedSaid(record.record ?? token, discarded || again))
                 showBelow(level)
               },
               back.toButton,

@@ -1,5 +1,6 @@
 import type { PublishedForm } from '@formancy/data-client'
 import { headingOf } from './heading.js'
+import { t } from './say.js'
 
 /**
  * A child section's title: its form's, and where the form is a child twice
@@ -8,5 +9,5 @@ import { headingOf } from './heading.js'
  */
 export function childTitle(title: string, twice: boolean, definition: PublishedForm, childField: string): string {
   if (!twice) return title
-  return `${title}, ${headingOf(definition, childField)}`
+  return t('{title}, {field}', { title, field: headingOf(definition, childField) })
 }

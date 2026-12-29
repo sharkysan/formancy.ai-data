@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import { COUNT_BOUND, LIST_PAGE_SIZE } from '@formancy/data-client'
-import { grouped } from './grid-datasource.js'
+import { grouped, t } from './say.js'
 import type { Total } from './use-list-total.js'
 
 /** What each way to turn draws: a chevron, or one against a bar for the first and the last page. */
@@ -17,7 +17,7 @@ const REACH = COUNT_BOUND / LIST_PAGE_SIZE
 
 /** Why there is no last page to go to, for the button and the number: past the bound a list is not counted, and a count may have been refused. */
 const NOT_COUNTED = 'How many pages there are is not known.'
-const TOO_LONG = `This list is longer than ${grouped(COUNT_BOUND)} rows: a number goes as far as page ${grouped(REACH)}, and Next page on from there.`
+const TOO_LONG = 'This list is longer than {rows} rows: a number goes as far as page {page}, and Next page on from there.'
 
 /**
  * The pages of a list (0237): the first and the one before, the page shown
@@ -99,7 +99,7 @@ export function Pages({
     }
   }
 
-  const unknown = total === null ? NOT_COUNTED : total.more ? TOO_LONG : null
+  const unknown = total === null ? t(NOT_COUNTED) : total.more ? t(TOO_LONG, { rows: grouped(COUNT_BOUND), page: grouped(REACH) }) : null
   const why = `${id}-why`
   const button = (way: keyof typeof WAYS, name: string, to: number, there: boolean): ReactElement => {
     const reason = way === 'last' && !waits ? unknown : null
@@ -123,11 +123,11 @@ export function Pages({
   }
 
   return (
-    <div className="actions pages" role="group" aria-label="Pages">
-      {button('first', 'First page', 0, at > 0)}
-      {button('previous', 'Previous page', at - 1, at > 0)}
+    <div className="actions pages" role="group" aria-label={t('Pages')}>
+      {button('first', t('First page'), 0, at > 0)}
+      {button('previous', t('Previous page'), at - 1, at > 0)}
       <span className="page-at">
-        <label htmlFor={`${id}-page`}>Page</label>
+        <label htmlFor={`${id}-page`}>{t('Page')}</label>
         <input
           ref={field}
           id={`${id}-page`}
@@ -148,11 +148,11 @@ export function Pages({
           onKeyDown={onKey}
         />
         <span id={`${id}-of`} className="page-of">
-          {total === null ? '' : pages === null ? `of ${grouped(REACH)}+` : `of ${grouped(pages)}`}
+          {total === null ? '' : pages === null ? t('of {pages}+', { pages: grouped(REACH) }) : t('of {pages}', { pages: grouped(pages) })}
         </span>
       </span>
-      {button('next', 'Next page', at + 1, follows)}
-      {button('last', 'Last page', reach - 1, pages !== null && at < pages - 1)}
+      {button('next', t('Next page'), at + 1, follows)}
+      {button('last', t('Last page'), reach - 1, pages !== null && at < pages - 1)}
       {unknown === null ? null : (
         <span id={why} hidden>
           {unknown}

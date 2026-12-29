@@ -149,7 +149,7 @@ describe('what the line says', () => {
   // Undo is about.
   test('names what was saved, and what of it changed', () => {
     const saved = (...what: string[]): string => saidText(savedSaid({ noun: 'Order', record: 'k1:63', what }, null))
-    expect(savedSaid({ noun: 'Order', record: 'k1:63', what: ['Notes'] }, null)).toEqual(['Saved ', 'Order ', { record: 'k1:63' }, ' (Notes)', '.'])
+    expect(savedSaid({ noun: 'Order', record: 'k1:63', what: ['Notes'] }, null)).toEqual(['Saved Order ', { record: 'k1:63' }, ' (Notes).'])
     expect(saved()).toBe('Saved Order 63.')
     expect(saved('Order date', 'Notes')).toBe('Saved Order 63 (Order date, Notes).')
     // A line, however much was changed.
@@ -160,8 +160,8 @@ describe('what the line says', () => {
   // would be read as said of that one.
   test('names what was taken back, and what was typed since', () => {
     const named = { noun: 'Order', record: 'k1:63', what: ['Notes'] }
-    expect(takenBackSaid(named, false)).toEqual(['Taken back: ', 'Order ', { record: 'k1:63' }, ' (Notes)', '.'])
-    expect(takenBackSaid(named, true).at(-1)).toBe('. What was typed since is still in the form, not saved.')
+    expect(takenBackSaid(named, false)).toEqual(['Taken back: Order ', { record: 'k1:63' }, ' (Notes).'])
+    expect(takenBackSaid(named, true).at(-1)).toBe(' What was typed since is still in the form, not saved.')
   })
 
   // In the form's own words and order; what the database made with the save

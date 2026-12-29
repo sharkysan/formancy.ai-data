@@ -1,6 +1,7 @@
 import {
   authorizeBulk,
   driftRefusal,
+  headedIn,
   intendedRecord,
   labelledFields,
   lineAnswers,
@@ -29,6 +30,7 @@ import { canonicalize } from '@formancy/spec'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
+import { headings } from './asked-language.js'
 import { aboutTheForm, codeOf, eachAlone } from './each-alone.js'
 import type { EachSteps } from './each-alone.js'
 import { pageLabelled } from './lines-labels.js'
@@ -69,7 +71,8 @@ import type { WriteAnswer } from './write-once.js'
  *    requires rows of (`createdWithRows`), 403 in a create's words, or 503
  *    where the store cannot list the forms;
  * 5. which field each column fills (`linesColumns`, the person's map or
- *    the headers' default): a map it cannot read, a header two fields
+ *    the headers' default, by the words of the language the file is headed
+ *    in, `headedIn`, 0242): a map it cannot read, a header two fields
  *    answer, or a field every create needs with no column, 422
  *    `file-columns` naming each problem -- the file's refusal, once;
  * 6. the root described, once for the request, and a form drift stops
@@ -238,7 +241,8 @@ async function checkedLines(steps: LinesRouteSteps, request: Request, bundle: Pu
   if (!allowed.ok) return { ok: false, answer: planRefusal(allowed.code, allowed.message) }
   const rows = await createdWithRows(steps, request, bundle)
   if (rows !== undefined) return { ok: false, answer: rows }
-  const read = linesColumns(bundle.snapshot, bundle.form, bundle.bindings, bundle.policy, actor, body.headers, body.map)
+  const form = headedIn(headings(bundle), bundle.bindings, body.headers)
+  const read = linesColumns(bundle.snapshot, form, bundle.bindings, bundle.policy, actor, body.headers, body.map)
   if (!read.ok) {
     if ('problems' in read) return { ok: false, answer: { status: 422, body: { code: read.code, message: read.message, problems: read.problems } } }
     return { ok: false, answer: steps.refusal(request, 'create', read) }
@@ -263,7 +267,7 @@ async function checkedLines(steps: LinesRouteSteps, request: Request, bundle: Pu
     const plan = withLabelErrors(
       bundle.bindings,
       plannedCreate(bundle, actor, answers, root.described),
-      lineLabelErrors(bundle.form, read.columns, cells, found.labelled),
+      lineLabelErrors(form, read.columns, cells, found.labelled),
     )
     if (plan.ok) lines.push({ line, answers, checks: plan.memberships, record: intendedRecord(plan.request) })
     // What the form or its configuration is refuses every line alike: the request's answer, once.

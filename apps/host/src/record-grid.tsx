@@ -21,6 +21,7 @@ import { FunnelContext } from './header-cell.js'
 import { Pager } from './pager.js'
 import { RowVoice } from './row-voice.js'
 import type { RowVoiceHandle } from './row-voice.js'
+import { t } from './say.js'
 import { focusAt, placeOf, rowNode } from './grid-rows.js'
 import { useFilterPanel } from './use-filter-panel.js'
 import { useGridLine } from './use-grid-line.js'
@@ -510,12 +511,12 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
           example: (row, colId, at) => {
             // A row pinned under the page is of no list (0180): its value is no condition of one.
             if (at?.rowPinned === 'bottom') {
-              line.say(["= keeps a value of the page's rows; this row is under the page."])
+              line.say([t("= keeps a value of the page's rows; this row is under the page.")])
               return
             }
             if (headers.example(row, colId)) return
             const label = latest.current.columns.find((column) => column.key === colId)?.label ?? colId
-            line.say([`= keeps no value of ${label}: the filter cannot say one.`])
+            line.say([t('= keeps no value of {column}: the filter cannot say one.', { column: label })])
           },
         },
       }),

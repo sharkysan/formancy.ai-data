@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
-import { PAGE_LABELS } from './page.js'
 import type { Page } from './page.js'
+import { t } from './say.js'
 
 /**
  * The way to the other page (0210), one press, at the foot of Forms over
@@ -12,7 +12,7 @@ export function PageChoice({ id, page, onPage }: { id: string; page: Page; onPag
   const other: Page = page === 'everyday' ? 'classic' : 'everyday'
   return (
     <button type="button" id={id} className="button quiet" onClick={() => onPage(other)}>
-      {PAGE_LABELS[other]} page
+      {t(other === 'everyday' ? 'Everyday page' : 'Classic page')}
     </button>
   )
 }

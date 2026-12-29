@@ -19,6 +19,7 @@ import type { OpenHow, RecordGridHandle } from './record-grid.js'
 import { countsOf, mayOf, pendingName, tabLine } from './rows-said.js'
 import { CHANGE_COLUMN, createSaveSet, isTogether } from './save-set.js'
 import type { HeldRow, SaveSet, TogetherForm } from './save-set.js'
+import { t, tSaid } from './say.js'
 import type { Session } from './session.js'
 import { Words } from './words.js'
 
@@ -202,7 +203,7 @@ export function TogetherSection({
   }, [focus?.n])
 
   const columns = useMemo<GridColumn[]>(
-    () => [...columnsOf(definition, child.field), { key: CHANGE_COLUMN, label: 'Change', sortable: false, source: null }],
+    () => [...columnsOf(definition, child.field), { key: CHANGE_COLUMN, label: t('Change|of a row'), sortable: false, source: null }],
     [definition, child.field],
   )
   const choices = useMemo(() => columns.map((column) => ({ field: column.key, shown: true })), [columns])
@@ -217,7 +218,8 @@ export function TogetherSection({
 
   const open = rows.open === null ? undefined : rows.rows.find((row) => row.key === rows.open)
   /** A row by its key, for its name; a new one by its ref's number, never another row's. */
-  const nameOf = (row: HeldRow): string => (row.ref === null ? `${title} ${recordKey(row.key)}` : `New ${title} ${row.ref.slice(1)}`)
+  const nameOf = (row: HeldRow): string =>
+    row.ref === null ? t('{title} {record}', { title, record: recordKey(row.key) }) : t('New {title} {n}', { title, n: row.ref.slice(1) })
 
   function openRow(key: string, how: OpenHow): void {
     if (!rows.rows.some((row) => row.key === key)) return
@@ -228,7 +230,7 @@ export function TogetherSection({
 
   function add(): void {
     const row = saveSet.add(rows)
-    setRailLine([`Added ${nameOf(row)}: it is saved with the ${parentNoun}.`])
+    setRailLine([t('Added {row}: it is saved with the {parent}.', { row: nameOf(row), parent: parentNoun })])
     after(() => focusFirstField(rail.current))
   }
 
@@ -261,7 +263,7 @@ export function TogetherSection({
       after(() => sectionHeading.current?.focus())
       return
     }
-    setRailLine(loaded.kind === 'loaded' ? [`Loaded ${name} as stored. Your changes to it were discarded.`] : [loaded.message])
+    setRailLine(loaded.kind === 'loaded' ? [t('Loaded {row} as stored. Your changes to it were discarded.', { row: name })] : [loaded.message])
     after(() => railHeading.current?.focus())
   }
 
@@ -269,7 +271,9 @@ export function TogetherSection({
   const said = (gridRow: GridRow): { text: string; name: string } | null => {
     const row = rows.rows.find((each) => each.key === gridRow.record)
     if (row === undefined || !removes(row)) return null
-    return row.removed ? { text: 'Undo remove', name: `Undo remove ${nameOf(row)}` } : { text: 'Remove', name: `Remove ${nameOf(row)}` }
+    return row.removed
+      ? { text: t('Undo remove'), name: t('Undo remove {row}', { row: nameOf(row) }) }
+      : { text: t('Remove'), name: t('Remove {row}', { row: nameOf(row) }) }
   }
 
   return (
@@ -280,12 +284,18 @@ export function TogetherSection({
         </h4>
         {adds ? (
           <button type="button" className="button" ref={addButton} onClick={add}>
-            Add {title}
+            {t('Add {title}', { title })}
           </button>
         ) : null}
       </div>
       <p className="child-sub">
-        <Words said={parent.kind === 'record' ? [`For ${parentNoun} `, { record: parent.token }] : [`For the new ${parentNoun}`]} />
+        <Words
+          said={
+            parent.kind === 'record'
+              ? tSaid('For {parent} {record}', { parent: parentNoun, record: { record: parent.token } })
+              : tSaid('For the new {parent}', { parent: parentNoun })
+          }
+        />
       </p>
       <RecordGrid
         ref={grid}
@@ -315,7 +325,7 @@ export function TogetherSection({
             {may.create || may.update || may.delete ? (
               <div className="actions">
                 <button type="button" className="button" onClick={goToSave}>
-                  Go to Save
+                  {t('Go to Save')}
                 </button>
               </div>
             ) : null}
@@ -323,7 +333,7 @@ export function TogetherSection({
         }
         refit={refit}
         bench="child-bench"
-        {...(removable ? { remove: { noun: title, press, said, heading: 'Remove' } } : {})}
+        {...(removable ? { remove: { noun: title, press, said, heading: t('Remove') } } : {})}
         onOpen={(key, how) => openRow(key, how)}
         onSort={() => {}}
         onWidths={() => {}}
@@ -341,12 +351,12 @@ export function TogetherSection({
             </h5>
             {open.moved !== null && open.ref === null ? (
               <button type="button" className="button" onClick={() => void loadLine(open)}>
-                Load this line
+                {t('Load this line')}
               </button>
             ) : null}
           </div>
           <p role="status" className="status quiet-line">
-            <Words said={open.moved === null ? railLine : [MOVED]} />
+            <Words said={open.moved === null ? railLine : [t(MOVED)]} />
           </p>
           <div className="panes" data-count={renderersOf(renderer).length}>
             {saveSet
@@ -405,16 +415,16 @@ function RowPane({
       </div>
       <form
         className="sheet"
-        aria-label={`${title}, ${name}`}
+        aria-label={t('{title}, {renderer}', { title, renderer: name })}
         data-formancy-theme="blueprint"
         noValidate
         onSubmit={(event) => event.preventDefault()}
         ref={setSheet}
       >
         {session.renderer === 'react' ? (
-          <ReactForm engine={engine} sources={session.sources} submitLabel="Done" onSubmit={submitted} />
+          <ReactForm engine={engine} sources={session.sources} submitLabel={t('Done')} onSubmit={submitted} />
         ) : (
-          <AngularForm sheet={sheet} engine={engine} sources={session.sources} submitLabel="Done" onSubmit={submitted} />
+          <AngularForm sheet={sheet} engine={engine} sources={session.sources} submitLabel={t('Done')} onSubmit={submitted} />
         )}
       </form>
     </section>

@@ -8,6 +8,7 @@ import type { ChosenRows } from './chosen-rows.js'
 import { useHeard, useSaving } from './delete-flow.js'
 import { formsAtRisk, useGuardContext, useRegistered } from './guard.js'
 import type { PaneEntry } from './guard.js'
+import { engineLocale } from './language.js'
 import { gridOwner, unlisted } from './leave.js'
 import type { PaneWork } from './leave.js'
 import type { Opening } from './opening.js'
@@ -33,6 +34,7 @@ import {
   words,
 } from './running.js'
 import type { Run, RunRecord, RunTarget } from './running.js'
+import { t } from './say.js'
 import type { Renderer, Session, Submitted } from './session.js'
 import type { HeldLevels } from './use-drill.js'
 
@@ -272,7 +274,7 @@ export function useActionFlow(options: ActionFlowOptions): ActionFlow {
       const { id, title } = latest.current.entry
       const target: RunTarget = { action, label: label(action), noun: title, records }
       // A dialog of its own for each question, its ids the form's and the action's, apart from every pane's (formancy.ai 0095).
-      const dialog = action.dialog === null ? null : createFormEngine({ schema: action.dialog, formId: `${id}-${action.name}-${renderer}` })
+      const dialog = action.dialog === null ? null : createFormEngine({ schema: action.dialog, formId: `${id}-${action.name}-${renderer}`, ...engineLocale() })
       flow.set(ask(current.current, target, dialog, atStake(target)))
     },
     answered(submitted) {
@@ -416,11 +418,11 @@ function dispatch(flow: FlowState, out: Run): void {
   flow.sent.current += 1
   const mine = flow.sent.current
   // The record's forms held while it is out, where it is over the open record.
-  if (overOpen(flow, target) !== null) for (const session of sessions) session.hold(RUN_HELD, holder(flow))
+  if (overOpen(flow, target) !== null) for (const session of sessions) session.hold(t(RUN_HELD), holder(flow))
   const records = target.records.map(({ record, version }) => ({ record, version }))
   void client.runAction(entry.id, target.action.name, { records, answers }).then((outcome) => {
     if (flow.sent.current !== mine) return
-    const said = doneText(target, words(flow.latest.current.definition.form, target.action.done) ?? DONE)
+    const said = doneText(target, words(flow.latest.current.definition.form, target.action.done) ?? t(DONE))
     const { next, done, problems } = answer(flow.current.current, outcome, said)
     if (problems !== undefined && next.state === 'asking') next.dialog.applyServerErrors(problems)
     flow.set(next)
@@ -454,7 +456,7 @@ function reread(flow: FlowState, target: RunTarget, discards: readonly PaneWork[
     settled()
     return
   }
-  for (const session of sessions) session.hold(READING_AGAIN, holder(flow))
+  for (const session of sessions) session.hold(t(READING_AGAIN), holder(flow))
   const agreed = discards.flatMap((pane) => (pane.renderer === null ? [] : [pane.renderer]))
   opening.readAgain({ kind: 'ran', record, label: target.label, agreed }, record, {
     opened: () => {

@@ -1,9 +1,10 @@
 import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { PublishedForm } from '@formancy/data-client'
 import type { FieldDef, FormSchema } from '@formancy/spec'
-import { CANNOT_OPEN, listed } from './grid-datasource.js'
+import { CANNOT_OPEN } from './grid-datasource.js'
 import type { GridRow } from './grid-datasource.js'
 import type { Said } from './leave.js'
+import { listed, t, tSaid } from './say.js'
 import type { SaveResult } from './session.js'
 
 /*
@@ -110,7 +111,7 @@ export function drawnOf(copy: FormSchema, key: string): DrawnField | undefined {
 
 /** What F2 says on a lookup the form draws as a list of its first page (0066): its keyboard goes to the form's list, which a cell cannot search. */
 export const LISTED_LOOKUP = (label: string): string =>
-  `${label} is chosen from its list in the record's form: a cell searches, and this list cannot be searched.`
+  t("{field} is chosen from its list in the record's form: a cell searches, and this list cannot be searched.", { field: label })
 
 /** The editor a cell holds `def` in, or null where the record's form edits it: a lookup only where the form searches it (0181). */
 export function editorOf(def: FieldDef): CellEditor | null {
@@ -134,8 +135,8 @@ export function editorOf(def: FieldDef): CellEditor | null {
 /** How a row's cell is edited, and why not, by the rules above. */
 export function cellEdit({ definition, row, field, drawn, fresh = false }: CellAsk): CellEdit {
   if (field === null) return { kind: 'never', why: null }
-  if (!fresh && row.record === null) return { kind: 'never', why: CANNOT_OPEN }
-  if (!fresh && row.version === null) return { kind: 'never', why: NO_VERSION }
+  if (!fresh && row.record === null) return { kind: 'never', why: t(CANNOT_OPEN) }
+  if (!fresh && row.version === null) return { kind: 'never', why: t(NO_VERSION) }
   if (drawn === undefined) return { kind: 'never', why: null }
   if (drawn.disabled || drawn.readOnly || !drawn.visible) return { kind: 'never', why: whyNot(definition, row.answers, field, drawn, fresh) }
   const editor = editorOf(drawn.def)
@@ -145,28 +146,28 @@ export function cellEdit({ definition, row, field, drawn, fresh = false }: CellA
 
 /** Why a record's copy -- the update's, or a new record's the create's (`fresh`) -- draws `field` as nothing to write, in the words of the rule that drew it so. */
 function whyNot(definition: CellAsk['definition'], answers: CellAsk['row']['answers'], field: string, drawn: DrawnField, fresh: boolean): string {
-  const label = fieldHeading(drawn.def)
-  if (!fresh && !definition.operations.includes('update')) return READ_ONLY
+  const named = { field: fieldHeading(drawn.def) }
+  if (!fresh && !definition.operations.includes('update')) return t(READ_ONLY)
   const { versions, moves, writable } = definition
-  if (!fresh && versions !== null && (answers[versions.to] ?? null) !== null) return ENDED
-  if (drawn.readOnly) return `${label} is worked out by the record's form.`
+  if (!fresh && versions !== null && (answers[versions.to] ?? null) !== null) return t(ENDED)
+  if (drawn.readOnly) return t("{field} is worked out by the record's form.", named)
   const published = (definition.form.logic?.rules ?? []).some((rule) => rule.target === field && rule.kind === 'disabled' && rule.cel === 'true')
-  if (published) return `${label} is not written from this form.`
+  if (published) return t('{field} is not written from this form.', named)
   const update = writable.update ?? []
   const create = writable.create ?? []
   if (fresh && !create.includes(field))
-    return update.includes(field) ? `${label} is changed once the record is created.` : `You may read ${label}, not change it.`
+    return update.includes(field) ? t('{field} is changed once the record is created.', named) : t('You may read {field}, not change it.', named)
   if (!fresh && !update.includes(field))
-    return create.includes(field) ? `${label} is given when the record is created.` : `You may read ${label}, not change it.`
-  if (!drawn.visible) return `${label} is hidden in the record's form now.`
+    return create.includes(field) ? t('{field} is given when the record is created.', named) : t('You may read {field}, not change it.', named)
+  if (!drawn.visible) return t("{field} is hidden in the record's form now.", named)
   if (moves !== null && moves.field === field && drawn.disabled) {
     // A state as the policy spells it: text, or a whole number's digits (0127).
     const held = answers[field]
     const state = typeof held === 'string' || typeof held === 'number' ? String(held) : null
-    if (state === null) return `${label} has nowhere to move to.`
-    return `${label} cannot move from ${moves.labels.find((entry) => entry.state === state)?.label ?? state}.`
+    if (state === null) return t('{field} has nowhere to move to.', named)
+    return t('{field} cannot move from {state}.', { ...named, state: moves.labels.find((entry) => entry.state === state)?.label ?? state })
   }
-  return `${label} cannot be changed now: the record's form holds it disabled.`
+  return t("{field} cannot be changed now: the record's form holds it disabled.", named)
 }
 
 /**
@@ -196,18 +197,18 @@ export const NEW_MARK = 'New record'
 export function rowMark(kind: 'listed' | 'new' | 'created', token: string | null, state: RowState | null): string {
   const said = state === null ? '' : markOf(state)
   if (said !== '' || kind === 'listed') return said
-  return kind === 'new' ? NEW_MARK : `Created ${recordKey(token ?? '')}`
+  return kind === 'new' ? t(NEW_MARK) : t('Created {record}', { record: recordKey(token ?? '') })
 }
 
 /** What the row's first cell says after its value: text, read with the row. */
 export function markOf(state: RowState): string {
   switch (state.kind) {
     case 'saving':
-      return 'Saving…'
+      return t('Saving…')
     case 'refused':
-      return 'Not saved'
+      return t('Not saved')
     case 'unknown':
-      return 'May have been saved'
+      return t('May have been saved')
     default:
       return ''
   }
@@ -301,7 +302,10 @@ export const NEW_ROW_SAID = 'New record, under the page. F2 edits it; Tab past i
 
 /** What the line says when the keyboard reaches a record created under the page: what it is, and what the keys do there. */
 export function createdSaid(noun: string, token: string): Said {
-  return [`${noun} `, { record: token }, ', created under the page, where it stays until the page is read again. Space opens it, and F2 edits it.']
+  return tSaid('{title} {record}, created under the page, where it stays until the page is read again. Space opens it, and F2 edits it.', {
+    title: noun,
+    record: { record: token },
+  })
 }
 
 /** What the line adds to a create whose answer was lost: the row is held, and the entry goes no further until it is checked. */
@@ -325,17 +329,17 @@ export function outcomeSaid(
 ): { said: Said; kind: 'stored' | 'refused' } {
   switch (result.kind) {
     case 'saved':
-      return { said: [`Saved ${noun} `, { record: token }, '.'], kind: 'stored' }
+      return { said: tSaid('Saved {title} {record}.', { title: noun, record: { record: token } }), kind: 'stored' }
     case 'created':
-      return { said: [`Created ${noun} `, { record: token }, '.'], kind: 'stored' }
+      return { said: tSaid('Created {title} {record}.', { title: noun, record: { record: token } }), kind: 'stored' }
     case 'stale':
-      return { said: [`${result.message} `, STALE_KEPT], kind: 'refused' }
+      return { said: [`${result.message} `, t(STALE_KEPT)], kind: 'refused' }
     case 'declined':
       return { said: [`${result.message} ${declinedBy}`], kind: 'refused' }
     case 'invalid':
-      return { said: [`Not saved. ${result.message}${result.declined === true ? ` ${declinedBy}` : ''}`], kind: 'refused' }
+      return { said: [`${t('Not saved.')} ${result.message}${result.declined === true ? ` ${declinedBy}` : ''}`], kind: 'refused' }
     case 'unknown':
-      return { said: [`${result.message} ${CHECK_IT}${fresh ? ` ${HELD_ROW}` : ''}`], kind: 'refused' }
+      return { said: [`${result.message} ${t(CHECK_IT)}${fresh ? ` ${t(HELD_ROW)}` : ''}`], kind: 'refused' }
     default:
       return { said: [result.message], kind: 'refused' }
   }
@@ -343,6 +347,10 @@ export function outcomeSaid(
 
 /** What the line says of an invalid save: the field whose cell takes the keyboard, if one is shown, and the rest, which the record's form shows. */
 export function invalidSaid(first: string | null, rest: readonly string[]): string {
-  if (first !== null) return rest.length === 0 ? `Not saved: ${first} is to fix.` : `Not saved: ${first} is to fix, and ${listed(rest)} in the record's form.`
-  return `Not saved: ${listed(rest)} ${rest.length === 1 ? 'is' : 'are'} to fix in the record's form.`
+  const fields = listed(rest)
+  if (first !== null && rest.length === 0) return t('Not saved: {field} is to fix.', { field: first })
+  if (first !== null) return t("Not saved: {field} is to fix, and {fields} in the record's form.", { field: first, fields })
+  return rest.length === 1
+    ? t("Not saved: {field} is to fix in the record's form.", { field: fields })
+    : t("Not saved: {fields} are to fix in the record's form.", { fields })
 }

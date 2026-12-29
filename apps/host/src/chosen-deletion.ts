@@ -1,5 +1,6 @@
 import type { Deleting } from '@formancy/data-client'
 import { checkedText, DELETING, HELD, lead as leadOne } from './deletion.js'
+import { t, tCount } from './say.js'
 
 /*
  * What only a deletion of the records chosen of a page says (0173, 0174):
@@ -34,10 +35,12 @@ export const NONE_DELETED = 'None of the chosen records was deleted.'
 export const GONE = 'It is not there any more: this deletion, or somebody else’s, deleted it.'
 /** A record whose own answer was lost. */
 export const MAY_HAVE = 'It may have been deleted.'
-/** After the open record's name, where a check found it gone and its forms hold work: it is not closed by itself (0053). */
-export const STILL_OPEN = 'is still open in the detail, with work in its forms: Close the record discards it.'
-/** Before the records the request stopped before. */
-export const NOT_SENT = 'Not sent, so not deleted:'
+/** Of the open record, where a check found it gone and its forms hold work: it is not closed by itself (0053). */
+export const LEFT_OPEN = '{title} {record} is still open in the detail, with work in its forms: Close the record discards it.'
+/** The same after the record's name, in English: what the suites read of it. */
+export const STILL_OPEN = LEFT_OPEN.replace('{title} {record} ', '')
+/** The records the request stopped before. */
+export const NOT_SENT = 'Not sent, so not deleted: {records}.'
 /** One of them, on its box. */
 export const NOT_SENT_ONE = 'Not sent, so not deleted.'
 
@@ -45,31 +48,58 @@ export const NOT_SENT_ONE = 'Not sent, so not deleted.'
 export function lead(deleting: Deleting, n: number): string[] {
   if (n === 1) return leadOne(deleting)
   return [
-    EACH_ON_ITS_OWN,
-    REMOVED_CHOSEN,
-    ...(deleting.cascades ? [CASCADES_CHOSEN] : []),
-    ...(deleting.clears ? [CLEARS_CHOSEN] : []),
-    ...(deleting.restricted ? [RESTRICTED_CHOSEN] : []),
+    t(EACH_ON_ITS_OWN),
+    t(REMOVED_CHOSEN),
+    ...(deleting.cascades ? [t(CASCADES_CHOSEN)] : []),
+    ...(deleting.clears ? [t(CLEARS_CHOSEN)] : []),
+    ...(deleting.restricted ? [t(RESTRICTED_CHOSEN)] : []),
   ]
+}
+
+/** "2 of 4 records are not there any more: …": what a check found gone, of `all`. */
+function foundCount(found: number, all: number): string {
+  if (found > 1) return t('{found} of {all} records are not there any more: this deletion, or somebody else’s, deleted them.', { found, all })
+  return tCount(
+    all,
+    '{found} of {n} record is not there any more: this deletion, or somebody else’s, deleted it.',
+    '{found} of {n} records is not there any more: this deletion, or somebody else’s, deleted it.',
+    { found },
+  )
+}
+
+/** "1 of 2 records is still stored, not deleted; whether the other …": what a check that found none gone read of `all`, `unread` of them not at all. */
+function readCount({ kept, unread, all }: { kept: number; unread: number; all: number }): string {
+  return kept === 1
+    ? tCount(
+        unread,
+        '{kept} of {all} records is still stored, not deleted; whether the other was deleted is still unknown.',
+        '{kept} of {all} records is still stored, not deleted; whether the others were deleted is still unknown.',
+        { kept, all },
+      )
+    : tCount(
+        unread,
+        '{kept} of {all} records are still stored, not deleted; whether the other was deleted is still unknown.',
+        '{kept} of {all} records are still stored, not deleted; whether the others were deleted is still unknown.',
+        { kept, all },
+      )
 }
 
 /** How the page says what became of the records of a deletion: the words chosen-request.ts's outcome is said in. */
 export const DELETE_WORDS = {
-  verb: 'Delete',
-  done: 'Deleted',
-  past: 'deleted',
-  request: 'deletion',
+  /** The confirmation's question over `n` records, and without its question mark the title of what the server answered. */
+  question: (title: string, n: number): string => tCount(n, 'Delete {n} chosen {title} record?', 'Delete {n} chosen {title} records?', { title }),
+  title: (title: string, n: number): string => tCount(n, 'Delete {n} chosen {title} record', 'Delete {n} chosen {title} records', { title }),
+  done: (done: number, all: number): string => tCount(all, 'Deleted {done} of {n} record.', 'Deleted {done} of {n} records.', { done }),
   refused: 'Not deleted',
+  refusedOne: 'Not deleted.',
   none: NONE_DELETED,
   mayHave: MAY_HAVE,
   notSent: NOT_SENT,
   notSentOne: NOT_SENT_ONE,
+  stillChosen: 'Still chosen after the deletion: {records}.',
   found: GONE,
-  /** After "2 of 4 records ": what a check found of those it found gone. */
-  foundCount: (found: number): string =>
-    `${found === 1 ? 'is' : 'are'} not there any more: this deletion, or somebody else’s, deleted ${found === 1 ? 'it' : 'them'}.`,
-  /** After "1 of 2 records ": what a check found of those still stored. */
-  keptCount: (kept: number): string => `${kept === 1 ? 'is' : 'are'} still stored, not deleted`,
+  foundCount,
+  readCount,
   /** A record a check found still stored, at the version sent or changed since: not deleted either way. */
   kept: (changed: boolean): string => checkedText({ kind: changed ? 'changed' : 'unchanged' }),
   /** A record the check could not read. */

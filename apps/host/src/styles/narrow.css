@@ -237,12 +237,14 @@
   .button,
   .primary,
   .density select,
+  .language,
   input:where(:not(.sheet *, .grid-bench *)) {
     min-height: 2.75rem;
   }
 
   /* 1rem, so a phone does not zoom on focus. */
-  .density select {
+  .density select,
+  .language {
     font-size: 1rem;
   }
 
