@@ -179,7 +179,8 @@ export function PersonaSignIn({
           {t(
             'Choose who to be. A data server and a PostgreSQL database of your own start on Cloudflare, with sample sales data of the tenants these people work in. They stop {idle} minutes after your last request, and {most} minutes after they started at the latest, and everything you changed goes with them.',
             { idle: index.idleMinutes, most: index.serverMinutes },
-          )}
+          )}{' '}
+          <strong>{t('The companies and people here are invented. Please type nothing real.')}</strong>
         </p>
       )}
       {/* Above the people: under them and the small print it was off the screen it answers. */}

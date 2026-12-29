@@ -28,6 +28,8 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0243](docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)):
   `1000,50` is `1000.50` in the filter panel, the typed filter and the studio's Browse step;
   `1,234`, which may be either number, is refused as before.
+- **The live demo's sign-in says that its companies and people are invented**, and asks for nothing
+  real to be typed, in both languages. Only the guide and the privacy notice said so.
 
 ## 0.9.1 — 2026-12-29
 

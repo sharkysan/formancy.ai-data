@@ -61,6 +61,14 @@ async function page(): Promise<{ user: UserEvent; door: DemoDoor; hold: () => ()
 }
 
 describe('the demo’s sign-in, turned to another language', () => {
+  // Firms of the sample sound like real ones, and only the guide and the privacy notice, both in English, said that nothing real belongs in here.
+  test('says in both that nobody in it is real, and asks for nothing real', async () => {
+    const { user } = await page()
+    expect(screen.getByText('The companies and people here are invented. Please type nothing real.')).toBeTruthy()
+    await turnTo(user, 'Deutsch')
+    expect(screen.getByText('Firmen und Personen sind hier erfunden. Bitte geben Sie nichts Echtes ein.')).toBeTruthy()
+  })
+
   // The page spoke German at once and its people English until it was
   // loaded again: the sentence that says who somebody is, the one thing to
   // read before choosing. Nobody is taken off the page meanwhile, or the
