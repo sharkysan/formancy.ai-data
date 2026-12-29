@@ -34,7 +34,7 @@ import type {
   RecordOutcome,
   RowFilters,
 } from '@formancy/data-core'
-import { covers, FIXTURE_SCOPE, startSqlServerFixture, UUID_PARITY, UUID_ROWS, uuidCase, uuidOrder } from '@formancy/data-fixtures'
+import { covers, english, FIXTURE_SCOPE, startSqlServerFixture, UUID_PARITY, UUID_ROWS, uuidCase, uuidOrder } from '@formancy/data-fixtures'
 import type { SqlServerFixture } from '@formancy/data-fixtures'
 import mssql from 'mssql'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
@@ -405,7 +405,7 @@ describe('a create', covers('sqlserver', uuidCase('create')), () => {
       .query<{ tenant_id: number; carrier: string }>('select tenant_id, carrier from sales.delivery where id = @id')
     expect(stored.recordset).toEqual([{ tenant_id: 2, carrier: UUID_PARITY.create.carrier }])
     const sent = planCreate(snapshot, deliveries, DELIVERY_POLICY, OTTO, { ...answers, id: UUID_PARITY.parent.ours.keys[0] }, await described(deliveries))
-    expect(sent).toEqual({ ok: false, ...UUID_PARITY.create.given })
+    expect(english(sent)).toEqual({ ok: false, ...UUID_PARITY.create.given })
   })
 })
 
