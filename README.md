@@ -194,12 +194,13 @@ repository, which does not publish it ([*Studio*](./docs/guide/studio.md)).
 
 ## Status
 
-**0.9.1, released on 2026-12-29, is the latest release**, a security release for an
-application that makes the server itself and gives it an audit sink that waits. Every
+**0.10.0, released on 2026-12-30, is the latest release**: a number typed with a decimal comma
+is stored as that number, and a form runs in Vue. 0.9.1, before it, is a security release for
+an application that makes the server itself and gives it an audit sink that waits. Every
 version from 0.4.0 to 0.8.0 lets a person move a record's state past the policy's moves,
 which 0.8.1 mended, and 0.7.0's server image has a critical flaw besides. This page
 describes `main`, which the examples page and the live demo are deployed
-from; [the status page](./docs/guide/status.md) says what 0.9.0 and 0.8.0 added, what 0.9.1 and
+from; [the status page](./docs/guide/status.md) says what 0.10.0, 0.9.0 and 0.8.0 added, what 0.9.1 and
 0.8.1 mended and what is not yet measured, and [`CHANGELOG.md`](./CHANGELOG.md)'s
 *Unreleased* what `main` has added since.
 

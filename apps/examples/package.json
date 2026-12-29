@@ -1,6 +1,6 @@
 {
   "name": "@formancy/data-examples",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "description": "Generated forms from the shared fixture, rendered by @formancy/react, @formancy/angular and @formancy/vue side by side. An example, never published to npm; served at formancy.ai/data/examples/ (0069).",
   "license": "SEE LICENSE IN LICENSE.md",

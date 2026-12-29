@@ -12,6 +12,88 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+## 0.10.0 — 2026-12-30
+
+**The tenth release of Formancy Data: a number is stored as it was typed, forms run in a Vue
+application, and a refusal can be said in the person's language, on formancy 0.21.0.**
+
+- **Look at your whole-number and floating-point columns.** Where a browser drops a decimal
+  comma, 72,5 was stored as 725 and 1,5 as 15, in every release before this one.
+- The guide has a Vue component that opens and saves a record, and the client says what a
+  write takes of a form, whatever draws it.
+- The client hands every refusal on with what it is made of, so that a page can say it in
+  another language. The host page does so for German.
+
+A number in parentheses is the
+[decision record](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/README.md)
+behind a line; each names the test that fails when it stops being true.
+
+### Get it
+
+- **Server image:** `ghcr.io/sharkysan/formancy-data-server:v0.10.0`,
+  signed, with its SBOM attached. There is no `latest` tag.
+- **npm packages, with provenance:** `@formancy/data-core`,
+  `@formancy/data-postgres`, `@formancy/data-sqlserver`,
+  `@formancy/data-server`, `@formancy/data-client` and
+  `@formancy/data-identity`, all at 0.10.0.
+- **Try it on your machine:** the
+  [getting-started guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/getting-started.md)
+  starts both databases, the server, the studio and a host page with one
+  command. CI runs it as written.
+
+### Upgrade from 0.9.1
+
+- **Look at the numbers people typed with a comma**, in columns of whole numbers and of
+  floating point. A Chrome in English drops the comma, and so does one in German on a Windows
+  set to Switzerland; nothing in the record says that it happened, and no upgrade mends what
+  is stored. Exact decimals (`numeric`, `decimal`, `money`) take a point only and were not
+  affected.
+- **Move your renderer to formancy 0.21.0 with the packages**, which install `@formancy/*` at
+  that version, exactly. It is the renderer in your page that reads the number. A number field
+  is a text box now: a test finds it as a `textbox`, and a style for `input[type="number"]`
+  finds nothing. [formancy's MIGRATIONS.md](https://github.com/sharkysan/formancy.ai/blob/v0.21.0/MIGRATIONS.md)
+  has the rest, from 0.18.0 on. The forms generated here hold no rule about a group and stay
+  in their spec.
+- **Enter in a box sends a form that stands in a `<form>` of your page** ([0247](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0247-enter-in-a-records-form-is-its-save.md)). Take the
+  `<form>` away where codes are scanned with an Enter after each.
+- **Upgrade the server before a page that says refusals in another language** ([0243](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)): an
+  earlier server does not say what a sentence is made of, and it stays English.
+- **If your page copied the save from the client's README**, take the one that is there now
+  ([0246](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)): the old one sent every answer, which a create with a numbered key refuses.
+- **There is no new setting, no migration and no new route.** A stored form,
+  policy or view is read as 0.9.1 stored it.
+- **From 0.9.0 or earlier,** read 0.9.1's section below too.
+
+### What's new
+
+- **What a write takes of a form**: `formToWrite` gives the form with every field this write
+  does not take disabled, and `answersToWrite` the answers to send of what was typed, for any
+  renderer ([0246](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)). [The guide](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/guide/vue.md) has a component
+  in Vue that uses both, run against PostgreSQL and SQL Server as it stands there.
+- **A refusal in the person's language**: the client takes `say`, called for every sentence it
+  hands on, and one with a gap comes with `said`, its text and its values. `message` is
+  unchanged ([0243](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
+- **A filter takes a decimal comma**: `1000,50` is `1000.50`, and `1,234`, which may be either
+  number, is refused as before ([0243](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
+- **In the repository, not in a package:** the host page says refusals in German
+  ([0243](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)), writes days, times and amounts as the person's region does ([0245](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)) and
+  saves a record by Enter ([0247](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0247-enter-in-a-records-form-is-its-save.md)). The examples page draws each form with React, Angular and Vue ([0246](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)), and
+  [the live demo](https://formancy.ai/data/demo/) is in German too ([0244](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)).
+
+### Known gaps
+
+0.9.1's, below. In Vue, a list, a record saved with its lines, an action's button and a state
+drawn as its moves are not shown ([0246](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)). The studio has no step to type a form's words in
+further languages yet. The performance figures were measured on 0.7.0's code and not again
+([0084](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0084-a-release-does-not-wait-for-the-performance-figures-to-be-measured-again.md)).
+
+Every change since 0.9.1, with its reason, is in
+[CHANGELOG.md](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/CHANGELOG.md#development-between-091-and-0100)
+under *Development between 0.9.1 and 0.10.0*, which these notes summarise
+([0171](https://github.com/sharkysan/formancy.ai-data/blob/v0.10.0/docs/decisions/0171-every-releases-notes-are-a-summary-and-an-unreleased-entry-is-a-sentence-or-two.md)).
+
+## Development between 0.9.1 and 0.10.0
+
 ### Added
 
 - **The live demo is in German too**
