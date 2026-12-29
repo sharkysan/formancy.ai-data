@@ -349,7 +349,7 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
     plane.sent.length = 0
 
     await applyCondition(user, 'Delivery', { field: 'Shipped at', condition: 'is between', from: '2026-10-08', to: '2026-10-09' })
-    await listsApplied('Delivery', ['Shipped at is between 2026-10-08 and 2026-10-09, whole days in UTC'])
+    await listsApplied('Delivery', ['Shipped at is between 10/08/2026 and 10/09/2026, whole days in UTC'])
     const parent = { field: 'order', record }
     const between: ListFilterTerm = { field: 'shipped_at', op: 'range', from: '2026-10-08', to: '2026-10-09' }
     const server = await plane.clerk.list(engine.deliveries, { parent, filter: [between] })

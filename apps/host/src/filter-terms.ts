@@ -1,6 +1,7 @@
 import type { FilterDays, FilterInput, FilterableField, LineField, ListFilterTerm, PublishedForm, StateMoves } from '@formancy/data-client'
 import { fieldHeading, recordKey } from '@formancy/data-client'
 import type { Known } from './known-records.js'
+import { regional } from './region.js'
 import { either, t } from './say.js'
 import type { Text } from './say.js'
 
@@ -132,9 +133,10 @@ export function viewName(filter: readonly ListFilterTerm[], fields: readonly Pan
   return said.length <= 80 ? said : `${said.slice(0, 79).trimEnd()}…`
 }
 
-/** A value as a condition's sentence quotes it: text in quotes, a boolean as yes or no, anything else as typed. */
+/** A value as a condition's sentence quotes it: text in quotes, a boolean as yes or no, a day and an amount as the list beside it writes them (0245), anything else as typed. */
 function quoted(value: string, input: FilterInput | null): string {
   if (input === 'boolean') return value === 'true' ? t('yes') : value === 'false' ? t('no') : value
+  if (input === 'date' || input === 'decimal') return regional(value, input)
   return input === 'text' || input === 'uuid' ? t('“{value}”', { value }) : value
 }
 
@@ -142,8 +144,9 @@ function quoted(value: string, input: FilterInput | null): string {
 const DAYS = { utc: '{condition}, whole days in UTC', wall: '{condition}, whole days as stored' } as const satisfies Readonly<Record<FilterDays, Text>>
 
 /** A range as a sentence, worded for what it bounds -- a day, or a number -- and for whether each bound leaves out its own value (0130). */
-function rangeSaid(label: string, { from, to, exclusive }: Extract<ListFilterTerm, { op: 'range' }>, input: FilterInput | null): string {
+function rangeSaid(label: string, { exclusive, ...bounds }: Extract<ListFilterTerm, { op: 'range' }>, input: FilterInput | null): string {
   const day = input === 'date'
+  const [from, to] = [bounds.from, bounds.to].map((bound) => (bound === null ? null : quoted(bound, input))) as [string | null, string | null]
   const after = exclusive === 'from' || exclusive === 'both'
   const before = exclusive === 'to' || exclusive === 'both'
   if (from !== null && to !== null) {

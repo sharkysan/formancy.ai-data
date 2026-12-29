@@ -31,6 +31,14 @@ which are kept unchanged under a heading of their own below it (0171).
 - **The live demo's sign-in says that its companies and people are invented**, and asks for nothing
   real to be typed, in both languages. Only the guide and the privacy notice said so.
 
+### Changed
+
+- **A list writes days, times and amounts as the person's region does**
+  ([0245](docs/decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)):
+  19.05.2025 and 4'401.50 for a Swiss browser, 05/19/2025 and 4,401.50 for an American one, the
+  amounts to the right and none rounded; its chips say them the same way. The form's box, the
+  typed filter and Download CSV hold what is stored.
+
 ## 0.9.1 — 2026-12-29
 
 **A security release of Formancy Data: upgrade if your own application makes the server

@@ -746,6 +746,9 @@ a record in it by its key
 the language `src/language.ts` holds, from English where it is said and from
 `src/german/`, a file for each part of the page
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)),
+a day, a time and an amount as the browser's region writes them by
+`src/region.ts`
+([0245](../decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)),
 and what the server, the client or data-core refused from
 `src/german/server.ts`, by the `tSentence` the client is given
 ([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)),

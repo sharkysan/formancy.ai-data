@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import type { IGetRowsParams } from 'ag-grid-community'
 import { answered, CANNOT_OPEN, cellText, columnsOf, createDatasource, listQuery, loading, rowsOf, sortOfModel } from './grid-datasource.js'
 import type { DatasourceHooks, GridColumn, GridRow, ListClient } from './grid-datasource.js'
+import { speak } from './language.js'
 import { COUNT_BOUND } from '@formancy/data-client'
 import type { Outcome, PublishedForm, RecordList, RecordListQuery } from '@formancy/data-client'
 
@@ -43,6 +44,40 @@ describe('what a cell shows', () => {
     const cell = (status: unknown, column: GridColumn): string => cellText({ ...row, answers: { status } }, column)
     expect([cell('placed', german), cell('on_hold', german), cell(null, german)]).toEqual(['bestellt', 'on_hold', ''])
     expect(chosen([{ value: 'placed', label: 'placed' }])).toEqual({ key: 'status', label: 'Status', sortable: false, source: null })
+  })
+})
+
+describe('what a cell shows of a day and an amount', () => {
+  const offers = [
+    { field: 'ordered', input: 'date', days: null },
+    { field: 'placed_at', input: 'date', days: 'utc' },
+    { field: 'called_at', input: 'date', days: 'wall' },
+    { field: 'amount', input: 'decimal', days: null },
+    { field: 'number', input: 'integer', days: null },
+    { field: 'notes', input: 'text', days: null },
+  ]
+  const model = { fields: [...offers.map(({ field }) => ({ key: field, type: 'text', label: field })), { key: 'margin', type: 'text', label: 'Margin' }] }
+  const columns = columnsOf({ readable: model.fields.map(({ key }) => key), list: { filterable: offers }, form: { model } } as never, null)
+  const said = (answers: Record<string, unknown>): Record<string, string> =>
+    Object.fromEntries(columns.map((column) => [column.key, cellText({ id: 'k1:1', record: 'k1:1', version: '1', answers, labels: {} }, column)]))
+  afterEach(() => speak('en', ['en-US']))
+
+  // "2025-05-19" and "4401.5000" stood in a German list beside a form that said 19.05.2025 (0245).
+  // What a column holds is the server's word (0104), never guessed from the value: a note that
+  // reads like a day stays as somebody typed it, and an order's number is no amount.
+  test('the region’s, by what the server says the column holds', () => {
+    speak('de', ['de-CH'])
+    const answers = { ordered: '2025-05-19', placed_at: '2025-05-19T08:30:00Z', called_at: '2025-05-19T08:30:00', amount: '4401.5000', number: 10422 }
+    expect(said({ ...answers, notes: '2025-05-19', margin: '4401.5000' })).toEqual({
+      ordered: '19.05.2025',
+      placed_at: '19.05.2025, 08:30 UTC',
+      called_at: '19.05.2025, 08:30',
+      amount: expect.stringMatching(/^4['’]401\.50$/) as string,
+      number: '10422',
+      notes: '2025-05-19',
+      margin: '4401.5000',
+    })
+    expect(said({ ordered: null })).toMatchObject({ ordered: '', amount: '' })
   })
 })
 

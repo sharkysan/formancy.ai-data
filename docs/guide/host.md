@@ -57,6 +57,13 @@ you search for is what is stored, in any language
 ([0242](../decisions/0242-a-forms-words-in-further-languages-are-part-of-its-presentation-and-a-request-says-which-it-is-answered-in.md)).
 A deployment offers fewer with `languages` of `apps/host/src/host.tsx`.
 
+A list and the conditions over it write days, times and amounts as your
+browser's region does, in either language: 19.05.2025 and 4'401.50 in
+Switzerland, 05/19/2025 and 4,401.50 in the United States. Nothing is rounded:
+zeros past the second place are left out, a time is in UTC and says so, and the
+form's own box and Download CSV hold what is stored
+([0245](../decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)).
+
 Sign in with a host token, and the page opens the form you opened last in
 this browser, or the only one you may read, or the first you may read of
 those the deployment starts with, `start` of `apps/host/src/host.tsx`. An

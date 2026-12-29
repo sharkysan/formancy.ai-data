@@ -747,8 +747,7 @@ light room on every page here: the palette is upstream's, which has one. In
 it the rows kept on screen while the next are asked for are dimmed by a
 tenth, which is faint; the line above them says so in words.
 
-**The host page.** Its own words are English and German, and dates
-and numbers are written alike in both. Another language draws the workspace
+**The host page.** Its own words are English and German. Another language draws the workspace
 anew, which closes the open record, and whether the German is good German
 is held by review alone
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
@@ -758,6 +757,10 @@ wherever a server of an earlier release says something with a gap; the check
 that finds the sentences reads sources, and would miss one put together from
 parts that are none
 ([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
+A list writes a day and an amount as the browser's region does, so two people
+may read one list differently, 05/06/2026 is two days, and a lookup's label that
+holds a day keeps the server's writing
+([0245](../decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)).
 A form's words are in German where its administrator gave them, which only
 an import or a program does until the studio has a step for it; nothing
 says that a translation is older than the word it translates, and what is

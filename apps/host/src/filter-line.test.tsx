@@ -332,7 +332,8 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
   })
 
   // A cell's value is its column's condition on `=` (0133): the list
-  // asked for with it in the body, the chip and the funnel saying it, and the
+  // asked for with it in the body -- as it is stored, not as the cell writes
+  // it (0245) -- the chip and the funnel saying it, and the
   // keyboard back on the row it was pressed on, in its column, so a person
   // can point at one value after another. Without the key a person would
   // retype what they are looking at; without the keyboard put back, it
@@ -353,13 +354,14 @@ describe.each(ENGINES)("a grid's filter line on $engine", (engine) => {
       .getAllByRole('gridcell')
       .find((each) => each.getAttribute('aria-colindex') === amount) as HTMLElement
     const value = cell.textContent ?? ''
+    expect(value).toBe('2.00')
     cell.focus()
     await user.keyboard('=')
     await waitFor(() => expect(recordKeys()).toEqual(orders.slice(1)), ARRIVES)
     expect(filtersSent(engine.formId)).toEqual([
       [
         { field: 'notes', op: 'contains', text: notes },
-        { field: 'amount', op: 'equals', value },
+        { field: 'amount', op: 'equals', value: '2.0000' },
       ],
     ])
     await listsApplied('Records', [`Notes contains “${notes}”`, `Amount is ${value}`])

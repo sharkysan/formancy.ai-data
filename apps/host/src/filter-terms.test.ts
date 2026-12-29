@@ -201,9 +201,10 @@ describe('a condition applied', () => {
 })
 
 describe('what a condition says', () => {
-  // A condition as its chip shows it, by its field's label,
-  // its value as it was typed, quoted where it is text, a boolean as yes or
-  // no, a one-sided range by what bounds it (watched failing with the
+  // A condition as its chip shows it, by its field's label, its value as it
+  // was typed, quoted where it is text, a boolean as yes or no, a day and an
+  // amount as the list under the chip writes them (0245), a one-sided range
+  // by what bounds it (watched failing with the
   // field's key for its label: "shipped_at is on or before …").
   test('names each condition by its field and its value', () => {
     expect(summaryOf({ field: 'carrier', op: 'equals', value: 'Post' }, field('carrier'))).toBe('Carrier is “Post”')
@@ -212,9 +213,9 @@ describe('what a condition says', () => {
     expect(summaryOf({ field: 'parcels', op: 'range', from: '2', to: '3' }, field('parcels'))).toBe('Parcels is between 2 and 3')
     expect(summaryOf({ field: 'weight', op: 'range', from: '2.5', to: null }, field('weight'))).toBe('Weight is at least 2.5')
     expect(summaryOf({ field: 'shipped_at', op: 'range', from: null, to: '2026-10-08' }, field('shipped_at'))).toBe(
-      'Shipped at is on or before 2026-10-08, whole days in UTC',
+      'Shipped at is on or before 10/08/2026, whole days in UTC',
     )
-    expect(summaryOf({ field: 'due', op: 'range', from: '2026-10-01', to: null }, field('due'))).toBe('Due is on or after 2026-10-01')
+    expect(summaryOf({ field: 'due', op: 'range', from: '2026-10-01', to: null }, field('due'))).toBe('Due is on or after 10/01/2026')
     expect(summaryOf({ field: 'notes', op: 'contains', text: 'zug' }, field('notes'))).toBe('Notes contains “zug”')
     expect(summaryOf({ field: 'notes', op: 'null' }, field('notes'))).toBe('Notes has no value')
     expect(summaryOf({ field: 'weight', op: 'not-null' }, field('weight'))).toBe('Weight has a value')
@@ -245,12 +246,12 @@ describe('what a condition says', () => {
   // "Shipped at is between 2026-10-08 and 2026-10-09").
   test('says a time’s range is whole days, on its clock', () => {
     expect(summaryOf({ field: 'shipped_at', op: 'range', from: '2026-10-08', to: '2026-10-09' }, field('shipped_at'))).toBe(
-      'Shipped at is between 2026-10-08 and 2026-10-09, whole days in UTC',
+      'Shipped at is between 10/08/2026 and 10/09/2026, whole days in UTC',
     )
     expect(summaryOf({ field: 'dispatched_at', op: 'range', from: '2026-10-08', to: null, exclusive: 'from' }, field('dispatched_at'))).toBe(
-      'Dispatched at is after 2026-10-08, whole days as stored',
+      'Dispatched at is after 10/08/2026, whole days as stored',
     )
-    expect(summaryOf({ field: 'due', op: 'range', from: '2026-10-01', to: null }, field('due'))).toBe('Due is on or after 2026-10-01')
+    expect(summaryOf({ field: 'due', op: 'range', from: '2026-10-01', to: null }, field('due'))).toBe('Due is on or after 10/01/2026')
   })
 
   // A view's suggested name is its conditions as the chips say them, less
@@ -266,7 +267,7 @@ describe('what a condition says', () => {
         ],
         fields,
       ),
-    ).toBe('Shipped at is between 2026-10-08 and 2026-10-09, Parcels is 5')
+    ).toBe('Shipped at is between 10/08/2026 and 10/09/2026, Parcels is 5')
   })
 
   // A bound that leaves out its own value (0130) is named for it, a
@@ -274,13 +275,13 @@ describe('what a condition says', () => {
   // inclusive one, "at least 1000" would list 1000 among rows it holds
   // none of (watched failing with every lower bound named "at least").
   test('names an exclusive bound for what it leaves out', () => {
-    expect(summaryOf({ field: 'weight', op: 'range', from: '1000', to: null, exclusive: 'from' }, field('weight'))).toBe('Weight is over 1000')
+    expect(summaryOf({ field: 'weight', op: 'range', from: '1000', to: null, exclusive: 'from' }, field('weight'))).toBe('Weight is over 1,000')
     expect(summaryOf({ field: 'parcels', op: 'range', from: null, to: '9', exclusive: 'to' }, field('parcels'))).toBe('Parcels is under 9')
     expect(summaryOf({ field: 'parcels', op: 'range', from: '1', to: '9', exclusive: 'both' }, field('parcels'))).toBe('Parcels is over 1 and under 9')
     expect(summaryOf({ field: 'parcels', op: 'range', from: '1', to: '9', exclusive: 'to' }, field('parcels'))).toBe('Parcels is at least 1 and under 9')
-    expect(summaryOf({ field: 'due', op: 'range', from: '2026-10-01', to: null, exclusive: 'from' }, field('due'))).toBe('Due is after 2026-10-01')
+    expect(summaryOf({ field: 'due', op: 'range', from: '2026-10-01', to: null, exclusive: 'from' }, field('due'))).toBe('Due is after 10/01/2026')
     expect(summaryOf({ field: 'shipped_at', op: 'range', from: '2026-10-01', to: '2026-11-01', exclusive: 'to' }, field('shipped_at'))).toBe(
-      'Shipped at is on or after 2026-10-01 and before 2026-11-01, whole days in UTC',
+      'Shipped at is on or after 10/01/2026 and before 11/01/2026, whole days in UTC',
     )
   })
 })
