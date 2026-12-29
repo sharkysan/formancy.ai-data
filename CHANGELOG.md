@@ -28,6 +28,13 @@ which are kept unchanged under a heading of their own below it (0171).
   ([0243](docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)):
   `1000,50` is `1000.50` in the filter panel, the typed filter and the studio's Browse step;
   `1,234`, which may be either number, is refused as before.
+- **A published form in Vue**
+  ([0246](docs/decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)):
+  [a component that opens and saves a record](docs/guide/vue.md) is in the guide, run against both
+  databases as it stands there, and the examples page draws its forms with `@formancy/vue` too.
+- **What to draw and send of a form, from the client** (0246): `formToWrite` disables what a write
+  does not take, `answersToWrite` gives the answers to send. The README's save sent them all, which a
+  create with a numbered key refuses.
 - **The live demo's sign-in says that its companies and people are invented**, and asks for nothing
   real to be typed, in both languages. Only the guide and the privacy notice said so.
 

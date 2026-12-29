@@ -26,31 +26,32 @@ const ORIGIN = 'http://examples.invalid'
 /** How long the page may take to arrive: the gate's MOUNTED_WITHIN_MS, for Angular, which loads on demand. */
 const WITHIN = 20_000
 
-/** Five decimals for a numeric(18,4) column: one more than its scale allows, so both renderers refuse it with "pattern". */
+/** Five decimals for a numeric(18,4) column: one more than its scale allows, so every renderer refuses it with "pattern". */
 const AMOUNT = '12.34567'
 
 /**
  * Until every preview has its Validate button, as the gate's `mounted()`
- * waits -- half of them are Angular. The gate's own function cannot be
+ * waits -- Angular's and Vue's load on demand. The gate's own function cannot be
  * imported, because its module runs the gate when it is loaded.
  */
 async function open(page) {
   await page.goto(`${ORIGIN}/`)
   const forms = await page.getByRole('navigation', { name: 'Forms on this page' }).getByRole('link').count()
   const deadline = Date.now() + WITHIN
-  while ((await page.getByRole('button', { name: 'Validate' }).count()) !== forms * 2 || forms === 0) {
-    if (Date.now() > deadline) throw new Error(`not every form was previewed by both renderers within ${String(WITHIN)} ms`)
+  while ((await page.getByRole('button', { name: 'Validate' }).count()) !== forms * 3 || forms === 0) {
+    if (Date.now() > deadline) throw new Error(`not every form was previewed by each renderer within ${String(WITHIN)} ms`)
     await page.waitForTimeout(100)
   }
 }
 
 const acts = {
-  // §3, scene 2: both sales.order previews after Validate, with a status
+  // §3, scene 2: every sales.order preview after Validate, with a status
   // given and an amount one decimal past the column's scale.
   'examples-order': async (page) => {
     const parts = {
       React: page.getByRole('region', { name: 'sales.order React', exact: true }),
       Angular: page.getByRole('region', { name: 'sales.order Angular', exact: true }),
+      Vue: page.getByRole('region', { name: 'sales.order Vue', exact: true }),
     }
     for (const part of Object.values(parts)) {
       // A choice of the values ck_order_status lists (0152).

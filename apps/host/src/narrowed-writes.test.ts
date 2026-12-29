@@ -18,7 +18,7 @@ import { createSession } from './session.js'
  *
  * - a person's change of the Region clears the Town by taking its key out
  *   of the form (formancy.ai 0253), so an update says the Town is cleared,
- *   or the record would keep the town of the old region (cleared.ts);
+ *   or the record would keep the town of the old region (data-client's writing.ts);
  * - a save settled with the Region in its stored spelling keeps the Town,
  *   whatever order the answer lists them in (session.ts);
  * - a together row's two forms, one per renderer, stay one draft when the

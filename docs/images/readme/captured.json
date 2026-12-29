@@ -194,7 +194,7 @@
   },
   "examples-order": {
     "file": "docs/images/readme/examples-order.webp",
-    "captured": "2026-12-24",
+    "captured": "2026-12-29",
     "viewport": {
       "width": 1300,
       "height": 900
@@ -203,11 +203,11 @@
     "locale": "en-US",
     "timezone": "UTC",
     "css": {
-      "width": 922,
-      "height": 918
+      "width": 954,
+      "height": 955
     },
-    "bytes": 97142,
-    "sha256": "4bc973a8845893e96baf8b1b926ebf55b9fecd646bcb01a4c462c6f99aefc355",
+    "bytes": 137802,
+    "sha256": "7ae5b76aab43992727b7f2ce6d24296331800ec4a36b136b8c23f389410598bc",
     "look": {
       "platform": "linux-x64",
       "playwright": "1.63.0",
@@ -219,10 +219,11 @@
       }
     },
     "database": "the captured snapshot apps/examples/src/fixture-snapshot.json (PostgreSQL 17.11)",
-    "stylesheet": "sha256 b16ac9e5319d742026b4036e27d1d1d146321452fd4d5f657d81ebd8b4aeba1a of src/app.css with its imports, and @formancy/themes 0.17.0",
+    "stylesheet": "sha256 eeece7abf560d3d137f896680b56e5a1900b1d3b498488b5abcc66ad9c36517a of src/app.css with its imports, and @formancy/themes 0.18.0",
     "text": {
       "React": "- region \"sales.order React\":\n  - heading \"React\" [level=3]\n  - form \"sales.order, React preview\":\n    - group \"Order\":\n      - paragraph: Order\n      - text: Customer*\n      - combobox \"Customer*\" [invalid]\n      - status\n      - paragraph: This question needs an answer.\n      - text: Order date*\n      - textbox \"Order date*\" [invalid]\n      - paragraph: This question needs an answer.\n      - text: Status\n      - combobox \"Status\":\n        - option\n        - option \"draft\"\n        - option \"placed\" [selected]\n        - option \"shipped\"\n      - text: Amount*\n      - textbox \"Amount*\" [invalid]: \"12.34567\"\n      - paragraph: Enter it in the form this question asks for.\n      - text: Notes\n      - textbox \"Notes\"\n      - text: Group\n      - textbox \"Group\"\n      - paragraph: You can enter up to 50 characters.\n      - status\n      - text: Created by\n      - spinbutton \"Created by\"\n      - text: Approved by\n      - spinbutton \"Approved by\"\n    - group \"Record\":\n      - paragraph: Record\n      - text: Id\n      - textbox \"Id\" [disabled]\n    - button \"Validate\"",
-      "Angular": "- region \"sales.order Angular\":\n  - heading \"Angular\" [level=3]\n  - form \"sales.order, Angular preview\":\n    - group \"Order\":\n      - paragraph: Order\n      - text: Customer*\n      - combobox \"Customer*\" [invalid]\n      - status\n      - paragraph: This question needs an answer.\n      - text: Order date*\n      - textbox \"Order date*\" [invalid]\n      - paragraph: This question needs an answer.\n      - text: Status\n      - combobox \"Status\":\n        - option\n        - option \"draft\"\n        - option \"placed\" [selected]\n        - option \"shipped\"\n      - text: Amount*\n      - textbox \"Amount*\" [invalid]: \"12.34567\"\n      - paragraph: Enter it in the form this question asks for.\n      - text: Notes\n      - textbox \"Notes\"\n      - text: Group\n      - textbox \"Group\"\n      - paragraph: You can enter up to 50 characters.\n      - status\n      - text: Created by\n      - spinbutton \"Created by\"\n      - text: Approved by\n      - spinbutton \"Approved by\"\n    - group \"Record\":\n      - paragraph: Record\n      - text: Id\n      - textbox \"Id\" [disabled]\n    - button \"Validate\""
+      "Angular": "- region \"sales.order Angular\":\n  - heading \"Angular\" [level=3]\n  - form \"sales.order, Angular preview\":\n    - group \"Order\":\n      - paragraph: Order\n      - text: Customer*\n      - combobox \"Customer*\" [invalid]\n      - status\n      - paragraph: This question needs an answer.\n      - text: Order date*\n      - textbox \"Order date*\" [invalid]\n      - paragraph: This question needs an answer.\n      - text: Status\n      - combobox \"Status\":\n        - option\n        - option \"draft\"\n        - option \"placed\" [selected]\n        - option \"shipped\"\n      - text: Amount*\n      - textbox \"Amount*\" [invalid]: \"12.34567\"\n      - paragraph: Enter it in the form this question asks for.\n      - text: Notes\n      - textbox \"Notes\"\n      - text: Group\n      - textbox \"Group\"\n      - paragraph: You can enter up to 50 characters.\n      - status\n      - text: Created by\n      - spinbutton \"Created by\"\n      - text: Approved by\n      - spinbutton \"Approved by\"\n    - group \"Record\":\n      - paragraph: Record\n      - text: Id\n      - textbox \"Id\" [disabled]\n    - button \"Validate\"",
+      "Vue": "- region \"sales.order Vue\":\n  - heading \"Vue\" [level=3]\n  - form \"sales.order, Vue preview\":\n    - group \"Order\":\n      - paragraph: Order\n      - text: Customer*\n      - combobox \"Customer*\" [invalid]\n      - status\n      - paragraph: This question needs an answer.\n      - text: Order date*\n      - textbox \"Order date*\" [invalid]\n      - paragraph: This question needs an answer.\n      - text: Status\n      - combobox \"Status\":\n        - option\n        - option \"draft\"\n        - option \"placed\" [selected]\n        - option \"shipped\"\n      - text: Amount*\n      - textbox \"Amount*\" [invalid]: \"12.34567\"\n      - paragraph: Enter it in the form this question asks for.\n      - text: Notes\n      - textbox \"Notes\"\n      - text: Group\n      - textbox \"Group\"\n      - paragraph: You can enter up to 50 characters.\n      - status\n      - text: Created by\n      - spinbutton \"Created by\"\n      - text: Approved by\n      - spinbutton \"Approved by\"\n    - group \"Record\":\n      - paragraph: Record\n      - text: Id\n      - textbox \"Id\" [disabled]\n    - button \"Validate\""
     }
   },
   "studio-connect": {

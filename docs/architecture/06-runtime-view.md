@@ -577,7 +577,7 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    it ([formancy.ai 0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 0193); a choice the engine cleared
    when that answer changed has left the form, and an update sends it as
    null, which a column the update is sent nothing for would not be
-   (`apps/host/src/cleared.ts`). A
+   (`packages/data-client/src/writing.ts`). A
    trigger that refuses the write with a message starting
    `formancy: refused: ` is 422 `declined` with the rest of it, which the
    host page says as the database's own words and the log and the audit

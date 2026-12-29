@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 888" width="600" height="888" role="img" aria-labelledby="title desc">
   <title id="title">How Formancy Data fits together</title>
-  <desc id="desc">Your application's pages draw published forms with @formancy/react or @formancy/angular, and ask the data server's runtime plane through @formancy/data-client, with the token the application already holds; the host page, apps/host, is this repository's example of one. The studio, apps/studio, is for administrators, built from this repository, and asks only the administrator plane. The data server, @formancy/data-server, is one image holding the runtime plane, for records, lookups, saves and actions; the administrator plane, to discover, generate, publish and review drift; @formancy/data-core, which decides policy, generation, plans and drift; @formancy/data-identity, which verifies your application's token offline; and the configuration store, the published forms kept as files. Below it the adapters, @formancy/data-postgres and @formancy/data-sqlserver, read and write PostgreSQL and SQL Server as the account each connection names. Violet is what a person acts on, teal what the server does. Built on the Apache-2.0 formancy engine; this module is source-available.</desc>
+  <desc id="desc">Your application's pages draw published forms with @formancy/react, @formancy/angular or @formancy/vue, and ask the data server's runtime plane through @formancy/data-client, with the token the application already holds; the host page, apps/host, is this repository's example of one. The studio, apps/studio, is for administrators, built from this repository, and asks only the administrator plane. The data server, @formancy/data-server, is one image holding the runtime plane, for records, lookups, saves and actions; the administrator plane, to discover, generate, publish and review drift; @formancy/data-core, which decides policy, generation, plans and drift; @formancy/data-identity, which verifies your application's token offline; and the configuration store, the published forms kept as files. Below it the adapters, @formancy/data-postgres and @formancy/data-sqlserver, read and write PostgreSQL and SQL Server as the account each connection names. Violet is what a person acts on, teal what the server does. Built on the Apache-2.0 formancy engine; this module is source-available.</desc>
   <!--
     Drawn by hand (0172). The colours are @formancy/themes' room.css, written
     as it writes them; the faces are the reader's own, since GitHub draws an
@@ -44,8 +44,8 @@
   <rect class="panel person" x="24" y="20" width="268" height="198" rx="12"/>
   <text class="title" x="158" y="50">Your application</text>
   <text class="sub" x="158" y="72">its pages draw published forms</text>
-  <text class="sub" x="158" y="94">with <tspan class="code violet">@formancy/react</tspan></text>
-  <text class="sub" x="158" y="114">or <tspan class="code violet">@formancy/angular</tspan></text>
+  <text class="sub" x="158" y="94">with <tspan class="code violet">@formancy/react</tspan>,</text>
+  <text class="sub" x="158" y="114"><tspan class="code violet">angular</tspan> or <tspan class="code violet">vue</tspan></text>
   <rect class="surface person" x="46" y="126" width="224" height="32" rx="8"/>
   <text class="name code violet" x="158" y="147">@formancy/data-client</text>
   <text class="sub" x="158" y="182">with the token it already holds</text>

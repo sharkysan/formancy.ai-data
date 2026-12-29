@@ -203,7 +203,7 @@ describe.each(ENGINES)('a town narrowed by its region on $engine', (engine: Engi
 
   // A visit to Northport moved to the south, its Town left as the change
   // cleared it, is saved with no town: the update says the Town is
-  // cleared (cleared.ts), and the server stores NULL. Sent as the form
+  // cleared (data-client's writing.ts), and the server stores NULL. Sent as the form
   // holds it, with no town at all, the update would keep Northport, which
   // the server checks under the south and refuses on a Town the person
   // sees empty (0191).

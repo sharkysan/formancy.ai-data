@@ -10,7 +10,7 @@ may do, and serves the form's records and foreign-key lookups under a policy
 the server asks on every request, with the identity the host application
 already has. One database-neutral core, an adapter for each engine, a server
 with an administrator's plane and a runtime plane, and a browser client; a
-published form renders in React or Angular through formancy's own renderers.
+published form renders in React, Angular or Vue through formancy's own renderers.
 
 It is not open source, and nothing here calls it that. Reading the source,
 forking it, evaluating, developing and testing are free; running it in
@@ -93,7 +93,7 @@ database goes wrong without anybody noticing:
 | 4 | **No lost update, and no write sent twice** | One guarded statement per write, a stale version refused, an unknown outcome said and never retried |
 | 5 | **A changed database stops what it breaks** | Drift is classified against what a form rests on, the runtime refuses what review blocks, and a person's choices are carried to the next generated form or refused by name |
 | 6 | **Both engines mean the same, on real servers** | Every adapter behaviour proved on PostgreSQL and SQL Server, on every image of each engine's matrix, each shared case's expectation written once |
-| 7 | **The screens are formancy's room, keyboard first** | Forms previewed in both renderers on white paper; every control reached by keyboard and found by role and accessible name, in three browsers |
+| 7 | **The screens are formancy's room, keyboard first** | Forms previewed in every renderer on white paper; every control reached by keyboard and found by role and accessible name, in three browsers |
 | 8 | **A claim fails when it stops being true** | Each record names what verifies it; numbers are measured with what they ran on and held in CI without a clock |
 
 What decided each, and where [section 9](09-quality-requirements.md) turns

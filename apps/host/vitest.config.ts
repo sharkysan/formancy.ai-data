@@ -1,7 +1,31 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import vue from '@vitejs/plugin-vue'
 import { defineConfig, mergeConfig } from 'vitest/config'
 import { coverage } from '../../vitest.coverage'
 import { reporters } from '../../vitest.results'
 import app from './vite.config.ts'
+
+/** Where the guide's component is as a module: no file is there, and the Vue plugin goes by the path. */
+const GUIDE_COMPONENT = fileURLToPath(new URL('./src/guide/PublishedForm.vue', import.meta.url)).replaceAll('\\', '/')
+
+/**
+ * docs/guide/vue.md's component as `guide:PublishedForm.vue`, for
+ * vue-guide.test.ts to mount: taken out of the page as it is loaded, so what
+ * a reader copies is what runs against both databases (0246).
+ */
+const guideComponent = {
+  name: 'formancy-data-guide-component',
+  enforce: 'pre' as const,
+  resolveId: (id: string) => (id === 'guide:PublishedForm.vue' ? GUIDE_COMPONENT : undefined),
+  load(id: string): string | undefined {
+    if (id !== GUIDE_COMPONENT) return undefined
+    const page = readFileSync(fileURLToPath(new URL('../../docs/guide/vue.md', import.meta.url)), 'utf8')
+    const [, component] = /```vue\n(<!-- PublishedForm\.vue -->\n[\s\S]+?)\n```/.exec(page.replaceAll('\r\n', '\n')) ?? []
+    if (component === undefined) throw new Error('docs/guide/vue.md has no PublishedForm.vue in it')
+    return component
+  },
+}
 
 /**
  * The suite runs through the same plugins the build does, merged rather than
@@ -12,6 +36,7 @@ import app from './vite.config.ts'
 export default mergeConfig(
   app,
   defineConfig({
+    plugins: [guideComponent, vue()],
     test: {
       reporters,
       coverage: {

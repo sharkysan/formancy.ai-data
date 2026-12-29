@@ -1,5 +1,5 @@
 import type { FormEngine } from '@formancy/core'
-import { fieldProblems, isUnknownWrite, lookupSources, recordKey } from '@formancy/data-client'
+import { clearedSince, fieldProblems, isUnknownWrite, lookupSources, recordKey } from '@formancy/data-client'
 import type {
   DataClient,
   FormRecord,
@@ -15,7 +15,6 @@ import type { Work } from './leave.js'
 import type { SavedChange } from './take-back.js'
 import { recordOutcome } from './with-rows.js'
 import type { Stored, TakenRows, WithRows } from './with-rows.js'
-import { clearedSince } from './cleared.js'
 import { drawnForm } from './drawn-form.js'
 import { forgetNames, namesOf, readNamed } from './names.js'
 import { t } from './say.js'
@@ -329,7 +328,7 @@ export function createSession({ client, formId, definition, renderer, namespace,
     // A copy: the answers as submitted, whatever the engine holds by the time the server answers.
     const submitted = structuredClone(answers)
     const { record, version, follows } = state
-    // And what goes: every answer but those this person writes in no operation (0117) -- and, in an update, each the form no longer holds, cleared (cleared.ts).
+    // And what goes: every answer but those this person writes in no operation (0117) -- and, in an update, each the form no longer holds, cleared (data-client's writing.ts).
     const sent = {
       ...Object.fromEntries(Object.entries(submitted).filter(([key]) => !unwritten.has(key))),
       ...(record !== undefined && follows === undefined ? clearedSince(baseline, submitted, (key) => keys.has(key) && !unwritten.has(key)) : {}),

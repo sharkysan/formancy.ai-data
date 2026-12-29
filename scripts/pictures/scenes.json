@@ -89,12 +89,12 @@
     "id": "examples-order",
     "app": "examples",
     "placement": "inline",
-    "title": "Both renderers, before any server",
-    "caption": "The examples page runs the generator in the browser over a snapshot captured from PostgreSQL, with no server, and renders `sales.order` with both renderers. An amount with five decimals for a `numeric(18,4)` column is refused in both with the same sentence, “Enter it in the form this question asks for.”, and the empty required fields with “This question needs an answer.” ([0021](./docs/decisions/0021-generated-forms-preview-in-both-frameworks.md)).",
-    "alt": "Two order forms on white paper, labelled React and Angular, each with Status placed, Amount 12.34567 refused as not in the form the question asks for, Customer and Order date refused as unanswered, and a count under each box with a limit.",
+    "title": "Every renderer, before any server",
+    "caption": "The examples page runs the generator in the browser over a snapshot captured from PostgreSQL, with no server, and renders `sales.order` with React, Angular and Vue. An amount with five decimals for a `numeric(18,4)` column is refused in each with the same sentence, “Enter it in the form this question asks for.”, and the empty required fields with “This question needs an answer.” ([0021](./docs/decisions/0021-generated-forms-preview-in-both-frameworks.md)).",
+    "alt": "Three order forms on white paper, labelled React, Angular and Vue, each with Status placed, Amount 12.34567 refused as not in the form the question asks for, Customer and Order date refused as unanswered, and a count under each box with a limit.",
     "quotes": {
-      "Enter it in the form this question asks for.": ["React", "Angular"],
-      "This question needs an answer.": ["React", "Angular"]
+      "Enter it in the form this question asks for.": ["React", "Angular", "Vue"],
+      "This question needs an answer.": ["React", "Angular", "Vue"]
     }
   },
   {

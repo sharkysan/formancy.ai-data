@@ -395,7 +395,7 @@
       ]
     },
     "0021": {
-      "reviewed": "sha256:9fdc2f63f59d1c4f72112a780a7698b659bf2a675e0f6f66b6ad98950a364079",
+      "reviewed": "sha256:160931a5544e0fb1ffa2e3f7170279b8a06a036201a7ace099481a518b112f51",
       "limitations": [
         {
           "area": "forms",
@@ -5961,7 +5961,7 @@
       "none": "A choice of what the live demo's order offers: nothing a user, integrator or operator of a release meets. A deployment's own form offers every row of a lookup until its generation request names a condition, as 0189 says."
     },
     "0193": {
-      "reviewed": "sha256:ca3a252d670005905be350ed805b50796f91c40960a8cd6e5c4a340b8e3ea76f",
+      "reviewed": "sha256:dda32fe492b4b486621c140209bdcc0bc4cdf2fd9e1414b7b1591a5751328ee8",
       "limitations": [
         {
           "area": "host",
@@ -6745,6 +6745,20 @@
           "area": "host",
           "says": "A lookup's label that holds a day, and a field its list offers no filter on, are written as they are stored.",
           "heldBy": "apps/host/src/grid-datasource.test.ts"
+        }
+      ]
+    },
+    "0246": {
+      "reviewed": "sha256:658e8b371f2f7c2ee6e4eac931e814021ac3d275bae1e15278785ea3c2fc9314",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A published form opened, changed and saved in a Vue application is proved with the guide's component; a list, a record saved with its lines, an action's button and a state drawn as its moves are shown in React alone.",
+          "heldBy": "apps/host/src/vue-guide.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "The types of the guide's Vue component are checked by no gate: it is compiled and run."
         }
       ]
     }
