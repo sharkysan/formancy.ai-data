@@ -6,6 +6,7 @@ import type { LookupRow } from './lookup/types.js'
 import type { PolicyOperation } from './policy/types.js'
 import type { FieldError, FormRecord } from './records/plan-types.js'
 import type { TogetherChild } from './records/together.js'
+import type { Sentence } from './sentence.js'
 
 /*
  * The runtime plane's replies that have no type of their own elsewhere in the
@@ -509,9 +510,13 @@ export interface OwnViews {
   own: ListView[]
 }
 
-export interface RuntimeRefusal {
+/**
+ * A refusal: its code, for a program; its sentence, for the person, in
+ * English; and `said`, what the sentence is made of where it has a gap, for
+ * a page that says it in another language (0243).
+ */
+export interface RuntimeRefusal extends Sentence {
   code: string
-  message: string
   fieldErrors?: FieldError[]
 }
 

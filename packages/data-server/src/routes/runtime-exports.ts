@@ -9,9 +9,11 @@ import {
   LIST_PAGE_SIZE,
   planList,
   recordPage,
+  sentence,
+  sentenceOf,
   validateExportQuery,
 } from '@formancy/data-core'
-import type { ExportColumns, ExportLabels, FormRecord, ListRequest, RuntimeRefusal } from '@formancy/data-core'
+import type { ExportColumns, ExportLabels, FormRecord, ListRequest, RuntimeRefusal, Sentence } from '@formancy/data-core'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { OpenConnection } from '../connections.js'
@@ -34,17 +36,20 @@ export interface ExportRouteSteps extends ListRouteSteps {
 type ExportRequest = FastifyRequest<{ Params: { id: string } }>
 
 /** A refusal this route makes itself: a stable code and a sentence a person can be shown, naming no value (0011). */
-const refused = (status: number, code: string, message: string): WriteAnswer => ({ status, body: { code, message } satisfies RuntimeRefusal })
+const refused = (status: number, code: string, said: string | Sentence): WriteAnswer => ({
+  status,
+  body: { code, ...(typeof said === 'string' ? { message: said } : sentenceOf(said)) } satisfies RuntimeRefusal,
+})
 
 const TOO_LARGE = refused(
   422,
   'export-too-large',
-  `The file would be larger than ${String(EXPORT_MAX_BYTES / (1024 * 1024))} MB. Search for fewer records and try again.`,
+  sentence('The file would be larger than {max} MB. Search for fewer records and try again.', { max: EXPORT_MAX_BYTES / (1024 * 1024) }),
 )
 const TIMED_OUT = refused(
   503,
   'export-timeout',
-  `The file could not be made within ${String(EXPORT_DEADLINE_MS / 1000)} seconds. Search for fewer records and try again.`,
+  sentence('The file could not be made within {seconds} seconds. Search for fewer records and try again.', { seconds: EXPORT_DEADLINE_MS / 1000 }),
 )
 const BUSY = refused(503, 'export-busy', "Another file is being made from this form's database. Try again in a moment.")
 const MOVED = refused(409, 'moved', 'The records changed while the file was made. Try again.')
@@ -182,7 +187,7 @@ async function made(steps: ExportRouteSteps, making: Making, header: string): Pr
       if (written.has(known)) return stop(MOVED)
       written.add(known)
       const line = exportRecord(columns, record, labelled.labels)
-      if (!line.ok) return stop(refused(409, line.code, line.message))
+      if (!line.ok) return stop(refused(409, line.code, line))
       bytes += Buffer.byteLength(line.text, 'utf8')
       if (bytes > EXPORT_MAX_BYTES) return stop(TOO_LARGE)
       parts.push(line.text)
@@ -232,16 +237,16 @@ export function registerExportRoute(app: FastifyInstance, steps: ExportRouteStep
   app.post<{ Params: { id: string } }>('/v1/forms/:id/records/export', async (request, reply) => {
     const deadline = Date.now() + EXPORT_DEADLINE_MS
     const query = validateExportQuery(request.body === undefined ? {} : request.body)
-    if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
+    if (!query.ok) return reply.code(400).send({ code: query.code, ...sentenceOf(query) })
     const bundle = await steps.published(request.params.id, reply)
     if (bundle === undefined) return reply
     const context = steps.context(request)
     const { language, ...selected } = query.query
     const plan = planList(bundle.snapshot, bundle.bindings, bundle.policy, context, { ...selected, after: null, limit: LIST_PAGE_SIZE })
-    if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
+    if (!plan.ok) return steps.answered(reply, planRefusal(plan))
     const columns = exportColumns(spoken(bundle, language).form, bundle.bindings, plan.fields)
     const header = exportHeader(columns)
-    if (!header.ok) return steps.answered(reply, refused(409, header.code, header.message))
+    if (!header.ok) return steps.answered(reply, refused(409, header.code, header))
     const lookups = new Map<string, Extract<LookupScope, { ok: true }>>()
     for (const { binding } of columns.fields) {
       if (binding.kind !== 'lookup') continue

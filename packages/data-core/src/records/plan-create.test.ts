@@ -48,6 +48,7 @@ import {
   text,
   value,
 } from './test-support.js'
+import { english } from '../test-english.js'
 
 describe('planCreate', () => {
   // The whole translation in one request. Each value is what the codec made
@@ -147,7 +148,7 @@ describe('planCreate', () => {
   // field that cannot be written is reported at once, in the form's order,
   // with the codec's own code, so a person fixes them in one pass.
   test('refuses a decimal sent as a number, and reports every bad field in the form’s order', () => {
-    expect(planCreate(PG, PG_ORDER, ORDER_POLICY, CLERK, { ...ANSWERS, amount: 12.5 }, described(PG, PG_ORDER))).toEqual({
+    expect(english(planCreate(PG, PG_ORDER, ORDER_POLICY, CLERK, { ...ANSWERS, amount: 12.5 }, described(PG, PG_ORDER)))).toEqual({
       ok: false,
       code: 'invalid-values',
       message: 'amount cannot be written',
@@ -181,7 +182,7 @@ describe('planCreate', () => {
   test('refuses a forged lookup token with the answer every non-member gets', () => {
     for (const token of ['garbage', 'k1:1', 'k1:1,1001,9', 'k1:1,01001', 'k1:1,abc', 'k1:1,1e3', 'k2:1,1001', '', 1001, true, ['k1:1,1001']]) {
       const outcome = planCreate(PG, PG_ORDER, ORDER_POLICY, CLERK, { ...ANSWERS, customer: token }, described(PG, PG_ORDER))
-      expect(outcome, JSON.stringify(token)).toEqual({
+      expect(english(outcome), JSON.stringify(token)).toEqual({
         ok: false,
         code: 'invalid-values',
         message: 'customer cannot be written',

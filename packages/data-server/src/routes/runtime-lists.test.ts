@@ -32,6 +32,7 @@ import type { ConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
 import { personOf } from './runtime-own-views.js'
 import { MAX_RESOLVE } from './runtime.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * `POST /v1/forms/:id/records/list` over fake ports (0044). What the
@@ -578,10 +579,29 @@ describe('the list route', () => {
     ]
     for (const [form, condition, message] of cases) {
       const response = await list(form, { filter: [condition] })
-      expect({ condition, status: response.statusCode, body: response.json() }).toEqual({ condition, status: 400, body: { code: 'not-filterable', message } })
+      expect(english({ condition, status: response.statusCode, body: response.json() })).toEqual({
+        condition,
+        status: 400,
+        body: { code: 'not-filterable', message },
+      })
       expect(response.body).not.toMatch(/98765|k1:CH/)
     }
     expect(lists).toEqual([])
+  })
+
+  // A page in another language finds a sentence by its text, and one with a
+  // gap has another message each time (0243): what it is made of goes with
+  // it, for a field's error as for a refusal, and a sentence with no gap
+  // goes alone, as every client before it read.
+  test('sends what a sentence with a gap is made of beside it, and nothing beside one without', async () => {
+    const refused = await list('customer', { filter: [{ field: 'country', op: 'contains', text: 'CH' }] })
+    expect(refused.json()).toEqual({
+      code: 'not-filterable',
+      message: 'country offers no contains condition.',
+      said: { text: '{field} offers no {op} condition.', values: { field: 'country', op: 'contains' } },
+    })
+    const unasked = await app.inject({ method: 'POST', url: '/v1/forms/customer/records/list', payload: {} })
+    expect(unasked.json()).toEqual({ code: 'unauthenticated', message: 'A valid host token is required.' })
   })
 
   // Nothing is listed for a person the host has not vouched for, the policy
@@ -660,7 +680,7 @@ describe('the list route', () => {
   // request, so it has none, and the form offers none.
   test("refuses a list of rows nothing scopes while a lookup's options are filtered, and the form offers none", async () => {
     const refused = await list('unscoped-line', {})
-    expect({ status: refused.statusCode, body: refused.json() }).toEqual({
+    expect(english({ status: refused.statusCode, body: refused.json() })).toEqual({
       status: 403,
       body: { code: 'operation-unavailable', message: "Nothing scopes this form's records, though the options of order are filtered, so they are not listed." },
     })
@@ -1061,8 +1081,8 @@ describe('a person’s own views', () => {
   test('refuses a view their list could not run, or one the form already offers, and keeps nothing', async () => {
     const limit = await save('viewed-hidden-limit', { name: 'Large', filter: LARGE.filter, sort: [] })
     expect(limit.statusCode).toBe(400)
-    expect(limit.json()).toEqual({ code: 'invalid-view', message: 'credit_limit is not a field this list is filtered by.' })
-    expect((await save('viewed', { name: 'Mine', filter: LARGE.filter, sort: [] })).json()).toEqual({
+    expect(english(limit.json())).toEqual({ code: 'invalid-view', message: 'credit_limit is not a field this list is filtered by.' })
+    expect(english((await save('viewed', { name: 'Mine', filter: LARGE.filter, sort: [] })).json())).toEqual({
       code: 'invalid-view',
       message: 'It asks what the view “Large accounts” asks: pick that one.',
     })

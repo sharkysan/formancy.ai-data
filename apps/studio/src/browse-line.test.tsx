@@ -278,9 +278,9 @@ describe('the header boxes', () => {
   test('says a header box’s refusal in the step’s alert, keeping what was typed', async () => {
     const user = await customers()
     const before = browses().length
-    await user.type(headerBox('credit_limit'), '1000,50{Enter}')
+    await user.type(headerBox('credit_limit'), "1'000,50{Enter}")
     await waitFor(() => expect(alert()?.textContent).toBe('Write numbers with a point and no separators: 1000.50.'))
-    expect(headerBox('credit_limit').value).toBe('1000,50')
+    expect(headerBox('credit_limit').value).toBe("1'000,50")
     expect(browses()).toHaveLength(before)
     expect(await floor('a header box refused')).toEqual(CLEAN('a header box refused'))
 

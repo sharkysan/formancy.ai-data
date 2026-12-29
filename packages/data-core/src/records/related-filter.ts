@@ -2,6 +2,8 @@ import { createKeyAllocator, fieldKeyFor } from '../generate/names.js'
 import type { FieldBinding } from '../generate/types.js'
 import type { ColumnMeta } from '../metadata.js'
 import type { FilterCondition, FilterOffer } from '../runtime.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { columnFilter, filterOffer } from './filter.js'
 import type { RecordFilter, RelatedFilter } from './types.js'
 
@@ -58,16 +60,19 @@ export function relatedKeys(binding: Pick<Extract<FieldBinding, { kind: 'lookup'
 export function relatedFilters(
   offered: readonly RelatedField[],
   terms: ReadonlyArray<{ field: string } & FilterCondition>,
-): { ok: true; related: RelatedFilter[] } | { ok: false; message: string } {
+): { ok: true; related: RelatedFilter[] } | ({ ok: false } & Sentence) {
   const byField = new Map(offered.map((entry) => [entry.field, entry]))
   const byLookup = new Map<string, { reach: RelatedField['reach']; filter: RecordFilter[] }>()
   for (const term of terms) {
     const via = byField.get(term.field)
-    if (via === undefined) return { ok: false, message: `${term.field} is not a field you may filter this list by.` }
+    if (via === undefined) return { ok: false, ...sentence('{field} is not a field you may filter this list by.', { field: term.field }) }
     if (term.op === 'null') {
       return {
         ok: false,
-        message: `${term.field} offers no empty condition: a row with no ${via.lookup} shows it empty too, and no condition through ${via.lookup} finds that row.`,
+        ...sentence('{field} offers no empty condition: a row with no {lookup} shows it empty too, and no condition through {lookup} finds that row.', {
+          field: term.field,
+          lookup: via.lookup,
+        }),
       }
     }
     const planned = columnFilter(via.column, term, term.field)

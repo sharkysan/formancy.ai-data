@@ -1,6 +1,7 @@
 import type { FormBindings } from '../generate/types.js'
 import { checkTransition, stateField } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
+import { sentence } from '../sentence.js'
 import type { FormRecord, PlanRefusal } from './plan-types.js'
 import { refuse } from './prepare.js'
 import type { RecordValue } from './types.js'
@@ -42,12 +43,13 @@ export function planMove(
   if (binding === undefined || binding.kind !== 'column') return { ok: true, moved: null }
   const written = values.find((value) => value.name === binding.column)
   if (written === undefined) return { ok: true, moved: false }
-  if (asRead === undefined) return refuse('transition-denied', `${field} moves only from where the record is, and this record could not be read to say.`)
+  if (asRead === undefined)
+    return refuse('transition-denied', sentence('{field} moves only from where the record is, and this record could not be read to say.', { field }))
   const held = asRead === null ? null : asRead.answers[field]
   const from = held === null || held === undefined ? null : String(held)
   const to = written.value === null ? null : String(written.value)
   if (from === to) return { ok: true, moved: false }
-  if (to === null) return refuse('transition-denied', `${field} may not move from where it is to no value: every move ends at one.`)
+  if (to === null) return refuse('transition-denied', sentence('{field} may not move from where it is to no value: every move ends at one.', { field }))
   const decision = checkTransition(policy, context, bindings, from, to)
-  return decision.ok ? { ok: true, moved: true } : refuse(decision.code, decision.message)
+  return decision.ok ? { ok: true, moved: true } : refuse(decision.code, decision)
 }

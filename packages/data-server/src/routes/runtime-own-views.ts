@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { ownViewsProblems, readOwnView, removedOwnView, savedOwnView } from '@formancy/data-core'
-import type { ListColumns, ListView, OwnViews, PolicyContext, RelatedField } from '@formancy/data-core'
+import { ownViewsProblems, readOwnView, removedOwnView, savedOwnView, sentenceOf } from '@formancy/data-core'
+import type { ListColumns, ListView, OwnViews, PolicyContext, RelatedField, Sentence } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
 import type { ConfigurationStore } from '../config-store.js'
@@ -67,7 +67,7 @@ type Change = (
   columns: ListColumns,
   bundle: PublishedBundle,
   related: readonly RelatedField[],
-) => { ok: true; views: ListView[] } | { ok: false; message: string }
+) => { ok: true; views: ListView[] } | ({ ok: false } & Sentence)
 
 /**
  * `POST /v1/forms/:id/views/save` and `POST /v1/forms/:id/views/remove`
@@ -92,7 +92,7 @@ export function registerOwnViewRoutes(app: FastifyInstance, steps: OwnViewRouteS
       const listed = steps.columns(bundle, context, views)
       if (!listed.ok) return steps.answered(reply, listed.answer)
       const changed = change(views, listed.columns, bundle, listed.related)
-      if (!changed.ok) return reply.code(400).send({ code: 'invalid-view', message: changed.message })
+      if (!changed.ok) return reply.code(400).send({ code: 'invalid-view', ...sentenceOf(changed) })
       if (JSON.stringify(changed.views) === JSON.stringify(views)) return { own: listed.columns.own }
       const outcome = await people.publish(form, base, { views: changed.views })
       if (!outcome.ok) continue
@@ -106,7 +106,7 @@ export function registerOwnViewRoutes(app: FastifyInstance, steps: OwnViewRouteS
 
   app.post<{ Params: { id: string } }>('/v1/forms/:id/views/save', async (request, reply) => {
     const read = readOwnView(request.body)
-    if (!read.ok) return reply.code(400).send({ code: 'invalid-view', message: read.message })
+    if (!read.ok) return reply.code(400).send({ code: 'invalid-view', ...sentenceOf(read) })
     return edit(request, reply, (own, columns, bundle, related) => savedOwnView(own, read.view, bundle.bindings, columns, related))
   })
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { completeFilterLine } from './filter-complete.js'
 import type { LineField } from './filter-line.js'
+import { english } from '../test-english.js'
 
 /*
  * What the filter line offers at the caret: the next word a person could
@@ -48,7 +49,7 @@ describe('completeFilterLine', () => {
   // After a name, its field's operators and nothing it does not offer,
   // each said in the words the chips use.
   test('offers what the field may be compared by', () => {
-    expect(at('status ')).toEqual({
+    expect(english(at('status '))).toEqual({
       from: 7,
       to: 7,
       options: [
@@ -106,7 +107,7 @@ describe('completeFilterLine', () => {
   // an option offered there would break the value the person is typing
   // (watched failing with a quote read as a word: names were offered).
   test('offers and after a condition, and nothing inside a quote', () => {
-    expect(at('status = placed ').options).toEqual([{ insert: 'and ', label: 'and', hint: 'and another condition that holds too' }])
+    expect(english(at('status = placed ').options)).toEqual([{ insert: 'and ', label: 'and', hint: 'and another condition that holds too' }])
     expect(labels('notes contains "salt a')).toEqual([])
     expect(labels('stat = placed or ')).toEqual([])
   })

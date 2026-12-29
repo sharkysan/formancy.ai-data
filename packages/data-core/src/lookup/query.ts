@@ -1,3 +1,5 @@
+import { sentence, sentenceOf } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { checkPage, checkSearch } from './search.js'
 import type { PageErrorCode, SearchErrorCode } from './search.js'
 import type { LookupConfig, LookupQuery } from './types.js'
@@ -6,10 +8,10 @@ const PROPERTIES = new Set(['search', 'offset', 'limit'])
 
 export type LookupQueryErrorCode = SearchErrorCode | 'not-searchable' | PageErrorCode
 
-export type LookupQueryCheck = { ok: true; query: LookupQuery } | { ok: false; code: LookupQueryErrorCode; message: string }
+export type LookupQueryCheck = { ok: true; query: LookupQuery } | ({ ok: false; code: LookupQueryErrorCode } & Sentence)
 
-function refuse(code: LookupQueryErrorCode, message: string): LookupQueryCheck {
-  return { ok: false, code, message }
+function refuse(code: LookupQueryErrorCode, said: string | Sentence): LookupQueryCheck {
+  return { ok: false, code, ...(typeof said === 'string' ? { message: said } : sentenceOf(said)) }
 }
 
 /**
@@ -37,7 +39,7 @@ export function validateLookupQuery(config: LookupConfig, query: unknown): Looku
   const search = checkSearch(record['search'])
   if (!search.ok) return search
   if (search.search !== '' && config.search.length === 0) {
-    return refuse('not-searchable', `${config.source} has no searchable column, so it lists rows but cannot search them.`)
+    return refuse('not-searchable', sentence('{source} has no searchable column, so it lists rows but cannot search them.', { source: config.source }))
   }
   const page = checkPage(record['offset'], record['limit'], config.maxPageSize)
   if (!page.ok) return page

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { ListFilterTerm } from '../runtime.js'
 import { lineNames, nameableFields, parseFilterLine, printFilterLine } from './filter-line.js'
 import type { LineField } from './filter-line.js'
+import { english } from '../test-english.js'
 
 /*
  * A grid's filter as a line a person types (`status = placed and amount >
@@ -28,7 +29,7 @@ const RUSH: LineField = { field: 'rush', label: 'Rush', operators: ['equals', 'n
 const SECOND: LineField = { field: 'employee_2', label: 'Second employee', operators: ['equals', 'null', 'not-null'], input: 'integer' }
 const FIELDS = [STATUS, AMOUNT, ORDER_DATE, NOTES, APPROVED_BY, RUSH, SECOND]
 
-const parsed = (text: string) => parseFilterLine(text, FIELDS)
+const parsed = (text: string) => english(parseFilterLine(text, FIELDS))
 const terms = (text: string): ListFilterTerm[] => {
   const read = parsed(text)
   if (!read.ok) throw new Error(read.message)
@@ -253,15 +254,43 @@ describe('parseFilterLine', () => {
     })
   })
 
-  // A Swiss or German keyboard writes 1'000 and 1000,50; the server would
-  // say only that the column cannot hold them. The line says how to write
-  // the number it reads them as.
+  // A Swiss keyboard writes 1'000; the server would say only that the
+  // column cannot hold it. The line says how to write the number it reads
+  // it as.
   test('says how to write a number typed with separators', () => {
     expect(parsed("amount > 1'000")).toEqual({ ok: false, at: 9, length: 5, message: 'Write numbers with a point and no separators: 1000.' })
-    expect(parsed('amount > 1000,50')).toEqual({ ok: false, at: 9, length: 7, message: 'Write numbers with a point and no separators: 1000.50.' })
     expect(parsed("amount = 1'000,50")).toEqual({ ok: false, at: 9, length: 8, message: 'Write numbers with a point and no separators: 1000.50.' })
     expect(parsed('amount = 1,000.50')).toEqual({ ok: false, at: 9, length: 8, message: 'Write numbers with a point and no separators: 1000.50.' })
     expect(terms('amount = -1000.50')).toEqual([{ field: 'amount', op: 'equals', value: '-1000.50' }])
+  })
+
+  // A German keyboard writes 1000,50, and asked to write it over a person
+  // learns nothing they could have meant instead (0243): its comma can only
+  // be the decimal one. After one to three digits and before three, it is a
+  // thousand's to one reader and a decimal's to another, and read as either
+  // it would find the wrong records and say nothing.
+  test('takes a comma that can only be a decimal comma, and no other', () => {
+    const above = (typed: string) => {
+      const [term] = terms(`amount > ${typed}`)
+      return term?.op === 'range' ? term.from : undefined
+    }
+    expect(['1000,50', '1,5', '0,125', '-12,5', ',5', '1000,500', '1234,5678'].map(above)).toEqual([
+      ...['1000.50', '1.5', '0.125', '-12.5', '.5', '1000.500', '1234.5678'],
+    ])
+    for (const [typed, number] of [
+      ['1,234', '1.234'],
+      ['999,000', '999.000'],
+      ['1,234,567', '1234567'],
+      ['1.000,50', '1000.50'],
+    ] as const)
+      expect(parsed(`amount > ${typed}`)).toMatchObject({ ok: false, message: `Write numbers with a point and no separators: ${number}.` })
+    expect(printFilterLine(terms('amount > 1000,50 and amount < 2000,5'), FIELDS)).toBe('amount > 1000.50 and amount < 2000.5')
+  })
+
+  // A whole number has no decimals: read with a point it would be sent, and refused by the server without the reason.
+  test('takes no comma in a whole number', () => {
+    const count: LineField = { field: 'count', label: 'Count', operators: ['equals', 'range'], input: 'integer' }
+    expect(english(parseFilterLine('count > 1000,50', [count]))).toMatchObject({ ok: false, message: 'Write numbers with a point and no separators: 1000.50.' })
   })
 })
 
@@ -339,7 +368,7 @@ describe('a lookup in the line (0135)', () => {
       { value: 'k1:9', label: 'k1:9' },
     ],
   }
-  const read = (text: string) => parseFilterLine(text, [EMPLOYEE, AMOUNT])
+  const read = (text: string) => english(parseFilterLine(text, [EMPLOYEE, AMOUNT]))
 
   // A person names a record as the page shows it, or by the token the
   // line wrote for one whose label it has not heard yet; either is the

@@ -1,4 +1,4 @@
-import { authorizeOperation, planSupersede, toFormAnswers } from '@formancy/data-core'
+import { authorizeOperation, planSupersede, sentenceOf, toFormAnswers } from '@formancy/data-core'
 import type { DescribedTable, FormRecord, MembershipCheck, PlanRefusal, PolicyContext, RecordFailure, UnknownOutcome } from '@formancy/data-core'
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
@@ -81,7 +81,7 @@ async function superseded(
   const actor = steps.context(request)
   for (const operation of ['update', 'create'] as const) {
     const authorized = authorizeOperation(bundle.policy, actor, operation)
-    if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
+    if (!authorized.ok) return planRefusal(authorized)
   }
   const read = await steps.readForWrite(bundle, open, actor, record)
   if (!read.ok) return read.answer
@@ -91,7 +91,7 @@ async function superseded(
   const submitted = steps.withoutEchoes(bundle, actor, 'create', answers, current?.answers, behind)
   const plan = planSupersede(bundle.snapshot, bundle.bindings, bundle.policy, actor, record, version, submitted, current, described)
   if (!plan.ok) {
-    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }
+    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, ...sentenceOf(plan), fieldErrors: plan.fieldErrors } }
     if (plan.code === 'record-not-read' && unread !== undefined) return recordFailure(bundle.bindings, unread)
     return steps.refusal(request, 'update', plan)
   }

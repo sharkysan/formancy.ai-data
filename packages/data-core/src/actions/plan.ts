@@ -16,6 +16,7 @@ import { decodeRecordKey } from '../records/token.js'
 import type { DescribedTable, RecordConcurrency } from '../records/types.js'
 import { describeRoutine } from '../routines.js'
 import { LIST_PAGE_SIZE } from '../runtime.js'
+import { sentence, sentenceOf } from '../sentence.js'
 import type { ActionArgument, ActionBinding, ActionChoice, ActionRecord, ActionRequest, BoundSource, DescribedRoutine, ParameterSource } from './types.js'
 
 /*
@@ -229,7 +230,14 @@ function argumentsOf(
 ): { ok: true; arguments: ActionArgument[] } | InvalidValues | PlanRefusal {
   const inputs = new Set(action.parameters.flatMap((parameter) => (parameter.from.kind === 'input' ? [parameter.from.input] : [])))
   const unasked = [...answers.keys()].filter((key) => !inputs.has(key)).sort()
-  if (unasked.length > 0) return refuse('over-posting', `${unasked.join(', ')} ${unasked.length === 1 ? 'is' : 'are'} no field of ${action.name}'s dialog`)
+  if (unasked.length > 0)
+    return refuse(
+      'over-posting',
+      sentence(unasked.length === 1 ? "{fields} is no field of {action}'s dialog" : "{fields} are no field of {action}'s dialog", {
+        fields: unasked.join(', '),
+        action: action.name,
+      }),
+    )
   // authorizeAction read the context before this is asked.
   const trusted = (readContext(context) as Extract<ReturnType<typeof readContext>, { ok: true }>).trusted
   const errors: FieldError[] = []
@@ -249,7 +257,7 @@ function argumentsOf(
       }
       const parsed = codec.parse(answers.get(from.input))
       if (parsed.ok) argued.push({ ...at, from: { kind: 'value', value: parsed.value } })
-      else errors.push({ field: from.input, code: parsed.code, message: parsed.message })
+      else errors.push({ field: from.input, code: parsed.code, ...sentenceOf(parsed) })
       continue
     }
     const what = from.kind === 'attribute' ? `the context's ${from.attribute}` : "the actor's id"
@@ -288,7 +296,7 @@ export function planAction(
   if (!ready.ok) return ready
   const { prepared } = ready
   const action = (bindings.actions ?? []).find((candidate) => candidate.name === name)
-  if (action === undefined) return refuse('operation-unavailable', `This form offers no action ${name}.`)
+  if (action === undefined) return refuse('operation-unavailable', sentence('This form offers no action {action}.', { action: name }))
   const problem = bindingProblem(snapshot, prepared, bindings, action)
   if (problem !== null) return refuse('invalid-bindings', `The bindings bind action ${name}, and their snapshot says: ${problem}.`)
   if (!prepared.addressable) return unaddressable(prepared)

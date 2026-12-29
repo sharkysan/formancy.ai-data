@@ -22,6 +22,7 @@ import type { RuntimeAuditEvent } from '../audit.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * What the lookup routes decide around the adapter (0061), over fake ports
@@ -238,7 +239,7 @@ describe('the lookup routes', () => {
   test('answer a search past the deadline 503 lookup-timeout, and say so in the log', async () => {
     behaviour = 'wait'
     const base = await serve(50)
-    expect(await post(base, `/v1/forms/customer/lookups/${source}/query`, { operation: 'create', search: 'Sw' })).toEqual({
+    expect(english(await post(base, `/v1/forms/customer/lookups/${source}/query`, { operation: 'create', search: 'Sw' }))).toEqual({
       status: 503,
       json: {
         code: 'lookup-timeout',

@@ -2,19 +2,19 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { entries, sources, strings, unsaid } from './host-texts.mjs'
+import { entries, gaps, sources, strings, unsaid } from './host-texts.mjs'
 
 /*
  * What the host page says is said through apps/host/src/say.ts, English where
  * it is said and German under those words (0241). That a text has German is
  * the type check's to hold; here, that no text goes round it, and that the
- * German is of a text the page still says.
+ * German is of a text the page still says. What the server says is
+ * server-texts.test.mjs's.
  */
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'host', 'src')
 const texts = entries(src)
 const english = new Set(texts.map(([, text]) => text))
 const read = (file) => readFileSync(join(src, file), 'utf8')
-const gaps = (text) => [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort()
 
 describe('the host page says nothing that is not put into its language', () => {
   // A sentence drawn as it is written stays English in a German page, and nothing else fails.

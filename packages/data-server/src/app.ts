@@ -12,7 +12,7 @@ import { crossOrigin, originsProblem } from './cors.js'
 import { faultForLog, INTERNAL } from './fault.js'
 import { lookupDeadlineProblem } from './lookup-deadline.js'
 import { PATH_NOT_PLAIN, plainPath } from './paths.js'
-import { DEFAULT_RATE_LIMIT } from './rate-limit.js'
+import { DEFAULT_RATE_LIMIT, rateLimited } from './rate-limit.js'
 import { saveDeadlineProblem } from './save-deadline.js'
 import { adminRoutes } from './routes/admin.js'
 import type { AdminOptions } from './routes/admin.js'
@@ -192,7 +192,8 @@ function statusOf(error: unknown): number {
  */
 async function uncaught(error: unknown, request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
   const status = statusOf(error)
-  if (status < 500) return reply.send(error)
+  // The limiter's refusal is a body already, made where the limiter is registered: only an Error is Fastify's to make one of.
+  if (status < 500) return error instanceof Error ? reply.send(error) : reply.code(status).send(error)
   request.log.error({ req: request, err: faultForLog(error) }, 'a request failed in the server')
   return reply.code(status).send({ code: 'internal', message: INTERNAL })
 }
@@ -298,6 +299,8 @@ export async function createDataServer(options: DataServerOptions): Promise<Fast
     max: limit.max,
     timeWindow: limit.timeWindowMs,
     keyGenerator: (request) => normalizeIP(clientAddress(request)),
+    // Fastify's own body for a 429, and what its sentence is made of beside it.
+    errorResponseBuilder: (_request, { statusCode, after }) => ({ statusCode, error: 'Too Many Requests', ...rateLimited(after) }),
   })
 
   // A path a proxy could read differently from the router is answered here,

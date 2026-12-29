@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { ListFilterTerm } from '../runtime.js'
 import { headerCondition, headerText } from './filter-header.js'
 import type { LineField } from './filter-line.js'
+import { english } from '../test-english.js'
 
 /*
  * A column header's filter box: the line's condition on one field, typed
@@ -15,7 +16,7 @@ const NOTES: LineField = { field: 'notes', label: 'Notes', operators: ['equals',
 const AMOUNT: LineField = { field: 'amount', label: 'Amount', operators: ['equals', 'range', 'null', 'not-null'], input: 'decimal' }
 const ORDER_DATE: LineField = { field: 'order_date', label: 'Order date', operators: ['equals', 'range'], input: 'date' }
 
-const read = (text: string, field: LineField) => headerCondition(text, field)
+const read = (text: string, field: LineField) => english(headerCondition(text, field))
 const term = (text: string, field: LineField): ListFilterTerm | null => {
   const box = read(text, field)
   if (!box.ok) throw new Error(box.message)
@@ -95,10 +96,15 @@ describe('headerCondition', () => {
     expect(read('> 1 and > 2', total)).toEqual({ ok: false, message: 'Order total has two lower bounds: keep one.' })
   })
 
+  // The Filter panel's from and to are typed by a German reader too (0243).
+  test('takes a decimal comma, as the line does', () => {
+    expect(read('>= "1000,50"', AMOUNT)).toEqual({ ok: true, term: { field: 'amount', op: 'range', from: '1000.50', to: null } })
+  })
+
   // What the line refuses the box refuses in the same words, so a person
   // learns one language; the name a refusal would quote is the column's.
   test('refuses what the line refuses, in its words', () => {
-    expect(read('1000,50', AMOUNT)).toEqual({ ok: false, message: 'Write numbers with a point and no separators: 1000.50.' })
+    expect(read("1'000,50", AMOUNT)).toEqual({ ok: false, message: 'Write numbers with a point and no separators: 1000.50.' })
     expect(read('contains 5', AMOUNT)).toEqual({ ok: false, message: 'Amount offers =, >, >=, <, <=, is empty and is not empty, not contains.' })
     expect(read('> 1 and > 2', AMOUNT)).toEqual({ ok: false, message: 'Amount has two lower bounds: keep one.' })
     expect(read('>', AMOUNT)).toEqual({ ok: false, message: 'Amount > needs a value.' })

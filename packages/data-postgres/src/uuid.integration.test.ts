@@ -34,7 +34,7 @@ import type {
   RecordOutcome,
   RowFilters,
 } from '@formancy/data-core'
-import { covers, FIXTURE_SCOPE, startPostgresFixture, UUID_PARITY, UUID_ROWS, uuidCase, uuidOrder } from '@formancy/data-fixtures'
+import { covers, english, FIXTURE_SCOPE, startPostgresFixture, UUID_PARITY, UUID_ROWS, uuidCase, uuidOrder } from '@formancy/data-fixtures'
 import type { PostgresFixture } from '@formancy/data-fixtures'
 import postgres from 'postgres'
 import type { Sql } from 'postgres'
@@ -383,7 +383,7 @@ describe('a create', covers('postgres', uuidCase('create')), () => {
     >`select tenant_id, carrier from sales.delivery where id = ${String(made.answers['id'])}::uuid`
     expect(stored).toEqual({ tenant_id: 2, carrier: UUID_PARITY.create.carrier })
     const sent = planCreate(snapshot, deliveries, DELIVERY_POLICY, OTTO, { ...answers, id: UUID_PARITY.parent.ours.keys[0] }, await described(deliveries))
-    expect(sent).toEqual({ ok: false, ...UUID_PARITY.create.given })
+    expect(english(sent)).toEqual({ ok: false, ...UUID_PARITY.create.given })
   })
 })
 

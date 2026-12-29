@@ -1,4 +1,4 @@
-import { formMenu, menuForm, rowsRequired } from '@formancy/data-core'
+import { formMenu, menuForm, rowsRequired, sentenceOf } from '@formancy/data-core'
 import type { FormMenu, MenuBundle, MenuForm, PolicyContext, PublishedTable } from '@formancy/data-core'
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify'
 import type { ConfigurationStore } from '../config-store.js'
@@ -166,7 +166,7 @@ export function createOffered(id: string, parent: PublishedTable, served: readon
 export function registerMenuRoute(app: FastifyInstance, steps: MenuRouteSteps): void {
   app.get('/v1/forms', async (request, reply) => {
     const asked = queriedLanguage(request)
-    if (!asked.ok) return reply.code(400).send({ code: asked.code, message: asked.message })
+    if (!asked.ok) return reply.code(400).send({ code: asked.code, ...sentenceOf(asked) })
     const forms = await menuForms(steps, request, asked.language)
     if (forms === null) return reply.code(500).send(STORE_UNAVAILABLE)
     return formMenu(forms) satisfies FormMenu

@@ -5,6 +5,7 @@ import type { RowFilters } from '../lookup/types.js'
 import { lookupRowFilter } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import type { SaveChange, SavePart } from '../save.js'
+import { sentence } from '../sentence.js'
 import { findObject } from '../snapshot.js'
 import type { PublishedTable } from './children.js'
 import { planDelete } from './delete.js'
@@ -103,7 +104,7 @@ function withoutRecordField(answers: unknown, field: string, record: string, row
   if (!read.answers.has(field)) return { ok: true, answers: kept }
   const sent = read.answers.get(field)
   if (sent !== record && sent !== row.answers[field]) {
-    return refuse('over-posting', `${field} names the record this row is saved with, and a save never moves a row to another`)
+    return refuse('over-posting', sentence('{field} names the record this row is saved with, and a save never moves a row to another', { field }))
   }
   return { ok: true, answers: kept }
 }
@@ -130,7 +131,7 @@ function planChange(input: SaveChildInput, change: SaveChange, record: string | 
   const { form, field, read } = input
   const scope: WriteScope = { save: field }
   const listed = (token: string): FormRecord | undefined => (record === null ? undefined : read.rows.find((row) => row.record === token))
-  const notFound = (at: SavePart): SavePlanRefusal => ({ ok: false, code: 'not-found', message: `${form} holds no such row of this record.`, at })
+  const notFound = (at: SavePart): SavePlanRefusal => ({ ok: false, code: 'not-found', ...sentence('{form} holds no such row of this record.', { form }), at })
   if ('delete' in change) {
     const at: SavePart = { form, field, record: change.delete.record }
     if (listed(change.delete.record) === undefined) return notFound(at)

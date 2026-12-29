@@ -1,4 +1,14 @@
-import { authorizeAction, DUPLICATE_RECORD, planAction, presentedActions, readRunBody, recordToken, runFailure, runnableActions } from '@formancy/data-core'
+import {
+  authorizeAction,
+  DUPLICATE_RECORD,
+  planAction,
+  presentedActions,
+  readRunBody,
+  recordToken,
+  runFailure,
+  runnableActions,
+  sentenceOf,
+} from '@formancy/data-core'
 import type {
   ActionBinding,
   ActionDone,
@@ -190,8 +200,8 @@ async function ran(
     routine: described.routine,
   })
   if (!plan.ok) {
-    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }
-    if (plan.code === 'duplicate-record') return actionFailure({ ok: false, code: plan.code, message: plan.message, records: plan.records }, body.records)
+    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, ...sentenceOf(plan), fieldErrors: plan.fieldErrors } }
+    if (plan.code === 'duplicate-record') return actionFailure({ ok: false, code: plan.code, ...sentenceOf(plan), records: plan.records }, body.records)
     return steps.refusal(request, 'action', plan)
   }
   const outcome = await open.actions.run(plan.request, steps.actionDeadlineMs)
@@ -232,7 +242,7 @@ export function registerActionRoute(app: FastifyInstance, steps: ActionRouteStep
 
   app.post<{ Params: { id: string; action: string } }>('/v1/forms/:id/actions/:action/run', async (request, reply) => {
     const read = readRunBody(request.body)
-    if (!read.ok) return reply.code(400).send({ code: read.code, message: read.message })
+    if (!read.ok) return reply.code(400).send({ code: read.code, ...sentenceOf(read) })
     const trail = request.auditTrail
     // The record addressed, by its keyed hash: an action over the open record names one.
     const first = read.body.records[0]
@@ -255,9 +265,9 @@ export function registerActionRoute(app: FastifyInstance, steps: ActionRouteStep
     // A sending acted on already is answered as it was, whatever the form published now binds or allows.
     const earlier = await steps.sentBefore(request, operation, id)
     if (earlier !== undefined) return steps.answered(reply, earlier)
-    if (action === undefined) return steps.answered(reply, planRefusal('operation-unavailable', 'This form offers no such action.'))
+    if (action === undefined) return steps.answered(reply, planRefusal({ code: 'operation-unavailable', message: 'This form offers no such action.' }))
     const allowed = authorizeAction(bundle.policy, steps.context(request), bundle.bindings, action.name)
-    if (!allowed.ok) return steps.answered(reply, planRefusal(allowed.code, allowed.message))
+    if (!allowed.ok) return steps.answered(reply, planRefusal(allowed))
     const open = await steps.connection(bundle, reply)
     if (open === undefined) return reply
     const answer = await steps.sendOnce(request, operation, id, async () => {

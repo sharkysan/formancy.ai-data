@@ -3,6 +3,7 @@ import { csvHeader, csvRecord } from './csv.js'
 import type { CsvCell } from './csv.js'
 import { readCsv } from './csv-read.js'
 import type { CsvFile, CsvLine } from './csv-read.js'
+import { english } from '../test-english.js'
 
 /*
  * A file of records read back (0182): the inverse of csv.ts, so a file the
@@ -217,7 +218,7 @@ describe('a line that cannot be read', () => {
   // read as lines.
   test('is refused, alone, where it has a cell more or fewer than the header', () => {
     const file = read('Id,Name,Notes\r\n1,a,x\r\n2,b\r\n3,c,y,z\r\n4,d,w\r\n')
-    expect(file.lines).toEqual([
+    expect(english(file.lines)).toEqual([
       { line: 2, ok: true, cells: ['1', 'a', 'x'] },
       { line: 3, ok: false, message: 'Line 3 has 2 cells where the header has 3.' },
       { line: 4, ok: false, message: 'Line 4 has 4 cells where the header has 3.' },
@@ -247,7 +248,7 @@ describe('a line that cannot be read', () => {
   // the line read, and so did a header holding one.
   test('is refused where a carriage return stands outside quotes, not followed by a line feed', () => {
     const file = read('Id,Name\r\n1,a\rb\r\n2,c\r\n')
-    expect(file.lines).toEqual([
+    expect(english(file.lines)).toEqual([
       { line: 2, ok: false, message: 'Line 2 holds a carriage return outside quotes, which ends no line: quote the cell that holds it.' },
       { line: 3, ok: true, cells: ['2', 'c'] },
     ])

@@ -10,6 +10,8 @@ import { isKeyValue, isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta, MetadataSnapshot, ObjectMeta } from '../metadata.js'
 import { checkSubmittedFields, forcedValues, readableFields } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { columnAnswer, lookupAnswer } from './answers.js'
 import { driftRefusal } from './drift.js'
 import { createHeld, holding, updateHeld } from './narrowing.js'
@@ -58,8 +60,13 @@ export function readAnswers(answers: unknown): { ok: true; answers: ReadonlyMap<
   return { ok: true, answers: new Map(Object.entries(answers)) }
 }
 
+/** The one sentence over the field errors of a write, or of every part of a save: which fields. */
+export function unwritable(fields: readonly string[]): Sentence {
+  return sentence('{fields} cannot be written', { fields: fields.join(', ') })
+}
+
 export function invalid(errors: FieldError[]): InvalidValues {
-  return { ok: false, code: 'invalid-values', message: `${errors.map((error) => error.field).join(', ')} cannot be written`, fieldErrors: errors }
+  return { ok: false, code: 'invalid-values', ...unwritable(errors.map((error) => error.field)), fieldErrors: errors }
 }
 
 /** Values in the root's catalog order, however they were assembled. */
@@ -184,6 +191,20 @@ export function pinnedValues(prepared: Prepared, policy: FormPolicy, context: Po
   return { ok: true, values }
 }
 
+/** What a form that offers no such write is said to offer none of, a whole sentence for each: alone, and in a save of `field`'s record. */
+const NOT_OFFERED = {
+  create: ['This form does not offer create.', 'This form does not offer create in a save of {field}.'],
+  update: ['This form does not offer update.', 'This form does not offer update in a save of {field}.'],
+  supersede: ['This form does not offer supersede.', 'This form does not offer supersede in a save of {field}.'],
+  delete: ['This form does not offer delete.', 'This form does not offer delete in a save of {field}.'],
+} as const
+
+/** That the form does not offer `operation` in `scope`: the planners' refusal, and the route's over a save's body before anything is read (0155). */
+export function notOffered(operation: OfferedOperation, scope: WriteScope): Sentence {
+  const [alone, inSave] = NOT_OFFERED[operation]
+  return scope === null ? sentence(alone) : sentence(inSave, { field: scope.save })
+}
+
 /**
  * Why the form does not offer `operation` in `scope`, in words: a together
  * child's rows are added and removed with their record (0155), which is
@@ -193,10 +214,7 @@ export function unoffered(bindings: FormBindings, operation: OfferedOperation, s
   if (scope === null && offers(bindings, operation) && togetherOf(bindings) !== null) {
     return refuse('operation-unavailable', "This form's rows are created and deleted with the record they belong to, in one save.")
   }
-  return refuse(
-    'operation-unavailable',
-    scope === null ? `This form does not offer ${operation}.` : `This form does not offer ${operation} in a save of ${scope.save}.`,
-  )
+  return refuse('operation-unavailable', notOffered(operation, scope))
 }
 
 /**
@@ -294,7 +312,10 @@ export function planCreate(
   if (!allowed.ok) return allowed
   const saved = savedWith(bindings, scope)
   if (saved !== null && submitted.answers.has(saved.field)) {
-    return refuse('over-posting', `${saved.field} names the record this row is saved with, which the save supplies and the request never does`)
+    return refuse(
+      'over-posting',
+      sentence('{field} names the record this row is saved with, which the save supplies and the request never does', { field: saved.field }),
+    )
   }
   const through = throughFields(bindings, policy, context, 'create')
   if (!through.ok) return through

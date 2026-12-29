@@ -1,6 +1,8 @@
 import type { FieldBinding, FormBindings } from '../generate/types.js'
 import type { StateLabel } from '../presentation/types.js'
 import type { StateMoves } from '../runtime.js'
+import { sentence, sentenceOf } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { byCodepoint, OPERATIONS, type ParsedFieldPolicy, type ParsedPolicy, readContext, readPolicy, type TrustedContext } from './inputs.js'
 import type {
   FormPolicy,
@@ -35,8 +37,16 @@ import { fitPolicy } from './validate.js'
  * taken from the policy and the bindings alone.
  */
 
-function refuse(code: PolicyRefusalCode, message: string): PolicyRefusal {
-  return { ok: false, code, message }
+function refuse(code: PolicyRefusalCode, said: string | Sentence): PolicyRefusal {
+  return { ok: false, code, ...(typeof said === 'string' ? { message: said } : sentenceOf(said)) }
+}
+
+/** What an actor granted no such operation is told, one whole sentence for each, since no two languages put the operation where English does (0243). */
+const NOT_GRANTED: Readonly<Record<PolicyOperation, Sentence>> = {
+  read: sentence('no role of this actor may read with this form'),
+  create: sentence('no role of this actor may create with this form'),
+  update: sentence('no role of this actor may update with this form'),
+  delete: sentence('no role of this actor may delete with this form'),
 }
 
 /** Whether the actor holds any of the roles granted. Exact strings: no case folding, no prefix, no wildcard. */
@@ -84,7 +94,7 @@ function authorise(policy: ParsedPolicy, actor: TrustedContext, operation: Polic
   // `operation` is typed, but a host may pass it on from a route name; a
   // string that is not an operation must not reach a property lookup.
   if (!OPERATIONS.includes(operation)) return refuse('operation-denied', `${String(operation)} is not an operation this release has`)
-  if (!holds(policy.operations[operation], actor)) return refuse('operation-denied', `no role of this actor may ${operation} with this form`)
+  if (!holds(policy.operations[operation], actor)) return refuse('operation-denied', NOT_GRANTED[operation])
   return resolve(policy.rowFilters, actor, 'rowFilters')
 }
 
@@ -138,18 +148,19 @@ export function authorizeAction(policy: FormPolicy, context: PolicyContext, bind
   const prepared = prepare(policy, context, bindings)
   if (!prepared.ok) return prepared
   const roles = prepared.policy.actions.get(name)
-  if (roles === undefined || !holds(roles, prepared.actor)) return refuse('operation-denied', `no role of this actor may run ${name} with this form`)
+  if (roles === undefined || !holds(roles, prepared.actor))
+    return refuse('operation-denied', sentence('no role of this actor may run {action} with this form', { action: name }))
   const scoped = resolve(prepared.policy.rowFilters, prepared.actor, 'rowFilters')
   if (!scoped.ok) return scoped
   const through = resolveThrough(prepared.policy, prepared.actor)
   return through.ok ? { ok: true } : through
 }
 
-/** What a refusal of each operation over many records says the actor may not do. */
-const BULK_DOING: Readonly<Record<'delete' | 'update' | 'create', string>> = {
-  delete: 'delete chosen records together',
-  update: 'change chosen records together',
-  create: 'create records from a file',
+/** `NOT_GRANTED` for each operation over many records. */
+const BULK_NOT_GRANTED: Readonly<Record<'delete' | 'update' | 'create', Sentence>> = {
+  delete: sentence('no role of this actor may delete chosen records together with this form'),
+  update: sentence('no role of this actor may change chosen records together with this form'),
+  create: sentence('no role of this actor may create records from a file with this form'),
 }
 
 /**
@@ -172,7 +183,7 @@ export function authorizeBulk(policy: FormPolicy, context: PolicyContext, bindin
   const bulk = prepared.policy.bulk
   const roles = operation === 'delete' ? bulk?.delete : operation === 'update' ? bulk?.update?.roles : bulk?.create
   if (roles === undefined || roles === null || !holds(roles, prepared.actor)) {
-    return refuse('operation-denied', `no role of this actor may ${BULK_DOING[operation]} with this form`)
+    return refuse('operation-denied', BULK_NOT_GRANTED[operation])
   }
   const scoped = authorise(prepared.policy, prepared.actor, operation)
   if (!scoped.ok) return scoped
@@ -233,29 +244,37 @@ export function readableFields(policy: FormPolicy, context: PolicyContext, bindi
   return { ok: true, fields: fields.map((binding) => binding.field) }
 }
 
+/** The field of a form a page wrote that this form never writes on each operation. */
+const NEVER_WRITTEN = {
+  create: '{field} is never written by this form on create',
+  update: '{field} is never written by this form on update',
+} as const
+
 /**
  * Why one submitted key is over-posting, or `null` when the actor may write it.
  * A field is written per operation (0027): one the account may INSERT and not
  * UPDATE is over-posting on update, however the renderer showed it.
  */
 function overPosted(
+  field: string,
   binding: FieldBinding | undefined,
   entry: ParsedFieldPolicy | undefined,
   actor: TrustedContext,
   pinned: ReadonlySet<string>,
   stamped: ReadonlySet<string>,
   operation: 'create' | 'update',
-): string | null {
-  if (binding === undefined) return 'is not a field of this form'
+): Sentence | null {
+  if (binding === undefined) return sentence('{field} is not a field of this form', { field })
   // Who wrote a record, and when, is the server's to say (0153), on every operation.
-  if (binding.kind === 'column' && stamped.has(binding.column)) return 'is stamped by the server: who wrote the record, and when, never comes from the request'
-  if (!binding.writes[operation]) return `is never written by this form on ${operation}`
+  if (binding.kind === 'column' && stamped.has(binding.column))
+    return sentence('{field} is stamped by the server: who wrote the record, and when, never comes from the request', { field })
+  if (!binding.writes[operation]) return sentence(NEVER_WRITTEN[operation], { field })
   // On create the column is written from the context; on update a new value
   // would move the record into another tenant. Neither is the request's.
   if (binding.kind === 'column' && pinned.has(binding.column)) {
-    return 'is pinned by a row filter: its value comes from the trusted context, never from the request'
+    return sentence('{field} is pinned by a row filter: its value comes from the trusted context, never from the request', { field })
   }
-  if (entry === undefined || !holds(entry.write, actor)) return 'is not writable for this actor'
+  if (entry === undefined || !holds(entry.write, actor)) return sentence('{field} is not writable for this actor', { field })
   return null
 }
 
@@ -286,13 +305,16 @@ export function checkSubmittedFields(
 
   const pinned = new Set(parsed.rowFilters.map((rule) => rule.column))
   const stamped = new Set((bindings.stamps ?? []).map((stamp) => stamp.column))
-  const reasons: string[] = []
+  const reasons: Sentence[] = []
   for (const key of [...new Set(submittedKeys)].sort(byCodepoint)) {
     const binding = bindings.fields.find((candidate) => candidate.field === key)
-    const reason = overPosted(binding, parsed.fields.get(key), actor, pinned, stamped, operation)
-    if (reason !== null) reasons.push(`${key} ${reason}`)
+    const reason = overPosted(key, binding, parsed.fields.get(key), actor, pinned, stamped, operation)
+    if (reason !== null) reasons.push(reason)
   }
-  return reasons.length === 0 ? { ok: true } : refuse('over-posting', reasons.join('; '))
+  const [only, ...more] = reasons
+  if (only === undefined) return { ok: true }
+  // Several are said in one message, which no one text is the whole of: each has its own, and is said alone.
+  return refuse('over-posting', more.length === 0 ? only : reasons.map((reason) => reason.message).join('; '))
 }
 
 /**
@@ -352,10 +374,11 @@ export function lookupRowFilter(
   const scoped = authorise(parsed, actor, operation)
   if (!scoped.ok) return scoped
   const rules = parsed.lookups.get(lookupField)
-  if (rules === undefined) return refuse('unknown-lookup', `the policy says nothing about which rows ${lookupField} may offer, so it offers none`)
+  if (rules === undefined)
+    return refuse('unknown-lookup', sentence('the policy says nothing about which rows {field} may offer, so it offers none', { field: lookupField }))
   const entry = parsed.fields.get(lookupField)
   if (entry === undefined || !(holds(entry.read, actor) || holds(entry.write, actor))) {
-    return refuse('field-denied', `this actor may neither read nor write ${lookupField}, so its options are not theirs to search`)
+    return refuse('field-denied', sentence('this actor may neither read nor write {field}, so its options are not theirs to search', { field: lookupField }))
   }
   return resolve(rules, actor, `lookups.${lookupField}`)
 }
@@ -438,7 +461,7 @@ export function checkTransition(policy: FormPolicy, context: PolicyContext, bind
   return refuse(
     'transition-denied',
     from === null
-      ? `${rule.field} may not start where this create puts it, for your roles.`
-      : `${rule.field} may not move from where it is to where this update puts it, for your roles.`,
+      ? sentence('{field} may not start where this create puts it, for your roles.', { field: rule.field })
+      : sentence('{field} may not move from where it is to where this update puts it, for your roles.', { field: rule.field }),
   )
 }

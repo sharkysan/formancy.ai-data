@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ColumnMeta, NormalizedType } from '../metadata.js'
 import { type RelatedField, relatedFilters, relatedOffer } from './related-filter.js'
+import { english } from '../test-english.js'
 
 const NAME: NormalizedType = { kind: 'text', maxLength: 200, lengthUnit: 'utf16-code-units', fixedLength: false }
 const nickname: ColumnMeta = {
@@ -43,7 +44,7 @@ describe('a condition through a lookup on a column that holds NULLs', () => {
       ok: true,
       related: [{ target: { name: 'customer' }, filter: [{ op: 'not-null', column: 'nickname' }] }],
     })
-    expect(relatedFilters([THROUGH], [{ field: 'customer.nickname', op: 'null' }])).toEqual({
+    expect(english(relatedFilters([THROUGH], [{ field: 'customer.nickname', op: 'null' }]))).toEqual({
       ok: false,
       message: 'customer.nickname offers no empty condition: a row with no customer shows it empty too, and no condition through customer finds that row.',
     })

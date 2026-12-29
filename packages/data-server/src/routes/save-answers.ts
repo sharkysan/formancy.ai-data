@@ -1,4 +1,4 @@
-import { recordToken, rejectedSelection, toFormAnswers } from '@formancy/data-core'
+import { recordToken, rejectedSelection, sentence, sentenceOf, toFormAnswers } from '@formancy/data-core'
 import type {
   FormBindings,
   FormRecord,
@@ -37,8 +37,11 @@ const STALE = 'This record or its rows changed since they were read. Reload them
 
 /** A 503 for the save as a whole: the database could not complete it -- out of reach, a deadlock, a lock past the deadline, a step that would start past it -- and it was rolled back. */
 function unavailable(deadlineMs: number): WriteAnswer {
-  const message = `The database could not complete this save now, or not within the ${String(deadlineMs)} ms the server allows, and it was rolled back. Nothing was saved.`
-  return { status: 503, body: { code: 'unavailable', message } }
+  const said = sentence(
+    'The database could not complete this save now, or not within the {ms} ms the server allows, and it was rolled back. Nothing was saved.',
+    { ms: deadlineMs },
+  )
+  return { status: 503, body: { code: 'unavailable', ...said } }
 }
 
 /** The 409 of a record or a row that moved on since it was read: found by the read before the save (`readBehind`), or by the guard of the step that wrote it. */
@@ -81,16 +84,28 @@ function childPart(plan: SavePlan, index: number): { form: string; field: string
  */
 export function planAnswer(plan: SavePlanRefusal, other: (refusal: SavePlanRefusal) => WriteAnswer): WriteAnswer {
   if (plan.code === 'invalid-values' && 'parts' in plan) {
-    return { status: 422, body: { code: plan.code, message: plan.message, parts: plan.parts } satisfies SaveRefusal }
+    return { status: 422, body: { code: plan.code, ...sentenceOf(plan), parts: plan.parts } satisfies SaveRefusal }
   }
   if (plan.code === 'not-found' && 'at' in plan && plan.at !== undefined) {
     return { status: 404, body: { code: 'not-found', message: 'No such row of this record.', at: plan.at } satisfies SaveRefusal }
   }
   if ((plan.code === 'too-few-rows' || plan.code === 'too-many-rows') && 'rows' in plan) {
-    return { status: 422, body: { code: plan.code, message: plan.message, at: plan.at, rows: plan.rows } satisfies SaveRefusal }
+    return { status: 422, body: { code: plan.code, ...sentenceOf(plan), at: plan.at, rows: plan.rows } satisfies SaveRefusal }
   }
   return other(plan)
 }
+
+/** That a save would leave a child outside its bound, of one row or of more. */
+const OUTSIDE = {
+  'too-few-rows': {
+    one: '{form} holds at least {bound} row of this record; this save would leave it {held}.',
+    more: '{form} holds at least {bound} rows of this record; this save would leave it {held}.',
+  },
+  'too-many-rows': {
+    one: '{form} holds at most {bound} row of this record; this save would leave it {held}.',
+    more: '{form} holds at most {bound} rows of this record; this save would leave it {held}.',
+  },
+} as const
 
 /**
  * The adapter's refusal of a save as the answer (0155), at the step it
@@ -112,8 +127,8 @@ export function failedAnswer(forms: SaveForms, plan: SavePlan, outcome: Exclude<
     const { min, max } = (plan.request.children[outcome.at.child] as SavePlan['request']['children'][number]).count
     const code = outcome.held < min ? 'too-few-rows' : 'too-many-rows'
     const bound = outcome.held < min ? min : max
-    const message = `${child.form} holds ${outcome.held < min ? 'at least' : 'at most'} ${String(bound)} ${bound === 1 ? 'row' : 'rows'} of this record; this save would leave it ${String(outcome.held)}.`
-    return { status: 422, body: { code, message, at: child, rows: { ...child, min, max, held: outcome.held } } satisfies SaveRefusal }
+    const said = sentence(OUTSIDE[code][bound === 1 ? 'one' : 'more'], { form: child.form, bound, held: outcome.held })
+    return { status: 422, body: { code, ...said, at: child, rows: { ...child, min, max, held: outcome.held } } satisfies SaveRefusal }
   }
   return stepAnswer(forms, plan, outcome.at, outcome.failure)
 }

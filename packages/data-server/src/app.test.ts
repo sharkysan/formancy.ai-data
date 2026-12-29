@@ -58,11 +58,16 @@ describe('the data server', () => {
   // exempt, because an orchestrator polling it must not see a busy server as dead.
   test('limits requests per client, except health', async () => {
     const app = await createDataServer({ verifyIdentity, rateLimit: { max: 2, timeWindowMs: 60_000 } })
-    const statuses: number[] = []
-    for (let n = 0; n < 3; n += 1) {
-      statuses.push((await app.inject({ method: 'GET', url: '/v1/whoami', headers: { authorization: 'Bearer bad' } })).statusCode)
-    }
-    expect(statuses).toEqual([401, 401, 429])
+    const answers = []
+    for (let n = 0; n < 3; n += 1) answers.push(await app.inject({ method: 'GET', url: '/v1/whoami', headers: { authorization: 'Bearer bad' } }))
+    expect(answers.map((answer) => answer.statusCode)).toEqual([401, 401, 429])
+    // Fastify's own body, as a client reads it, and what its sentence is made of beside it (0243).
+    expect(answers.at(-1)?.json()).toEqual({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Rate limit exceeded, retry in 1 minute',
+      said: { text: 'Rate limit exceeded, retry in {n} minute', values: { n: '1' } },
+    })
     for (let n = 0; n < 5; n += 1) expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200)
   })
 

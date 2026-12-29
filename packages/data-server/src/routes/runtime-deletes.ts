@@ -61,7 +61,7 @@ export async function deleteOne(
 ): Promise<WriteAnswer> {
   const actor = steps.context(request)
   const authorized = authorizeOperation(bundle.policy, actor, 'delete')
-  if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
+  if (!authorized.ok) return planRefusal(authorized)
   const root = await open.records.describe(bundle.bindings.root)
   if (!root.ok) return deleteFailure(root)
   const plan = planDelete(bundle.snapshot, bundle.bindings, bundle.policy, actor, record, version, root.described)

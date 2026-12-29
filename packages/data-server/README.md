@@ -211,6 +211,13 @@ existed would be documented and inert.
   the database numbers it. Each sentence says what is safe next, and the
   route asks the adapter once and never again
   ([0031](../../docs/decisions/0031-an-answer-lost-after-a-write-is-unknown.md)).
+  Every refusal is `{ code, message }` in English, and one whose sentence
+  has a gap says beside it what it is made of, for a page in another
+  language: `said: { text: 'No form is called {id}.', values: { id } }`, on
+  the refusal, on a field error and on a file's column, and `problemsSaid`
+  for a file's `problems`, one for each; a value there is one the sentence
+  shows
+  ([0243](../../docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
   A read never answers one; an adapter that reported one for a read is a 500.
   A create or an update that changes a policy's state field other than by a
   move listed for one of the person's roles is 403 `transition-denied`

@@ -1,3 +1,6 @@
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
+
 /*
  * The text of an exported file (0079): RFC 4180, comma-separated, a record
  * per line ended by CRLF, the last included, in UTF-8 after a byte-order
@@ -37,12 +40,10 @@ const CRLF = '\r\n'
 /** A cell as the file holds it before quoting: text, or NULL. */
 export type CsvCell = string | null
 
-/** A cell's text the file cannot carry: an unpaired surrogate, which UTF-8 has no spelling for, or a NUL. */
-export interface CsvRefusal {
+/** A cell's text the file cannot carry: an unpaired surrogate, which UTF-8 has no spelling for, or a NUL. Its sentence names the column, never the value (0011). */
+export interface CsvRefusal extends Sentence {
   ok: false
   code: 'unencodable'
-  /** Names the column, never the value (0011). */
-  message: string
 }
 
 /** Text of the file -- a header or one record, ended by CRLF -- or why it cannot be written. */
@@ -73,16 +74,20 @@ function quoted(cell: CsvCell): string {
   return text === '' || NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-function unencodable(message: string): CsvRefusal {
-  return { ok: false, code: 'unencodable', message }
+function unencodable(said: Sentence): CsvRefusal {
+  return { ok: false, code: 'unencodable', ...said }
 }
+
+/** That a file cannot hold the header of the column at `place`, counted from 1: the writer's refusal, and the reader's (0182). */
+export const unencodableHeader = (place: number): Sentence =>
+  sentence('The header of column {place} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.', { place })
 
 const line = (cells: readonly CsvCell[]): string => `${cells.map(quoted).join(',')}${CRLF}`
 
 /** The file's first line: the byte-order mark, then a cell per header. A header is a cell, and is neutralised as one. */
 export function csvHeader(headers: readonly string[]): CsvText {
   const bad = headers.findIndex((header) => UNENCODABLE.test(header))
-  if (bad >= 0) return unencodable(`The header of column ${String(bad + 1)} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.`)
+  if (bad >= 0) return unencodable(unencodableHeader(bad + 1))
   return { ok: true, text: `${BOM}${line(headers)}` }
 }
 
@@ -94,6 +99,7 @@ export function csvHeader(headers: readonly string[]): CsvText {
 export function csvRecord(headers: readonly string[], cells: readonly CsvCell[]): CsvText {
   if (cells.length !== headers.length) throw new Error(`A record of ${String(cells.length)} cells under ${String(headers.length)} headers.`)
   const bad = cells.findIndex((cell) => cell !== null && UNENCODABLE.test(cell))
-  if (bad >= 0) return unencodable(`${headers[bad] as string} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.`)
+  if (bad >= 0)
+    return unencodable(sentence('{header} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.', { header: headers[bad] as string }))
   return { ok: true, text: line(cells) }
 }

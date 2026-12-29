@@ -266,7 +266,7 @@ export type {
   Through,
   UpdateRequest,
 } from './records/types.js'
-export { planCreate, planRead, planUpdate } from './records/plan.js'
+export { notOffered, planCreate, planRead, planUpdate } from './records/plan.js'
 export { selectionScope } from './records/selections.js'
 export { answeredNarrowing } from './records/narrowing.js'
 export { planSupersede, versionFields } from './records/supersede.js'
@@ -330,6 +330,8 @@ export type {
   TouchRequest,
 } from './records/save-types.js'
 export type { SaveBody, SaveChange, SavedRecord, SavePart, SaveRecordChange, SaveRefusal } from './save.js'
+export { sentence, sentenceOf } from './sentence.js'
+export type { Said, Sentence } from './sentence.js'
 export type { Listable } from './records/list.js'
 export { readSort, validateCountQuery, validateExportQuery, validateListQuery } from './records/list-query.js'
 export type { ExportQueryCheck, ExportQueryRefusal, ListQueryCheck, ListQueryErrorCode, ListQueryRefusal } from './records/list-query.js'

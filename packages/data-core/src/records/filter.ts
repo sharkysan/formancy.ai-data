@@ -3,6 +3,8 @@ import { checkSearch, MAX_SEARCH_LENGTH } from '../lookup/search.js'
 import { isKeyValue } from '../lookup/values.js'
 import type { ColumnMeta, NormalizedTypeKind } from '../metadata.js'
 import type { FilterCondition, FilterOffer, FilterOp, ViewFilterTerm } from '../runtime.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import type { EqualsFilterType, RangeFilterType, RecordFilter } from './types.js'
 
 /*
@@ -185,9 +187,9 @@ export function dayAfter(day: string): string | null {
 }
 
 /** A condition planned for an adapter, or why it cannot be: a sentence naming the field or column, never a value. */
-export type FilterPlanning = { ok: true; filter: RecordFilter } | { ok: false; message: string }
+export type FilterPlanning = { ok: true; filter: RecordFilter } | ({ ok: false } & Sentence)
 
-const unheld = (label: string): FilterPlanning => ({ ok: false, message: `A value given for ${label} is not one it can hold.` })
+const unheld = (field: string): FilterPlanning => ({ ok: false, ...sentence('A value given for {field} is not one it can hold.', { field }) })
 
 /**
  * A range on a column. A number's or a date's bounds are values the column
@@ -210,7 +212,7 @@ function rangeOf(
 ): FilterPlanning {
   const { name, type } = column
   const { from, to, exclusive } = condition
-  if (from === null && to === null) return { ok: false, message: `A range on ${label} has a from, a to or both.` }
+  if (from === null && to === null) return { ok: false, ...sentence('A range on {field} has a from, a to or both.', { field: label }) }
   const spell = (given: string): string | null => (type.kind === 'timestamp' ? valueOf({ kind: 'date' }, given) : valueOf(type, given))
   const low = from === null ? null : spell(from)
   const high = to === null ? null : spell(to)
@@ -227,7 +229,10 @@ function rangeOf(
   if (low !== null && start === null)
     return {
       ok: false,
-      message: `A range on ${label} cannot start after ${low}, since the next midnight is past what SQL Server stores. From ${low} on finds that day and anything later.`,
+      ...sentence(
+        'A range on {field} cannot start after {day}, since the next midnight is past what SQL Server stores. From {day} on finds that day and anything later.',
+        { field: label, day: low },
+      ),
     }
   const end = high === null || below ? high : dayAfter(high)
   if (start === null && end === null) return { ok: true, filter: { op: 'not-null', column: name } }
@@ -247,9 +252,12 @@ function anyOf(name: string, type: EqualsFilterType, given: readonly string[], l
   if (values.some((value) => value === null)) return unheld(label)
   const matches = [...new Set(values as string[])].map((value) => ({ op: 'equals' as const, column: name, type, value }))
   const [only, ...more] = matches
-  if (only === undefined) return { ok: false, message: `An any-of condition on ${label} has at least one value.` }
+  if (only === undefined) return { ok: false, ...sentence('An any-of condition on {field} has at least one value.', { field: label }) }
   return { ok: true, filter: more.length === 0 ? only : { op: 'any-of', values: matches.map((match) => [match]) } }
 }
+
+/** That `field` offers no condition by `op`: a column's refusal, and a lookup's (0135). */
+export const notOfferedOn = (field: string, op: FilterOp): Sentence => sentence('{field} offers no {op} condition.', { field, op })
 
 /**
  * `condition` on `column`, planned for an adapter -- or why not: an
@@ -262,7 +270,7 @@ function anyOf(name: string, type: EqualsFilterType, given: readonly string[], l
  */
 export function columnFilter(column: Pick<ColumnMeta, 'name' | 'type' | 'nullable'>, condition: FilterCondition, label: string): FilterPlanning {
   const offer = filterOffer(column)
-  if (offer === null || !offer.operators.includes(condition.op)) return { ok: false, message: `${label} offers no ${condition.op} condition.` }
+  if (offer === null || !offer.operators.includes(condition.op)) return { ok: false, ...notOfferedOn(label, condition.op) }
   const { name, type } = column
   switch (condition.op) {
     case 'null':
@@ -291,7 +299,7 @@ export function columnFilter(column: Pick<ColumnMeta, 'name' | 'type' | 'nullabl
  * would find that a search could not -- the filter's to correct, not the
  * search's -- and for more values than one filter names (0206).
  */
-export type FilterRead<Term> = { ok: true; filter: Term[] } | { ok: false; code: 'malformed' | 'not-filterable'; message: string }
+export type FilterRead<Term> = { ok: true; filter: Term[] } | ({ ok: false; code: 'malformed' | 'not-filterable' } & Sentence)
 
 /** The properties of each condition besides its name and its operator. */
 const SHAPES: Readonly<Record<FilterOp, readonly string[]>> = {
@@ -321,15 +329,21 @@ function unfindable(
   name: string,
   code: 'search-too-long' | 'search-control-character' | 'ill-formed-text',
   length: number,
-): { ok: false; code: 'not-filterable'; message: string } {
-  const finds = `What a contains condition on ${name} finds`
+): { ok: false; code: 'not-filterable' } & Sentence {
+  const refused = (said: Sentence) => ({ ok: false, code: 'not-filterable', ...said }) as const
   switch (code) {
     case 'search-too-long':
-      return { ok: false, code: 'not-filterable', message: `${finds} is at most ${String(MAX_SEARCH_LENGTH)} characters, and this has ${String(length)}.` }
+      return refused(
+        sentence('What a contains condition on {field} finds is at most {max} characters, and this has {length}.', {
+          field: name,
+          max: MAX_SEARCH_LENGTH,
+          length,
+        }),
+      )
     case 'search-control-character':
-      return { ok: false, code: 'not-filterable', message: `${finds} cannot contain a control character.` }
+      return refused(sentence('What a contains condition on {field} finds cannot contain a control character.', { field: name }))
     case 'ill-formed-text':
-      return { ok: false, code: 'not-filterable', message: `${finds} cannot contain an unpaired UTF-16 surrogate.` }
+      return refused(sentence('What a contains condition on {field} finds cannot contain an unpaired UTF-16 surrogate.', { field: name }))
   }
 }
 
@@ -338,7 +352,7 @@ function conditionOf(
   op: FilterOp,
   entry: Record<string, unknown>,
   name: string,
-): { ok: true; condition: FilterCondition } | { ok: false; code: 'malformed' | 'not-filterable'; message: string } {
+): { ok: true; condition: FilterCondition } | ({ ok: false; code: 'malformed' | 'not-filterable' } & Sentence) {
   switch (op) {
     case 'null':
     case 'not-null':
@@ -420,7 +434,7 @@ export function readFilter(given: unknown, key: 'field' | 'column'): FilterRead<
     return {
       ok: false,
       code: 'not-filterable',
-      message: `A filter names at most ${String(ANY_OF_MAX_VALUES)} values in its any-of conditions, and this one names ${String(named)}.`,
+      ...sentence('A filter names at most {max} values in its any-of conditions, and this one names {named}.', { max: ANY_OF_MAX_VALUES, named }),
     }
   return { ok: true, filter }
 }

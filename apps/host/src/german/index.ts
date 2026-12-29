@@ -6,6 +6,7 @@ import { LISTS } from './lists.js'
 import { MANY } from './many.js'
 import { RECORD } from './record.js'
 import { ROWS } from './rows.js'
+import { SERVER } from './server.js'
 
 /*
  * The page in German, under the English it is said in (say.ts): the people
@@ -17,3 +18,6 @@ import { ROWS } from './rows.js'
  * gender is not known: so "Auftrag (neu)" and never "Neuer Auftrag".
  */
 export const GERMAN = { ...COMMON, ...FRAME, ...LISTS, ...CELLS, ...RECORD, ...ROWS, ...MANY, ...LINES } as const
+
+/** What the page did not write and says (0243): found by a sentence that comes from elsewhere, so no text of the page's compiles against it. */
+export const GERMAN_SERVER: Readonly<Record<string, string>> = SERVER

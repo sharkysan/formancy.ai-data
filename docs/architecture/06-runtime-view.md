@@ -931,8 +931,8 @@ and a publisher alone restores any version, unreviewed ones too (0065).
    length. Anything that stopped it was answered with a JSON refusal and
    nothing of the file. The client keeps the body as a `Blob` only when it
    is CSV and arrived whole.
-7. On the host page, a refusal is the server's sentence on the button's
-   line, and pressing again is the retry. A file is handed to the browser
+7. On the host page, a refusal is the server's sentence, in the page's
+   language (0243), on the button's line, and pressing again is the retry. A file is handed to the browser
    by `saveFile` (`apps/host/src/save-file.ts`): an object URL of the
    `Blob`, an `<a download="<form id>.csv">` put in the document, clicked
    and taken out, the URL revoked in the task after; the line says "Made

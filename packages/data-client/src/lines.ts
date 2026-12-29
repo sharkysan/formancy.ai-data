@@ -1,9 +1,24 @@
-import { EXPORT_MAX_BYTES, LIST_PAGE_SIZE, readCsv, REQUEST_BODY_MAX_BYTES } from '@formancy/data-core'
-import type { CsvLine, CsvSeparator, FormRecord, LineCheck, LineOutcome, LinesBody, LinesChecked, LinesCreated, LinesKept, LinesMap } from '@formancy/data-core'
+import { EXPORT_MAX_BYTES, LIST_PAGE_SIZE, readCsv, REQUEST_BODY_MAX_BYTES, sentence, sentenceOf } from '@formancy/data-core'
+import type {
+  CsvLine,
+  CsvSeparator,
+  FormRecord,
+  LineCheck,
+  LineOutcome,
+  LinesBody,
+  LinesChecked,
+  LinesCreated,
+  LinesKept,
+  LinesMap,
+  Said,
+  Sentence,
+} from '@formancy/data-core'
 import type { Outcome, Refusal } from './client.js'
 import { reconcile } from './reconcile.js'
 import type { Reconciliation } from './reconcile.js'
 import { isNullableString, isRecord, refusalOf, UNEXPECTED, UNREACHABLE } from './shapes.js'
+import { checkedInWords, handingOn } from './words.js'
+import type { Say } from './words.js'
 import { heard, isUnknownWrite, newWriteId, writeOutcome } from './writes.js'
 import type { UnknownWrite, WriteAnswer, WriteOutcome } from './writes.js'
 
@@ -32,19 +47,17 @@ import type { UnknownWrite, WriteAnswer, WriteOutcome } from './writes.js'
  *   gives, else `unverifiable`. Nothing is sent again.
  */
 
-/** Why a file cannot be read at all: by the line the reader stopped at, or `null` where the bytes are refused. */
-export interface LinesFileRefusal {
+/** Why a file cannot be read at all: by the line the reader stopped at, or `null` where the bytes are refused; in a sentence the page says in its language (`Say`, 0243). */
+export interface LinesFileRefusal extends Sentence {
   ok: false
   /** `too-large` past `EXPORT_MAX_BYTES`; `unreadable`, its read failed; `not-utf-8`; `empty` or `malformed`, the reader's; `no-lines`, a header and nothing under it. */
   code: 'too-large' | 'unreadable' | 'not-utf-8' | 'empty' | 'malformed' | 'no-lines'
   line: number | null
-  message: string
 }
 
-/** A line of the file that is never sent, by its number, and why: the reader refused it, or no request can carry it. */
-export interface UnsentLine {
+/** A line of the file that is never sent, by its number, and why, in a sentence as a file's refusal is: the reader refused it, or no request can carry it. */
+export interface UnsentLine extends Sentence {
   line: number
-  message: string
 }
 
 /** A file's lines as requests carry them: each page a request's whole body, in the file's order, and every line no page holds. */
@@ -63,7 +76,7 @@ export interface LinesFile extends LinesPages {
 }
 
 const MEGABYTES = EXPORT_MAX_BYTES / (1024 * 1024)
-const TOO_LARGE = `The file is larger than ${String(MEGABYTES)} MB, the most a file of records can be. Choose a smaller file.`
+const TOO_LARGE = sentence('The file is larger than {max} MB, the most a file of records can be. Choose a smaller file.', { max: MEGABYTES })
 const UNREADABLE = 'The file could not be read. Choose it again.'
 const NOT_UTF8 = 'The file is not UTF-8 text. Save it as CSV UTF-8 and choose it again.'
 const NO_LINES = 'The file has a header and no line under it, so there is nothing to create.'
@@ -77,7 +90,7 @@ const NO_LINES = 'The file has a header and no line under it, so there is nothin
  * by `linesPages`, with `map` in each where the person gave one.
  */
 export async function readLinesFile(file: Blob, map?: LinesMap): Promise<LinesFile | LinesFileRefusal> {
-  if (file.size > EXPORT_MAX_BYTES) return { ok: false, code: 'too-large', line: null, message: TOO_LARGE }
+  if (file.size > EXPORT_MAX_BYTES) return { ok: false, code: 'too-large', line: null, ...TOO_LARGE }
   let bytes: ArrayBuffer
   try {
     bytes = await file.arrayBuffer()
@@ -92,7 +105,7 @@ export async function readLinesFile(file: Blob, map?: LinesMap): Promise<LinesFi
     return { ok: false, code: 'not-utf-8', line: null, message: NOT_UTF8 }
   }
   const read = readCsv(text)
-  if (!read.ok) return { ok: false, code: read.code, line: read.line, message: read.message }
+  if (!read.ok) return { ok: false, code: read.code, line: read.line, ...sentenceOf(read) }
   if (read.lines.length === 0) return { ok: false, code: 'no-lines', line: null, message: NO_LINES }
   return { ok: true, separator: read.separator, headers: read.headers, lines: read.lines, ...linesPages(read.headers, read.lines, map) }
 }
@@ -106,8 +119,8 @@ function linesBody(headers: readonly string[], map: LinesMap | undefined, lines:
   }
 }
 
-const tooLarge = (line: number): string =>
-  `Line ${String(line)} is too large to send: a request to the data server carries at most ${String(REQUEST_BODY_MAX_BYTES)} bytes.`
+const tooLarge = (line: number): Sentence =>
+  sentence('Line {line} is too large to send: a request to the data server carries at most {max} bytes.', { line, max: REQUEST_BODY_MAX_BYTES })
 
 /**
  * `lines` cut into pages, in their order: each at most `LIST_PAGE_SIZE`
@@ -128,13 +141,13 @@ export function linesPages(headers: readonly string[], lines: readonly CsvLine[]
   let bytes = empty
   for (const read of lines) {
     if (!read.ok) {
-      refused.push({ line: read.line, message: read.message })
+      refused.push({ line: read.line, ...sentenceOf(read) })
       continue
     }
     const entry = { line: read.line, cells: read.cells }
     const own = size(entry)
     if (empty + own > REQUEST_BODY_MAX_BYTES) {
-      refused.push({ line: read.line, message: tooLarge(read.line) })
+      refused.push({ line: read.line, ...tooLarge(read.line) })
       continue
     }
     if (page.length === LIST_PAGE_SIZE || bytes + 1 + own > REQUEST_BODY_MAX_BYTES) {
@@ -274,10 +287,11 @@ function linesRead(lines: readonly LineOutcome[]): LineCreate[] {
   }))
 }
 
-/** The refusal of a page, with the problems the server listed where it listed them as sentences. */
-function refusedWith(refusal: Refusal, answer: WriteAnswer): LinesRefused {
-  const problems = answer.answered && isRecord(answer.body) ? answer.body['problems'] : undefined
-  return Array.isArray(problems) && problems.every((problem) => typeof problem === 'string') ? { ...refusal, problems } : refusal
+/** The refusal of a page, with the problems the server listed where it listed them as sentences, and what each is made of (0243). */
+function refusedWith(refusal: Refusal, answer: WriteAnswer): LinesRefused & { problemsSaid?: Array<Said | null> } {
+  const { problems, problemsSaid } = answer.answered && isRecord(answer.body) ? answer.body : {}
+  if (!Array.isArray(problems) || !problems.every((problem) => typeof problem === 'string')) return refusal
+  return { ...refusal, problems, ...(Array.isArray(problemsSaid) ? { problemsSaid: problemsSaid as Array<Said | null> } : {}) }
 }
 
 /** A read's answer -- `check-lines`, `create-lines-answer` -- by 0029's rules: nothing answered `unreachable`, a refusal the server's, a 2xx counted only in the shape `read` holds. */
@@ -378,16 +392,21 @@ export type SendLines = (
  * The three routes of a file's lines (0183), over the client's transport
  * (`send`) and its `read` of a record. Each sends exactly the page's keys
  * -- the headers, the map where there is one, and each line's number and
- * cells -- whatever else the caller's objects carry.
+ * cells -- whatever else the caller's objects carry. Each outcome is handed
+ * on in the words `say` has (0243), a page's and each of its lines'.
  */
-export function linesRoutes(send: SendLines, read: (formId: string, record: string) => Promise<Outcome<FormRecord>>) {
+export function linesRoutes(send: SendLines, read: (formId: string, record: string) => Promise<Outcome<FormRecord>>, say: Say) {
+  const handed = handingOn(say)
+  const created = (outcome: CreateLinesOutcome): CreateLinesOutcome =>
+    outcome.ok ? { ok: true, value: outcome.value.map(({ line, outcome: one }) => ({ line, outcome: handed(one) })) } : handed(outcome)
   const linesAnswer = async (formId: string, unknown: UnknownLines): Promise<LinesAnswerOutcome> => {
     const sent = await send(formId, 'create-lines-answer', unknown.page, unknown.writeId)
-    if ('ok' in sent) return sent
+    if ('ok' in sent) return handed(sent)
     // The kept status and body read by `createLines`' own rules, as the lost answer would have been.
-    return readOutcome(sent, (body) =>
+    const kept = readOutcome(sent, (body) =>
       isLinesKept(body) ? createLinesOutcome({ answered: true, status: body.status, body: body.body }, unknown.page, unknown.writeId) : undefined,
     )
+    return kept.ok ? { ok: true, value: created(kept.value) } : handed(kept)
   }
   return {
     /**
@@ -401,7 +420,8 @@ export function linesRoutes(send: SendLines, read: (formId: string, record: stri
     checkLines: async (formId: string, page: LinesBody): Promise<CheckLinesOutcome> => {
       const body = linesBody(page.headers, page.map, page.lines)
       const sent = await send(formId, 'check-lines', body)
-      return 'ok' in sent ? sent : readOutcome(sent, (answer) => (isLinesChecked(answer, body) ? answer : undefined))
+      const checked = 'ok' in sent ? sent : readOutcome(sent, (answer) => (isLinesChecked(answer, body) ? answer : undefined))
+      return checked.ok ? { ok: true, value: checkedInWords(checked.value, say) } : handed(checked)
     },
 
     /**
@@ -417,7 +437,7 @@ export function linesRoutes(send: SendLines, read: (formId: string, record: stri
       // New for every call, as every write's is (0031): one id on two pages would answer the second with the first's lines.
       const writeId = newWriteId()
       const sent = await send(formId, 'create-lines', body, writeId)
-      return 'ok' in sent ? sent : createLinesOutcome(sent, body, writeId)
+      return created('ok' in sent ? sent : createLinesOutcome(sent, body, writeId))
     },
 
     /**

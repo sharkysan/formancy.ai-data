@@ -599,7 +599,7 @@
       ]
     },
     "0029": {
-      "reviewed": "sha256:e7c08125a8d1508aec6d3a936d64bd05e4c7801ea205936d9ecf6bf5b9838843",
+      "reviewed": "sha256:3b38887f62bc953c69a2f34a907a57b49bcdf6d73e0b423c08d43cbef145c214",
       "limitations": [
         {
           "area": "host",
@@ -611,7 +611,7 @@
         },
         {
           "area": "host",
-          "says": "The server's sentences are English; a host that shows another language maps the codes itself."
+          "says": "The server's sentences are English; a host that shows another language gives the client a function that says each in it."
         },
         {
           "area": "host",
@@ -3689,7 +3689,7 @@
       ]
     },
     "0131": {
-      "reviewed": "sha256:90af1d10fd3c0fa4e4721f4f0a4420e0fde197caea75230c6c54b600e81f2215",
+      "reviewed": "sha256:ca66929d1715f95bd9d64d1d587433ccf887b94c1357eec5051e70b95fbdf21a",
       "limitations": [
         {
           "area": "host",
@@ -3706,7 +3706,7 @@
         },
         {
           "area": "host",
-          "says": "A number is typed in the line with a point and no separators, and a date as YYYY-MM-DD; 1'000 or 1000,50 is refused with the number it would be read as.",
+          "says": "A number is typed in the line without separators, and a date as YYYY-MM-DD; a decimal comma is taken where it can be nothing else, and 1'000 or 1,234 is refused with the number it would be read as.",
           "heldBy": "packages/data-core/src/records/filter-line.test.ts"
         },
         {
@@ -6649,22 +6649,22 @@
       "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
     },
     "0241": {
-      "reviewed": "sha256:151e1bf1b72d66934a2c00676288c5c7fa610f511c97f4d67c4b170fe3894438",
+      "reviewed": "sha256:e53b613917c0b42d10a70bdd0219695ba528181af94429f095f16ba773b448df",
       "limitations": [
-        {
-          "area": "host",
-          "says": "The host page's own words are in English and German; in German the server's refusals and the words of the typed filter are English, and dates and numbers are written as in English.",
-          "heldBy": "apps/host/src/spoken.test.tsx"
-        },
         {
           "area": "host",
           "says": "Changing the host page's language closes the open record; a form with unsaved work is asked about first.",
           "heldBy": "apps/host/src/language.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "The host page's words are in English and German; in German the words of the typed filter are English, and dates and numbers are written as in English.",
+          "heldBy": "apps/host/src/spoken.test.tsx"
         }
       ]
     },
     "0242": {
-      "reviewed": "sha256:7e87faf43873486fd6c0134ffce279db6ce86a1b1edbaf1ea83d3cc5664fc2cf",
+      "reviewed": "sha256:479368a9cbe3ec9f1860700eea7c5014d0288691934fd415134a4308263c68b9",
       "limitations": [
         {
           "area": "studio",
@@ -6674,10 +6674,6 @@
         {
           "area": "studio",
           "says": "A published label, title or name that changes leaves its translations as they were, and nothing says that they may be old; a view renamed in the studio is another view and loses its names in further languages."
-        },
-        {
-          "area": "forms",
-          "says": "What is not the form's own is in no further language: a refusal names a view as it was published, and a condition through a lookup names the referenced table's column in the generator's words."
         },
         {
           "area": "forms",
@@ -6696,6 +6692,34 @@
           "area": "host",
           "says": "Changing the host page's language asks the server for the forms again, and the page is empty until it answers; where it does not, the forms keep the names they had.",
           "heldBy": "apps/host/src/language.test.tsx"
+        },
+        {
+          "area": "forms",
+          "says": "What is not the form's own does not take its words: a refusal calls a field by its key and a view as it was published, and a condition through a lookup names the referenced table's column in the generator's words."
+        }
+      ]
+    },
+    "0243": {
+      "reviewed": "sha256:a1e4e873560c85bc9336c1189195a06ce2c4ab320524e2f32f51ec5d77277ce4",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "On a page in German, a refusal calls a field by its key and a view by its published name, a refusal of several fields at once as not the person's to write is English, and so is what only a program or an administrator causes."
+        },
+        {
+          "area": "server",
+          "says": "A server of an earlier release does not say what a sentence with a gap is made of, so a host page in German shows such a sentence in English; a deployment upgrades its server before its host page.",
+          "heldBy": "apps/host/src/say.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A filter takes a decimal comma where it can be nothing else; 1,234, which may be more than a thousand or less than two, is refused with what to write.",
+          "heldBy": "packages/data-core/src/records/filter-line.test.ts"
+        },
+        {
+          "area": "host",
+          "says": "A reason a deployment's trigger refuses a write with is shown in the language it was written in, whatever language the page speaks.",
+          "heldBy": "packages/data-client/src/words.test.ts"
         }
       ]
     },

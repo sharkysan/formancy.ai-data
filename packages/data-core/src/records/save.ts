@@ -2,9 +2,11 @@ import { togetherOf, type Together } from '../generate/together.js'
 import { byCodepoint } from '../policy/inputs.js'
 import type { PolicyContext } from '../policy/types.js'
 import type { SavePart } from '../save.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { childLookups, parentKey, referencingFields } from './children.js'
 import { planList } from './list.js'
-import { planCreate, planUpdate } from './plan.js'
+import { planCreate, planUpdate, unwritable } from './plan.js'
 import type { FieldError, FormRecord, MembershipCheck, PlannedInsert, PlannedList, PlannedUpdate } from './plan-types.js'
 import { prepare, type Prepared, refuse, unaddressable } from './prepare.js'
 import { type ChildPlan, planChild, type SaveBundle, type SaveChildInput } from './save-steps.js'
@@ -163,7 +165,9 @@ function recordKey(parent: SaveBundle, prepared: Prepared, step: SaveRecordStep)
       return {
         ...refuse(
           'operation-unavailable',
-          `This record's ${name} is filled by the database in a way that can repeat, so its rows cannot be saved with it until it is given.`,
+          sentence("This record's {column} is filled by the database in a way that can repeat, so its rows cannot be saved with it until it is given.", {
+            column: name,
+          }),
         ),
         at: { record: true },
       }
@@ -179,6 +183,24 @@ function pinned(plan: Extract<ChildPlan, { ok: true }>, together: Together, key:
   })
 }
 
+/** That `form` would hold `held` rows of the record, above its `max`. */
+const tooMany = (form: string, max: number, held: number): Sentence =>
+  sentence(
+    max === 1
+      ? '{form} holds at most {max} row of this record; it would hold {held}.'
+      : '{form} holds at most {max} rows of this record; it would hold {held}.',
+    { form, max, held },
+  )
+
+/** That `form` would hold `held` rows of the record, below its `min`. */
+const tooFew = (form: string, min: number, held: number): Sentence =>
+  sentence(
+    min === 1
+      ? '{form} holds at least {min} row of this record; it would hold {held}.'
+      : '{form} holds at least {min} rows of this record; it would hold {held}.',
+    { form, min, held },
+  )
+
 /** The bound a child would be left outside before any statement, or `null`: a record listed above its `max`, or a new record's creates outside its bounds. */
 function boundRefusal(child: SaveChildInput & { together: Together }, creating: boolean): SavePlanRefusal | null {
   const { min, max } = child.together
@@ -186,22 +208,8 @@ function boundRefusal(child: SaveChildInput & { together: Together }, creating: 
   const held = creating ? creates : child.read.rows.length
   const at: SavePart = { form: child.form, field: child.field }
   const rows = { form: child.form, field: child.field, min, max, held }
-  if (held > max)
-    return {
-      ok: false,
-      code: 'too-many-rows',
-      message: `${child.form} holds at most ${String(max)} ${max === 1 ? 'row' : 'rows'} of this record; it would hold ${String(held)}.`,
-      at,
-      rows,
-    }
-  if (creating && held < min)
-    return {
-      ok: false,
-      code: 'too-few-rows',
-      message: `${child.form} holds at least ${String(min)} ${min === 1 ? 'row' : 'rows'} of this record; it would hold ${String(held)}.`,
-      at,
-      rows,
-    }
+  if (held > max) return { ok: false, code: 'too-many-rows', ...tooMany(child.form, max, held), at, rows }
+  if (creating && held < min) return { ok: false, code: 'too-few-rows', ...tooFew(child.form, min, held), at, rows }
   return null
 }
 
@@ -219,8 +227,7 @@ function firstBound(input: SaveInput, children: ReadonlyArray<SaveChildInput & {
   for (const entry of 'create' in input.record ? input.record.create.required : []) {
     if (children.some((child) => child.form === entry.form && child.field === entry.field)) continue
     const rows = { form: entry.form, field: entry.field, min: entry.min, max: entry.max, held: 0 }
-    const message = `${entry.form} holds at least ${String(entry.min)} ${entry.min === 1 ? 'row' : 'rows'} of this record; it would hold 0.`
-    return { ok: false, code: 'too-few-rows', message, at: { form: entry.form, field: entry.field }, rows }
+    return { ok: false, code: 'too-few-rows', ...tooFew(entry.form, entry.min, 0), at: { form: entry.form, field: entry.field }, rows }
   }
   for (const child of children) {
     const bound = boundRefusal(child, creating)
@@ -298,7 +305,7 @@ export function planSave(input: SaveInput, context: PolicyContext): PlannedSave 
   if (first !== undefined) return first
   if (errors.length > 0) {
     const fields = errors.flatMap((part) => part.fieldErrors.map((error) => error.field))
-    return { ok: false, code: 'invalid-values', message: `${[...new Set(fields)].join(', ')} cannot be written`, parts: errors }
+    return { ok: false, code: 'invalid-values', ...unwritable([...new Set(fields)]), parts: errors }
   }
   const bound = firstBound(input, children)
   if (bound !== null) return bound

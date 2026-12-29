@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { createDataClient, readLinesFile } from '@formancy/data-client'
 import type { CreateLinesOutcome, LineReconciliation, LinesColumn } from '@formancy/data-client'
 import {
@@ -23,6 +23,7 @@ import {
   stop,
 } from './lines-flow.js'
 import type { LinesRun } from './lines-flow.js'
+import { speak } from './language.js'
 import { checkAnswer, checkedAll, createAnswer, DEFAULT_MAP, fileOf, HEADERS, lineNumbers, lost, ORDERS, pageOf, probedWith, WRITTEN } from './test-lines.js'
 
 /*
@@ -35,6 +36,8 @@ import { checkAnswer, checkedAll, createAnswer, DEFAULT_MAP, fileOf, HEADERS, li
  * lines-run.test.ts drives the same states through injected client
  * calls, and the page's suites through the real server on both engines.
  */
+
+afterEach(() => speak('en'))
 
 /**
  * What data-client's own `reconcileLines` makes of the answer the server
@@ -74,6 +77,24 @@ describe('the file read, and its columns', () => {
     const refused = fileRead(chosen(open(CLOSED), 'orders.csv'), read)
     expect(refused).toMatchObject({ state: 'choosing', refusal: { lines: [{ line: 2 }, { line: 3 }] } })
     expect(nextRequest(refused)).toBeNull()
+  })
+
+  // A file is read in the browser, so nothing it is refused for passes the
+  // client: its sentences are put into words here (0243), the file's and
+  // each line's, which the list, the preview and the file of refused lines
+  // all show from here.
+  test('a file is refused in the page’s language, and each of its lines', async () => {
+    speak('de', [])
+    const reading = chosen(open(CLOSED), 'orders.csv')
+    const empty = await readLinesFile(new Blob(['']))
+    if (empty.ok) throw new Error('an empty file was read')
+    expect(fileRead(reading, empty)).toMatchObject({ refusal: { message: 'Die Datei ist leer: Sie hat keine Kopfzeile.', lines: [] } })
+    const none = await readLinesFile(new Blob(['Customer (key),Amount\r\nk1:1\r\n']))
+    if (!none.ok) throw new Error(none.message)
+    expect(fileRead(reading, none)).toMatchObject({ refusal: { lines: [{ line: 2, message: 'Zeile 2 hat 1 Zelle, die Kopfzeile hat 2.' }] } })
+    const some = await readLinesFile(new Blob(['Customer (key),Amount\r\nk1:1,1.50\r\nk1:2\r\n']))
+    if (!some.ok) throw new Error(some.message)
+    expect(probedWith(some)).toMatchObject({ unsent: [{ line: 3, message: 'Zeile 3 hat 1 Zelle, die Kopfzeile hat 2.' }] })
   })
 
   // The columns are asked of the server with the file's first line alone

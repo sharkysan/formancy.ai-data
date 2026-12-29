@@ -5,7 +5,7 @@ import { language as spokenNow, locale } from './language.js'
 import { Ring } from './ring.js'
 import type { DemoSession, PersonaCard, SessionIndex } from './demo.js'
 import type { Text } from './say.js'
-import { t, tNodes } from './say.js'
+import { t, tNodes, tSentence } from './say.js'
 import type { SignedIn } from './sign-in.js'
 
 /** Where the source is, which the page says because formancy.ai/data/demo/ is reached without the README (0070), as the examples page does (0069). */
@@ -158,7 +158,7 @@ export function PersonaSignIn({
       return
     }
     const held = started.value.token
-    const client = createDataClient({ token: () => held, fetch, base, language: locale })
+    const client = createDataClient({ token: () => held, fetch, base, language: locale, say: tSentence })
     setAsking('forms')
     const menu = await client.forms()
     const refused = menu.ok ? await onSignedIn({ client, menu: menu.value, name: persona.name }) : menu.message

@@ -1,7 +1,10 @@
 import type { FormBindings } from '../generate/types.js'
 import { asked, nameProblem, viewFit } from '../presentation/views.js'
+import type { NameProblem } from '../presentation/views.js'
 import type { RelatedField } from './related-filter.js'
 import type { ListColumns, ListView } from '../runtime.js'
+import { sentence, sentenceOf } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { readFilter } from './filter.js'
 import { readSort } from './list-query.js'
 
@@ -29,6 +32,15 @@ export const OWN_VIEW_NAME_LIMIT = 80
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** What is wrong with a view's name, a whole sentence for each (0243). */
+const UNNAMED: Readonly<Record<NameProblem, Sentence>> = {
+  'must be text': sentence("A view's name must be text."),
+  'needs words a person can read': sentence("A view's name needs words a person can read."),
+  'cannot start or end with a space': sentence("A view's name cannot start or end with a space."),
+  'cannot contain a control character': sentence("A view's name cannot contain a control character."),
+  'cannot contain an unpaired UTF-16 surrogate': sentence("A view's name cannot contain an unpaired UTF-16 surrogate."),
+}
+
 /**
  * A view as a request or a stored entry spells it: `{ name, filter, sort }`
  * and nothing else; a name a picker can show, at most
@@ -36,19 +48,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * carry, read as one reads them -- a contains trimmed -- and not both
  * empty, which is every record.
  */
-export function readOwnView(given: unknown): { ok: true; view: ListView } | { ok: false; message: string } {
+export function readOwnView(given: unknown): { ok: true; view: ListView } | ({ ok: false } & Sentence) {
   if (!isRecord(given)) return { ok: false, message: 'A view is { name, filter, sort }.' }
   const extra = Object.keys(given).find((key) => !['name', 'filter', 'sort'].includes(key))
   if (extra !== undefined) return { ok: false, message: `A view is { name, filter, sort } and nothing else: ${extra} is not one of them.` }
   const named = nameProblem(given['name'])
-  if (named !== null) return { ok: false, message: `A view's name ${named}.` }
+  if (named !== null) return { ok: false, ...UNNAMED[named] }
   const name = given['name'] as string
-  if (name.length > OWN_VIEW_NAME_LIMIT) return { ok: false, message: `A view's name is at most ${String(OWN_VIEW_NAME_LIMIT)} characters.` }
+  if (name.length > OWN_VIEW_NAME_LIMIT) return { ok: false, ...sentence("A view's name is at most {max} characters.", { max: OWN_VIEW_NAME_LIMIT }) }
   // Both are needed: `null` is what each reader refuses as no list, where a request may leave either out.
   const filter = readFilter(given['filter'] ?? null, 'field')
-  if (!filter.ok) return { ok: false, message: filter.message }
+  if (!filter.ok) return { ok: false, ...sentenceOf(filter) }
   const sort = readSort(given['sort'] ?? null)
-  if (!sort.ok) return { ok: false, message: sort.message }
+  if (!sort.ok) return { ok: false, ...sentenceOf(sort) }
   if (filter.filter.length === 0 && sort.sort.length === 0)
     return { ok: false, message: 'A view with no condition and no sort is every record: All records is that already.' }
   return { ok: true, view: { name, filter: filter.filter, sort: sort.sort } }
@@ -96,17 +108,17 @@ export function savedOwnView(
   bindings: FormBindings,
   columns: ListColumns,
   related: readonly RelatedField[] = [],
-): { ok: true; views: ListView[] } | { ok: false; message: string } {
+): { ok: true; views: ListView[] } | ({ ok: false } & Sentence) {
   const why = viewFit(view, bindings, columns, related)
-  if (why !== null) return { ok: false, message: why }
+  if (why !== null) return { ok: false, ...why }
   const asks = asked(view.filter, view.sort)
   const offered = columns.views.find((other) => asked(other.filter, other.sort) === asks)
-  if (offered !== undefined) return { ok: false, message: `It asks what the view “${offered.name}” asks: pick that one.` }
+  if (offered !== undefined) return { ok: false, ...sentence('It asks what the view “{view}” asks: pick that one.', { view: offered.name }) }
   const theirs = own.find((other) => !alike(other.name, view.name) && asked(other.filter, other.sort) === asks)
-  if (theirs !== undefined) return { ok: false, message: `It asks what your view “${theirs.name}” asks.` }
+  if (theirs !== undefined) return { ok: false, ...sentence('It asks what your view “{view}” asks.', { view: theirs.name }) }
   const at = own.findIndex((other) => alike(other.name, view.name))
   if (at !== -1) return { ok: true, views: own.map((other, index) => (index === at ? view : other)) }
-  if (own.length >= OWN_VIEWS_LIMIT) return { ok: false, message: `You keep ${String(OWN_VIEWS_LIMIT)} views of this form: remove one first.` }
+  if (own.length >= OWN_VIEWS_LIMIT) return { ok: false, ...sentence('You keep {max} views of this form: remove one first.', { max: OWN_VIEWS_LIMIT }) }
   return { ok: true, views: [...own, view] }
 }
 

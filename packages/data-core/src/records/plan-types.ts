@@ -2,6 +2,7 @@ import type { ApiValue } from '../codecs/codec.js'
 import type { DriftChange } from '../drift/types.js'
 import type { LookupConfig, RowFilters } from '../lookup/types.js'
 import type { PolicyRefusalCode } from '../policy/types.js'
+import type { Sentence } from '../sentence.js'
 import type { DeleteRequest, InsertRequest, ListRequest, ReadRequest, SupersedeRequest, UpdateRequest } from './types.js'
 
 /**
@@ -74,11 +75,10 @@ export type PlanRefusalCode =
   | 'stale'
   | 'unstampable'
 
-export interface PlanRefusal {
+/** Why no request was planned, in a sentence for the person and for a log. It names fields, columns and attributes, never a value. */
+export interface PlanRefusal extends Sentence {
   ok: false
   code: PlanRefusalCode
-  /** A sentence for a log. It names fields, columns and attributes, never a value. */
-  message: string
   /**
    * On a `drift` refusal of the database as it is now (0041), the changes
    * that block, for the server's log. Their messages name columns and types,
@@ -87,19 +87,16 @@ export interface PlanRefusal {
   drift?: DriftChange[]
 }
 
-/** One answer that cannot be written, by field key. The codec's code where a codec refused it. */
-export interface FieldError {
+/** One answer that cannot be written, by field key, in a sentence a form can show, which never echoes the value. The codec's code where a codec refused it. */
+export interface FieldError extends Sentence {
   field: string
   code: string
-  /** A sentence a form can show. It never echoes the value. */
-  message: string
 }
 
 /** Every field whose answer cannot be written, in the form's order, so a person fixes them all at once. */
-export interface InvalidValues {
+export interface InvalidValues extends Sentence {
   ok: false
   code: 'invalid-values'
-  message: string
   fieldErrors: FieldError[]
 }
 

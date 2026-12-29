@@ -2,6 +2,7 @@ import type { ApiValue } from '../codecs/codec.js'
 import type { RowFilters } from '../lookup/types.js'
 import type { ObjectRef } from '../metadata.js'
 import type { SavePart } from '../save.js'
+import type { Sentence } from '../sentence.js'
 import type { FieldError, MembershipCheck, PlanRefusal } from './plan-types.js'
 import type {
   DeleteRequest,
@@ -148,8 +149,8 @@ export interface HeldRows {
  */
 export type SavePlanRefusal =
   | (PlanRefusal & { at?: SavePart })
-  | { ok: false; code: 'invalid-values'; message: string; parts: Array<{ at: SavePart; fieldErrors: FieldError[] }> }
-  | { ok: false; code: 'not-found'; message: string; at: SavePart }
-  | { ok: false; code: 'too-few-rows' | 'too-many-rows'; message: string; at: SavePart; rows: HeldRows }
+  | ({ ok: false; code: 'invalid-values'; parts: Array<{ at: SavePart; fieldErrors: FieldError[] }> } & Sentence)
+  | ({ ok: false; code: 'not-found'; at: SavePart } & Sentence)
+  | ({ ok: false; code: 'too-few-rows' | 'too-many-rows'; at: SavePart; rows: HeldRows } & Sentence)
 
 export type PlannedSave = SavePlan | SavePlanRefusal

@@ -8,6 +8,8 @@ import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import { storedViewFit, viewFit } from '../presentation/views.js'
 import { COUNT_BOUND, LIST_PAGE_SIZE } from '../runtime.js'
 import type { FilterableField, ListColumns, ListView, RecordCount, RecordCountQuery, RecordList, RecordListQuery, StoredListView } from '../runtime.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { lookupAnswer, toFormAnswers } from './answers.js'
 import { ownViewsOffered } from './own-views.js'
 import { decodeListCursor, listCursor } from './cursor.js'
@@ -34,6 +36,17 @@ import type { ListOutcome, ListRequest, ListSort, RecordFilter, RecordRead, Reco
 const UNORDERED: ReadonlySet<NormalizedTypeKind> = new Set(['binary', 'rowversion', 'unsupported'])
 
 type ColumnBinding = Extract<FieldBinding, { kind: 'column' }>
+
+/** That a form's records are nobody's to list, while the options of these lookups are each person's own. */
+function unscopedList(lookups: readonly string[]): Sentence {
+  const last = lookups.at(-1) as string
+  return lookups.length === 1
+    ? sentence("Nothing scopes this form's records, though the options of {field} are filtered, so they are not listed.", { field: last })
+    : sentence("Nothing scopes this form's records, though the options of {fields} and {last} are filtered, so they are not listed.", {
+        fields: lookups.slice(0, -1).join(' and '),
+        last,
+      })
+}
 
 /** What `listable` hands the planner: the bindings as checked, the actor's scope, and the fields they may read. */
 export interface Listable {
@@ -100,10 +113,7 @@ export function listable(snapshot: MetadataSnapshot, bindings: FormBindings, pol
   }
   const unscoped = unscopedLookups(bindings, policy)
   if (unscoped.length > 0) {
-    return refuse(
-      'operation-unavailable',
-      `Nothing scopes this form's records, though the options of ${unscoped.join(' and ')} are filtered, so they are not listed.`,
-    )
+    return refuse('operation-unavailable', unscopedList(unscoped))
   }
   const seen = new Set(filters.filter.map((term) => term.column))
   const wanted = new Set(readable.fields)
@@ -334,7 +344,7 @@ export function planList(snapshot: MetadataSnapshot, bindings: FormBindings, pol
     }
     const binding = byField.get(term.field)
     if (binding === undefined || !offered.sortable.includes(term.field))
-      return refuse('not-sortable', `${term.field} is not a field you may sort this list by.`)
+      return refuse('not-sortable', sentence('{field} is not a field you may sort this list by.', { field: term.field }))
     requested.push({ column: binding.column, direction: term.direction })
   }
   const filter: RecordFilter[] = []
@@ -343,11 +353,11 @@ export function planList(snapshot: MetadataSnapshot, bindings: FormBindings, pol
     related,
     query.filter.filter((term) => term.field.includes('.')),
   )
-  if (!through.ok) return refuse('not-filterable', through.message)
+  if (!through.ok) return refuse('not-filterable', through)
   for (const term of query.filter) {
     if (term.field.includes('.')) continue
     const binding = byField.get(term.field) ?? readableLookup(bindings, fields, term.field)
-    if (binding === undefined) return refuse('not-filterable', `${term.field} is not a field you may filter this list by.`)
+    if (binding === undefined) return refuse('not-filterable', sentence('{field} is not a field you may filter this list by.', { field: term.field }))
     if (binding.kind === 'lookup') {
       const planned = lookupFilter(
         binding,
@@ -355,12 +365,12 @@ export function planList(snapshot: MetadataSnapshot, bindings: FormBindings, pol
         term,
         term.field,
       )
-      if (!planned.ok) return refuse('not-filterable', planned.message)
+      if (!planned.ok) return refuse('not-filterable', planned)
       filter.push(...planned.filters)
       continue
     }
     const planned = columnFilter(prepared.columns.get(binding.column) as ColumnMeta, term, term.field)
-    if (!planned.ok) return refuse('not-filterable', planned.message)
+    if (!planned.ok) return refuse('not-filterable', planned)
     filter.push(planned.filter)
   }
   if (query.search !== '' && offered.searchable.length === 0) return refuse('not-searchable', 'This form has no field you may read that a search can match.')

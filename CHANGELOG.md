@@ -19,6 +19,15 @@ which are kept unchanged under a heading of their own below it (0171).
   its forms, what each of its people may do and what its Worker refuses, for a browser that asks
   for German or a visitor who chooses it. The sample data stays as it is. On every host page a
   list and its filter say a choice by the form's word for it, where they said what is stored.
+- **A refusal is in the page's language**
+  ([0243](docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)):
+  the client takes `say`, called once for every sentence it hands on, and one with a gap comes
+  with `said`, what it is made of; `message` is unchanged. The host page says them in German.
+  Upgrade the server before the host page.
+- **A filter takes a decimal comma**
+  ([0243](docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)):
+  `1000,50` is `1000.50` in the filter panel, the typed filter and the studio's Browse step;
+  `1,234`, which may be either number, is refused as before.
 
 ## 0.9.1 — 2026-12-29
 

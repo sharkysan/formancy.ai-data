@@ -1,3 +1,6 @@
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
+
 /*
  * What a person may ask of a search, decided once for every search this
  * module runs: a lookup's options (`validateLookupQuery`) and a form's
@@ -23,7 +26,7 @@ const LONE_SURROGATE = /\p{Cs}/u
 
 export type SearchErrorCode = 'malformed' | 'search-too-long' | 'search-control-character' | 'ill-formed-text'
 
-export type SearchCheck = { ok: true; search: string } | { ok: false; code: SearchErrorCode; message: string }
+export type SearchCheck = { ok: true; search: string } | ({ ok: false; code: SearchErrorCode } & Sentence)
 
 /**
  * The search an adapter may bind, from what a request carried: text, at most
@@ -43,7 +46,7 @@ export function checkSearch(search: unknown): SearchCheck {
     return {
       ok: false,
       code: 'search-too-long',
-      message: `A search is at most ${String(MAX_SEARCH_LENGTH)} characters, and this one has ${String(search.length)}.`,
+      ...sentence('A search is at most {max} characters, and this one has {length}.', { max: MAX_SEARCH_LENGTH, length: search.length }),
     }
   }
   const trimmed = search.trim()

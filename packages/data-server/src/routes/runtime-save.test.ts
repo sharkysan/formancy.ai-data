@@ -31,6 +31,7 @@ import type { BundleV2 } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * `POST /v1/forms/:id/records/save` (0155) over fake ports. What the
@@ -394,7 +395,7 @@ describe('a save of a new record with its rows', () => {
       { record: { create: { answers: { notes: 'x' } } }, rows: lines() },
     ]) {
       const response = await save(body)
-      expect([response.statusCode, response.json()], JSON.stringify(body)).toEqual([
+      expect(english([response.statusCode, response.json()]), JSON.stringify(body)).toEqual([
         422,
         {
           code: 'too-few-rows',
@@ -683,7 +684,7 @@ describe('what a save is answered with', () => {
         at: { form: 'order-line', field: 'order', ref: 'n' },
       },
     ])
-    expect(await answered({ ok: false, at: { child: 0, count: true }, held: 4 })).toEqual([
+    expect(english(await answered({ ok: false, at: { child: 0, count: true }, held: 4 }))).toEqual([
       422,
       {
         code: 'too-many-rows',
@@ -700,7 +701,7 @@ describe('what a save is answered with', () => {
         parts: [{ at: { form: 'order-line', field: 'order' }, fieldErrors: [expect.objectContaining({ field: 'order', code: 'not-an-option' })] }],
       },
     ])
-    expect(await answered({ ok: false, at: 'save', failure: { ok: false, code: 'unavailable', message: 'driver words' } })).toEqual([
+    expect(english(await answered({ ok: false, at: 'save', failure: { ok: false, code: 'unavailable', message: 'driver words' } }))).toEqual([
       503,
       {
         code: 'unavailable',

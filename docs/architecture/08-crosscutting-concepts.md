@@ -836,6 +836,20 @@ hold a statement's values (`packages/data-server/src/fault.ts`). What Fastify
 refuses of a request by itself is said as Fastify says it. **Held by**
 `packages/data-server/src/app.test.ts`.
 
+**A sentence is English, and says what another language needs of it**
+([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
+Its English is what a translation is found by. One with a gap -- a field's
+key, a bound -- carries `said` beside its `message`: the text, `No form is
+called {id}.`, and what stands in each gap, both made with the message by
+`sentence()` (`packages/data-core/src/sentence.ts`), and never a value the
+sentence does not show. A planner refuses with such a sentence whole, and
+whoever hands it on takes both (`sentenceOf`). data-client puts every
+sentence it hands on into the page's words by the one function it is given,
+`say`, but a deployment's own reason. **Held by**
+`scripts/server-texts.test.mjs`, which follows the modules the runtime
+plane's routes and the client load and reads out of them what a person can
+be told.
+
 **The sentence says what is safe next.** A refusal with no code of its own is
 `refused`, 422, "Sending it again will be refused the same way", and
 `unavailable` means only what passes
@@ -1022,8 +1036,9 @@ user interface is the rule, and this is what each part of it rests on.
   ([0038](../decisions/0038-readme-pictures-are-taken-by-a-script-and-held-to-the-text-they-show.md)).
 - **The page speaks the person's language**, the host page alone: its own
   words in English or German, a sentence as one text with gaps, and what
-  the document, the database or the server wrote as it comes
-  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+  the document or the database wrote as it comes
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md));
+  what it is refused with is said in the same language (8.8; [0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
   A form's words are its administrator's, in as many languages as they
   gave, kept in its presentation; a request says which it is answered in,
   each word is the nearest language's that has it, and nothing decided or

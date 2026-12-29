@@ -47,6 +47,7 @@ import {
   text,
   value,
 } from './test-support.js'
+import { english } from '../test-english.js'
 
 /** A first page, in key order, with nothing narrowed: what a grid asks for when it opens. */
 const FIRST: RecordListQuery = { search: '', sort: [], parent: null, filter: [], after: null, limit: 50 }
@@ -223,8 +224,8 @@ describe('planList', () => {
       code: 'operation-unavailable',
       message: "Nothing scopes this form's records, though the options of order are filtered, so they are not listed.",
     }
-    expect(listable(PG, lines, unscoped, CLERK)).toEqual(refusal)
-    expect(planList(PG, lines, unscoped, CLERK, FIRST)).toEqual(refusal)
+    expect(english(listable(PG, lines, unscoped, CLERK))).toEqual(refusal)
+    expect(english(planList(PG, lines, unscoped, CLERK, FIRST))).toEqual(refusal)
     // The policy is asked first here too: the intake clerk may not read.
     expect(planList(PG, lines, unscoped, INTAKE, FIRST)).toMatchObject({ ok: false, code: 'operation-denied' })
     const shared: FormPolicy = { ...unscoped, lookups: { order: [] } }
@@ -317,7 +318,7 @@ describe('planList', () => {
     })
     expect(listColumns(PG_ORDER, ['id', 'order_date', 'status'], [])).toMatchObject({ searchable: ['id', 'status'], sortable: ['id', 'order_date', 'status'] })
     for (const field of ['amount', 'customer', 'employee', 'nothing']) {
-      expect(planList(PG, PG_ORDER, ORDER_POLICY, AUDITOR, query({ sort: [{ field, direction: 'asc' }] })), field).toEqual({
+      expect(english(planList(PG, PG_ORDER, ORDER_POLICY, AUDITOR, query({ sort: [{ field, direction: 'asc' }] }))), field).toEqual({
         ok: false,
         code: 'not-sortable',
         message: `${field} is not a field you may sort this list by.`,
@@ -419,7 +420,7 @@ describe('planList', () => {
       [CLERK, { field: 'order_date', op: 'equals', value: '2026-02-30' }, 'A value given for order_date is not one it can hold.'],
     ]
     for (const [who, term, message] of refusals) {
-      expect(planList(PG, PG_ORDER, ORDER_POLICY, who, query({ filter: [term] })), term.field).toEqual({ ok: false, code: 'not-filterable', message })
+      expect(english(planList(PG, PG_ORDER, ORDER_POLICY, who, query({ filter: [term] }))), term.field).toEqual({ ok: false, code: 'not-filterable', message })
     }
   })
 
@@ -459,7 +460,7 @@ describe('planList', () => {
       [{ field: 'customer', op: 'equals', value: 'k1:1,007' }, 'A record given for customer is not one it can refer to.'],
     ]
     for (const [term, message] of refusals) {
-      expect(planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query({ filter: [term] })), JSON.stringify(term)).toEqual({
+      expect(english(planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query({ filter: [term] }))), JSON.stringify(term)).toEqual({
         ok: false,
         code: 'not-filterable',
         message,
@@ -548,14 +549,14 @@ describe('planList', () => {
       [{ field: 'approved_by.name', op: 'equals', value: 'Ada' }, 'approved_by.name is not a field you may filter this list by.'],
     ]
     for (const [term, message] of refusals) {
-      expect(planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query({ filter: [term] })), JSON.stringify(term)).toEqual({
+      expect(english(planList(PG, PG_ORDER, ORDER_POLICY, CLERK, query({ filter: [term] }))), JSON.stringify(term)).toEqual({
         ok: false,
         code: 'not-filterable',
         message,
       })
     }
     const unoffered: FormPolicy = { ...ORDER_POLICY, lookups: { customer: TENANT, employee: [{ column: 'tenant_id', attribute: 'branch' }] } }
-    expect(planList(PG, PG_ORDER, unoffered, CLERK, query({ filter: [filter[0] as RecordListQuery['filter'][number]] }))).toEqual({
+    expect(english(planList(PG, PG_ORDER, unoffered, CLERK, query({ filter: [filter[0] as RecordListQuery['filter'][number]] })))).toEqual({
       ok: false,
       code: 'not-filterable',
       message: 'employee.name is not a field you may filter this list by.',
@@ -604,7 +605,7 @@ describe('planList', () => {
       'paid',
     ])
     const unoffered: FormPolicy = { ...ORDER_POLICY, lookups: { customer: TENANT, employee: [{ column: 'tenant_id', attribute: 'branch' }] } }
-    expect(planList(PG, PG_ORDER, unoffered, CLERK, query({ sort: [{ field: 'employee', direction: 'asc' }] }))).toEqual({
+    expect(english(planList(PG, PG_ORDER, unoffered, CLERK, query({ sort: [{ field: 'employee', direction: 'asc' }] })))).toEqual({
       ok: false,
       code: 'not-sortable',
       message: 'employee is not a field you may sort this list by.',

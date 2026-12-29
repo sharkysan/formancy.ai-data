@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { lookupConditionProblem, lookupFilterOffer } from './lookup-filter.js'
+import { english } from '../test-english.js'
 
 /*
  * What a lookup field offers a filter (0135), on the shapes of key the
@@ -17,7 +18,7 @@ describe('a lookup’s offer', () => {
   test('offers emptiness only on a key of one nullable column', () => {
     const composite = { columns: ['tenant_id', 'customer_no'], nullable: true }
     expect(lookupFilterOffer(composite)).toEqual({ operators: ['equals', 'any-of'], input: 'lookup', days: null })
-    expect(lookupConditionProblem(composite, { op: 'null' }, 'customer')).toBe('customer offers no null condition.')
+    expect(english(lookupConditionProblem(composite, { op: 'null' }, 'customer'))).toEqual({ message: 'customer offers no null condition.' })
     expect(lookupFilterOffer({ columns: ['approved_by'], nullable: true }).operators).toEqual(['equals', 'any-of', 'null', 'not-null'])
     expect(lookupFilterOffer({ columns: ['created_by'], nullable: false }).operators).toEqual(['equals', 'any-of'])
   })

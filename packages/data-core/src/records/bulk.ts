@@ -8,6 +8,7 @@ import { byCodepoint, readPolicy } from '../policy/inputs.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
 import type { RecordDeleted, RuntimeRefusal, UnknownOutcome } from '../runtime.js'
 import { LIST_PAGE_SIZE } from '../runtime.js'
+import { sentence } from '../sentence.js'
 import { decodeAnswers, invalid } from './plan.js'
 import { holding, updateHeld } from './narrowing.js'
 import { EVERY_PICK, membershipChecks } from './selections.js'
@@ -174,7 +175,15 @@ export function bulkAnswers(
   const granted = readPolicy(policy).parsed?.bulk?.update?.fields ?? []
   const outside = sent.filter((field) => !granted.includes(field)).sort(byCodepoint)
   if (outside.length > 0)
-    return refuse('over-posting', `${outside.join(', ')} ${outside.length === 1 ? 'is' : 'are'} not changed in chosen records together with this form`)
+    return refuse(
+      'over-posting',
+      sentence(
+        outside.length === 1
+          ? '{fields} is not changed in chosen records together with this form'
+          : '{fields} are not changed in chosen records together with this form',
+        { fields: outside.join(', ') },
+      ),
+    )
   const allowed = checkSubmittedFields(policy, context, bindings, 'update', sent)
   if (!allowed.ok) return allowed
   const filters = filtersFor(prepared, policy, context, 'update')

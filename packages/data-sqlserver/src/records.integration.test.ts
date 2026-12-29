@@ -16,7 +16,7 @@ import type {
 } from '@formancy/data-core'
 import { codecFor, findObject } from '@formancy/data-core'
 import type { DefinedRecords, SqlServerFixture, Undefined } from '@formancy/data-fixtures'
-import { covers, defined, EDGE_VALUES, edgeCase, FIRST_SHIPMENT, SECOND_SHIPMENT, shipmentCase, startSqlServerFixture } from '@formancy/data-fixtures'
+import { covers, defined, EDGE_VALUES, edgeCase, english, FIRST_SHIPMENT, SECOND_SHIPMENT, shipmentCase, startSqlServerFixture } from '@formancy/data-fixtures'
 import { createSqlServerRecords, discoverSqlServer } from './index.js'
 
 /**
@@ -960,7 +960,11 @@ describe('the column facts the engines disagree on', () => {
     })
 
     const eleven = 'é'.repeat(11)
-    expect(codec.parse(eleven)).toEqual({ ok: false, code: 'too-long', message: 'At most 20 bytes of UTF-8: a letter such as é takes two, and an emoji four.' })
+    expect(english(codec.parse(eleven))).toEqual({
+      ok: false,
+      code: 'too-long',
+      message: 'At most 20 bytes of UTF-8: a letter such as é takes two, and an emoji four.',
+    })
     await expect(rawShipment(eleven)).rejects.toMatchObject({ number: 2628 })
   })
 

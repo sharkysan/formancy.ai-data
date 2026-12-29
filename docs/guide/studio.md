@@ -117,7 +117,9 @@ A page is filtered by conditions on its columns, each offered what its
 type and the discovery's nullability allow
 ([0104](../decisions/0104-a-list-and-a-browse-are-filtered-by-conditions-on-their-columns.md)),
 and seen three ways that never disagree: typed as a line above the table,
-`country_code = CH and credit_limit > 125.50`, which completes a column,
+`country_code = CH and credit_limit > 125.50`, or `125,50`
+([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)),
+which completes a column,
 an operator and a boolean's value as it is typed, joins several values of
 one column by `or`, `country_code = CH or DE`
 ([0206](../decisions/0206-a-filters-condition-may-hold-several-values-of-a-field.md)), and marks and keeps a

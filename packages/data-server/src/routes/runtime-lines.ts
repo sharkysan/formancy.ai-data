@@ -8,6 +8,7 @@ import {
   lineLabelErrors,
   linesColumns,
   readLinesBody,
+  sentenceOf,
   withLabelErrors,
 } from '@formancy/data-core'
 import type {
@@ -238,13 +239,14 @@ function labelVouched(bindings: FormBindings, columns: readonly LinesColumn[]): 
 async function checkedLines(steps: LinesRouteSteps, request: Request, bundle: PublishedBundle, open: OpenConnection, body: LinesBody): Promise<Checked> {
   const actor = steps.context(request)
   const allowed = authorizeBulk(bundle.policy, actor, bundle.bindings, 'create')
-  if (!allowed.ok) return { ok: false, answer: planRefusal(allowed.code, allowed.message) }
+  if (!allowed.ok) return { ok: false, answer: planRefusal(allowed) }
   const rows = await createdWithRows(steps, request, bundle)
   if (rows !== undefined) return { ok: false, answer: rows }
   const form = headedIn(headings(bundle), bundle.bindings, body.headers)
   const read = linesColumns(bundle.snapshot, form, bundle.bindings, bundle.policy, actor, body.headers, body.map)
   if (!read.ok) {
-    if ('problems' in read) return { ok: false, answer: { status: 422, body: { code: read.code, message: read.message, problems: read.problems } } }
+    if ('problems' in read)
+      return { ok: false, answer: { status: 422, body: { code: read.code, ...sentenceOf(read), problems: read.problems, problemsSaid: read.problemsSaid } } }
     return { ok: false, answer: steps.refusal(request, 'create', read) }
   }
   const root = await steps.describedRoot(bundle, open)
@@ -331,7 +333,7 @@ function linesTrail(answer: WriteAnswer): { records: string[]; outcomes: string[
 export function registerLinesRoutes(app: FastifyInstance, steps: LinesRouteSteps): void {
   app.post<{ Params: { id: string } }>('/v1/forms/:id/records/check-lines', async (request, reply) => {
     const read = readLinesBody(request.body)
-    if (!read.ok) return reply.code(400).send({ code: read.code, message: read.message })
+    if (!read.ok) return reply.code(400).send({ code: read.code, ...sentenceOf(read) })
     if (request.auditTrail !== undefined) request.auditTrail.rows = read.body.lines.length
     const bundle = await steps.published(request.params.id, reply)
     if (bundle === undefined) return reply
@@ -344,7 +346,7 @@ export function registerLinesRoutes(app: FastifyInstance, steps: LinesRouteSteps
 
   app.post<{ Params: { id: string } }>('/v1/forms/:id/records/create-lines', async (request, reply) => {
     const read = readLinesBody(request.body)
-    if (!read.ok) return reply.code(400).send({ code: read.code, message: read.message })
+    if (!read.ok) return reply.code(400).send({ code: read.code, ...sentenceOf(read) })
     const trail = request.auditTrail
     // The lines counted from here, and no record named until one is created: a refused request names none.
     if (trail !== undefined) Object.assign(trail, { rows: read.body.lines.length, records: [], outcomes: null })
@@ -363,7 +365,7 @@ export function registerLinesRoutes(app: FastifyInstance, steps: LinesRouteSteps
   // The kept answer of a sending whose answer was lost, by its write id and body, and nothing sent: no form read, no statement.
   app.post<{ Params: { id: string } }>('/v1/forms/:id/records/create-lines-answer', async (request, reply) => {
     const read = readLinesBody(request.body)
-    if (!read.ok) return reply.code(400).send({ code: read.code, message: read.message })
+    if (!read.ok) return reply.code(400).send({ code: read.code, ...sentenceOf(read) })
     if (request.auditTrail !== undefined) request.auditTrail.rows = read.body.lines.length
     const id = writeId(request)
     if (id === null || id === undefined) return steps.answered(reply, id === null ? INVALID_WRITE_ID : NO_WRITE_ID)

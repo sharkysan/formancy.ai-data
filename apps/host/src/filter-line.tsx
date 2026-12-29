@@ -3,7 +3,7 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import { completeFilterLine, parseFilterLine, printFilterLine } from '@formancy/data-client'
 import type { LineField, LineOption, LineRefusal, ListFilterTerm } from '@formancy/data-client'
 import { useAfterRender } from './after-render.js'
-import { t } from './say.js'
+import { t, tSentence } from './say.js'
 
 /*
  * A grid's filter as a line a person types: `status = placed and amount >
@@ -216,7 +216,7 @@ export function FilterLine({
               }}
             >
               <span className="filter-option-label">{option.label}</span>
-              <span className="filter-option-hint">{option.hint}</span>
+              <span className="filter-option-hint">{hintOf(option)}</span>
             </li>
           ))}
         </ul>
@@ -225,12 +225,15 @@ export function FilterLine({
         {pending ? t('Not applied yet: Enter applies it, Esc puts back the filter.') : t('Conditions joined by and, applied with Enter.')}
       </p>
       <p role="status" id={`${idBase}-problem`} className="status filter-problem" data-kind="refused" aria-labelledby={`${idBase}-label`}>
-        {refusal === null ? '' : refusal.message}
+        {refusal === null ? '' : tSentence(refusal)}
         {refusal === null ? null : <Marked text={text} refusal={refusal} />}
       </p>
     </div>
   )
 }
+
+/** What an option means, in the page's language where the words are the line's own; a field's label and a value are as they are. */
+const hintOf = ({ hint, said }: LineOption): string => (said === undefined ? hint : tSentence({ message: hint, said }))
 
 /** The line again, the characters a refusal is about marked: for the eye, since the box selects them too. */
 function Marked({ text, refusal }: { text: string; refusal: LineRefusal }): ReactElement {

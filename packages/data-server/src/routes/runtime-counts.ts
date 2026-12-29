@@ -1,4 +1,4 @@
-import { COUNTED_TO, planCount, recordCount, validateCountQuery } from '@formancy/data-core'
+import { COUNTED_TO, planCount, recordCount, sentence, sentenceOf, validateCountQuery } from '@formancy/data-core'
 import type { RecordCount, RuntimeRefusal } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { lookupDeadline } from '../lookup-deadline.js'
@@ -51,11 +51,11 @@ async function counted(
   abandoned: Abandonment,
 ): Promise<RecordCount | FastifyReply> {
   const query = validateCountQuery(request.body === undefined ? {} : request.body)
-  if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
+  if (!query.ok) return reply.code(400).send({ code: query.code, ...sentenceOf(query) })
   const bundle = await steps.published(request.params.id, reply)
   if (bundle === undefined) return reply
   const plan = planCount(bundle.snapshot, bundle.bindings, bundle.policy, steps.context(request), query.query)
-  if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
+  if (!plan.ok) return steps.answered(reply, planRefusal(plan))
   const open = await steps.connection(bundle, reply)
   if (open === undefined) return reply
   // From the moment the adapter is asked, as a lookup's is (0061).
@@ -86,6 +86,8 @@ function stopped(steps: CountRouteSteps, request: FastifyRequest<{ Params: { id:
   request.log.warn({ form, deadlineMs: ms }, 'a count of records passed its deadline; the database was told to stop it')
   return reply.code(503).send({
     code: 'count-timeout',
-    message: `The count took longer than this server allows (${String(ms)} ms), and the database was told to stop it. The same count will take as long again.`,
+    ...sentence('The count took longer than this server allows ({ms} ms), and the database was told to stop it. The same count will take as long again.', {
+      ms,
+    }),
   } satisfies RuntimeRefusal)
 }

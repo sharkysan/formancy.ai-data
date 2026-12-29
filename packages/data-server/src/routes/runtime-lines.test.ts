@@ -28,6 +28,7 @@ import type { PublishedBundle } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * `POST /v1/forms/:id/records/check-lines`, `…/create-lines` and
@@ -609,7 +610,11 @@ describe("creating a file's lines", () => {
       'Column 1, “title”, is given title as a key: title is not a lookup, and its column holds its value.',
     ])
     const short = await check({ ...file(ticket('t1')), map: [{ field: 'title', holds: 'value' }] })
-    expect(short.json<{ problems: string[] }>().problems).toEqual(['The map gives 1 columns where the file has 4.'])
+    // Each problem is a sentence of its own, so each has what it is made of, in the same order (0243).
+    expect(short.json()).toMatchObject({
+      problems: ['The map gives 1 columns where the file has 4.'],
+      problemsSaid: [{ text: 'The map gives {given} columns where the file has {columns}.', values: { given: '1', columns: '4' } }],
+    })
     expect(calls).toEqual([])
   })
 
@@ -758,7 +763,7 @@ describe("a file's lookup column of labels", () => {
     const errors = response
       .json<{ lines: Array<{ body?: { fieldErrors?: Array<{ field: string; code: string; message: string }> } }> }>()
       .lines.map((line) => line.body?.fieldErrors)
-    expect(errors.slice(0, 3)).toEqual([
+    expect(english(errors.slice(0, 3))).toEqual([
       [{ field: 'assignee', code: 'not-an-option', message: 'This is not one of the options this form offers.' }],
       [{ field: 'assignee', code: 'not-an-option', message: 'This is not one of the options this form offers.' }],
       [{ field: 'assignee', code: 'several-options', message: 'More than one option is labelled so: a “Assignee (key)” column says which one is meant.' }],

@@ -5,6 +5,7 @@ import { codecFor } from './codec.js'
 import { canonicalFloat32 } from './numbers.js'
 import { readsCutToShape } from './temporal.js'
 import { decodeRowversion, encodeRowversion } from './rowversion.js'
+import { english } from '../test-english.js'
 
 /** U+00A0, which neither engine treats as padding (C1b). Spelled by its code point so the source shows it. */
 const NO_BREAK_SPACE = String.fromCodePoint(0xa0)
@@ -121,14 +122,18 @@ describe('text', () => {
   // the browser's rule passed off as PostgreSQL's.
   test('code-points: a PostgreSQL varchar(n) in a UTF8 database holds n characters, whatever they are', () => {
     expect(verdicts('code-points')).toEqual(['ok', 'ok', 'ok', 'too-long', 'too-long'])
-    expect(parse(four('code-points'), 'é'.repeat(5))).toEqual({ ok: false, code: 'too-long', message: 'At most 4 characters.' })
+    expect(english(parse(four('code-points'), 'é'.repeat(5)))).toEqual({ ok: false, code: 'too-long', message: 'At most 4 characters.' })
   })
 
   // Mirrors the measured 2628 at nvarchar(4): two emoji fit, a third does not,
   // because SQL Server counts byte pairs and an emoji is two of them.
   test('utf16-code-units: an nvarchar(n) holds n code units, an emoji counting two', () => {
     expect(verdicts('utf16-code-units')).toEqual(['ok', 'ok', 'too-long', 'too-long', 'too-long'])
-    expect(parse(four('utf16-code-units'), '😀😀😀')).toEqual({ ok: false, code: 'too-long', message: 'At most 4 characters, counting an emoji as two.' })
+    expect(english(parse(four('utf16-code-units'), '😀😀😀'))).toEqual({
+      ok: false,
+      code: 'too-long',
+      message: 'At most 4 characters, counting an emoji as two.',
+    })
   })
 
   // Without it, three é reach SQL Server's UTF-8 varchar(4) and fail there as
@@ -138,7 +143,7 @@ describe('text', () => {
     expect(accepted(four('utf8-bytes'), 'éé')).toBe('éé')
     expect(accepted(four('utf8-bytes'), 'abcd')).toBe('abcd')
     expect(accepted(four('utf8-bytes'), '😀')).toBe('😀')
-    expect(parse(four('utf8-bytes'), 'ééé')).toEqual({
+    expect(english(parse(four('utf8-bytes'), 'ééé'))).toEqual({
       ok: false,
       code: 'too-long',
       message: 'At most 4 bytes of UTF-8: a letter such as é takes two, and an emoji four.',
@@ -154,7 +159,7 @@ describe('text', () => {
   // value this accepts may still be refused when it is saved.
   test('code-page-bytes: checked by characters, a lower bound the database finishes', () => {
     expect(verdicts('code-page-bytes')).toEqual(['ok', 'ok', 'ok', 'too-long', 'too-long'])
-    expect(parse(four('code-page-bytes'), 'abcde')).toEqual({ ok: false, code: 'too-long', message: 'At most 4 characters.' })
+    expect(english(parse(four('code-page-bytes'), 'abcde'))).toEqual({ ok: false, code: 'too-long', message: 'At most 4 characters.' })
   })
 
   // PostgreSQL cannot store NUL in text. Refused on both engines, so one value
@@ -364,6 +369,23 @@ describe('everything else', () => {
     const shape = codecFor(column({ kind: 'unsupported' }, { databaseType: 'geography' }))
     expect(shape).toMatchObject({ status: 'unsupported', reason: 'geography has no tested codec' })
     expect(shape.parse('POINT(0 0)')).toMatchObject({ ok: false, code: 'unsupported' })
+  })
+
+  // A person whose file has such a column is told why it is not written
+  // (0182), in a sentence a page may say in another language (0243): one
+  // that began with the type's name in small letters would be no sentence,
+  // and what it is made of must make the sentence as it is said.
+  test('says why as a sentence too, whatever it begins with', () => {
+    expect(codecFor(column(INT64, { generated: 'computed' })).because).toEqual({
+      message: 'The database writes this column (computed).',
+      said: { text: 'The database writes this column ({generated}).', values: { generated: 'computed' } },
+    })
+    expect(codecFor(column({ kind: 'unsupported' }, { databaseType: 'geography' })).because).toEqual({
+      message: 'Geography has no tested codec.',
+      said: { text: '{type} has no tested codec.', values: { type: 'Geography' } },
+    })
+    expect(codecFor(column({ kind: 'rowversion' })).because).toEqual({ message: 'A rowversion is a concurrency token the database writes.' })
+    expect(codecFor(column(INT64)).because).toBeNull()
   })
 })
 

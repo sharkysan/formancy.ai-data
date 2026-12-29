@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DEFAULT_RATE_LIMIT, RATE_LIMIT_REFUSAL, rateLimitSetting } from './rate-limit.js'
+import { DEFAULT_RATE_LIMIT, RATE_LIMIT_REFUSAL, rateLimited, rateLimitSetting } from './rate-limit.js'
 
 /*
  * FORMANCY_DATA_RATE_LIMIT, as the composition root reads it: requests a
@@ -38,5 +38,20 @@ describe('rateLimitSetting', () => {
   // the variable and what it holds, so the fix is in the message.
   test('the refusal names the setting and its unit', () => {
     expect(RATE_LIMIT_REFUSAL).toBe('FORMANCY_DATA_RATE_LIMIT is a whole number of requests a minute per client address, at least 1.')
+  })
+})
+
+describe('rateLimited', () => {
+  // The limiter words the wait itself, and another release of it may word it otherwise: read as anything but a number
+  // and its unit, it is said as it came rather than with a gap that holds half a sentence.
+  test('says the wait as the limiter does, and what it is made of where it is seconds or minutes', () => {
+    expect(['1 second', '59 seconds', '1 minute', '5 minutes', '2 hours', 'a while'].map((after) => rateLimited(after))).toEqual([
+      { message: 'Rate limit exceeded, retry in 1 second', said: { text: 'Rate limit exceeded, retry in {n} second', values: { n: '1' } } },
+      { message: 'Rate limit exceeded, retry in 59 seconds', said: { text: 'Rate limit exceeded, retry in {n} seconds', values: { n: '59' } } },
+      { message: 'Rate limit exceeded, retry in 1 minute', said: { text: 'Rate limit exceeded, retry in {n} minute', values: { n: '1' } } },
+      { message: 'Rate limit exceeded, retry in 5 minutes', said: { text: 'Rate limit exceeded, retry in {n} minutes', values: { n: '5' } } },
+      { message: 'Rate limit exceeded, retry in 2 hours' },
+      { message: 'Rate limit exceeded, retry in a while' },
+    ])
   })
 })

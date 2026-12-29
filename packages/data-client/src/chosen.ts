@@ -3,6 +3,8 @@ import type { Outcome, Refusal } from './client.js'
 import { reconcile } from './reconcile.js'
 import type { Reconciliation } from './reconcile.js'
 import { isRecord } from './shapes.js'
+import { handingOn } from './words.js'
+import type { Say } from './words.js'
 import { heard, writeOutcome } from './writes.js'
 import type { DeleteOutcome, WriteAnswer, WriteOutcome } from './writes.js'
 
@@ -206,14 +208,16 @@ export async function reconcileChosen(
 /** How the client sends chosen records to one of their two routes, with a write id of its own: its transport's answer, or the refusal of a form id that is no path segment, nothing sent. */
 export type SendChosen = (formId: string, route: 'delete-chosen' | 'update-chosen', body: Record<string, unknown>) => Promise<WriteAnswer | Refusal>
 
-/** The two routes of chosen records (0173, 0175) and their reconciliation, over the client's transport (`send`) and its `read` of a record. */
-export function chosenRoutes(send: SendChosen, read: (formId: string, record: string) => Promise<Outcome<FormRecord>>) {
+/** The two routes of chosen records (0173, 0175) and their reconciliation, over the client's transport (`send`) and its `read` of a record, each outcome in the words `say` has (0243). */
+export function chosenRoutes(send: SendChosen, read: (formId: string, record: string) => Promise<Outcome<FormRecord>>, say: Say) {
+  const handed = handingOn(say)
   // Each call is documented where createDataClient wires it, since only that comment reaches DataClient's published declarations.
   return {
     deleteChosen: async (formId: string, chosen: { records: ReadonlyArray<{ record: string; version: string }> }): Promise<DeleteChosenOutcome> => {
       const records = chosen.records.map(({ record, version }) => ({ record, version }))
       const sent = await send(formId, 'delete-chosen', { records })
-      return 'ok' in sent ? sent : deleteChosenOutcome(sent, { records })
+      const outcome = 'ok' in sent ? sent : deleteChosenOutcome(sent, { records })
+      return outcome.ok ? { ok: true, value: outcome.value.map(handed) } : handed(outcome)
     },
 
     updateChosen: async (
@@ -222,7 +226,8 @@ export function chosenRoutes(send: SendChosen, read: (formId: string, record: st
     ): Promise<UpdateChosenOutcome> => {
       const records = chosen.records.map(({ record, version }) => ({ record, version }))
       const sent = await send(formId, 'update-chosen', { records, answers: chosen.answers })
-      return 'ok' in sent ? sent : updateChosenOutcome(sent, { records })
+      const outcome = 'ok' in sent ? sent : updateChosenOutcome(sent, { records })
+      return outcome.ok ? { ok: true, value: outcome.value.map(handed) } : handed(outcome)
     },
 
     reconcileChosen: (formId: string, unknown: UnknownChosen) => reconcileChosen(read, formId, unknown),
