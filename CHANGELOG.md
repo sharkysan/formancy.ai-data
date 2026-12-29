@@ -72,6 +72,13 @@ which are kept unchanged under a heading of their own below it (0171).
   without it. Signing, the image, npm and the GitHub release are a job each. What is
   published is as before; npm will name `GitHub Actions` as its publisher.
 
+### Security
+
+- **`@formancy/data-server` asks for Fastify `^5.12.10`**, whose releases since 5.12.8
+  mend security defects of Fastify's own. An application of yours that installs the
+  package takes it by moving `fastify` in its own lockfile, today, with 0.9.0 as well;
+  the server's image has it with the next release.
+
 ## 0.9.0 — 2026-12-27
 
 **The ninth release of Formancy Data: a stricter start, on formancy 0.18.0.**

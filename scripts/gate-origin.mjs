@@ -7,7 +7,7 @@
 // The plane is a Fastify instance the gates never listen with, so its
 // `close()` waits for no request: one handed over before it goes on being
 // answered after it, and one handed over after it is refused with
-// FST_ERR_REOPENED_CLOSE_SERVER (fastify 5.12.8, `inject` in fastify.js).
+// FST_ERR_REOPENED_CLOSE_SERVER (fastify 5.12.10, `inject` in fastify.js).
 // The gates closed their origin with `http.close()`, which drops only idle
 // connections, and the plane straight after. The host page's last two
 // WebKit runs on main failed so after every check had passed, each on a
