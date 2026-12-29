@@ -771,7 +771,7 @@ saved record" discards the draft
 ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
 A lookup's list says that more rows match, never how many, and in a
 typeahead it says so only while the list is open, on a line every
-reference theme of formancy 0.6.0 to 0.18.0 draws the open list over: a screen
+reference theme of formancy 0.6.0 to 0.21.0 draws the open list over: a screen
 reader hears it, the eye does not
 ([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)).
 The host page says a record's key and shows its token nowhere, so whoever

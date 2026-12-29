@@ -476,7 +476,7 @@ words: say them by the same function. A server older than 0243 sends no
   it is, beside the field and in the error summary, as observed at 0.3.0 on
   2026-10-09, at 0.4.0 on 2026-10-10 and at 0.5.0 on 2026-10-11, and read
   in 0.6.0's code on 2026-10-18, 0.7.0's on 2026-10-22, 0.11.0's on
-  2026-10-30, 0.13.0's on 2026-11-05, 0.14.0's on 2026-11-27 and 0.15.0's on 2026-12-20, where
+  2026-10-30, 0.13.0's on 2026-11-05, 0.14.0's on 2026-11-27, 0.15.0's on 2026-12-20 and 0.21.0's on 2026-12-29, where
   an entry passes through
   `errorSentence`, which words
   the engine's own codes and says any other entry as it is, so

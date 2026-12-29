@@ -45,6 +45,20 @@ which are kept unchanged under a heading of their own below it (0171).
   19.05.2025 and 4'401.50 for a Swiss browser, 05/19/2025 and 4,401.50 for an American one, the
   amounts to the right and none rounded; its chips say them the same way. The form's box, the
   typed filter and Download CSV hold what is stored.
+- **Every `@formancy/*` dependency is at 0.21.0**, from 0.18.0: move your renderer with the
+  packages, and read [formancy's MIGRATIONS.md](https://github.com/sharkysan/formancy.ai/blob/v0.21.0/MIGRATIONS.md).
+  A number field is a text box, which a test finds as a `textbox`.
+- **Enter in a record's form saves it**
+  ([0247](docs/decisions/0247-enter-in-a-records-form-is-its-save.md)), on the host page and wherever
+  your page draws a form inside a `<form>`; it did nothing. In a text of several lines it begins
+  a line. Take the `<form>` away where codes are scanned with an Enter after each.
+
+### Fixed
+
+- **A number with a decimal comma is the number that was typed**, by formancy 0.21.0. In a Chrome
+  that drops the comma, one in English for instance, 72,5 was stored as 725 in a floating-point
+  column and 1,5 as 15 in a whole-number one, which is refused now. **Look at what such columns
+  collected.** Exact decimals, amounts among them, take a point only and were not affected.
 
 ## 0.9.1 — 2026-12-29
 

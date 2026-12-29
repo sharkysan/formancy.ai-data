@@ -382,7 +382,7 @@ describe.each(ENGINES)('the page on $engine', ({ connection, formId, lines, remo
       timeout: 15_000,
     })
     await within(screen.getByRole('region', { name: `Order line ${recordKey(`${EDGES.seededOrder},1`)} Angular` })).findByRole(
-      'spinbutton',
+      'textbox',
       { name: /^Quantity/ },
       { timeout: 15_000 },
     )

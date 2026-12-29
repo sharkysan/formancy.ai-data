@@ -6761,6 +6761,20 @@
           "says": "The types of the guide's Vue component are checked by no gate: it is compiled and run."
         }
       ]
+    },
+    "0247": {
+      "reviewed": "sha256:28557083e3ea693ea2240642c333dafe29956393aaf9c3971c2dbf4fb16ec992",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "Enter in a box of a record's form saves the record as it stands, half changed or not; what it saved is said, with Undo beside it, and a new record that lacks no required answer is created.",
+          "heldBy": "apps/host/src/in-flight.test.tsx"
+        },
+        {
+          "area": "host",
+          "says": "A code scanner that ends each code with Enter saves the record after the first one."
+        }
+      ]
     }
   }
 }

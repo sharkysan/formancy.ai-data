@@ -244,6 +244,12 @@ follows once you save that. A state you cannot move it from is shown alone, and
 cannot be changed
 ([0213](../decisions/0213-a-records-next-step-is-a-button-under-its-state-and-asks-before-it-is-taken.md),
 [0220](../decisions/0220-a-step-with-a-way-back-is-taken-at-once-and-the-form-follows-its-records-state.md)).
+Enter in a box of the form saves the record, as Save does, and as it saves a
+row edited in the list; in a text of several lines it begins a new line
+([0247](../decisions/0247-enter-in-a-records-form-is-its-save.md)). In a box for a
+number, 72,5 and 72.5 are the same number, and a fraction is refused where the
+column holds whole ones. An amount is typed with a point.
+
 Once you have saved a record, a line says so and names what you changed --
 "Saved Order 63 (Order date)." -- with Undo beside it. It is under the
 list where the list is beside the record or alone in the window, one Tab from
