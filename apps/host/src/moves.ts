@@ -1,6 +1,6 @@
 import type { FormSchema } from '@formancy/spec'
+import { disableFields } from '@formancy/data-client'
 import type { PublishedForm } from '@formancy/data-client'
-import { disableFields } from './widgets.js'
 
 /*
  * A state field as the moves its person may make (0127). Where the policy

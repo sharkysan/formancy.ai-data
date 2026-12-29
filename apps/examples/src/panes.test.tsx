@@ -5,9 +5,10 @@ import { computeAccessibleName } from 'dom-accessibility-api'
 import type { FormEngine } from '@formancy/core'
 import { decodeKeyToken } from '@formancy/data-core'
 import { previewEngine } from './engines.js'
+import type { Renderer } from './engines.js'
 import { generateExamples } from './examples.js'
 import { CAPTURED, lookupSources } from './lookup-source.js'
-import { AngularPane, ReactPane } from './panes.js'
+import { AngularPane, ReactPane, VuePane } from './panes.js'
 import { FIXTURE_SNAPSHOT } from './snapshot.js'
 import { ANGULAR_ARRIVES } from './test-timing.js'
 
@@ -28,40 +29,46 @@ import { ANGULAR_ARRIVES } from './test-timing.js'
  */
 afterEach(cleanup)
 
-function orderEngine(renderer: 'react' | 'angular'): FormEngine {
+/** The renderers that are no React components, each mounted into a pane of React's. */
+const MOUNTED = [
+  ['Angular', 'angular', AngularPane],
+  ['Vue', 'vue', VuePane],
+] as const
+
+function orderEngine(renderer: Renderer): FormEngine {
   const order = generateExamples(FIXTURE_SNAPSHOT).find((example) => example.request.root.name === 'order')
   if (order === undefined) throw new Error('no order example')
   return previewEngine(order.generated.form, renderer)
 }
 
 describe('a preview pane', () => {
-  // A bootstrap that throws leaves the Angular half blank, and a blank half
-  // reads as a slow one. The pane says so where the form would have been, and
-  // leaves no element behind for the next attempt to mount beside -- which
-  // Angular would then mount into instead of its own.
-  test('says on the page when the Angular renderer did not start, and leaves nothing behind', async () => {
-    const engine = orderEngine('angular')
+  // A mount that throws leaves the pane blank, and a blank pane reads as a
+  // slow one. The pane says so where the form would have been, and leaves no
+  // element behind for the next attempt to mount beside -- which Angular
+  // would then mount into instead of its own.
+  test.each(MOUNTED)('says on the page when the %s renderer did not start, and leaves nothing behind', async (name, renderer, Mounted) => {
+    const engine = orderEngine(renderer)
     const broken: FormEngine = {
       ...engine,
       schema: () => {
         throw new Error('the document could not be read')
       },
     }
-    render(<AngularPane tableId="t" table="sales.order" engine={broken} sources={{}} />)
+    render(<Mounted tableId="t" table="sales.order" engine={broken} sources={{}} />)
 
     const alert = await screen.findByRole('alert', {}, ANGULAR_ARRIVES)
-    expect(alert.textContent).toBe('The Angular renderer did not start: the document could not be read')
-    expect(document.querySelector('formancy-data-angular-preview')).toBeNull()
+    expect(alert.textContent).toBe(`The ${name} renderer did not start: the document could not be read`)
+    expect(document.querySelector(`formancy-data-${renderer}-preview`)).toBeNull()
   })
 
-  // Bootstrapping is asynchronous and an unmount is not: StrictMode unmounts
-  // every pane once before Angular has arrived. The late application must tear
+  // Loading is asynchronous and an unmount is not: StrictMode unmounts
+  // every pane once before the renderer has arrived. The late application must tear
   // itself down, or it stays subscribed to an engine nobody shows -- invisible,
   // because its element left with the pane. Counted through the engine's own
-  // subscriptions: some must have been made (so Angular did start), and none
+  // subscriptions: some must have been made (so it did start), and none
   // may be left.
-  test('an Angular preview unmounted before it started lets go of its engine', async () => {
-    const engine = orderEngine('angular')
+  test.each(MOUNTED)('a preview under %s unmounted before it started lets go of its engine', async (name, renderer, Mounted) => {
+    const engine = orderEngine(renderer)
     let live = 0
     let peak = 0
     const counted = (subscribe: (listener: () => void) => () => void) => {
@@ -91,10 +98,10 @@ describe('a preview pane', () => {
         ),
     }
 
-    const { unmount } = render(<AngularPane tableId="t" table="sales.order" engine={watched} sources={{}} />)
+    const { unmount } = render(<Mounted tableId="t" table="sales.order" engine={watched} sources={{}} />)
     unmount()
 
-    await waitFor(() => expect(peak, 'Angular never started, so this checked nothing').toBeGreaterThan(0), ANGULAR_ARRIVES)
+    await waitFor(() => expect(peak, `${name} never started, so this checked nothing`).toBeGreaterThan(0), ANGULAR_ARRIVES)
     await waitFor(() => expect(live).toBe(0))
   })
 
@@ -116,10 +123,7 @@ function activeOption(box: HTMLElement): string | undefined {
   return option === null ? undefined : computeAccessibleName(option)
 }
 
-describe.each([
-  ['React', 'react', ReactPane],
-  ['Angular', 'angular', AngularPane],
-] as const)('the customer typeahead under %s', (_name, renderer, Pane) => {
+describe.each([['React', 'react', ReactPane], ...MOUNTED] as const)('the customer typeahead under %s', (_name, renderer, Pane) => {
   // What a lookup stores is the token of the referenced key, never its label
   // (0012), and a typeahead is where the two could be confused: its box shows
   // the label the person chose. So the customer is chosen by the keyboard

@@ -2,7 +2,7 @@
   "name": "@formancy/data-examples",
   "version": "0.9.1",
   "private": true,
-  "description": "Generated forms from the shared fixture, rendered by @formancy/react and @formancy/angular side by side. An example, never published to npm; served at formancy.ai/data/examples/ (0069).",
+  "description": "Generated forms from the shared fixture, rendered by @formancy/react, @formancy/angular and @formancy/vue side by side. An example, never published to npm; served at formancy.ai/data/examples/ (0069).",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "scripts": {
@@ -30,9 +30,11 @@
     "@formancy/react": "0.18.0",
     "@formancy/spec": "0.18.0",
     "@formancy/themes": "0.18.0",
+    "@formancy/vue": "0.18.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.7.2",

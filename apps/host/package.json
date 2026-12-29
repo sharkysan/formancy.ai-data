@@ -45,6 +45,7 @@
     "@formancy/data-fixtures": "workspace:*",
     "@formancy/data-live-demo": "workspace:*",
     "@formancy/data-server": "workspace:*",
+    "@formancy/vue": "0.18.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/mssql": "^12.3.0",
@@ -52,6 +53,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "catalog:",
     "axe-core": "catalog:",
     "dom-accessibility-api": "^0.5.16",
@@ -61,6 +63,7 @@
     "postgres": "^3.4.9",
     "typescript": "catalog:",
     "vite": "^8.3.6",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "vue": "^3.5.48"
   }
 }

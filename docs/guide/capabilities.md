@@ -743,7 +743,10 @@ get*](../../README.md#what-you-get) is the short version, and
   its name into the row. Text that names no option is never written, and a
   lookup that cannot answer changes nothing; the grid's line says why. A
   lookup the form cannot search is still chosen in the form.
-- **One definition, both renderers**, through one client; the host page
+- **One definition in React, Angular and Vue**, through one client, which
+  also says what a write takes of a form; [a Vue component](vue.md) that opens
+  and saves a record is in the guide
+  ([0246](../decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)). The host page
   draws a record in React, Angular or both, as the person chooses
   ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md),
   [0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).

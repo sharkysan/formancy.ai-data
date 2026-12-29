@@ -8,10 +8,11 @@
  * one transaction (0155), an action run over the open record (0161), a
  * CSV file's lines read, checked and created a page at a time, each line
  * on its own (0183), with the export's own writer for a file of the lines
- * a page could not create (0185), and lookups, the option sources both
- * formancy renderers take, and a refusal's field problems as a renderer
+ * a page could not create (0185), and lookups, the option sources every
+ * formancy renderer takes, and a refusal's field problems as a renderer
  * applies them -- a record's token as the key a page says to a person
- * (0218) -- and,
+ * (0218), and the form a person may write with what is sent of it (0246)
+ * -- and,
  * for a write whose answer was lost, the unknown outcome and its
  * reconciliation (0031).
  */
@@ -45,6 +46,7 @@ export { lookupSources, sourceNames } from './lookups.js'
 export type { LookupOperation, LookupRequest, LookupSource } from './lookups.js'
 export { fieldProblems } from './problems.js'
 export { recordKey } from './record-key.js'
+export { answersToWrite, clearedSince, disableFields, formToWrite } from './writing.js'
 export type {
   ActionDone,
   ActionRefresh,

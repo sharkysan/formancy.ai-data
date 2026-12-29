@@ -98,11 +98,14 @@ function widths() {
   ]
 }
 
+/** React, Angular and Vue: each draws every form (0246). */
+const RENDERERS = 3
+
 /** How long Angular may take to arrive: the suite's own wait, doubled for a real network stack. */
 const MOUNTED_WITHIN_MS = 20_000
 
 /**
- * Wait until every preview has its Validate button: half of them are Angular, which loads on demand.
+ * Wait until every preview has its Validate button: Angular's and Vue's load on demand.
  *
  * The forms are counted inside the wait, not once before it. Counted once, a
  * count taken before React had drawn the page's navigation was 0, so the
@@ -114,7 +117,7 @@ async function mounted(page) {
   let expected = 0
   let seen = 0
   while (Date.now() < deadline) {
-    expected = (await page.getByRole('navigation', { name: 'Forms on this page' }).getByRole('link').count()) * 2
+    expected = (await page.getByRole('navigation', { name: 'Forms on this page' }).getByRole('link').count()) * RENDERERS
     seen = await page.getByRole('button', { name: 'Validate' }).count()
     if (seen === expected && expected > 0) break
     await page.waitForTimeout(100)
@@ -350,7 +353,7 @@ async function run(gate, browser) {
       // whose renderer did not start would make every number below smaller.
       const previews = await mounted(page)
       check(
-        'every form is previewed by both renderers',
+        'every form is previewed by each renderer',
         previews.seen === previews.expected && previews.expected > 0 && previews.alerts === 0
           ? null
           : `${String(previews.seen)} of ${String(previews.expected)} previews, ${String(previews.alerts)} alerts`,

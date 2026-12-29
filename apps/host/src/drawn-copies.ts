@@ -1,7 +1,7 @@
+import { disableFields } from '@formancy/data-client'
 import type { FormRecord, PublishedForm } from '@formancy/data-client'
 import type { FormSchema } from '@formancy/spec'
 import { stateOf, withMoves } from './moves.js'
-import { disableFields } from './widgets.js'
 
 /*
  * The host's copies of a published form, one for each way a pane draws a

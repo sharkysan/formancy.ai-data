@@ -70,7 +70,8 @@ one page per reason to read it
 | [Status](guide/status.md) | The release, where `main`'s changes since are listed, and what is not yet measured or read by hand |
 | [Studio](guide/studio.md) | The administrator's application, step by step and pictured, how to run it from a clone, and what its suites hold |
 | [Host example](guide/host.md) | The host page's workspace over the runtime plane, pictured, how to run it, its suites, and the live demo's build of it |
-| [Examples](guide/examples.md) | The examples page, both renderers with no server, how formancy.ai serves it, and what its browser gate measures |
+| [In a Vue application](guide/vue.md) | A published form opened and saved in Vue, the component the tests run |
+| [Examples](guide/examples.md) | The examples page, three renderers with no server, how formancy.ai serves it, and what its browser gate measures |
 | [Live demo](guide/live-demo.md) | Whom a visitor signs in as, what they meet, what it costs the rightsholder, how it runs, and what tests it |
 | [Packages](guide/packages.md) | What this repository builds and publishes, and how it relates to formancy.ai |
 | [Deploying](guide/deploying.md) | The proxy and the pages' policies, Cloudflare as the edge, keys, origins, proxies, review and browsing, and when the schema changes |

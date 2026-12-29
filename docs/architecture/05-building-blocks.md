@@ -11,7 +11,7 @@ one plane.
 ```
 apps         examples              studio                  host
 (private)    data-core             data-core               data-client
-             react · angular       builder-core · react    react · angular
+             react · angular · vue builder-core · react    react · angular
              no server             administrator plane     runtime plane
 ──────────────────────────────────────────────────────────────────────────
 server       data-server           Fastify; meets the adapters in
@@ -27,7 +27,7 @@ core         data-core             @formancy/spec and expressions at run
                                    time and nothing else: no driver, no
                                    HTTP, no Node
 ──────────────────────────────────────────────────────────────────────────
-upstream     @formancy/spec · expressions · core · react · angular · themes
+upstream     @formancy/spec · expressions · core · react · angular · vue · themes
              · builder-core: released Apache-2.0 packages at exact
              versions, never copied
 
@@ -63,9 +63,9 @@ What each manifest lets it import:
 | `@formancy/data-server` | yes | data-core, data-identity, data-postgres, data-sqlserver, `@formancy/spec`, `fastify`, `@fastify/rate-limit` | data-fixtures, `jose` |
 | `@formancy/data-fixtures` | no | data-core, `postgres`, `mssql`, testcontainers, `vitest` | — |
 | `@formancy/data-performance` | no | data-core, data-client, data-server, both adapters, data-fixtures, both drivers, `jose` | — |
-| `@formancy/data-examples` | no | data-core; formancy's renderers, engine, spec and themes; Fontsource's faces; React, Angular | data-fixtures, data-postgres and `postgres` for the snapshot capture; `@formancy/conformance` |
+| `@formancy/data-examples` | no | data-core; formancy's renderers, engine, spec and themes; Fontsource's faces; React, Angular, Vue | data-fixtures, data-postgres and `postgres` for the snapshot capture; `@formancy/conformance` |
 | `@formancy/data-studio` | no | data-core, `@formancy/builder-core`; formancy's React renderer, engine, spec and themes; Fontsource's faces; React | data-server, both adapters, data-fixtures, `@formancy/conformance` |
-| `@formancy/data-host` | no | data-client; formancy's renderers, engine, spec and themes; Fontsource's faces; AG Grid Community; React, Angular | data-core, data-server, data-fixtures, both drivers, `@formancy/conformance`; data-live-demo, for the Worker's answer types in the demo build and its code in the tests |
+| `@formancy/data-host` | no | data-client; formancy's renderers, engine, spec and themes; Fontsource's faces; AG Grid Community; React, Angular | data-core, data-server, data-fixtures, both drivers, `@formancy/conformance`; `@formancy/vue` and Vue, for the guide's component; data-live-demo, for the Worker's answer types in the demo build and its code in the tests |
 | `@formancy/data-live-demo` | no | data-core, in the Worker and the image's programs | data-server and data-fixtures in its tests and the image's build; `postgres`; `@cloudflare/workers-types`, for the Worker's types alone |
 
 **What holds it.** The manifests, and pnpm's isolated linker
@@ -357,13 +357,14 @@ a page, each line read by `writeOutcome` as a create of it alone and a
 page whose answer was lost an `UnknownLines`, which `reconcileLines`
 settles from the answer the server kept, then by reads
 ([0183](../decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)). `lookups.ts` turns a form's lookups into
-option sources both renderers take, a document naming a source and nothing
+option sources every renderer takes, a document naming a source and nothing
 else, a search sending the answers its list is told and a label request none
 (0193)
 ([formancy.ai 0077](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0077-options-may-come-from-a-named-source.md),
 0012), each answering a search with a page that says whether its list goes
 on and stating the server's page as its `maxRows`
-([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)). `problems.ts` gives a refusal's field problems as sentences a
+([0085](../decisions/0085-a-lookup-says-when-its-list-goes-on-never-how-long-it-is.md)). `writing.ts` gives the form for one write, what it does not take disabled, and
+the answers to send of what was typed (0246). `problems.ts` gives a refusal's field problems as sentences a
 renderer prints; `record-key.ts` says a record's token as the key a page
 calls the record by, through data-core's decoder
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `shapes.ts` tells the server's answer from a proxy's page;
@@ -459,7 +460,8 @@ and takes the README's pictures with `apps/*/scripts/pictures.mjs`
 PostgreSQL fixture and
 writes `src/fixture-snapshot.json`; `src/snapshot.ts` refuses the file
 unless it hashes to its fingerprint; `generateForm` runs in the browser; and
-`src/app.tsx` draws each form under both renderers (`src/panes.tsx`), each
+`src/app.tsx` draws each form under React, Angular and Vue (`src/panes.tsx`;
+[0246](../decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)), each
 with an engine of its own (`src/engines.ts`), beside the generator's notes
 (`src/notes.tsx`). Its lookups answer from the captured rows in memory
 (`src/lookup-source.ts`). The page alone is on the internet, at
@@ -581,8 +583,9 @@ else ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-i
 `src/session.ts` is one pane's session — engine, record, version, what a
 save's answer does, its stored answers written back in one write that keeps
 a narrowed lookup's choice with the answer narrowing it, and a choice the
-engine cleared sent as null in an update, the one decision `src/cleared.ts`
-makes for a record and a together row alike (0193) —
+engine cleared sent as null in an update, the one decision data-client's
+`writing.ts` makes for a record and a together row alike (0193,
+[0246](../decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)) —
 framework-neutral, so both renderers show one decision
 (0029); through `src/drawn-copies.ts`, the copies of a form a record is
 drawn with, it draws disabled, and sends in no save, a field its person may

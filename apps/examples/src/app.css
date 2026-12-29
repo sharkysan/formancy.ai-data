@@ -214,13 +214,12 @@ h1 {
   font-size: 0.875rem;
 }
 
-/* Notes, React, Angular: side by side where there is room for three, the two
-   previews side by side under the notes where there is room for two, and one
-   column on a phone. `minmax(0, …)` throughout, so nothing inside -- a long
+/* Notes, React, Angular, Vue: side by side where there is room for all, two and
+   two where there is less, and one column on a phone. `minmax(0, …)` throughout, so nothing inside -- a long
    identifier, a wide control -- can make the page scroll sideways. */
 .example-grid {
   display: grid;
-  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 18rem) repeat(3, minmax(0, 1fr));
   gap: 1rem;
   align-items: start;
   margin-top: 1rem;
@@ -229,10 +228,6 @@ h1 {
 @media (max-width: 80rem) {
   .example-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .notes {
-    grid-column: 1 / -1;
   }
 }
 

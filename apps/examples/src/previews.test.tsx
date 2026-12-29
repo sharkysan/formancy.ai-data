@@ -40,7 +40,7 @@ import { fieldHeading } from '@formancy/data-core'
 afterEach(cleanup)
 
 const EXAMPLES = generateExamples(FIXTURE_SNAPSHOT)
-const RENDERERS = ['React', 'Angular'] as const
+const RENDERERS = ['React', 'Angular', 'Vue'] as const
 type Renderer = (typeof RENDERERS)[number]
 
 function example(table: string): Example {

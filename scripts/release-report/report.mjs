@@ -176,6 +176,7 @@ function appsOf(root) {
       const renderers = [
         ...(declares('@formancy/react') ? [{ name: 'React', version: version('react') }] : []),
         ...(declares('@formancy/angular') ? [{ name: 'Angular', version: version('@angular/core') }] : []),
+        ...(declares('@formancy/vue') ? [{ name: 'Vue', version: version('vue') }] : []),
       ]
       return { path: dir, name: manifest.name, renderers, jsdom: version('jsdom') }
     })

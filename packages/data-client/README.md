@@ -5,8 +5,8 @@
 The browser's side of Formancy Data's runtime plane: one function per route
 for the forms a person may read, a published form's definition, records and
 lookups, option sources that
-both formancy renderers take, and a refusal's field problems in the shape a
-form engine applies them
+every formancy renderer takes, what a write takes of a form, and a refusal's
+field problems in the shape a form engine applies them
 ([0029](../../docs/decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
 
 Framework-neutral and fetch-based. It uses no Node API — the package's own
@@ -31,6 +31,9 @@ csvHeader(headers), csvRecord(headers, cells) // → the export's own CSV writin
 lookupSources(client, formId, form, operation | () => operation) // → { [source]: { resolve, maxRows } }
 sourceNames(form)       // → every optionsSource the document names, once each, in document order
 fieldProblems(refusal)  // → { [field]: [sentence, …] }, for engine.applyServerErrors
+formToWrite(published, operation) // → the form with every field this write does not take disabled (0246)
+answersToWrite(published, submitted, held?) // → what to send of what the form handed back: a create's, or an update's over the record as read (0246)
+disableFields(form, keys), clearedSince(held, now, writes) // → the two decisions under them, for a page that asks more
 recordKey(token)        // → the key a record's token names, as a list shows it: 'k1:38' → '38', 'k1:1,2' → '1, 2' (0218)
 ```
 
@@ -486,26 +489,29 @@ words: say them by the same function. A server older than 0243 sends no
 ```tsx
 import { createFormEngine } from '@formancy/core'
 import { ErrorSummary, FormancyForm, FormancyProvider, OptionsSourcesProvider } from '@formancy/react'
-import { createDataClient, fieldProblems, isUnknownWrite, lookupSources } from '@formancy/data-client'
+import { answersToWrite, createDataClient, fieldProblems, formToWrite, isUnknownWrite, lookupSources } from '@formancy/data-client'
 
 const client = createDataClient({ token: () => session.token() })
 const published = await client.form('order')            // check .ok
 const { form } = published.value
-let held = { record: undefined as string | undefined, version: '', operation: 'create' as 'create' | 'update' }
-const sources = lookupSources(client, 'order', form, () => held.operation)
-const engine = createFormEngine({ schema: form, formId: 'order-react', capabilities })
+let held: FormRecord | undefined                       // the record as last read or saved, none for a new one
+const operation = () => (held === undefined ? 'create' : 'update')
+const sources = lookupSources(client, 'order', form, operation)
+// What this write does not take is drawn disabled. Made again after a save, over `held.answers`.
+const engine = createFormEngine({ schema: formToWrite(published.value, operation()), formId: 'order-react', capabilities })
 
 async function save(outcome) {
   if (!outcome.ok) return                              // the engine's own errors are showing
-  const saved = held.record === undefined
-    ? await client.create('order', outcome.data)
-    : await client.update('order', { record: held.record, version: held.version, answers: outcome.data })
+  const answers = answersToWrite(published.value, outcome.data, held)
+  const saved = held === undefined
+    ? await client.create('order', answers)
+    : await client.update('order', { record: held.record, version: held.version, answers })
   if (isUnknownWrite(saved)) return showUnknown(saved)  // it may have been saved: client.reconcile, never a resend
   if (!saved.ok) {
     engine.applyServerErrors(fieldProblems(saved))       // {} when the refusal concerns no field
     return show(saved.message)                           // 409 stale: keep the draft and say so
   }
-  held = { record: saved.value.record ?? undefined, version: saved.value.version ?? '', operation: 'update' }
+  held = saved.value
 }
 
 <OptionsSourcesProvider value={sources}>
@@ -526,11 +532,17 @@ const app = await createApplication({
 })
 ```
 
-The same `sources` object serves both renderers: each declares its own
-`OptionsSource` on purpose, and a `LookupSource` is assignable to both, which
+The same `sources` object serves every renderer: each declares its own
+`OptionsSource` on purpose, and a `LookupSource` is assignable to each, which
 a host's type check proves. Angular's providers are fixed once its injector
 exists, so the operation is passed as a getter: a form that moves from create
 to update asks under update's filter without a new application.
+
+## In Vue
+
+[The guide](https://github.com/sharkysan/formancy.ai-data/blob/main/docs/guide/vue.md) has a component that opens and saves a record, which the
+tests run as it stands there. The sources are given with
+`provide(optionsSourcesKey, sources)` of `@formancy/vue`.
 
 ## What it does not do
 

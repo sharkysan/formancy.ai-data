@@ -898,9 +898,10 @@ user interface is the rule, and this is what each part of it rests on.
   kept is the token; so is what a line of text or a file reads back, and what
   the server says and audits
   ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)).
-- **Forms on white paper, in a shipped theme**, through `@formancy/react` or
-  `@formancy/angular`: side by side on the examples page
-  ([0021](../decisions/0021-generated-forms-preview-in-both-frameworks.md)),
+- **Forms on white paper, in a shipped theme**, through `@formancy/react`,
+  `@formancy/angular` or `@formancy/vue`: side by side on the examples page
+  ([0021](../decisions/0021-generated-forms-preview-in-both-frameworks.md),
+  [0246](../decisions/0246-a-published-form-runs-in-vue-and-what-a-write-takes-is-the-clients-to-say.md)),
   and on the host page through one client of the runtime plane
   ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)),
   in a workspace of linked grids
