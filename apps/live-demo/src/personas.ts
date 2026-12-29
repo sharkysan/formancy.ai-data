@@ -6,8 +6,8 @@
  * not offer when the image's build publishes (validatePolicy), and
  * image/publish.integration.test.ts reads each persona's menu back from the
  * real server against it. The sentence the page shows for a persona is
- * derived from it here, so the page cannot say a persona does what the
- * policy does not grant.
+ * derived from it here, in each language from the same grants (0244), so the
+ * page cannot say a persona does what the policy does not grant.
  *
  * Names after the getting-started guide's clerks, no surnames. No
  * administrator: the running container has no administrator's plane.
@@ -15,45 +15,46 @@
 import type { PolicyOperation } from '@formancy/data-core'
 import { TENANTS } from './data/model.js'
 import type { Tenant } from './data/model.js'
+import type { DemoLanguage } from './language.js'
 
-/** The forms the image publishes, by id, in the order a sentence names them, with what it calls their records. */
+/** The forms the image publishes, by id, in the order a sentence names them, with what each language calls their records. */
 export const DEMO_FORMS = [
-  { id: 'customer', records: 'customers' },
-  { id: 'order', records: 'orders' },
-  { id: 'order-line', records: 'order lines' },
-  { id: 'delivery', records: 'deliveries' },
+  { id: 'customer', records: { en: 'customers', de: 'Kunden' } },
+  { id: 'order', records: { en: 'orders', de: 'Aufträge' } },
+  { id: 'order-line', records: { en: 'order lines', de: 'Auftragspositionen' } },
+  { id: 'delivery', records: { en: 'deliveries', de: 'Lieferungen' } },
   // The Swiss building services firm's (0215), which has no tenants.
-  { id: 'firm-customer', records: 'customers' },
-  { id: 'firm-installation', records: 'installations' },
-  { id: 'firm-article', records: 'articles' },
-  { id: 'firm-quotation', records: 'quotations' },
-  { id: 'firm-quotation-line', records: 'quotation lines' },
-  { id: 'firm-order', records: 'orders' },
-  { id: 'firm-order-line', records: 'order lines' },
-  { id: 'firm-work-report', records: 'work reports' },
-  { id: 'firm-invoice', records: 'invoices' },
-  { id: 'firm-payment', records: 'payments' },
-  { id: 'firm-reminder', records: 'reminders' },
-  { id: 'firm-turnover-month', records: 'turnover by month' },
-  { id: 'firm-turnover-customer', records: 'turnover by customer' },
-  { id: 'firm-turnover-group', records: 'turnover by article group' },
-  { id: 'firm-contents', records: 'contents' },
+  { id: 'firm-customer', records: { en: 'customers', de: 'Kunden' } },
+  { id: 'firm-installation', records: { en: 'installations', de: 'Anlagen' } },
+  { id: 'firm-article', records: { en: 'articles', de: 'Artikel' } },
+  { id: 'firm-quotation', records: { en: 'quotations', de: 'Offerten' } },
+  { id: 'firm-quotation-line', records: { en: 'quotation lines', de: 'Offertpositionen' } },
+  { id: 'firm-order', records: { en: 'orders', de: 'Aufträge' } },
+  { id: 'firm-order-line', records: { en: 'order lines', de: 'Auftragspositionen' } },
+  { id: 'firm-work-report', records: { en: 'work reports', de: 'Arbeitsrapporte' } },
+  { id: 'firm-invoice', records: { en: 'invoices', de: 'Rechnungen' } },
+  { id: 'firm-payment', records: { en: 'payments', de: 'Zahlungen' } },
+  { id: 'firm-reminder', records: { en: 'reminders', de: 'Mahnungen' } },
+  { id: 'firm-turnover-month', records: { en: 'turnover by month', de: 'Umsatz je Monat' } },
+  { id: 'firm-turnover-customer', records: { en: 'turnover by customer', de: 'Umsatz je Kunde' } },
+  { id: 'firm-turnover-group', records: { en: 'turnover by article group', de: 'Umsatz je Artikelgruppe' } },
+  { id: 'firm-contents', records: { en: 'contents', de: 'Datenbestand' } },
   // The German one's (0222), of the same tables.
-  { id: 'firm-de-customer', records: 'customers' },
-  { id: 'firm-de-installation', records: 'installations' },
-  { id: 'firm-de-article', records: 'articles' },
-  { id: 'firm-de-quotation', records: 'quotations' },
-  { id: 'firm-de-quotation-line', records: 'quotation lines' },
-  { id: 'firm-de-order', records: 'orders' },
-  { id: 'firm-de-order-line', records: 'order lines' },
-  { id: 'firm-de-work-report', records: 'work reports' },
-  { id: 'firm-de-invoice', records: 'invoices' },
-  { id: 'firm-de-payment', records: 'payments' },
-  { id: 'firm-de-reminder', records: 'reminders' },
-  { id: 'firm-de-turnover-month', records: 'turnover by month' },
-  { id: 'firm-de-turnover-customer', records: 'turnover by customer' },
-  { id: 'firm-de-turnover-group', records: 'turnover by article group' },
-  { id: 'firm-de-contents', records: 'contents' },
+  { id: 'firm-de-customer', records: { en: 'customers', de: 'Kunden' } },
+  { id: 'firm-de-installation', records: { en: 'installations', de: 'Anlagen' } },
+  { id: 'firm-de-article', records: { en: 'articles', de: 'Artikel' } },
+  { id: 'firm-de-quotation', records: { en: 'quotations', de: 'Angebote' } },
+  { id: 'firm-de-quotation-line', records: { en: 'quotation lines', de: 'Angebotspositionen' } },
+  { id: 'firm-de-order', records: { en: 'orders', de: 'Aufträge' } },
+  { id: 'firm-de-order-line', records: { en: 'order lines', de: 'Auftragspositionen' } },
+  { id: 'firm-de-work-report', records: { en: 'work reports', de: 'Arbeitsberichte' } },
+  { id: 'firm-de-invoice', records: { en: 'invoices', de: 'Rechnungen' } },
+  { id: 'firm-de-payment', records: { en: 'payments', de: 'Zahlungen' } },
+  { id: 'firm-de-reminder', records: { en: 'reminders', de: 'Mahnungen' } },
+  { id: 'firm-de-turnover-month', records: { en: 'turnover by month', de: 'Umsatz je Monat' } },
+  { id: 'firm-de-turnover-customer', records: { en: 'turnover by customer', de: 'Umsatz je Kunde' } },
+  { id: 'firm-de-turnover-group', records: { en: 'turnover by article group', de: 'Umsatz je Artikelgruppe' } },
+  { id: 'firm-de-contents', records: { en: 'contents', de: 'Datenbestand' } },
 ] as const
 
 export type DemoFormId = (typeof DEMO_FORMS)[number]['id']
@@ -94,9 +95,9 @@ const keepingBooks = (country: FirmForms['country']): FormGrants =>
  * A firm's bookkeeper reads all of that firm, and nothing of the other's or
  * of the tenants'.
  */
-export const ROLE_GRANTS: Readonly<Record<DemoRole, { title: string; may: FormGrants }>> = {
+export const ROLE_GRANTS: Readonly<Record<DemoRole, { title: Readonly<Record<DemoLanguage, string>>; may: FormGrants }>> = {
   clerk: {
-    title: 'Order clerk',
+    title: { en: 'Order clerk', de: 'Auftragsbearbeitung' },
     may: only({
       customer: ['read', 'create'],
       order: ['read', 'create', 'update', 'delete'],
@@ -105,15 +106,15 @@ export const ROLE_GRANTS: Readonly<Record<DemoRole, { title: string; may: FormGr
     }),
   },
   auditor: {
-    title: 'Auditor',
+    title: { en: 'Auditor', de: 'Revision' },
     may: only({ customer: ['read'], order: ['read'], 'order-line': ['read'], delivery: ['read'] }),
   },
   bookkeeper: {
-    title: 'Bookkeeper',
+    title: { en: 'Bookkeeper', de: 'Buchhaltung' },
     may: keepingBooks('Switzerland'),
   },
   'bookkeeper-de': {
-    title: 'Bookkeeper',
+    title: { en: 'Bookkeeper', de: 'Buchhaltung' },
     may: keepingBooks('Germany'),
   },
 }
@@ -122,47 +123,98 @@ export interface Persona {
   /** The token's subject, and what the page's sign-in sends. */
   id: string
   name: string
+  /** Their one role, which the token carries as a list of it. */
+  role: DemoRole
   roles: readonly DemoRole[]
   tenant: Tenant
-  /** What the page says this person may do: describeGrants of their role. */
+  /** What the page says this person may do, in English: `describedIn` says it in another language. */
   description: string
 }
 
-const VERBS = { create: 'adds', update: 'changes', delete: 'deletes' } as const
 const WRITES = ['create', 'update', 'delete'] as const
+type Write = (typeof WRITES)[number]
+type DemoForm = (typeof DEMO_FORMS)[number]
 
-/** "a", "a and b", "a, b and c". */
-function listed(items: readonly string[]): string {
-  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${String(items.at(-1))}`
+/** What a role's grants come to, for a sentence in any language to say. */
+interface Granted {
+  /** The firm it reads every form of, which a sentence says as what it is, a firm's books: named one by one, no sentence holds them. */
+  firm: FirmForms | undefined
+  reads: readonly DemoForm[]
+  /** Each set of changes with the forms it may make them on, in DEMO_FORMS' order. */
+  changes: ReadonlyArray<{ writes: readonly Write[]; forms: readonly DemoForm[] }>
 }
+
+function grantedBy(may: FormGrants): Granted {
+  const changes = new Map<string, { writes: Write[]; forms: DemoForm[] }>()
+  for (const form of DEMO_FORMS) {
+    const writes = WRITES.filter((operation) => may[form.id].includes(operation))
+    if (writes.length > 0) changes.set(writes.join(), { writes, forms: [...(changes.get(writes.join())?.forms ?? []), form] })
+  }
+  return {
+    firm: FIRM_FORMS.find((each) => DEMO_FORMS.filter(({ id }) => firmOf(id) === each).every(({ id }) => may[id].includes('read'))),
+    reads: DEMO_FORMS.filter((form) => may[form.id].includes('read')),
+    changes: [...changes.values()],
+  }
+}
+
+/** "a", "a and b", "a, b and c", with the language's own `and`, or its "or". */
+export function listed(items: readonly string[], and: string): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${and} ${String(items.at(-1))}`
+}
+
+const others = (tenant: Tenant): Tenant[] => TENANTS.filter((other) => other !== tenant)
+
+function inEnglish(title: string, { firm, reads, changes }: Granted, tenant: Tenant): string {
+  const verbs = { create: 'adds', update: 'changes', delete: 'deletes' }
+  const all = (items: readonly string[]): string => listed(items, 'and')
+  const records = (forms: readonly DemoForm[]): string => all(forms.map((form) => form.records.en))
+  const clauses = [
+    firm !== undefined
+      ? "reads all of the firm's records, and nothing of anybody else's"
+      : `reads tenant ${String(tenant)}'s ${records(reads)}, and nothing of ${all(others(tenant).map((other) => `tenant ${String(other)}'s`))}`,
+    ...changes.map(({ writes, forms }) => `${all(writes.map((write) => verbs[write]))} ${records(forms)}`),
+    ...(changes.length === 0 ? ['changes nothing'] : []),
+  ]
+  return `${title} of ${firm === undefined ? `tenant ${String(tenant)}` : `a building services firm in ${firm.country}`}: ${clauses.join('; ')}.`
+}
+
+/** Said of a department and not of a person, whose gender the demo does not say: `title` is one, "Buchhaltung". */
+function inGerman(title: string, { firm, reads, changes }: Granted, tenant: Tenant): string {
+  const verbs = { create: 'erfasst', update: 'ändert', delete: 'löscht' }
+  const where = { Germany: 'in Deutschland', Switzerland: 'in der Schweiz' }
+  const all = (items: readonly string[]): string => listed(items, 'und')
+  const records = (forms: readonly DemoForm[]): string => all(forms.map((form) => form.records.de))
+  const clauses = [
+    firm !== undefined
+      ? 'sieht alle Datensätze der Firma und nichts von anderen'
+      : `sieht die ${records(reads)} von Mandant ${String(tenant)} und nichts von ${all(others(tenant).map((other) => `Mandant ${String(other)}`))}`,
+    ...changes.map(({ writes, forms }) => `${all(writes.map((write) => verbs[write]))} ${records(forms)}`),
+    ...(changes.length === 0 ? ['ändert nichts'] : []),
+  ]
+  return `${title} ${firm === undefined ? `bei Mandant ${String(tenant)}` : `einer Haustechnikfirma ${where[firm.country]}`}: ${clauses.join('; ')}.`
+}
+
+const SAID = { en: inEnglish, de: inGerman } as const satisfies Record<DemoLanguage, unknown>
 
 /**
  * The sentence for a role's grants in one tenant: what it reads, then each
  * set of changes with the records it makes them to, in DEMO_FORMS' order.
+ * Each language's is written whole, over the same grants.
  */
-export function describeGrants(title: string, may: FormGrants, tenant: Tenant): string {
-  const others = TENANTS.filter((other) => other !== tenant).map((other) => `tenant ${String(other)}'s`)
-  const read = DEMO_FORMS.filter((form) => may[form.id].includes('read')).map((form) => form.records)
-  const changes = new Map<string, string[]>()
-  for (const form of DEMO_FORMS) {
-    const verbs = WRITES.filter((operation) => may[form.id].includes(operation)).map((operation) => VERBS[operation])
-    if (verbs.length > 0) changes.set(listed(verbs), [...(changes.get(listed(verbs)) ?? []), form.records])
-  }
-  // A firm's forms are said as what they are, a firm's books: named one by one, no sentence holds them.
-  const firm = FIRM_FORMS.find((each) => DEMO_FORMS.filter(({ id }) => firmOf(id) === each).every(({ id }) => may[id].includes('read')))
-  const clauses = [
-    firm !== undefined
-      ? "reads all of the firm's records, and nothing of anybody else's"
-      : `reads tenant ${String(tenant)}'s ${listed(read)}, and nothing of ${listed(others)}`,
-  ]
-  for (const [verbs, records] of changes) clauses.push(`${verbs} ${listed(records)}`)
-  if (changes.size === 0) clauses.push('changes nothing')
-  return `${title} of ${firm === undefined ? `tenant ${String(tenant)}` : `a building services firm in ${firm.country}`}: ${clauses.join('; ')}.`
+export function describeGrants(title: string, may: FormGrants, tenant: Tenant, language: DemoLanguage = 'en'): string {
+  return SAID[language](title, grantedBy(may), tenant)
 }
 
+/** What the page says `role` may do in `tenant`. */
+const described = (role: DemoRole, tenant: Tenant, language: DemoLanguage): string =>
+  describeGrants(ROLE_GRANTS[role].title[language], ROLE_GRANTS[role].may, tenant, language)
+
 function persona(id: string, name: string, role: DemoRole, tenant: Tenant): Persona {
-  return { id, name, roles: [role], tenant, description: describeGrants(ROLE_GRANTS[role].title, ROLE_GRANTS[role].may, tenant) }
+  return { id, name, role, roles: [role], tenant, description: described(role, tenant, 'en') }
 }
+
+/** What the page says `persona` may do, in `language`: describeGrants of their role. */
+export const describedIn = (persona: Persona, language: DemoLanguage): string => described(persona.role, persona.tenant, language)
 
 /**
  * Two clerks, one per tenant, so isolation is something a visitor sees, an

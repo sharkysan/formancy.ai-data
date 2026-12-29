@@ -10,8 +10,14 @@
  * forward that failed is a bare 502, which it reads as an unknown outcome
  * and never sends again (0031), since the request may have reached the
  * server.
+ *
+ * What a visitor reads of them is in the language their request asks in
+ * (0244), English where it asks in none, and each sentence is written whole
+ * in each. A 404 and a 405 answer an address nobody's page asks for, and are
+ * in English alone.
  */
 import { WRITE_ID_HEADER } from '@formancy/data-core'
+import type { DemoLanguage } from '../language.js'
 import { IDLE_MINUTES, MAX_INSTANCES, SERVER_MINUTES } from './limits.js'
 
 /** On every answer the Worker makes: never cached, never sniffed, no referrer, and nothing loaded or framed. */
@@ -36,8 +42,15 @@ export function methodNotAllowed(allow: readonly string[]): Response {
   return jsonAnswer(405, { code: 'method-not-allowed', message: `This address answers ${allow.join(' and ')} only.` }, { Allow: allow.join(', ') })
 }
 
+/** One sentence, in each language the demo has its words in. */
+type Said = Readonly<Record<DemoLanguage, string>>
+
 /** Why a request reached no server: none runs for this visitor, either never started or stopped, after its idle time or at the end of its hour. */
-export const NOT_RUNNING = `No demo server is running for you: yours stops ${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after it started at the latest, and what you changed goes with it. Sign out and choose a person to start a new one.`
+const RUNS_NO_SERVER: Said = {
+  en: `No demo server is running for you: yours stops ${String(IDLE_MINUTES)} minutes after your last request, and ${String(SERVER_MINUTES)} minutes after it started at the latest, and what you changed goes with it. Sign out and choose a person to start a new one.`,
+  de: `Für Sie läuft kein Demo-Server: Ihrer endet ${String(IDLE_MINUTES)} Minuten nach Ihrer letzten Anfrage, spätestens aber ${String(SERVER_MINUTES)} Minuten nach dem Start, und mit ihm alles, was Sie geändert haben. Melden Sie sich ab und wählen Sie eine Person, um einen neuen zu starten.`,
+}
+export const NOT_RUNNING = RUNS_NO_SERVER.en
 
 /**
  * Why a sign-in started nothing. Every failed start reads the same, because
@@ -45,14 +58,18 @@ export const NOT_RUNNING = `No demo server is running for you: yours stops ${Str
  * beyond "will error" and could not be measured locally: start() threw, or
  * the server did not answer /health within START_DEADLINE_MS.
  */
-export const START_FAILED = `No demo server could be started just now. At most ${String(MAX_INSTANCES)} run at once, and Cloudflare may have had none to give; nothing was started for you. Try again in a few minutes.`
+const STARTED_NOTHING: Said = {
+  en: `No demo server could be started just now. At most ${String(MAX_INSTANCES)} run at once, and Cloudflare may have had none to give; nothing was started for you. Try again in a few minutes.`,
+  de: `Im Moment konnte kein Demo-Server gestartet werden. Höchstens ${String(MAX_INSTANCES)} laufen gleichzeitig, und vielleicht hatte Cloudflare keinen frei; für Sie wurde nichts gestartet. Versuchen Sie es in einigen Minuten noch einmal.`,
+}
+export const START_FAILED = STARTED_NOTHING.en
 
-export function notRunning(): Response {
-  return jsonAnswer(503, { code: 'unavailable', message: NOT_RUNNING })
+export function notRunning(language: DemoLanguage = 'en'): Response {
+  return jsonAnswer(503, { code: 'unavailable', message: RUNS_NO_SERVER[language] })
 }
 
-export function startFailed(): Response {
-  return jsonAnswer(503, { code: 'unavailable', message: START_FAILED })
+export function startFailed(language: DemoLanguage = 'en'): Response {
+  return jsonAnswer(503, { code: 'unavailable', message: STARTED_NOTHING[language] })
 }
 
 /** No place is free (0221), said at once and with a code of its own, which the page reads to look again: nothing was started. */

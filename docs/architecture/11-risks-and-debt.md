@@ -1214,7 +1214,11 @@ leaves no kept log, only a line in the Worker's live log for whoever tails
 it then
 ([0086](../decisions/0086-a-failed-start-of-the-live-demo-says-why-in-the-workers-live-log.md));
 its page allows inline styles for AG Grid; and its lookup
-deadline is four times the product's default, for a quarter of a CPU. The demo's count of who holds a place is its own and not Cloudflare's, so that
+deadline is four times the product's default, for a quarter of a CPU. In German its
+sample data stays as it is, the Worker answers a request that says no language in
+English, and a German word that is wrong is found by a reader alone
+([0244](../decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)).
+The demo's count of who holds a place is its own and not Cloudflare's, so that
 after a deploy it says for a few minutes that places are held whose servers are
 gone
 ([0221](../decisions/0221-the-live-demo-counts-its-places-says-when-none-is-free-and-keeps-an-idle-server-five-minutes.md)).

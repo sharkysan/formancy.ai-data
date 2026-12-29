@@ -24,6 +24,26 @@ describe('what a cell shows', () => {
     expect(cellText(row, customer)).toBe('1, 7')
     expect(cellText(row, { key: 'notes', label: 'Notes', sortable: true, source: null })).toBe('k1:1,7')
   })
+
+  // A form in a further language names what a column is chosen from (0242),
+  // and the record's form beside the list says "bestellt": a list that says
+  // "placed" of the same order is the half page nobody is to be offered
+  // (0244). A value the form has no word for is as it is stored, and a form
+  // as published has one for none.
+  test('what a column is chosen from, in the form’s words for it', () => {
+    const chosen = (options: Array<{ value: string; label: string }>): GridColumn | undefined =>
+      columnsOf(
+        { readable: ['status'], list: null, form: { model: { fields: [{ key: 'status', type: 'select', label: 'Status', options }] } } } as never,
+        null,
+      )[0]
+    const german = chosen([
+      { value: 'placed', label: 'bestellt' },
+      { value: 'draft', label: 'Entwurf' },
+    ]) as GridColumn
+    const cell = (status: unknown, column: GridColumn): string => cellText({ ...row, answers: { status } }, column)
+    expect([cell('placed', german), cell('on_hold', german), cell(null, german)]).toEqual(['bestellt', 'on_hold', ''])
+    expect(chosen([{ value: 'placed', label: 'placed' }])).toEqual({ key: 'status', label: 'Status', sortable: false, source: null })
+  })
 })
 
 describe('the status line', () => {

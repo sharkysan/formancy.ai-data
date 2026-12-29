@@ -852,7 +852,8 @@ demo's page: `src/main.tsx` takes the demo's wiring only in Vite's `demo`
 mode, which the ordinary build drops; `src/demo.ts` asks the path the page
 was served from for the demo's people and a sign-in, and
 `src/persona-sign-in.tsx` offers each person as a button where the token
-form would be, then asks for the menu through a client made as the token
+form would be, in the page's language and again when it is changed (0244),
+then asks for the menu through a client made as the token
 form makes it, at that path
 ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md)).
 
@@ -867,9 +868,15 @@ schema of its own, whose
 sums triggers keep ([0215](../decisions/0215-the-live-demo-has-a-building-services-firm-of-its-own-whose-sums-the-database-keeps.md),
 [0222](../decisions/0222-a-german-firm-stands-beside-the-swiss-one-in-the-live-demo-of-the-same-tables-and-rules.md)); `src/personas.ts` says once what each
 person's role may do on each form, which the forms' policies and the page's
-sentences are both derived from; `src/token.ts` signs their tokens with
+sentences, one in each language, are both derived from; `src/token.ts` signs
+their tokens with
 WebCrypto; `src/image/` generates and publishes the forms during the
-image's build, through the real administrator's plane. `src/worker/` is
+image's build, through the real administrator's plane, each with its words in
+German out of `src/image/german-words.ts`, without one of which
+`src/image/german.ts` stops the build
+([0244](../decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)). `src/language.ts` reads the
+language a request to the Worker asks in, by its query and never a header.
+`src/worker/` is
 everything the Worker decides with -- the routes, the cookie, the
 sign-in's refusals, the answers and the headers it forwards, the key, the
 wait for a start and who holds one of the demo's places

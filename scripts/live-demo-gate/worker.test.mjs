@@ -197,8 +197,8 @@ describe("a refused sign-in leaves nothing behind (0070's costs)", () => {
 
 describe('a server ends at the end of its hour, in use or not (0225)', () => {
   const cookieOf = (answer) => answer.headers.get('set-cookie')?.split(';')[0]
-  const forms = (stand, cookie) =>
-    worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms`, { headers: { cookie, authorization: 'Bearer any' } }), stand.env)
+  const forms = (stand, cookie, query = '') =>
+    worker.fetch(new Request(`https://formancy.ai${PREFIX}/v1/forms${query}`, { headers: { cookie, authorization: 'Bearer any' } }), stand.env)
   const free = async (stand) => (await (await worker.fetch(new Request(`https://formancy.ai${PREFIX}/session`), stand.env)).json()).free
 
   // One request every few minutes kept a server, and its place of the ten,
@@ -219,6 +219,8 @@ describe('a server ends at the end of its hour, in use or not (0225)', () => {
     })
     const after = await forms(stand, cookie)
     expect([after.status, (await after.json()).message]).toEqual([503, NOT_RUNNING])
+    // Said by the Durable Object, in the language the page asks for its forms in (0244).
+    expect((await (await forms(stand, cookie, '?language=de-CH')).json()).message).toMatch(/^Für Sie läuft kein Demo-Server: /)
     // And the visitor may start another, as they may after an idle one.
     expect((await signIn(stand, cookie)).status).toBe(200)
     expect(container.starts).toBe(2)

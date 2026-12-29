@@ -31,6 +31,7 @@
  */
 import { DurableObject } from 'cloudflare:workers'
 import { IDENTITY_SECRET_VARIABLE, SERVER_PORT } from './image/contract.js'
+import { languageOf } from './language.js'
 import { mintToken } from './token.js'
 import { forwardFailed, notRunning } from './worker/answers.js'
 import { markOf } from './worker/connection.js'
@@ -372,7 +373,7 @@ export class DemoServer extends DurableObject<Env> {
     if (container?.running !== true) {
       // Stopped while this object slept: a deploy, or its idle time.
       if (this.ctx.storage.kv.get<string>(KEY) !== undefined) this.#freePlace()
-      return notRunning()
+      return notRunning(languageOf(new URL(request.url)))
     }
     this.#keepPlace()
     try {

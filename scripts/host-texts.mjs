@@ -18,7 +18,7 @@ import ts from 'typescript'
 /** What puts a text into words: its arguments are texts, which the type check holds. */
 const SAY = new Set(['t', 'tSaid', 'tNodes', 'tCount'])
 
-/** Calls whose strings nobody reads: they find an element, or fail the program. */
+/** Calls whose strings nobody reads: they find an element, ask an address, or fail the program. */
 const UNREAD_CALLS = new Set([
   'querySelector',
   'querySelectorAll',
@@ -26,6 +26,7 @@ const UNREAD_CALLS = new Set([
   'matches',
   'useMedia',
   'matchMedia',
+  'fetch',
   'setProperty',
   'getPropertyValue',
   'Error',

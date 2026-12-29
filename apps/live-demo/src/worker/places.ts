@@ -10,6 +10,7 @@
  * minutes, after a deploy stopped every server at once, say, and Cloudflare's
  * own cap is still there behind it.
  */
+import type { DemoLanguage } from '../language.js'
 import { MAX_INSTANCES, MAX_PER_CONNECTION, PLACE_HELD_MS } from './limits.js'
 
 /** A held place: when it is free again at the latest, in milliseconds since the epoch, and the mark of the connection it was taken from (`markOf` in connection.ts), where that is known. */
@@ -88,10 +89,18 @@ export function release(held: Held, who: string, now: number): Held {
   return Object.fromEntries(Object.entries(current(held, now)).filter(([id]) => id !== who))
 }
 
-/** What a visitor reads while every place is held, or while their connection holds as many as one may. */
-export function fullSaid({ freeInMinutes, yours }: Full): string {
+/** What a visitor reads while every place is held, or while their connection holds as many as one may, in the `language` they asked in. */
+export const fullSaid = (full: Full, language: DemoLanguage = 'en'): string => (language === 'de' ? inGerman(full) : inEnglish(full))
+
+function inEnglish({ freeInMinutes, yours }: Full): string {
   const soon = `in about ${freeInMinutes === 1 ? 'a minute' : `${String(freeInMinutes)} minutes`}`
   if (yours !== true) return `All ${String(MAX_INSTANCES)} demo servers are in use. The next is free ${soon}.`
   // Each use holds a place anew, and the page does not look again for this one: both are said.
   return `Your internet connection already has ${String(MAX_PER_CONNECTION)} demo servers, the most it can run at once. Others on your network count too. If nobody is using them, the first is free ${soon}: press the button again then. If one is yours and still running, sign in from the browser you started it in.`
+}
+
+function inGerman({ freeInMinutes, yours }: Full): string {
+  const soon = `in etwa ${freeInMinutes === 1 ? 'einer Minute' : `${String(freeInMinutes)} Minuten`}`
+  if (yours !== true) return `Alle ${String(MAX_INSTANCES)} Demo-Server sind belegt. Der nächste wird ${soon} frei.`
+  return `Über Ihren Internetanschluss laufen schon ${String(MAX_PER_CONNECTION)} Demo-Server, mehr sind gleichzeitig nicht möglich. Auch andere in Ihrem Netzwerk zählen mit. Wenn niemand sie benutzt, wird der erste ${soon} frei: Versuchen Sie es dann noch einmal. Wenn einer davon Ihnen gehört und noch läuft, melden Sie sich in dem Browser an, in dem Sie ihn gestartet haben.`
 }

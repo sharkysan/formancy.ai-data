@@ -317,7 +317,7 @@ function StepQuestion({
       </p>
       {sending ? <p>{t(SAVING)}</p> : null}
       <button type="button" aria-disabled={sending ? 'true' : undefined} onClick={onKeep}>
-        {t('Keep it')}
+        {t('Keep it|and mark nothing')}
       </button>{' '}
       <button
         type="button"

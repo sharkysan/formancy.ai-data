@@ -134,4 +134,16 @@ describe('what a visitor reads', () => {
     expect(last).toEqual({ freeInMinutes: 1 })
     expect(fullSaid(last ?? { freeInMinutes: 0 })).toBe(`All ${String(MAX_INSTANCES)} demo servers are in use. The next is free in about a minute.`)
   })
+
+  // In German a minute is not "1 Minuten" either, and both sentences say in
+  // it what to do next (0244).
+  test('says the same in German', () => {
+    expect([4, 1].map((freeInMinutes) => fullSaid({ freeInMinutes }, 'de'))).toEqual([
+      `Alle ${String(MAX_INSTANCES)} Demo-Server sind belegt. Der nächste wird in etwa 4 Minuten frei.`,
+      `Alle ${String(MAX_INSTANCES)} Demo-Server sind belegt. Der nächste wird in etwa einer Minute frei.`,
+    ])
+    expect(fullSaid({ freeInMinutes: 4, yours: true }, 'de')).toBe(
+      `Über Ihren Internetanschluss laufen schon ${String(MAX_PER_CONNECTION)} Demo-Server, mehr sind gleichzeitig nicht möglich. Auch andere in Ihrem Netzwerk zählen mit. Wenn niemand sie benutzt, wird der erste in etwa 4 Minuten frei: Versuchen Sie es dann noch einmal. Wenn einer davon Ihnen gehört und noch läuft, melden Sie sich in dem Browser an, in dem Sie ihn gestartet haben.`,
+    )
+  })
 })

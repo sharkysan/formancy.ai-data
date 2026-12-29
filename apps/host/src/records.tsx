@@ -178,8 +178,8 @@ export function Records({
     />
   )
   const newRecord = canCreate ? (
-    <button type="button" className={everyday ? 'button' : 'primary'} ref={newRef} onClick={onNew}>
-      {t('New record')}
+    <button type="button" className={everyday ? 'button' : 'primary'} ref={newRef} aria-label={t('New record')} onClick={onNew}>
+      {t(everyday && phone ? 'New record|on a phone' : 'New record')}
     </button>
   ) : null
   const files = (

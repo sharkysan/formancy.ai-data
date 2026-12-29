@@ -367,9 +367,10 @@ export function ChildSection({
             ref={newButton}
             aria-disabled={waiting ? 'true' : undefined}
             aria-describedby={waiting ? `${headingId}-waiting` : undefined}
+            aria-label={t('New {title}|a row, by name', { title })}
             onClick={startNew}
           >
-            {t('New {title}', { title })}
+            {t('New {title}|a row', { title })}
           </button>
         ) : null}
         {parent.kind === 'record' ? (

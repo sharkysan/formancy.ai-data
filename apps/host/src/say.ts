@@ -37,15 +37,15 @@ type Values<T, Value> = [Gap<T>] extends [never] ? [] : [values: Filled<T, Value
 
 const GAP = /\{(\w+)\}/
 
-/** German as Switzerland and Liechtenstein write it, which has no ß. */
-const WITHOUT_ESZETT = /^de-(?:CH|LI)\b/i
+/** German as Switzerland and Liechtenstein write it: no ß, and «so» where Germany quotes „so“. */
+const SWISS = /^de-(?:CH|LI)\b/i
 
 /** The words of `text`, its gaps still open. */
 function words(text: Text): string {
   const spoken = language()
-  if (spoken === 'en') return text.replace(/\|[a-z ]+$/, '')
+  if (spoken === 'en') return text.replace(/\|[^|{}]*$/, '')
   const said = WORDS[spoken][text]
-  return WITHOUT_ESZETT.test(locale()) ? said.replaceAll('ß', 'ss') : said
+  return SWISS.test(locale()) ? said.replaceAll('ß', 'ss').replaceAll('„', '«').replaceAll('“', '»') : said
 }
 
 /** `text` cut at its gaps: words at the even places, the gaps' names at the odd. */

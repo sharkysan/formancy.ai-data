@@ -1398,12 +1398,15 @@ writes and refusals, a second visitor's
 own data, neither secret in what the container wrote, the reset -- and
 then the page in Chromium under the live headers, with axe, at 320 pixels
 and by keyboard, its orders opening on those to ship
-([0212](../decisions/0212-the-live-demos-orders-open-on-those-to-ship.md)). It is not workerd and not Cloudflare: it does not take a
+([0212](../decisions/0212-the-live-demos-orders-open-on-those-to-ship.md)),
+and once more in a Swiss German browser, in German and turned to English
+([0244](../decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)). It is not workerd and not Cloudflare: it does not take a
 container's network away, stop it when idle or cap how many run, and
 `wrangler dev` was measured not to run a container here, so the Durable
 Object's code is held by review until the first deploy is read by hand.
-`apps/live-demo`'s own suite holds the data, the image's forms and the
-Worker's pure parts, two of its files against PostgreSQL 17
+`apps/live-demo`'s own suite holds the data, the image's forms, that every
+word of them has German, and the
+Worker's pure parts, those named `*.integration.test.ts` against PostgreSQL 17
 ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md)).
 
 ## 10.9 The release report and its registers

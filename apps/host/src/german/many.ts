@@ -16,7 +16,7 @@ export const MANY = {
 
   // selection-bar.tsx
   'Choose records first, with the boxes in the grid’s Choose column.': 'Wählen Sie zuerst Datensätze aus, mit den Kästchen in der Spalte „Auswahl“.',
-  'There is nothing to clear.': 'Es gibt nichts aufzuheben.',
+  'There is nothing to clear.': 'Die Auswahl ist schon leer.',
   'Chosen records': 'Ausgewählte Datensätze',
   'Choose every record on this page': 'Alle Datensätze auf dieser Seite auswählen',
   'Clear the choice': 'Auswahl aufheben',
@@ -32,7 +32,7 @@ export const MANY = {
   // chosen-deletion.ts
   'Delete the chosen…': 'Ausgewählte löschen…',
   'Each is deleted on its own, at the version this page read it at: one that cannot be deleted is named, and the others are deleted.':
-    'Jeder Datensatz wird einzeln gelöscht, und zwar in der Version, die diese Seite gelesen hat. Lässt sich einer nicht löschen, wird er genannt, und die übrigen werden gelöscht.',
+    'Jeder Datensatz wird einzeln gelöscht, aber nur, wenn ihn seit dem Laden dieser Seite niemand geändert hat. Lässt sich einer nicht löschen, wird er aufgeführt, und die übrigen werden gelöscht.',
   'They are removed from the database for everyone who can see them. This page cannot bring them back.':
     'Die Datensätze werden aus der Datenbank gelöscht, und zwar für alle, die sie sehen können. Diese Seite kann sie nicht wiederherstellen.',
   'Other records that refer to one of them are deleted with it.': 'Andere Datensätze, die auf einen von ihnen verweisen, werden mit ihm gelöscht.',
@@ -76,27 +76,27 @@ export const MANY = {
   'Change the chosen…': 'Ausgewählte ändern…',
   'Fields to change': 'Felder, die geändert werden',
   'Tick each field to change: it is set to the value you give it in every chosen record, and one left empty is cleared.':
-    'Kreuzen Sie jedes Feld an, das Sie ändern möchten. Es erhält in allen ausgewählten Datensätzen den Wert, den Sie eingeben. Ein leer gelassenes Feld wird geleert.',
+    'Kreuzen Sie die Felder an, die Sie ändern möchten. Der eingegebene Wert gilt für alle ausgewählten Datensätze. Lassen Sie ein angekreuztes Feld leer, wird sein bisheriger Wert überall gelöscht.',
   'Values to set, {renderer}': 'Neue Werte, {renderer}',
-  'Reading the name of each record a lookup names…': 'Die Bezeichnungen der gewählten Optionen werden gelesen…',
+  'Reading the name of each record a lookup names…': 'Die Bezeichnungen der gewählten Optionen werden geladen…',
   cleared: 'wird geleert',
   'Each is changed on its own, at the version this page read it at: one that cannot be changed is named, and the others are changed.':
-    'Jeder Datensatz wird einzeln geändert, und zwar in der Version, die diese Seite gelesen hat. Lässt sich einer nicht ändern, wird er genannt, und die übrigen werden geändert.',
+    'Jeder Datensatz wird einzeln geändert, aber nur, wenn ihn seit dem Laden dieser Seite niemand sonst geändert hat. Lässt sich einer nicht ändern, wird er aufgeführt, und die übrigen werden geändert.',
   'It is changed as a save of it alone would change it, at the version this page read it at.':
-    'Der Datensatz wird geändert, als würden Sie ihn einzeln speichern, und zwar in der Version, die diese Seite gelesen hat.',
+    'Der Datensatz wird geändert, als würden Sie ihn einzeln speichern, aber nur, wenn ihn seit dem Laden dieser Seite niemand sonst geändert hat.',
   'A field left empty is cleared: it holds no value once they are changed.':
-    'Ein leer gelassenes Feld wird geleert: Nach der Änderung enthält es keinen Wert mehr.',
+    'Ein angekreuztes, leeres Feld hat danach in keinem der Datensätze mehr einen Wert.',
   'The open record is read again once it is changed, which discards the unsaved changes in these forms:':
-    'Nach der Änderung wird der geöffnete Datensatz neu gelesen. Dabei werden die ungespeicherten Änderungen in diesen Formularen verworfen:',
+    'Nach der Änderung wird der geöffnete Datensatz neu geladen. Dabei werden die ungespeicherten Änderungen in diesen Formularen verworfen:',
   'None of the chosen records was changed.': 'Keiner der ausgewählten Datensätze wurde geändert.',
   'It has changed since you saw it: this change, or somebody else’s, changed it.':
     'Der Datensatz wurde inzwischen geändert, durch diesen Vorgang oder durch jemand anderen.',
   'A change of this record with the chosen records has not been answered yet; nothing was sent.':
     'Dieser Datensatz wird mit den ausgewählten Datensätzen geändert, und die Antwort steht noch aus. Es wurde nichts gesendet.',
   'The record is being read again after it was changed with the chosen records; nothing was sent.':
-    'Der Datensatz wurde mit den ausgewählten Datensätzen geändert und wird gerade neu gelesen. Es wurde nichts gesendet.',
+    'Der Datensatz wurde mit den ausgewählten Datensätzen geändert und wird gerade neu geladen. Es wurde nichts gesendet.',
   '{title} {record} could not be read again after the change, so its forms were left at the version from before it:':
-    '{title} {record} konnte nach der Änderung nicht neu gelesen werden. Die Formulare zeigen deshalb noch die Version davor:',
+    '{title} {record} konnte nach der Änderung nicht neu geladen werden. Die Formulare zeigen deshalb noch den Stand davor:',
   '{label} moves from the state the record is in: if it may not move there, the record is named, and left as it was.':
     '{label}: Der Wechsel geht vom jetzigen Status des Datensatzes aus. Ist er nicht erlaubt, wird der Datensatz genannt und bleibt, wie er war.',
   '{label} moves from each record’s own state: one that may not move there is named, and left as it was.':
@@ -119,25 +119,25 @@ export const MANY = {
   '{gone} of {all} records cannot be found any more; whether the others were changed is still unknown.':
     '{gone} von {all} Datensätzen nicht mehr gefunden. Ob die anderen geändert wurden, ist weiterhin unbekannt.',
   '{kept} of {all} records is still at the version this page read, not changed; {gone} cannot be found any more.':
-    '{kept} von {all} Datensätzen hat noch die Version, die diese Seite gelesen hat, und wurde nicht geändert. Nicht mehr gefunden: {gone}.',
+    '{kept} von {all} Datensätzen ist unverändert. Nicht mehr gefunden: {gone}.',
   '{kept} of {all} records are still at the version this page read, not changed; {gone} cannot be found any more.':
-    '{kept} von {all} Datensätzen haben noch die Version, die diese Seite gelesen hat, und wurden nicht geändert. Nicht mehr gefunden: {gone}.',
+    '{kept} von {all} Datensätzen sind unverändert. Nicht mehr gefunden: {gone}.',
   '{kept} of {all} records is still at the version this page read, not changed; whether the other was changed is still unknown.':
-    '{kept} von {all} Datensätzen hat noch die Version, die diese Seite gelesen hat, und wurde nicht geändert. Ob der andere geändert wurde, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen ist unverändert. Ob der andere geändert wurde, ist weiterhin unbekannt.',
   '{kept} of {all} records is still at the version this page read, not changed; whether the others were changed is still unknown.':
-    '{kept} von {all} Datensätzen hat noch die Version, die diese Seite gelesen hat, und wurde nicht geändert. Ob die anderen geändert wurden, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen ist unverändert. Ob die anderen geändert wurden, ist weiterhin unbekannt.',
   '{kept} of {all} records are still at the version this page read, not changed; whether the other was changed is still unknown.':
-    '{kept} von {all} Datensätzen haben noch die Version, die diese Seite gelesen hat, und wurden nicht geändert. Ob der andere geändert wurde, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen sind unverändert. Ob der andere geändert wurde, ist weiterhin unbekannt.',
   '{kept} of {all} records are still at the version this page read, not changed; whether the others were changed is still unknown.':
-    '{kept} von {all} Datensätzen haben noch die Version, die diese Seite gelesen hat, und wurden nicht geändert. Ob die anderen geändert wurden, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen sind unverändert. Ob die anderen geändert wurden, ist weiterhin unbekannt.',
   '{kept} of {all} records is still at the version this page read, not changed; {gone} cannot be found any more; whether the other was changed is still unknown.':
-    '{kept} von {all} Datensätzen hat noch die Version, die diese Seite gelesen hat, und wurde nicht geändert. Nicht mehr gefunden: {gone}. Ob der letzte geändert wurde, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen ist unverändert. Nicht mehr gefunden: {gone}. Ob der letzte geändert wurde, ist weiterhin unbekannt.',
   '{kept} of {all} records is still at the version this page read, not changed; {gone} cannot be found any more; whether the others were changed is still unknown.':
-    '{kept} von {all} Datensätzen hat noch die Version, die diese Seite gelesen hat, und wurde nicht geändert. Nicht mehr gefunden: {gone}. Ob die übrigen geändert wurden, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen ist unverändert. Nicht mehr gefunden: {gone}. Ob die übrigen geändert wurden, ist weiterhin unbekannt.',
   '{kept} of {all} records are still at the version this page read, not changed; {gone} cannot be found any more; whether the other was changed is still unknown.':
-    '{kept} von {all} Datensätzen haben noch die Version, die diese Seite gelesen hat, und wurden nicht geändert. Nicht mehr gefunden: {gone}. Ob der letzte geändert wurde, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen sind unverändert. Nicht mehr gefunden: {gone}. Ob der letzte geändert wurde, ist weiterhin unbekannt.',
   '{kept} of {all} records are still at the version this page read, not changed; {gone} cannot be found any more; whether the others were changed is still unknown.':
-    '{kept} von {all} Datensätzen haben noch die Version, die diese Seite gelesen hat, und wurden nicht geändert. Nicht mehr gefunden: {gone}. Ob die übrigen geändert wurden, ist weiterhin unbekannt.',
+    '{kept} von {all} Datensätzen sind unverändert. Nicht mehr gefunden: {gone}. Ob die übrigen geändert wurden, ist weiterhin unbekannt.',
   'Change {n} chosen {title} record?': '{n} ausgewählten Datensatz in „{title}“ ändern?',
   'Change {n} chosen {title} records?': '{n} ausgewählte Datensätze in „{title}“ ändern?',
   'Change {n} chosen {title} record': '{n} ausgewählten Datensatz in „{title}“ ändern',
@@ -150,7 +150,7 @@ export const MANY = {
   'Not sent, so not changed: {records}.': 'Nicht gesendet und daher nicht geändert: {records}.',
   'Not sent, so not changed.': 'Nicht gesendet und daher nicht geändert.',
   'Still chosen after the change: {records}.': 'Nach der Änderung noch ausgewählt: {records}.',
-  'It is still at the version you saw.': 'Der Datensatz hat noch die Version, die Sie gesehen haben.',
+  'It is still at the version you saw.': 'Der Datensatz ist noch so, wie Sie ihn gesehen haben.',
   'Whether it was changed is still unknown.': 'Ob der Datensatz geändert wurde, ist weiterhin unbekannt.',
   'Changing…': 'Wird geändert…',
 
@@ -163,12 +163,12 @@ export const MANY = {
   'Nothing was done to any of the chosen records: a run over them changes every one or none.':
     'Keiner der ausgewählten Datensätze wurde geändert: Die Aktion ändert entweder alle oder keinen.',
   'The record is read again once it has run, which discards the unsaved changes in these forms:':
-    'Nach der Aktion wird der Datensatz neu gelesen. Dabei werden die ungespeicherten Änderungen in diesen Formularen verworfen:',
+    'Nach der Aktion wird der Datensatz neu geladen. Dabei werden die ungespeicherten Änderungen in diesen Formularen verworfen:',
   'Running…': 'Wird ausgeführt…',
   'An action on this record has not been answered yet; nothing was sent.':
     'Eine Aktion für diesen Datensatz ist noch nicht beantwortet. Es wurde nichts gesendet.',
   'The record is being read again after an action ran on it; nothing was sent.':
-    'Der Datensatz wird nach einer Aktion gerade neu gelesen. Es wurde nichts gesendet.',
+    'Der Datensatz wird nach einer Aktion gerade neu geladen. Es wurde nichts gesendet.',
   'Done.': 'Erledigt.',
   '{names}, {next}': '{names}, {next}',
   '{label}: {n} record': '{label}: {n} Datensatz',
@@ -177,23 +177,23 @@ export const MANY = {
   'It ran over {n} record.': 'Ausgeführt für {n} Datensatz.',
   'It ran over {n} records.': 'Ausgeführt für {n} Datensätze.',
   'The database shows it has not run: every record is still at the version you read.':
-    'Die Datenbank zeigt, dass die Aktion nicht ausgeführt wurde: Jeder Datensatz hat noch die Version, die Sie gelesen haben.',
+    'Die Datenbank zeigt, dass die Aktion nicht ausgeführt wurde: Jeder Datensatz ist noch so, wie Sie ihn gesehen haben.',
   'The database shows it has not run: the record is still at the version you read.':
-    'Die Datenbank zeigt, dass die Aktion nicht ausgeführt wurde: Der Datensatz hat noch die Version, die Sie gelesen haben.',
+    'Die Datenbank zeigt, dass die Aktion nicht ausgeführt wurde: Der Datensatz ist noch so, wie Sie ihn gesehen haben.',
   'It ran, or every record was changed since you read it.': 'Die Aktion wurde ausgeführt, oder jeder Datensatz wurde inzwischen anders geändert.',
   'It ran, or the record was changed since you read it.': 'Die Aktion wurde ausgeführt, oder der Datensatz wurde inzwischen anders geändert.',
   'It did not run, since a run changes every record or none; some of these records were changed or deleted since you read them.':
     'Die Aktion wurde nicht ausgeführt, denn sie ändert entweder alle Datensätze oder keinen. Einige dieser Datensätze wurden inzwischen geändert oder gelöscht.',
   'None of these records is there any more.': 'Keiner dieser Datensätze ist noch vorhanden.',
   'Whether it ran is still unknown.': 'Ob die Aktion ausgeführt wurde, ist weiterhin unbekannt.',
-  'The record was not read.': 'Der Datensatz wurde nicht gelesen.',
+  'The record was not read.': 'Der Datensatz wurde nicht geladen.',
 
   // action-region.tsx
   'Read the page again': 'Seite der Liste neu laden',
   '{label}, {renderer}': '{label}, {renderer}',
   'Keep it|and run nothing': 'Nicht ausführen',
   'Run it': 'Ausführen',
-  'It ran, and the record could not be read again: {message}': 'Die Aktion wurde ausgeführt, aber der Datensatz konnte nicht neu gelesen werden: {message}',
+  'It ran, and the record could not be read again: {message}': 'Die Aktion wurde ausgeführt, aber der Datensatz konnte nicht neu geladen werden: {message}',
   'Not run': 'Nicht ausgeführt',
   'It is about {records}.': 'Es geht um {records}.',
   'It may have run': 'Möglicherweise ausgeführt',

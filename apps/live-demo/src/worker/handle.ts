@@ -6,6 +6,8 @@
  * can be the instance instead. Either way the routing, the refusals, the
  * cookie and the headers are these.
  */
+import { languageOf } from '../language.js'
+import type { DemoLanguage } from '../language.js'
 import { forwardedRequest, forwardFailed, jsonAnswer, methodNotAllowed, notFound, notRunning, pageSafe } from './answers.js'
 import { connectionOf } from './connection.js'
 import { instanceNameOf, newInstanceName } from './cookie.js'
@@ -29,9 +31,9 @@ export type InstanceNamed = (name: string) => DemoInstance
 export type PlacesLook = (name: string | undefined) => Promise<PlacesNow>
 
 /** The list of people, and whether a place is free; one that cannot be asked is no reason to turn anybody away. */
-async function index(request: Request, places: PlacesLook): Promise<Response> {
+async function index(request: Request, places: PlacesLook, language: DemoLanguage): Promise<Response> {
   const now = await places(instanceNameOf(request.headers.get('cookie'))).catch(() => null)
-  return jsonAnswer(200, sessionIndex(now))
+  return jsonAnswer(200, sessionIndex(now, language))
 }
 
 /** The connection `request` came from, by the header Cloudflare writes over whatever a client sent; undefined where nothing wrote it. */
@@ -40,8 +42,8 @@ function connectionNamed(request: Request): string | undefined {
   return address === undefined || address === '' ? undefined : connectionOf(address)
 }
 
-async function signIn(request: Request, named: InstanceNamed): Promise<Response> {
-  const read = await readSignIn(request)
+async function signIn(request: Request, named: InstanceNamed, language: DemoLanguage): Promise<Response> {
+  const read = await readSignIn(request, language)
   if (!read.ok) return read.answer
   const known = instanceNameOf(request.headers.get('cookie'))
   const name = known ?? newInstanceName()
@@ -52,12 +54,12 @@ async function signIn(request: Request, named: InstanceNamed): Promise<Response>
     // The Durable Object itself failed: nothing was started for this visitor.
     result = { ok: false }
   }
-  return signInAnswer(result, known === undefined ? name : undefined)
+  return signInAnswer(result, known === undefined ? name : undefined, language)
 }
 
-async function forward(request: Request, path: string, named: InstanceNamed): Promise<Response> {
+async function forward(request: Request, path: string, named: InstanceNamed, language: DemoLanguage): Promise<Response> {
   const name = instanceNameOf(request.headers.get('cookie'))
-  if (name === undefined) return notRunning()
+  if (name === undefined) return notRunning(language)
   let answer: Response
   try {
     answer = await named(name).fetch(forwardedRequest(request, path))
@@ -74,17 +76,20 @@ async function forward(request: Request, path: string, named: InstanceNamed): Pr
  * 405 for anything else. Only a sign-in reaches an instance's start, and
  * only a sign-in or a request whose cookie has the shape of the Worker's
  * names reaches an instance at all; a name of that shape a client wrote
- * itself reaches an instance of its own (cookie.ts).
+ * itself reaches an instance of its own (cookie.ts). What it says itself is
+ * in the language the address asks in (0244).
  */
 export async function handle(request: Request, named: InstanceNamed, places: PlacesLook): Promise<Response> {
-  const route = routeOf(request.method, new URL(request.url))
+  const url = new URL(request.url)
+  const language = languageOf(url)
+  const route = routeOf(request.method, url)
   switch (route.kind) {
     case 'session-index':
-      return index(request, places)
+      return index(request, places, language)
     case 'sign-in':
-      return signIn(request, named)
+      return signIn(request, named, language)
     case 'forward':
-      return forward(request, route.path, named)
+      return forward(request, route.path, named, language)
     case 'method-not-allowed':
       return methodNotAllowed(route.allow)
     case 'not-found':

@@ -12,6 +12,14 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Added
+
+- **The live demo is in German too**
+  ([0244](docs/decisions/0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md)):
+  its forms, what each of its people may do and what its Worker refuses, for a browser that asks
+  for German or a visitor who chooses it. The sample data stays as it is. On every host page a
+  list and its filter say a choice by the form's word for it, where they said what is stored.
+
 ## 0.9.1 — 2026-12-29
 
 **A security release of Formancy Data: upgrade if your own application makes the server

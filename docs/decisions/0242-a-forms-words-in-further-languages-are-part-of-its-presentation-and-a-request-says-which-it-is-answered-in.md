@@ -1,6 +1,6 @@
 # 0242 — A form's words in further languages are part of its presentation, and a request says which it is answered in
 
-- **Status:** accepted; extends [0030](0030-presentation-is-a-patch-over-the-generated-base.md): a presentation may hold the form's words in further languages, carried to the next base as what each is for is; amends [0241](0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md): what a form is called is in the page's language where the form has it there, and as published only where it has not
+- **Status:** accepted; extends [0030](0030-presentation-is-a-patch-over-the-generated-base.md): a presentation may hold the form's words in further languages, carried to the next base as what each is for is; amends [0241](0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md): what a form is called is in the page's language where the form has it there, and as published only where it has not; extended by [0244](0244-the-live-demo-is-in-german-too-its-forms-by-their-presentation-and-its-people-from-the-grants.md): the host page's list and its filter say a choice by the form's word for it
 - **Date:** 2026-12-28
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/data-core/src/presentation/translations.test.ts`: the shape of the words

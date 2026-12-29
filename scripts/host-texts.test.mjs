@@ -41,6 +41,7 @@ describe('the host page says nothing that is not put into its language', () => {
     ['a key that was pressed', "const enters = event.key === 'Enter'"],
     ['an error for whoever wrote the call', "throw new Error('The pane has no guard.')"],
     ['a name in code', '<code>k1:38</code>'],
+    ['an address that is asked', 'const answer = await fetch(`${base}/session?language=${language()}`)'],
   ])('leaves %s', (_, source) => {
     expect(unsaid('page.tsx', source, new Set(['Undo']))).toEqual([])
   })
@@ -55,8 +56,9 @@ describe('the German of the host page', () => {
   })
 
   // A gap the German leaves out drops a record's name or a number, and one it has besides is drawn as "undefined".
-  test('has the gaps of the English', () => {
-    expect(texts.filter(([, text, german]) => gaps(text).join() !== gaps(german).join())).toEqual([])
+  test('has the gaps of the English, but for the two that name a button under its form’s heading', () => {
+    const others = texts.filter(([, text, german]) => gaps(text).join() !== gaps(german).join()).map(([, text]) => text)
+    expect(others).toEqual(['New {title}|a row', 'New {title} starts the first one.'])
   })
 
   // A sentence reworded in English leaves its German behind under the old words.

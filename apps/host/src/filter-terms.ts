@@ -118,7 +118,14 @@ export function viewName(filter: readonly ListFilterTerm[], fields: readonly Pan
       const field = fields.find((offered) => offered.field === term.field)
       return summaryOf(
         term,
-        field === undefined ? undefined : { label: field.label, input: field.input, ...(field.records === undefined ? {} : { records: field.records }) },
+        field === undefined
+          ? undefined
+          : {
+              label: field.label,
+              input: field.input,
+              ...(field.records === undefined ? {} : { records: field.records }),
+              ...(field.choices === undefined ? {} : { choices: field.choices }),
+            },
       )
     })
     .join(', ')
@@ -156,15 +163,21 @@ function rangeSaid(label: string, { from, to, exclusive }: Extract<ListFilterTer
 }
 
 /** A condition as a sentence, by its field's label: what a chip says and its Remove names. */
-export function summaryOf(term: ListFilterTerm, field: (Pick<PanelField, 'label' | 'input' | 'records'> & { days?: FilterDays | null }) | undefined): string {
+export function summaryOf(
+  term: ListFilterTerm,
+  field: (Pick<PanelField, 'label' | 'input' | 'records' | 'choices'> & { days?: FilterDays | null }) | undefined,
+): string {
   const label = field?.label ?? term.field
   const input = field?.input ?? null
-  // A lookup's record by the label the grid heard for it, or its key where it heard none (0135, 0218).
+  // A lookup's record by the label the grid heard for it, or its key where it heard none (0135, 0218); a value the field is chosen from by the form's word for it (0244).
+  const named = (of: PanelField['choices'], value: string): string | undefined => of?.find((each) => each.value === value)?.label
   const said = (value: string): string =>
-    input === 'lookup' ? t('“{value}”', { value: field?.records?.find((record) => record.value === value)?.label ?? recordKey(value) }) : quoted(value, input)
+    input === 'lookup' ? t('“{value}”', { value: named(field?.records, value) ?? recordKey(value) }) : quoted(named(field?.choices, value) ?? value, input)
   switch (term.op) {
     case 'equals':
-      return t('{label} is {value}', { label, value: said(term.value) })
+      return input === 'boolean'
+        ? t('{label} is {value}|yes or no', { label, value: said(term.value) })
+        : t('{label} is {value}', { label, value: said(term.value) })
     case 'any-of':
       return t('{label} is {value}', { label, value: either(term.values.map(said)) })
     case 'range': {

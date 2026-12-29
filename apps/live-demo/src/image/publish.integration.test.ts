@@ -253,6 +253,37 @@ describe('the demo forms, published over the demo account', () => {
     expect(labels).not.toContain('Employee')
   })
 
+  // What a German reader meets (0244), of the forms as the real tables make
+  // them and as the server answers: the menu, the fields, the views, and
+  // the states a step names, beside the published names a page keeps a view
+  // by. Every other word is held by the publish itself, which stops at one
+  // without German (german.ts).
+  test('are in German for whoever asks in it, and in English for whoever does not', async () => {
+    const menu = (await call(as('clara'), '/v1/forms?language=de-CH')).json as FormMenu
+    expect(menu.forms.map(({ id, title, group }) => [id, title, group]).toSorted(([a = ''], [b = '']) => (String(a) < String(b) ? -1 : 1))).toEqual([
+      ['customer', 'Kunde', 'Verkauf'],
+      ['delivery', 'Lieferung', 'Verkauf'],
+      ['order', 'Auftrag', 'Verkauf'],
+      ['order-line', 'Auftragsposition', 'Verkauf'],
+    ])
+    const opened = (await call(as('clara'), '/v1/forms/order?language=de-CH')).json as OpenedForm
+    const labels = opened.form.model.fields.map((field) => field.label)
+    expect(labels).toEqual(expect.arrayContaining(['Kunde', 'Auftragsdatum', 'Betrag', 'Bemerkung', 'Erfasst von', 'Freigegeben von']))
+    expect(opened.list?.views.map(({ name, published }) => [name, published])).toEqual([
+      ['Zu liefern', 'To ship'],
+      ['Geliefert', 'Shipped'],
+      ['Entwürfe', 'Drafts'],
+    ])
+    expect(opened.moves?.labels.toSorted((a, b) => (a.state < b.state ? -1 : 1))).toEqual([
+      { state: 'draft', label: 'Entwurf' },
+      { state: 'placed', label: 'bestellt' },
+      { state: 'shipped', label: 'geliefert' },
+    ])
+    const firms = await Promise.all(BOOKKEEPERS.map(async ({ id }) => (await call(as(id), '/v1/forms?language=de')).json as FormMenu))
+    expect(firms.map(({ forms }) => new Set(forms.map(({ group }) => group)))).toEqual([new Set(['Firma']), new Set(['Firma'])])
+    expect(firms.map(({ forms }) => forms.find(({ id }) => id.endsWith('quotation'))?.title)).toEqual(['Offerte', 'Angebot'])
+  })
+
   // The list a visitor meets first (0212): opened on another view, or on
   // one that lists the other tenant's orders too, or in the order of their
   // numbers, it is not a clerk's morning.

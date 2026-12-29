@@ -3,7 +3,8 @@
 // runtime plane answered by the demo's own Worker in front of a visitor's
 // own container of the demo's image -- the origin scripts/live-demo-gate.mjs
 // stands up. What a visitor does, by role and accessible name: the first
-// Tab on the skip link and the next on the first person, Enter signing in,
+// Tab on the skip link, the next on the choice of a language and the one
+// after on the first person, Enter signing in,
 // the menu, the orders paged and searched, an order opened with its lines
 // and deliveries, a change to it saved, a new order whose customer is found
 // with the typeahead, a line added to it, and the new order deleted -- a
@@ -15,7 +16,10 @@
 // the host page's own gate decides what axe cannot behind AG Grid's layers.
 // The sign-in does not scroll sideways at 320 pixels. And the reason for
 // the policy's one allowance: the same page under the examples page's
-// policy reports AG Grid's style elements refused.
+// policy reports AG Grid's style elements refused. And, as another visitor
+// in a Swiss German browser, that the page, the people the Worker names and
+// the forms the image published are in German, and in English once they
+// choose it (0244); everything else is read in English.
 //
 // Every element is found by its role and accessible name -- the open
 // record by its region, which its heading names -- and only which element
@@ -133,6 +137,43 @@ async function asksBeforeShipping(page) {
 }
 
 /**
+ * The page as a visitor of Switzerland's first meets it (0244): theirs is a
+ * browser of its own, with a server of its own, so nothing the pass before
+ * kept decides what they read. `address` is the demo's.
+ */
+async function germanPass({ browser, address, check, timed }) {
+  // Wide enough that the forms stand beside the page: narrower, they are folded away once one is open.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-CH' })
+  const page = await context.newPage()
+  await page.goto(address)
+  const clara = page.getByRole('button', { name: 'Als Clara anmelden', exact: true })
+  await clara.waitFor(WITHIN)
+  const person = await page
+    .getByRole('listitem')
+    .filter({ has: clara })
+    .getByText(/^Auftragsbearbeitung bei Mandant 1: /)
+    .count()
+  const lang = () => page.evaluate(() => document.documentElement.lang)
+  check(
+    'in a Swiss German browser the sign-in is in German, and says so, the people’s sentences with it',
+    (await lang()) === 'de' && person === 1 ? null : `its lang is ${await lang()}, and ${String(person)} sentence says what Clara may do`,
+  )
+  await timed('Browser: a press on Als Clara anmelden, to the menu of forms', async () => {
+    await clara.click()
+    await page.getByRole('navigation', { name: 'Formulare', exact: true }).waitFor(STARTED)
+  })
+  // Each found or the pass ends, naming what it waited for.
+  await page.getByRole('navigation', { name: 'Formulare', exact: true }).getByRole('link', { name: 'Auftrag', exact: true }).first().waitFor(WITHIN)
+  await page.getByRole('grid', { name: 'Datensätze', exact: true }).getByRole('columnheader', { name: 'Auftragsdatum' }).first().waitFor(WITHIN)
+  check('the menu has Auftrag, and its list is headed Auftragsdatum', null)
+  await page.getByRole('combobox', { name: 'Sprache / Language', exact: true }).selectOption('en')
+  await page.getByRole('navigation', { name: 'Forms', exact: true }).getByRole('link', { name: 'Order', exact: true }).first().waitFor(WITHIN)
+  await grid(records(page), 'Records').getByRole('columnheader', { name: 'Order date' }).first().waitFor(WITHIN)
+  check('English chosen, the page and its forms are in English', (await lang()) === 'en' ? null : `its lang is ${await lang()}`)
+  await context.close()
+}
+
+/**
  * The pass: `origin` is the gate's, `prefix` the demo's path. Each check's
  * verdict goes to `check(name, problem)`, null when it held; `timed(name,
  * work)` keeps how long a step took.
@@ -142,7 +183,8 @@ export async function demoPass({ origin, prefix, check, timed }) {
   const browser = await chromium.launch()
   const errors = []
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    // The page speaks the browser's language (0241), and this pass reads English.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US' })
     const page = await context.newPage()
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
     page.on('pageerror', (error) => errors.push(error.message))
@@ -170,10 +212,14 @@ export async function demoPass({ origin, prefix, check, timed }) {
     await page.keyboard.press('Tab')
     const skip = await focusedName(page)
     await page.keyboard.press('Tab')
+    const language = await focusedName(page)
+    await page.keyboard.press('Tab')
     const next = await focusedName(page)
     check(
-      'the first Tab is on the skip link and the next on the first person',
-      skip === 'a "Skip to the workspace"' && next === 'button "Sign in as Clara"' ? null : `${skip}, then ${next}`,
+      'the first Tab is on the skip link, the next on the language and the one after on the first person',
+      skip === 'a "Skip to the workspace"' && language === 'select "EnglishDeutsch"' && next === 'button "Sign in as Clara"'
+        ? null
+        : `${skip}, then ${language}, then ${next}`,
     )
     const signIn = await audit(page)
     check(
@@ -328,6 +374,8 @@ export async function demoPass({ origin, prefix, check, timed }) {
       refused.some((violation) => violation.startsWith('style-src-elem refused inline')) ? null : `the page reported ${JSON.stringify(refused)}`,
     )
     errors.splice(0)
+
+    await germanPass({ browser, address, check, timed })
   } finally {
     await browser.close()
   }

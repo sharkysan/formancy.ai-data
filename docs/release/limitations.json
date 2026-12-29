@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:8487fb704f25e13e8abcd70cfa9bd4aaaef60235f90946fb3de39f60b4fc8033",
+      "reviewed": "sha256:1a32ff1c70f2a06e20e46ff3c4b1e3234b355bbcacac20ac98f6ffcf879138ed",
       "limitations": [
         {
           "area": "operations",
@@ -6649,7 +6649,7 @@
       "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
     },
     "0241": {
-      "reviewed": "sha256:e70ff2912aede219cc95bb943879a3e5e9252fb8355b35fdda327a41f73fa88a",
+      "reviewed": "sha256:151e1bf1b72d66934a2c00676288c5c7fa610f511c97f4d67c4b170fe3894438",
       "limitations": [
         {
           "area": "host",
@@ -6660,15 +6660,11 @@
           "area": "host",
           "says": "Changing the host page's language closes the open record; a form with unsaved work is asked about first.",
           "heldBy": "apps/host/src/language.test.tsx"
-        },
-        {
-          "area": "host",
-          "says": "The live demo is offered in English alone."
         }
       ]
     },
     "0242": {
-      "reviewed": "sha256:882a87fe07edf7dd503cb6babf81b4d5cc10927c227d24555598d20a4a797029",
+      "reviewed": "sha256:7e87faf43873486fd6c0134ffce279db6ce86a1b1edbaf1ea83d3cc5664fc2cf",
       "limitations": [
         {
           "area": "studio",
@@ -6700,6 +6696,16 @@
           "area": "host",
           "says": "Changing the host page's language asks the server for the forms again, and the page is empty until it answers; where it does not, the forms keep the names they had.",
           "heldBy": "apps/host/src/language.test.tsx"
+        }
+      ]
+    },
+    "0244": {
+      "reviewed": "sha256:947c266efea8e28e31e026b76b243c749b2239709ce62d492bdd7ebc1e1f0095",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "In German the live demo's sample data is as it is, and its Worker answers a request that says no language, such as a list's or a save's once the server has stopped, in English.",
+          "heldBy": "apps/live-demo/src/worker/handle.test.ts"
         }
       ]
     }

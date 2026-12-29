@@ -16,6 +16,10 @@
   border-bottom: 0;
 }
 
+.tab-row .tab {
+  padding-inline: 0.5625rem;
+}
+
 .record-tools {
   display: inline-flex;
   flex-wrap: wrap;

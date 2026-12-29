@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { describe, expect, test } from 'vitest'
-import { DEMO_FORMS, PERSONAS, PREFIX, readSignIn, ROLE_GRANTS, sessionIndex, START_FAILED } from '@formancy/data-live-demo/worker'
-import { DEMO_START, demoBase, demoSession } from './demo.js'
+import { afterEach, describe, expect, test } from 'vitest'
+import { DEMO_FORMS, LANGUAGES, PERSONAS, PREFIX, readSignIn, ROLE_GRANTS, sessionIndex, START_FAILED } from '@formancy/data-live-demo/worker'
+import { DEMO_LANGUAGES, DEMO_START, demoBase, demoSession } from './demo.js'
+import { speak } from './language.js'
 import { DEMO_ORIGIN, demoDoor } from './test-demo.js'
 import type { DemoDoor } from './test-demo.js'
 
@@ -32,6 +33,15 @@ function recording(fetch: typeof globalThis.fetch): { fetch: typeof globalThis.f
     },
   }
 }
+
+afterEach(() => speak('en'))
+
+// Offered in a language its Worker has no words in, the demo would be a page
+// in it around people, refusals and forms in English (0241, 0244); one it
+// has and does not offer is one nobody can read.
+test('the demo is offered in the languages its people and its forms have words in', () => {
+  expect(DEMO_LANGUAGES).toEqual(LANGUAGES)
+})
 
 // A form renamed, or a person added who reads none of these, would arrive on
 // a list of forms to choose from, which is what the demo opened on before
@@ -72,6 +82,53 @@ describe('the session', () => {
     expect(worker.sent.map((sent) => [sent.method, sent.path, sent.headers['authorization'], sent.body])).toEqual([
       ['GET', `${PREFIX}/session`, undefined, undefined],
     ])
+  })
+
+  // Asked in the page's language, in the address, as the server is asked
+  // (0242): a header is the browser's language, not the page's. Each language
+  // is asked for once, since what it says of the people is a constant.
+  test('asks in the language the page speaks, and once in each', async () => {
+    const worker = door()
+    const session = demoSession(worker.fetch, PREFIX)
+    const list = async (): Promise<string | undefined> => {
+      const answer = await session.personas()
+      return answer.ok ? answer.value.personas[0]?.description : answer.message
+    }
+    const english = await list()
+    speak('de', ['de-CH'])
+    const german = await list()
+    expect([english, german]).toEqual([sessionIndex(null).personas[0]?.description, sessionIndex(null, 'de').personas[0]?.description])
+    worker.failNextStart()
+    expect(await session.signIn('clara')).toMatchObject({ ok: false, message: expect.stringContaining('kein Demo-Server gestartet') as string })
+    speak('en')
+    expect(await list()).toBe(english)
+    expect(worker.sent.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `GET ${PREFIX}/session?language=en`,
+      `GET ${PREFIX}/session?language=de`,
+      `POST ${PREFIX}/session?language=de`,
+    ])
+    expect(worker.sent.flatMap(({ headers }) => Object.keys(headers)).filter((name) => /language/i.test(name))).toEqual([])
+  })
+
+  // Whether a place is free is no constant: a list kept in one language from
+  // before the demo was full would offer its buttons again to whoever turns
+  // the page back, and one kept from while it was full would keep them shut.
+  test('keeps no list, in any language, once one says that no place is free', async () => {
+    const worker = door()
+    const session = demoSession(worker.fetch, PREFIX)
+    const full = async (): Promise<boolean | null> => {
+      const answer = await session.personas()
+      return answer.ok ? answer.value.full !== null : null
+    }
+    expect(await full()).toBe(false)
+    speak('de', [])
+    worker.fill(4)
+    expect(await full()).toBe(true)
+    speak('en')
+    expect(await full()).toBe(true)
+    worker.fill(null)
+    speak('de', [])
+    expect(await full()).toBe(false)
   })
 
   // A sign-in is the one request that starts a visitor's server, so the

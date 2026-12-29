@@ -26,6 +26,8 @@ export interface GridColumn {
   sortable: boolean
   /** The lookup's option source when the field is a lookup, whose cells show labels. */
   source: string | null
+  /** What the form calls the values the field is chosen from, each by the value, where that is another word than the value: a form in a further language (0242). */
+  choices?: ReadonlyMap<string, string>
 }
 
 /** One row as a grid holds it: the record, its id in the grid, and the labels of its lookup answers. */
@@ -63,7 +65,16 @@ export function columnsOf(definition: PublishedForm, parentField: string | null)
     .filter((field) => readable.has(field.key) && field.key !== parentField)
     .map((field) => {
       const source = (field as { optionsSource?: unknown }).optionsSource
-      return { key: field.key, label: fieldHeading(field), sortable: sortable.has(field.key), source: typeof source === 'string' ? source : null }
+      const choices = new Map(
+        (field.options ?? []).flatMap(({ value, label }) => (typeof label === 'string' && label !== value ? [[value, label] as const] : [])),
+      )
+      return {
+        key: field.key,
+        label: fieldHeading(field),
+        sortable: sortable.has(field.key),
+        source: typeof source === 'string' ? source : null,
+        ...(choices.size === 0 ? {} : { choices }),
+      }
     })
 }
 
@@ -113,13 +124,15 @@ export function rowsOf(records: readonly FormRecord[], start: number): GridRow[]
   }))
 }
 
-/** What a cell shows: a lookup's label where the server gave one, its record's key where it gave none (0218), otherwise the answer as the form holds it. */
+/** What a cell shows: a lookup's label where the server gave one, its record's key where it gave none (0218), a value the field is chosen from by the form's word for it (0244), otherwise the answer as the form holds it. */
 export function cellText(row: GridRow | undefined, column: GridColumn): string {
   if (row === undefined) return ''
   const label = row.labels[column.key]
   if (label !== undefined) return label
   const value = row.answers[column.key]
   if (column.source !== null && typeof value === 'string') return recordKey(value)
+  const chosen = column.choices?.get(String(value))
+  if (chosen !== undefined) return chosen
   return value === null || value === undefined
     ? ''
     : typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint'

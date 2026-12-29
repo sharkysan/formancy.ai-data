@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import type { DemoSession } from './demo.js'
+import { GERMAN } from './german/index.js'
 import { TITLE } from './host.js'
 import { arrivingLanguage, language, locale, speak } from './language.js'
 import type { Language } from './language.js'
 import { PREFERENCES } from './prefs.js'
 import { either, grouped, inSentence, listed, t, tCount, tNodes, tSaid } from './say.js'
+import type { Text } from './say.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 import { mount } from './test-host.js'
 import { MENU, memory, orderForm } from './test-memory.js'
@@ -87,6 +89,13 @@ describe('a text of the page', () => {
   })
 
   // Swiss German has no ß; a value a person typed keeps the one it has.
+  // A context the page did not know as one was drawn: a button was called "New Delivery|a row, by name", in English alone.
+  test.each(BOTH)('has no context left on it, whichever text it is, in %s', (spoken) => {
+    speak(spoken)
+    const drawn = (Object.keys(GERMAN) as Text[]).map((text) => (t as (text: Text) => string)(text))
+    expect(drawn.filter((said) => said.includes('|'))).toEqual([])
+  })
+
   test('has no ß where the browser asks for Swiss German, and leaves a value as it is', () => {
     speak('de', ['de-CH'])
     expect(t('Close')).toBe('Schliessen')
@@ -165,11 +174,11 @@ describe('the page', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
     expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeTruthy()
     expect(screen.getByText('Clara')).toBeTruthy()
-    expect(focusedName()).toBe('Sprache')
+    expect(focusedName()).toBe('Sprache / Language')
     expect(document.documentElement.lang).toBe('de')
   })
 
-  // The live demo is in English until its forms and its people have German: half a page in each is worse than either.
+  // A deployment whose forms have names in one language offers the page in that one: half a page in each is worse than either.
   test('offers no choice where it is offered in one language, whatever the browser asks for', async () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-DE'])
     mount(nobody, { session, languages: ['en'] })
@@ -239,7 +248,7 @@ describe('the forms’ own names', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
     expect(await title()).toContain('Auftrag')
     expect(screen.queryByText('Order')).toBeNull()
-    expect(focusedName()).toBe('Sprache')
+    expect(focusedName()).toBe('Sprache / Language')
     // The menu first, then the form it names: never a form opened under the name it had.
     expect(asked.slice(before).filter((url) => !url.includes('/records/'))).toEqual(['/v1/forms?language=de-DE', '/v1/forms/order?language=de-DE'])
   })

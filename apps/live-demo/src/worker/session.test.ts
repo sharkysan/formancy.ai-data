@@ -3,7 +3,7 @@ import { createIdentityVerifier } from '@formancy/data-server'
 import { describe, expect, test } from 'vitest'
 import { COOKIE_NAME, instanceCookie } from './cookie.js'
 import { IDLE_MINUTES, MAX_PER_CONNECTION, SERVER_MINUTES, SIGN_IN_BYTES } from './limits.js'
-import { PERSONAS } from '../personas.js'
+import { describedIn, PERSONAS } from '../personas.js'
 import { fullSaid } from './places.js'
 import { claimsFor, readSignIn, sessionIndex, signInAnswer } from './session.js'
 import { AUDIENCE, ISSUER, mintToken, TENANT_CLAIM } from '../token.js'
@@ -48,6 +48,14 @@ describe('the session', () => {
     })
     expect(sessionIndex({ free: 0, full: { freeInMinutes: 3 } })).toMatchObject({ free: 0, full: fullSaid({ freeInMinutes: 3 }) })
     expect(sessionIndex(null).personas.map(({ id }) => id)).toEqual(['clara', 'otto', 'vera', 'nora', 'jonas'])
+  })
+
+  // Who a visitor may be, and that nobody may be anybody just now, in the
+  // language the page asks in (0244); the names are the people's own.
+  test('lists them in German to whoever asks in it', () => {
+    const german = sessionIndex({ free: 0, full: { freeInMinutes: 3 } }, 'de')
+    expect(german.personas).toEqual(PERSONAS.map((persona) => ({ id: persona.id, name: persona.name, description: describedIn(persona, 'de') })))
+    expect(german.full).toBe(fullSaid({ freeInMinutes: 3 }, 'de'))
   })
 
   test('reads a sign-in naming a known persona, sent from the page', async () => {
@@ -127,6 +135,27 @@ describe('the session', () => {
         body: { code: 'unknown-persona', message: 'The demo has no such person: sign in as Clara, Otto, Vera, Nora or Jonas.' },
       })
     }
+  })
+
+  // Each refusal is shown to the visitor as it comes. The body's own words
+  // are a notation, and the same in both.
+  test('refuses in German a sign-in that asks in it', async () => {
+    const german = async (request: Request): Promise<unknown> => {
+      const read = await readSignIn(request, 'de')
+      return read.ok ? null : await read.answer.json()
+    }
+    expect(await german(signIn('{"persona":"clara"}', { origin: 'https://evil.example' }))).toEqual({
+      code: 'cross-origin-refused',
+      message: 'Ein Demo-Server startet nur von der Seite der Demo aus. Diese Anfrage kam nicht von dort, deshalb wurde nichts gestartet.',
+    })
+    expect(await german(signIn('{}'))).toEqual({
+      code: 'malformed',
+      message: `Eine Anmeldung ist ein JSON-Objekt, das eine Person nennt, {"persona": "<id>"}, mit höchstens ${String(SIGN_IN_BYTES)} Bytes.`,
+    })
+    expect(await german(signIn('{"persona":"admin"}'))).toEqual({
+      code: 'unknown-persona',
+      message: 'Diese Person gibt es in der Demo nicht: Melden Sie sich als Clara, Otto, Vera, Nora oder Jonas an.',
+    })
   })
 
   // A body read in full before the limit is checked would be held however
