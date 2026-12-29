@@ -44,7 +44,7 @@ describe('a sentence the page did not write', () => {
   // A value is somebody's, whatever it is spelled like: read again for gaps, or respelled as Swiss German is, it would be another.
   test('leaves a value as it is', () => {
     speak('de', ['de-CH'])
-    expect(tSentence(sentence('It asks what your view “{view}” asks.', { view: 'Straße {view}' }))).toBe('Sie zeigt dasselbe wie Ihre Ansicht „Straße {view}“.')
+    expect(tSentence(sentence('It asks what your view “{view}” asks.', { view: 'Straße {view}' }))).toBe('Sie zeigt dasselbe wie Ihre Ansicht «Straße {view}».')
     expect(tSentence(sentence('The file would be larger than {max} MB. Search for fewer records and try again.', { max: 16 }))).toMatch(
       /^Die Datei wäre grösser als 16 MB\./,
     )
