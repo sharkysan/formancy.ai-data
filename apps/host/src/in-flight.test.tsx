@@ -45,7 +45,7 @@ import type { Engine, Plane } from './test-plane.js'
 
 /*
  * A save the server has not answered yet, through the page. Neither renderer
- * holds the form during a submit, at 0.3.0 to 0.15.0, so in that moment a
+ * holds the form during a submit, at 0.3.0 to 0.21.0, so in that moment a
  * person goes on typing, presses Save again, or opens another record -- and on
  * `app.inject` the moment is too short to reach, so the writes here are held
  * after the server has made them (`holdingWrites`) and answered when the test
@@ -193,6 +193,34 @@ describe.each(ENGINES)('a save in flight on $engine', (engine) => {
     await said(renderer, /^Saved\.$/)
     const stored = await plane.clerk.read(engine.formId, record)
     expect(stored.ok && stored.value.answers['notes']).toBe('typed while saving')
+  })
+
+  // Enter in a box of the record is its Save (0247), which it was not: the
+  // paper swallowed it, and a person who works by the keyboard thought the
+  // record saved. In Notes, a text of several lines, it is a new line. And a
+  // second Enter while the save is out sends nothing and says so, as a
+  // second press of the button does: two saves of one draft would race.
+  test.each(RENDERERS)('in %s, Enter in a box saves the record once, and in Notes begins a line', async (renderer) => {
+    const record = await freshOrder(engine)
+    const { user, holding } = await openHeld(engine.formId)
+    await load(user, record)
+    await shows(renderer, 'Amount', '1.0000')
+
+    await answer(user, renderer, 'Notes', 'first{Enter}second')
+    await shows(renderer, 'Notes', 'first\nsecond')
+    expect(holding.held).toHaveLength(0)
+
+    await answer(user, renderer, 'Amount', '5{Enter}')
+    await writesHeld(holding, 1)
+    await said(renderer, /^Saving…$/)
+    await user.type(control(renderer, 'Amount'), '{Enter}')
+    await said(renderer, /^The previous save has not been answered yet\. This press sent nothing: press Save again once it has\.$/)
+    expect(holding.held).toHaveLength(1)
+    holding.answer()
+    await said(renderer, /^Saved\.$/)
+    await shows(renderer, 'Amount', '5.0000')
+    const stored = await plane.clerk.read(engine.formId, record)
+    expect(stored.ok && [stored.value.answers['amount'], stored.value.answers['notes']]).toEqual(['5.0000', 'first\nsecond'])
   })
 
   // New while a create is out, as a clerk presses it entering order after

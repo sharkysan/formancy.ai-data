@@ -580,6 +580,9 @@ outside the plane.
 
 **`apps/host`** speaks the runtime plane through `data-client` and nothing
 else ([0047](../decisions/0047-a-hosts-workspace-lists-opens-and-edits-records-in-linked-grids.md)).
+`src/pane.tsx` draws the paper as a `<form>`, so that Enter in a box is the
+renderer's own button, Save
+([0247](../decisions/0247-enter-in-a-records-form-is-its-save.md)).
 `src/session.ts` is one pane's session — engine, record, version, what a
 save's answer does, its stored answers written back in one write that keeps
 a narrowed lookup's choice with the answer narrowing it, and a choice the
