@@ -1,6 +1,7 @@
 import type { RuntimeRefusal, UnknownOutcome } from '../runtime.js'
 import { LIST_PAGE_SIZE } from '../runtime.js'
 import type { CsvCell } from './csv.js'
+import { otherCells } from './csv-read.js'
 import type { LinesColumn, LinesMap } from './lines.js'
 import type { FormRecord, PlanRefusal } from './plan-types.js'
 import { refuse } from './prepare.js'
@@ -79,7 +80,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const isCell = (cell: unknown): cell is CsvCell => cell === null || typeof cell === 'string'
-const cellsSaid = (count: number): string => (count === 1 ? '1 cell' : `${String(count)} cells`)
 
 /**
  * A page of a file's lines by its shape alone, or `invalid-request`: the
@@ -108,8 +108,7 @@ export function readLinesBody(body: unknown): { ok: true; body: LinesBody } | Pl
     const { line, cells } = entry
     if (typeof line !== 'number' || !Number.isSafeInteger(line) || line < 1 || !Array.isArray(cells) || !cells.every(isCell))
       return refuse('invalid-request', SHAPE)
-    if (cells.length !== headers.length)
-      return refuse('invalid-request', `Line ${String(line)} has ${cellsSaid(cells.length)} where the header has ${String(headers.length)}.`)
+    if (cells.length !== headers.length) return refuse('invalid-request', otherCells(line, cells.length, headers.length))
     if (seen.has(line)) return refuse('invalid-request', `Line ${String(line)} is sent twice: each line of a page is sent once.`)
     seen.add(line)
     lines.push({ line, cells: [...cells] })

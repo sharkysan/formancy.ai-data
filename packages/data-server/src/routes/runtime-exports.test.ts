@@ -30,6 +30,7 @@ import type { PublishedBundle } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
 import { EXPORT_DEADLINE_MS } from '../export-limits.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * `POST /v1/forms/:id/records/export` over fake ports (0079). What the
@@ -541,7 +542,7 @@ describe('the export route', () => {
       [{ field: 'name', op: 'not-null' }, 'name offers no not-null condition.'],
     ] as const) {
       const response = await exported('customer', { filter: [condition] })
-      expect({ condition, answer: answerOf(response) }).toEqual({ condition, answer: { status: 400, body: { code: 'not-filterable', message } } })
+      expect(english({ condition, answer: answerOf(response) })).toEqual({ condition, answer: { status: 400, body: { code: 'not-filterable', message } } })
       expect(response.body).not.toMatch(/98765|k1:CH/)
     }
     expect(lists).toEqual([])
@@ -556,7 +557,7 @@ describe('the export route', () => {
     table = many(60, 'x'.repeat(1_000_000))
     expect(16 * 1_000_000 < EXPORT_MAX_BYTES && 17 * 1_000_000 > EXPORT_MAX_BYTES).toBe(true)
     const response = await exported('customer')
-    expect({ status: response.statusCode, body: response.json() }).toEqual({
+    expect(english({ status: response.statusCode, body: response.json() })).toEqual({
       status: 422,
       body: { code: 'export-too-large', message: 'The file would be larger than 16 MB. Search for fewer records and try again.' },
     })
@@ -583,11 +584,11 @@ describe('the export route', () => {
     }
     table = Array.from({ length: 60 }, (_, index) => customer(index + 1, 'Unlabelled'))
     const unlabelled = await exported('customer')
-    expect({ status: unlabelled.statusCode, body: unlabelled.json() }).toEqual(timedOut)
+    expect(english({ status: unlabelled.statusCode, body: unlabelled.json() })).toEqual(timedOut)
     expect(lists).toHaveLength(1)
     table = many(60)
     const labelled = await exported('customer')
-    expect({ status: labelled.statusCode, body: labelled.json() }).toEqual(timedOut)
+    expect(english({ status: labelled.statusCode, body: labelled.json() })).toEqual(timedOut)
     expect({ lists: lists.length, resolves }).toEqual({ lists: 2, resolves: [] })
     expect(events.map(({ outcome, rows }) => ({ outcome, rows }))).toEqual([
       { outcome: 'export-timeout', rows: 50 },
@@ -693,7 +694,10 @@ describe('the export route', () => {
     table = [customer(7, 'Muster AG'), customer(8, 'Zug\uD800AG')]
     const response = await exported('customer')
     expect(response.statusCode).toBe(409)
-    expect(response.json()).toEqual({ code: 'unencodable', message: 'Name holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.' })
+    expect(english(response.json())).toEqual({
+      code: 'unencodable',
+      message: 'Name holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.',
+    })
 
     const generated = generateForm(SNAPSHOT, {
       connection: 'erp',
@@ -714,7 +718,7 @@ describe('the export route', () => {
     })
     lists = []
     const header = await exported('odd')
-    expect({ status: header.statusCode, body: header.json(), lists }).toEqual({
+    expect(english({ status: header.statusCode, body: header.json(), lists })).toEqual({
       status: 409,
       body: { code: 'unencodable', message: 'The header of column 3 holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.' },
       lists: [],
@@ -838,7 +842,7 @@ describe('the export route', () => {
     const long = await server({ lookupDeadlineMs: 60_000 })
     table = many(10)
     const response = await exported('customer', {}, 'clerk', long)
-    expect({ status: response.statusCode, body: response.json() }).toEqual({
+    expect(english({ status: response.statusCode, body: response.json() })).toEqual({
       status: 503,
       body: { code: 'export-timeout', message: 'The file could not be made within 30 seconds. Search for fewer records and try again.' },
     })

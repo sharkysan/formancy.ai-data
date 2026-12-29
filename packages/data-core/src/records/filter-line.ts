@@ -1,4 +1,7 @@
 import type { FilterInput, FilterOp, ListFilterTerm, RangeExclusive } from '../runtime.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
+import { pointed, withPoint } from './filter-line-numbers.js'
 
 /*
  * A grid's filter as a line a person types: `status = placed and amount >
@@ -35,11 +38,10 @@ export interface LineField {
 /** The line read: its terms, or why not, with the characters `at` and `length` mark. */
 export type FilterLineRead = { ok: true; filter: ListFilterTerm[] } | LineRefusal
 
-export interface LineRefusal {
+export interface LineRefusal extends Sentence {
   ok: false
   at: number
   length: number
-  message: string
 }
 
 /** A word, a quoted value or an operator, and where in the line it stands; `open`, a quote nothing closes. */
@@ -93,14 +95,42 @@ export const LINE_OPERATORS: Readonly<Record<FilterOp, readonly string[]>> = {
   'not-null': ['is not empty'],
 }
 
-const refuse = (token: { at: number; end: number }, message: string): LineRefusal => ({ ok: false, at: token.at, length: token.end - token.at, message })
-
-/** `a, b and c`. */
-const listed = (words: readonly string[], joiner: string): string =>
-  words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} ${joiner} ${words.at(-1) ?? ''}`
+const refuse = (token: { at: number; end: number }, said: string | Sentence): LineRefusal => ({
+  ok: false,
+  at: token.at,
+  length: token.end - token.at,
+  ...(typeof said === 'string' ? { message: said } : said),
+})
 
 /** What a field may be compared by, as the line writes it. */
 export const offerWords = (field: LineField): string[] => field.operators.flatMap((op) => LINE_OPERATORS[op])
+
+/** What `field` may be compared by, and that `given` is not of it. */
+function offersNo(field: LineField, given: string): Sentence {
+  const words = offerWords(field)
+  const last = words.at(-1) ?? ''
+  return words.length < 2
+    ? sentence('{field} offers {offer}, not {given}.', { field: field.label, offer: last, given })
+    : sentence('{field} offers {offers} and {last}, not {given}.', { field: field.label, offers: words.slice(0, -1).join(', '), last, given })
+}
+
+/** What may come after `name`, as the line has `field` there. */
+function comesAfter(field: LineField, name: string): Sentence {
+  const words = offerWords(field)
+  const last = words.at(-1) ?? ''
+  return words.length < 2
+    ? sentence('After {name} comes {offer}.', { name, offer: last })
+    : sentence('After {name} comes {offers} or {last}.', { name, offers: words.slice(0, -1).join(', '), last })
+}
+
+/** That a comparison on `field` stops before its value. */
+const needsValue = (field: LineField, operator: LineToken): Sentence =>
+  sentence('{field} {operator} needs a value.', { field: field.label, operator: operator.text })
+
+/** That an `or` stops before its value. */
+const needsAnother = (field: LineField): Sentence => sentence('After or comes another value of {field}.', { field: field.label })
+
+const namedTwice = (field: LineField): Sentence => sentence('{field} is named twice: keep one.', { field: field.label })
 
 /**
  * Each field's name in the line: its label lower-cased, letters of any
@@ -292,18 +322,18 @@ function step(state: LineState, token: LineToken, context: Context, rest: readon
         const said = [token, ...rest.filter((next) => next.end <= meant.end)].map((next) => next.text).join(' ')
         return refuse(
           { at: token.at, end: meant.end },
-          `No field is called ${said}: it is ${context.names.get(meant.field.field) ?? meant.field.field} in the line.`,
+          sentence('No field is called {typed}: it is {name} in the line.', { typed: said, name: context.names.get(meant.field.field) ?? meant.field.field }),
         )
       }
       const names = [...context.names.values()]
       const shown = names.length > 12 ? `${names.slice(0, 12).join(', ')}, …` : names.join(', ')
-      return refuse(token, `No field is called ${token.text}. Fields: ${shown}.`)
+      return refuse(token, sentence('No field is called {typed}. Fields: {names}.', { typed: token.text, names: shown }))
     }
     case 'operator': {
       if (word === 'is') return { want: 'is', field: state.field, name: state.name, is: token }
       const asks = token.kind === 'quoted' ? undefined : ASKS[token.value.toLowerCase()]
       if (asks !== undefined && state.field.operators.includes(asks)) return { want: 'value', field: state.field, name: state.name, operator: token }
-      return refuse(token, `${state.field.label} offers ${listed(offerWords(state.field), 'and')}, not ${token.text}.`)
+      return refuse(token, offersNo(state.field, token.text))
     }
     case 'is':
       if (word === 'not') return { ...state, want: 'is-not' }
@@ -321,7 +351,7 @@ function step(state: LineState, token: LineToken, context: Context, rest: readon
       if (word !== 'or') return refuse(token, 'Join conditions with and.')
       if (state.equals === undefined) return refuse(token, 'Only values after = are joined by or: conditions are joined by and, and every one holds.')
       if (!state.equals.field.operators.includes('any-of'))
-        return refuse(token, `${state.equals.field.label} equals one value: conditions are joined by and, and every one holds.`)
+        return refuse(token, sentence('{field} equals one value: conditions are joined by and, and every one holds.', { field: state.equals.field.label }))
       return { want: 'or-value', equals: state.equals, or: token }
   }
 }
@@ -337,7 +367,7 @@ type Asked =
 /** The condition a value completes, its operator read by what it bounds. */
 function valued(state: Extract<LineState, { want: 'value' }>, token: LineToken, context: Context): LineState | LineRefusal {
   const { field, name, operator } = state
-  if (token.kind === 'operator') return refuse(operator, `${field.label} ${operator.text} needs a value.`)
+  if (token.kind === 'operator') return refuse(operator, needsValue(field, operator))
   const value = spelled(field, operator.text === '=', token)
   if (typeof value !== 'string') return value
   const span = { at: operator.at, end: token.end }
@@ -348,7 +378,7 @@ function valued(state: Extract<LineState, { want: 'value' }>, token: LineToken, 
     }
     case 'contains':
       // The server finds no text in spaces alone, and refuses it.
-      if (value.trim() === '') return refuse(token, `${field.label} ${operator.text} needs text to find.`)
+      if (value.trim() === '') return refuse(token, sentence('{field} {operator} needs text to find.', { field: field.label, operator: operator.text }))
       return added(context, field, name, { op: 'contains', text: value }, span)
     case '>':
     case '>=':
@@ -372,13 +402,16 @@ function anotherValue(
 ): LineState | LineRefusal {
   const { equals, or } = state
   const { field, name, given } = equals
-  if (token.kind === 'operator') return refuse(or, `After or comes another value of ${field.label}.`)
+  if (token.kind === 'operator') return refuse(or, needsAnother(field))
   const follows = next?.kind === 'operator' || (next?.kind === 'word' && ['is', 'contains'].includes(next.value.toLowerCase()))
   if (follows && token.kind === 'word' && (next.kind === 'operator' || fieldNamed(token.value, context) !== undefined))
-    return refuse({ at: or.at, end: token.end }, `or joins more values of ${field.label}, as in ${name.text} = a or b: conditions are joined by and.`)
+    return refuse(
+      { at: or.at, end: token.end },
+      sentence('or joins more values of {field}, as in {name} = a or b: conditions are joined by and.', { field: field.label, name: name.text }),
+    )
   const value = spelled(field, true, token)
   if (typeof value !== 'string') return value
-  if (given.includes(value)) return refuse(token, `${field.label} names ${token.text} twice: keep one.`)
+  if (given.includes(value)) return refuse(token, sentence('{field} names {value} twice: keep one.', { field: field.label, value: token.text }))
   const values = [...given, value]
   const at = context.entries.findIndex((entry) => entry.field === field.field)
   context.entries[at] = { kind: 'term', field: field.field, term: { field: field.field, op: 'any-of', values } }
@@ -388,20 +421,20 @@ function anotherValue(
 /**
  * A value as the term carries it: a boolean's yes or no as `true` or
  * `false`, a state by its value where its label was typed, a lookup's
- * record by its token (`recordOf`), and a number typed with separators
- * refused with the number it is read as.
+ * record by its token (`recordOf`), a decimal's comma as its point, and a
+ * number typed with separators refused with the number it is read as.
  */
 function spelled(field: LineField, equality: boolean, token: LineToken): string | LineRefusal {
-  const typed = token.value
+  const typed = field.input === 'decimal' ? withPoint(token.value) : token.value
   if (field.input === 'lookup') return recordOf(field, token)
   if (field.input === 'boolean' && equality) {
     const said = typed.toLowerCase()
     if (said === 'yes' || said === 'true') return 'true'
     if (said === 'no' || said === 'false') return 'false'
-    return refuse(token, `${field.label} is yes or no.`)
+    return refuse(token, sentence('{field} is yes or no.', { field: field.label }))
   }
   if ((field.input === 'integer' || field.input === 'decimal') && /['’,]/u.test(typed))
-    return refuse(token, `Write numbers with a point and no separators: ${pointed(typed)}.`)
+    return refuse(token, sentence('Write numbers with a point and no separators: {number}.', { number: pointed(typed) }))
   if (equality && field.values !== undefined && !field.values.some((entry) => entry.value === typed))
     return field.values.find((entry) => entry.label.toLowerCase() === typed.toLowerCase())?.value ?? typed
   return typed
@@ -418,8 +451,15 @@ function recordOf(field: LineField, token: LineToken): string | LineRefusal {
   if (known.some((entry) => entry.value === token.value)) return token.value
   const named = known.filter((entry) => entry.label.toLowerCase() === token.value.toLowerCase())
   if (named.length === 1) return (named[0] as { value: string }).value
-  const which = named.length === 0 ? `No record of ${field.label} shown here is called` : `Two records of ${field.label} shown here are called`
-  return refuse(token, `${which} ${token.value}: pick one in its column's filter.`)
+  return refuse(
+    token,
+    sentence(
+      named.length === 0
+        ? "No record of {field} shown here is called {name}: pick one in its column's filter."
+        : "Two records of {field} shown here are called {name}: pick one in its column's filter.",
+      { field: field.label, name: token.value },
+    ),
+  )
 }
 
 /**
@@ -438,20 +478,10 @@ export function shownValue(field: LineField, value: string): string {
   return alone ? label : value
 }
 
-/** `1'000,50` as the number it is read as: apostrophes dropped, the last point or comma the decimal point. */
-function pointed(typed: string): string {
-  const bare = typed.replace(/['’]/gu, '')
-  if (bare.includes('.') && bare.includes(',')) {
-    const point = Math.max(bare.lastIndexOf('.'), bare.lastIndexOf(','))
-    return `${bare.slice(0, point).replace(/[.,]/gu, '')}.${bare.slice(point + 1)}`
-  }
-  return (bare.match(/,/gu) ?? []).length === 1 ? bare.replace(',', '.') : bare.replace(/,/gu, '')
-}
-
 /** A condition read, kept beside the others: a field once, a range's two bounds from two conditions. */
 function added(context: Context, field: LineField, name: LineToken, asked: Asked, span: { at: number; end: number }): LineState | LineRefusal {
   const ask: FilterOp = asked.op === 'lower' || asked.op === 'upper' ? 'range' : asked.op
-  if (!field.operators.includes(ask)) return refuse(span, `${field.label} offers ${listed(offerWords(field), 'and')}, not ${LINE_OPERATORS[ask][0] ?? ask}.`)
+  if (!field.operators.includes(ask)) return refuse(span, offersNo(field, LINE_OPERATORS[ask][0] ?? ask))
   const existing = context.entries.find((entry) => entry.field === field.field)
   if (asked.op === 'lower' || asked.op === 'upper') {
     if (existing === undefined)
@@ -462,11 +492,15 @@ function added(context: Context, field: LineField, name: LineToken, asked: Asked
         upper: asked.op === 'upper' ? asked.bound : null,
       })
     else if (existing.kind === 'range' && existing[asked.op] === null) existing[asked.op] = asked.bound
-    else if (existing.kind === 'range') return refuse(name, `${field.label} has two ${asked.op} bounds: keep one.`)
-    else return refuse(name, `${field.label} is named twice: keep one.`)
+    else if (existing.kind === 'range')
+      return refuse(
+        name,
+        sentence(asked.op === 'lower' ? '{field} has two lower bounds: keep one.' : '{field} has two upper bounds: keep one.', { field: field.label }),
+      )
+    else return refuse(name, namedTwice(field))
     return { want: 'and' }
   }
-  if (existing !== undefined) return refuse(name, `${field.label} is named twice: keep one.`)
+  if (existing !== undefined) return refuse(name, namedTwice(field))
   context.entries.push({ kind: 'term', field: field.field, term: { field: field.field, ...asked } })
   return { want: 'and' }
 }
@@ -477,15 +511,15 @@ function unfinished(state: LineState): LineRefusal | null {
     case 'name':
       return state.after === null ? null : refuse(state.after, 'A condition comes after and.')
     case 'operator':
-      return refuse(state.name, `After ${state.name.text} comes ${listed(offerWords(state.field), 'or')}.`)
+      return refuse(state.name, comesAfter(state.field, state.name.text))
     case 'is':
       return refuse(state.is, 'After is comes empty or not empty.')
     case 'is-not':
       return refuse(state.is, 'After is not comes empty.')
     case 'value':
-      return refuse(state.operator, `${state.field.label} ${state.operator.text} needs a value.`)
+      return refuse(state.operator, needsValue(state.field, state.operator))
     case 'or-value':
-      return refuse(state.or, `After or comes another value of ${state.equals.field.label}.`)
+      return refuse(state.or, needsAnother(state.equals.field))
     case 'and':
       return null
   }

@@ -5,6 +5,7 @@ import type { FormBindings, ValidityBinding } from '../generate/types.js'
 import type { ColumnMeta, MetadataSnapshot } from '../metadata.js'
 import { authorizeOperation, checkSubmittedFields } from '../policy/evaluate.js'
 import type { FormPolicy, PolicyContext } from '../policy/types.js'
+import { sentence } from '../sentence.js'
 import { driftRefusal } from './drift.js'
 import { decodeAnswers, inCatalogValues, invalid, pinnedValues, readAnswers, readBack, versionFits } from './plan.js'
 import { holding, supersedeHeld } from './narrowing.js'
@@ -182,7 +183,10 @@ function openAsRead(asRead: FormRecord | undefined, recordToken: string, fromFie
     return refuse('record-not-read', 'A change from a date is planned with the version as read: where it starts, and whether it is open.')
   if (asRead.record !== recordToken) return refuse('record-not-read', 'The version as read is not the one this change addresses.')
   if (!Object.hasOwn(asRead.answers, fromField) || !Object.hasOwn(asRead.answers, toField)) {
-    return refuse('field-denied', `A change from a date needs ${fromField} and ${toField} read, and this actor may not read both.`)
+    return refuse(
+      'field-denied',
+      sentence('A change from a date needs {from} and {to} read, and this actor may not read both.', { from: fromField, to: toField }),
+    )
   }
   return { ok: true, asRead }
 }
@@ -216,7 +220,9 @@ function withoutChainEchoes(
     if (!echoed)
       return refuse(
         'over-posting',
-        `${field} is the server's in a change from a date: the next version's ${column === validity.to ? 'end is open' : 'chain is the one it follows'}.`,
+        column === validity.to
+          ? sentence("{field} is the server's in a change from a date: the next version's end is open.", { field })
+          : sentence("{field} is the server's in a change from a date: the next version's chain is the one it follows.", { field }),
       )
     kept.delete(field)
   }

@@ -669,7 +669,10 @@ get*](../../README.md#what-you-get) is the short version, and
   ([0186](../decisions/0186-the-studio-grants-who-may-create-records-from-a-file-a-box-for-each-role-given-create.md)).
 - **The host page speaks English or German**, the language a person chose
   or their browser's
-  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)),
+  what the server refuses them included. A host of your own says it in any
+  language by one function it gives the client
+  ([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
 - **A form is published once and read in several languages.** A version
   holds the form's words in as many as its administrator gives -- its title
   and group, its labels, help text and options, its sections, states, views

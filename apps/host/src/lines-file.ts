@@ -4,7 +4,7 @@ import { creatableOf } from './lines-flow.js'
 import type { LinesRun, LinesSource } from './lines-flow.js'
 import { NOT_CREATED_HEADER } from './lines-mapping.js'
 import { refusalSaid } from './lines-said.js'
-import { t } from './say.js'
+import { t, tSentence } from './say.js'
 
 /*
  * The file of a CSV file's lines a run did not create (0185), for Download
@@ -77,7 +77,7 @@ export function notCreatedFile(
   const kept = file.headers.flatMap((header, index) => (header === NOT_CREATED_HEADER ? [] : [index]))
   const headers = [...kept.map((index) => file.headers[index] as string), NOT_CREATED_HEADER]
   const header = csvHeader(headers)
-  if (!header.ok) return { ok: false, message: header.message }
+  if (!header.ok) return { ok: false, message: tSentence(header) }
   const parts = [header.text]
   const left: number[] = []
   for (const line of file.lines) {
@@ -88,7 +88,7 @@ export function notCreatedFile(
       continue
     }
     const record = csvRecord(headers, [...kept.map((index): CsvCell => line.cells[index] ?? null), reason])
-    if (!record.ok) return { ok: false, message: record.message }
+    if (!record.ok) return { ok: false, message: tSentence(record) }
     parts.push(record.text)
   }
   return { ok: true, file: new Blob(parts, { type: 'text/csv;charset=utf-8' }), name: notCreatedName(file.name), left }

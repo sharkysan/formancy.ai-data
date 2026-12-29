@@ -1,5 +1,7 @@
 import { lineNames, lineTokens, offerWords, readLine, written } from './filter-line.js'
 import type { LineField, LineState } from './filter-line.js'
+import { sentence } from '../sentence.js'
+import type { Said, Sentence } from '../sentence.js'
 
 /*
  * What the filter line offers at the caret: what may come next where the
@@ -9,12 +11,25 @@ import type { LineField, LineState } from './filter-line.js'
  * them; free text is never guessed at.
  */
 
-/** One thing that may be typed next: what is inserted, what the list shows, and what it means. */
+/**
+ * One thing that may be typed next: what is inserted, what the list shows,
+ * and what it means. `said` is what a hint in the line's own words is made
+ * of (0243), its gaps or none; absent where the hint is a field's label or
+ * a value, which are nobody's to translate.
+ */
 export interface LineOption {
   insert: string
   label: string
   hint: string
+  said?: Said
 }
+
+/** A hint in the line's own words. */
+const hinted = ({ message, said }: Sentence): Pick<LineOption, 'hint' | 'said'> => ({ hint: message, said: said ?? { text: message, values: {} } })
+
+/** What no value and a value say, wherever they are offered. */
+const NO_VALUE = sentence('has no value')
+const A_VALUE = sentence('has a value')
 
 /** What may be typed at the caret, and the characters from `from` to `to` that picking one replaces. */
 export interface LineCompletion {
@@ -24,21 +39,21 @@ export interface LineCompletion {
 }
 
 /** What each comparison says, of a day and of anything else. */
-const SAYS: Readonly<Record<string, readonly [string, string]>> = {
-  '=': ['is', 'is'],
-  '>': ['is after', 'is over'],
-  '>=': ['is on or after', 'is at least'],
-  '<': ['is before', 'is under'],
-  '<=': ['is on or before', 'is at most'],
-  contains: ['contains', 'contains'],
-  'is empty': ['has no value', 'has no value'],
-  'is not empty': ['has a value', 'has a value'],
+const SAYS: Readonly<Record<string, readonly [Sentence, Sentence]>> = {
+  '=': [sentence('is'), sentence('is')],
+  '>': [sentence('is after'), sentence('is over')],
+  '>=': [sentence('is on or after'), sentence('is at least')],
+  '<': [sentence('is before'), sentence('is under')],
+  '<=': [sentence('is on or before'), sentence('is at most')],
+  contains: [sentence('contains'), sentence('contains')],
+  'is empty': [NO_VALUE, NO_VALUE],
+  'is not empty': [A_VALUE, A_VALUE],
 }
 
-const AND: LineOption = { insert: 'and ', label: 'and', hint: 'and another condition that holds too' }
+const AND: LineOption = { insert: 'and ', label: 'and', ...hinted(sentence('and another condition that holds too')) }
 
 /** After a value of `=`: one more of the same field (0206). */
-const or = (field: LineField): LineOption => ({ insert: 'or ', label: 'or', hint: `or another value of ${field.label}` })
+const or = (field: LineField): LineOption => ({ insert: 'or ', label: 'or', ...hinted(sentence('or another value of {field}', { field: field.label })) })
 
 /**
  * A lookup's records (0135), by the labels the page shows: inserted by the
@@ -68,16 +83,16 @@ function offered(state: LineState, fields: readonly LineField[]): LineOption[] {
     }
     case 'operator':
       return offerWords(state.field).map((word) => {
-        const says = SAYS[word]
-        return { insert: `${word} `, label: word, hint: (state.field.input === 'date' ? says?.[0] : says?.[1]) ?? word }
+        const [ofDay, ofValue] = SAYS[word] as readonly [Sentence, Sentence]
+        return { insert: `${word} `, label: word, ...hinted(state.field.input === 'date' ? ofDay : ofValue) }
       })
     case 'is':
       return [
-        ...(state.field.operators.includes('null') ? [{ insert: 'empty ', label: 'empty', hint: 'has no value' }] : []),
-        ...(state.field.operators.includes('not-null') ? [{ insert: 'not empty ', label: 'not empty', hint: 'has a value' }] : []),
+        ...(state.field.operators.includes('null') ? [{ insert: 'empty ', label: 'empty', ...hinted(NO_VALUE) }] : []),
+        ...(state.field.operators.includes('not-null') ? [{ insert: 'not empty ', label: 'not empty', ...hinted(A_VALUE) }] : []),
       ]
     case 'is-not':
-      return state.field.operators.includes('not-null') ? [{ insert: 'empty ', label: 'empty', hint: 'has a value' }] : []
+      return state.field.operators.includes('not-null') ? [{ insert: 'empty ', label: 'empty', ...hinted(A_VALUE) }] : []
     case 'value':
       return state.operator.text === '=' ? known(state.field, []) : []
     case 'or-value':
@@ -91,8 +106,8 @@ function offered(state: LineState, fields: readonly LineField[]): LineOption[] {
 function known(field: LineField, given: readonly string[]): LineOption[] {
   if (field.input === 'boolean')
     return [
-      { insert: 'yes ', label: 'yes', hint: 'true' },
-      { insert: 'no ', label: 'no', hint: 'false' },
+      { insert: 'yes ', label: 'yes', ...hinted(sentence('true')) },
+      { insert: 'no ', label: 'no', ...hinted(sentence('false')) },
     ]
   const values = field.values ?? []
   if (field.input === 'lookup') return records(values, given)

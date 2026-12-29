@@ -3,7 +3,10 @@ import { decodeKeyToken } from '../lookup/token.js'
 import { isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta } from '../metadata.js'
 import type { FilterCondition, FilterOffer, FilterOp } from '../runtime.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { lookupAnswer } from './answers.js'
+import { notOfferedOn } from './filter.js'
 import type { RecordFilter, ValueMatch } from './types.js'
 
 /*
@@ -40,8 +43,8 @@ export function lookupFilterOffer(binding: Pick<LookupBinding, 'columns' | 'null
  * Whether each value fits its column is `lookupFilter`'s, which has the
  * columns; a view's fit has the bindings alone (`viewFit`).
  */
-export function lookupConditionProblem(binding: Pick<LookupBinding, 'columns' | 'nullable'>, condition: FilterCondition, label: string): string | null {
-  if (!lookupFilterOffer(binding).operators.includes(condition.op)) return `${label} offers no ${condition.op} condition.`
+export function lookupConditionProblem(binding: Pick<LookupBinding, 'columns' | 'nullable'>, condition: FilterCondition, label: string): Sentence | null {
+  if (!lookupFilterOffer(binding).operators.includes(condition.op)) return notOfferedOn(label, condition.op)
   const tokens = condition.op === 'equals' ? [condition.value] : condition.op === 'any-of' ? condition.values : []
   const fits = (token: string): boolean => {
     const decoded = decodeKeyToken(token)
@@ -50,7 +53,7 @@ export function lookupConditionProblem(binding: Pick<LookupBinding, 'columns' | 
   return tokens.every(fits) ? null : unheldRecord(label)
 }
 
-const unheldRecord = (label: string): string => `A record given for ${label} is not one it can refer to.`
+const unheldRecord = (field: string): Sentence => sentence('A record given for {field} is not one it can refer to.', { field })
 
 /**
  * `condition` on the lookup `binding`, planned for an adapter -- or why
@@ -63,9 +66,9 @@ export function lookupFilter(
   columns: readonly ColumnMeta[],
   condition: FilterCondition,
   label: string,
-): { ok: true; filters: RecordFilter[] } | { ok: false; message: string } {
+): { ok: true; filters: RecordFilter[] } | ({ ok: false } & Sentence) {
   const problem = lookupConditionProblem(binding, condition, label)
-  if (problem !== null) return { ok: false, message: problem }
+  if (problem !== null) return { ok: false, ...problem }
   // lookupFilterOffer offers null and not-null on a key of one column alone.
   if (condition.op === 'null' || condition.op === 'not-null') return { ok: true, filters: [{ op: condition.op, column: binding.columns[0] as string }] }
   // lookupFilterOffer offers equals and any-of besides those, and nothing else.
@@ -73,7 +76,7 @@ export function lookupFilter(
   const records: ValueMatch[][] = []
   for (const token of asked.op === 'equals' ? [asked.value] : asked.values) {
     const record = recordMatch(binding, columns, token)
-    if (record === null) return { ok: false, message: unheldRecord(label) }
+    if (record === null) return { ok: false, ...unheldRecord(label) }
     records.push(record)
   }
   // One record is its key's comparisons; one of several holds each key together, never its columns apart.

@@ -1,8 +1,10 @@
 import type { NormalizedType, TextLengthUnit } from '../metadata.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 
 type TextType = Extract<NormalizedType, { kind: 'text' }>
 
-export type TextOutcome = { ok: true; value: string } | { ok: false; code: string; message: string }
+export type TextOutcome = { ok: true; value: string } | ({ ok: false; code: string } & Sentence)
 
 /**
  * A value's length as a column of this unit counts it (0026).
@@ -34,19 +36,18 @@ export function textLength(value: string, unit: TextLengthUnit): number {
 }
 
 /** What a person is told when a value is longer than its column holds, in the column's own unit. */
-function tooLong(maxLength: number, unit: TextLengthUnit): string {
-  const n = String(maxLength)
+function tooLong(n: number, unit: TextLengthUnit): Sentence {
   switch (unit) {
     case 'code-points':
-      return `At most ${n} characters.`
+      return sentence('At most {n} characters.', { n })
     case 'utf16-code-units':
-      return `At most ${n} characters, counting an emoji as two.`
+      return sentence('At most {n} characters, counting an emoji as two.', { n })
     case 'utf8-bytes':
-      return `At most ${n} bytes of UTF-8: a letter such as é takes two, and an emoji four.`
+      return sentence('At most {n} bytes of UTF-8: a letter such as é takes two, and an emoji four.', { n })
     case 'code-page-bytes':
       // A lower bound: characters are counted. What is longer in the encoding's
       // bytes, or holds a character it lacks, is refused when it is saved.
-      return `At most ${n} characters.`
+      return sentence('At most {n} characters.', { n })
   }
 }
 
@@ -97,7 +98,7 @@ export function parseText(type: TextType, given: string): TextOutcome {
     return { ok: false, code: 'invalid-character', message: 'Text cannot contain an unpaired UTF-16 surrogate, which UTF-8 cannot carry.' }
   }
   if (type.maxLength !== null && textLength(value, type.lengthUnit) > type.maxLength) {
-    return { ok: false, code: 'too-long', message: tooLong(type.maxLength, type.lengthUnit) }
+    return { ok: false, code: 'too-long', ...tooLong(type.maxLength, type.lengthUnit) }
   }
   return { ok: true, value }
 }

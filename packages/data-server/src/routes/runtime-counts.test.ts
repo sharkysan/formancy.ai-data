@@ -25,6 +25,7 @@ import type { RuntimeAuditEvent } from '../audit.js'
 import type { PublishedBundle } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * `POST /v1/forms/:id/records/count` over fake ports (0236). What a count
@@ -298,7 +299,7 @@ describe('a count nobody waits for, and one that takes too long', () => {
     try {
       const response = await quick.inject({ method: 'POST', url: '/v1/forms/note/records/count', headers: { authorization: 'Bearer clerk' }, payload: {} })
       expect(response.statusCode).toBe(503)
-      expect(response.json()).toEqual({ code: 'count-timeout', message: expect.stringMatching(/\(20 ms\).*will take as long again/) })
+      expect(english(response.json())).toEqual({ code: 'count-timeout', message: expect.stringMatching(/\(20 ms\).*will take as long again/) })
       expect((signals[0]?.reason as Error).name).toBe('TimeoutError')
       expect(events).toEqual([expect.objectContaining({ operation: 'count', status: 503, outcome: 'count-timeout' })])
     } finally {

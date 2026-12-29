@@ -1,3 +1,5 @@
+import { sentence } from '@formancy/data-core'
+import type { Sentence } from '@formancy/data-core'
 import type { FastifyBaseLogger } from 'fastify'
 import { validateBundle } from './bundle.js'
 import type { PublishedBundle } from './bundle.js'
@@ -9,8 +11,10 @@ export const FORM_ID = CONFIGURATION_ID
 
 export type Published =
   | { ok: true; version: number; bundle: PublishedBundle }
-  | { ok: false; status: 404; code: 'unknown-form' | 'unknown-version'; message: string }
-  | { ok: false; status: 500; code: 'corrupt-bundle'; message: string }
+  | ({ ok: false; status: 404; code: 'unknown-form' | 'unknown-version' } & Sentence)
+  | ({ ok: false; status: 500; code: 'corrupt-bundle' } & Sentence)
+
+const unknownForm = (id: string) => ({ ok: false, status: 404, code: 'unknown-form', ...sentence('No form is called {id}.', { id }) }) as const
 
 /**
  * The newest published version of a form, validated again on the way out of
@@ -21,10 +25,9 @@ export type Published =
  * version is not served.
  */
 export async function loadPublished(store: ConfigurationStore, id: string, log: FastifyBaseLogger): Promise<Published> {
-  const unknown = { ok: false, status: 404, code: 'unknown-form', message: `No form is called ${id}.` } as const
-  if (!FORM_ID.test(id)) return unknown
+  if (!FORM_ID.test(id)) return unknownForm(id)
   const version = await store.latest(id)
-  if (version === null) return unknown
+  if (version === null) return unknownForm(id)
   return checked(store, id, version, log)
 }
 
@@ -34,17 +37,17 @@ export async function loadPublished(store: ConfigurationStore, id: string, log: 
  * here, so an older version edited by hand is never served or restored.
  */
 export async function loadVersion(store: ConfigurationStore, id: string, version: number, log: FastifyBaseLogger): Promise<Published> {
-  if (!FORM_ID.test(id) || (await store.latest(id)) === null) return { ok: false, status: 404, code: 'unknown-form', message: `No form is called ${id}.` }
+  if (!FORM_ID.test(id) || (await store.latest(id)) === null) return unknownForm(id)
   return checked(store, id, version, log)
 }
 
 async function checked(store: ConfigurationStore, id: string, version: number, log: FastifyBaseLogger): Promise<Published> {
   const document = await store.read(id, version)
-  if (document === undefined) return { ok: false, status: 404, code: 'unknown-version', message: `${id} has no version ${String(version)}.` }
+  if (document === undefined) return { ok: false, status: 404, code: 'unknown-version', ...sentence('{id} has no version {version}.', { id, version }) }
   const validation = validateBundle(document)
   if (!validation.ok) {
     log.error({ form: id, version, problems: validation.problems }, 'a published bundle failed validation')
-    return { ok: false, status: 500, code: 'corrupt-bundle', message: `Version ${String(version)} of ${id} no longer validates and is not served.` }
+    return { ok: false, status: 500, code: 'corrupt-bundle', ...sentence('Version {version} of {id} no longer validates and is not served.', { version, id }) }
   }
   return { ok: true, version, bundle: validation.bundle }
 }

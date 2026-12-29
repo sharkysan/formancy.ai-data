@@ -3,6 +3,7 @@ import type { PageErrorCode, SearchErrorCode } from '../lookup/search.js'
 import { askedLanguage } from '../presentation/language.js'
 import { COUNT_BOUND, LIST_PAGE_SIZE } from '../runtime.js'
 import type { ListSortTerm, RecordCountQuery, RecordExportQuery, RecordListQuery } from '../runtime.js'
+import type { Sentence } from '../sentence.js'
 import { readFilter } from './filter.js'
 
 /*
@@ -25,11 +26,11 @@ import { readFilter } from './filter.js'
 /** A body's refusals: a search's, a page's, and `not-filterable` for what a filter's `contains` could not find (`readFilter`). */
 export type ListQueryErrorCode = SearchErrorCode | PageErrorCode | 'not-filterable'
 
-export type ListQueryRefusal = { ok: false; code: ListQueryErrorCode; message: string }
+export type ListQueryRefusal = { ok: false; code: ListQueryErrorCode } & Sentence
 
 export type ListQueryCheck = { ok: true; query: RecordListQuery } | ListQueryRefusal
 
-export type ExportQueryRefusal = { ok: false; code: SearchErrorCode | 'not-filterable'; message: string }
+export type ExportQueryRefusal = { ok: false; code: SearchErrorCode | 'not-filterable' } & Sentence
 
 /** An export's own refusal beside those it shares with a count: `invalid-request` for a language that is no tag (0242), in the words every route refuses one in. */
 export type ExportQueryCheck = { ok: true; query: RecordExportQuery } | ExportQueryRefusal | { ok: false; code: 'invalid-request'; message: string }

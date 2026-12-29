@@ -43,9 +43,13 @@ The page speaks English or German: your browser's language where it has it,
 and English otherwise, until you choose one, beside your name over Sign out or
 at the head of the sign-in card. The choice is kept in this browser. Another language draws
 the page anew: you stay on your form, the open record is closed, and what you
-typed and did not save is asked about first. What the server refuses is said in
-English
+typed and did not save is asked about first
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+What you are refused is said in the same language, and calls a field by its key.
+A reason your deployment words in the database, and what only an administrator can
+put right, come as they are written; so does whatever a server of an earlier release
+says of a field or a number, in English
+([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
 What a form is called is its administrator's: its title, labels, options, views
 and states are in your language where the version published holds them in it, each
 as published where it does not, and Download CSV heads its file the same way. What
@@ -307,7 +311,8 @@ As you type, a list under the
 line offers what may come next: the fields with their labels, a field's
 operators, a state's or a list's values, yes or no. Enter applies the line,
 and a line the page cannot read keeps what you typed, marks what it is
-about and says why -- `1'000` is written `1000`; an edit you leave
+about and says why -- `1'000` is written `1000`, and `1000,50` is taken as
+`1000.50`, but not `1,234`, which may be either number; an edit you leave
 unapplied is dropped when the filter changes elsewhere. Esc twice gives the
 keyboard back to the grid. The line alone filters by a column you have
 hidden or by what a lookup shows

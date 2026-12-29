@@ -1,3 +1,5 @@
+import type { Sentence } from '../sentence.js'
+
 /**
  * Who is asking, as the host established it after verifying their identity.
  *
@@ -218,11 +220,10 @@ export type RowFilter = ReadonlyArray<{ column: string; value: string }>
 export type PolicyRefusalCode =
   'invalid-context' | 'invalid-policy' | 'operation-denied' | 'missing-attribute' | 'over-posting' | 'field-denied' | 'unknown-lookup' | 'transition-denied'
 
-export interface PolicyRefusal {
+/** A refusal of the policy's, in a sentence for the person, a log or an administrator. It names keys, columns and attributes, never their values. */
+export interface PolicyRefusal extends Sentence {
   ok: false
   code: PolicyRefusalCode
-  /** A sentence for a log or an administrator. It names keys, columns and attributes, never their values. */
-  message: string
 }
 
 export type PolicyDecision = { ok: true } | PolicyRefusal

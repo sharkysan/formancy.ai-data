@@ -1,4 +1,15 @@
-import { authorizeOperation, formMenu, intendedRecord, NEVER_STOPPED, offeredFor, planSave, planSaveList, recordPage } from '@formancy/data-core'
+import {
+  authorizeOperation,
+  formMenu,
+  intendedRecord,
+  NEVER_STOPPED,
+  notOffered,
+  offeredFor,
+  planSave,
+  planSaveList,
+  recordPage,
+  sentenceOf,
+} from '@formancy/data-core'
 import type {
   DescribedTable,
   FieldError,
@@ -149,11 +160,10 @@ function policyRefusal(parent: PublishedBundle, body: SaveBody, children: readon
   ]
   for (const { part, bundle, operation, save } of asked) {
     if (!offeredFor(bundle.bindings, operation, save === null ? null : { save })) {
-      const message = save === null ? `This form does not offer ${operation}.` : `This form does not offer ${operation} in a save of ${save}.`
-      return at(planRefusal('operation-unavailable', message), part)
+      return at(planRefusal({ code: 'operation-unavailable', ...notOffered(operation, save === null ? null : { save }) }), part)
     }
     const decided = authorizeOperation(bundle.policy, actor, operation)
-    if (!decided.ok) return at(planRefusal(decided.code, decided.message), part)
+    if (!decided.ok) return at(planRefusal(decided), part)
   }
   return undefined
 }
@@ -314,7 +324,7 @@ async function saved(
   if (denied !== undefined) return denied
   // A new record a together child requires rows of, from a person who could not make that save, as the menu offers its create: nothing read, and no child named, which they may not read (0045).
   if ('create' in body.record && !createOffered(request.params.id, parent, served)) {
-    return at(planRefusal('operation-unavailable', CREATED_WITH_ROWS), { record: true })
+    return at(planRefusal({ code: 'operation-unavailable', message: CREATED_WITH_ROWS }), { record: true })
   }
 
   const record = await recordInput(steps, parent, open, actor, body, served)
@@ -348,7 +358,7 @@ export function registerSaveRoute(app: FastifyInstance, steps: SaveRouteSteps): 
   app.post<{ Params: { id: string } }>('/v1/forms/:id/records/save', async (request, reply) => {
     const shaped = saveBodyOf(request.body)
     if (request.auditTrail !== undefined) request.auditTrail.rows = shaped.ok ? shaped.changes : 0
-    if (!shaped.ok) return reply.code(400).send({ code: shaped.code, message: shaped.message })
+    if (!shaped.ok) return reply.code(400).send({ code: shaped.code, ...sentenceOf(shaped) })
     const { body } = shaped
     if ('update' in body.record && request.auditTrail !== undefined) request.auditTrail.record = body.record.update.record
     const id = writeId(request)

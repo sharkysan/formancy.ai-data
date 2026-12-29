@@ -22,6 +22,7 @@ import type { AuditSink, RuntimeAuditEvent } from '../audit.js'
 import type { PublishedBundle } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * A state field's moves on the runtime plane (0112), over fake ports: a
@@ -283,7 +284,7 @@ describe('a state field’s moves on the runtime plane (0112)', () => {
       status = from ?? ''
       const refused = await update(who ?? '', { status: to })
       expect(refused.statusCode, `${String(who)}: ${String(from)} to ${String(to)}`).toBe(403)
-      expect(refused.json()).toEqual({
+      expect(english(refused.json())).toEqual({
         code: 'transition-denied',
         message: 'status may not move from where it is to where this update puts it, for your roles.',
       })
@@ -344,7 +345,7 @@ describe('a state field’s moves on the runtime plane (0112)', () => {
   test('a create starts where a move from nothing puts it, or where the schema does', async () => {
     const refused = await create({ note: 'new', status: 'closed' })
     expect(refused.statusCode).toBe(403)
-    expect(refused.json()).toEqual({ code: 'transition-denied', message: 'status may not start where this create puts it, for your roles.' })
+    expect(english(refused.json())).toEqual({ code: 'transition-denied', message: 'status may not start where this create puts it, for your roles.' })
     expect(calls.inserts).toEqual([])
     expect((await create({ note: 'new', status: 'open' })).statusCode).toBe(201)
     expect((await create({ note: 'new' })).statusCode).toBe(201)

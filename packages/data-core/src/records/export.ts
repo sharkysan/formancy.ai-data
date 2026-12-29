@@ -3,6 +3,7 @@ import type { ApiValue } from '../codecs/codec.js'
 import type { FieldBinding, FormBindings } from '../generate/types.js'
 import { displayText, isDisplayType } from '../lookup/display.js'
 import type { NormalizedType } from '../metadata.js'
+import { sentence } from '../sentence.js'
 import { canonicalValue } from './answers.js'
 import { csvHeader, csvRecord } from './csv.js'
 import { fieldHeading } from './heading.js'
@@ -121,7 +122,11 @@ export function exportRecord(columns: ExportColumns, record: FormRecord, labels:
   for (const field of columns.fields) {
     const written = cellsOf(field, record.answers, labels)
     if (written === null)
-      return { ok: false, code: 'unencodable', message: `${field.header} names a row whose key is too long for a token, so a file cannot say which.` }
+      return {
+        ok: false,
+        code: 'unencodable',
+        ...sentence('{header} names a row whose key is too long for a token, so a file cannot say which.', { header: field.header }),
+      }
     cells.push(...written)
   }
   return csvRecord(columns.headers, cells)

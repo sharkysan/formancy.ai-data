@@ -5,7 +5,7 @@ import type { DataClient, FormMenu } from '@formancy/data-client'
 import type { DemoSession } from './demo.js'
 import { locale } from './language.js'
 import { PersonaSignIn } from './persona-sign-in.js'
-import { t } from './say.js'
+import { t, tSentence } from './say.js'
 
 /** Signed in: the client that speaks for the person, and the forms the server says they may read. */
 export interface SignedIn {
@@ -82,7 +82,7 @@ function TokenSignIn({ fetch, onSigningIn, onSignedIn, focus, base, language }: 
     setRefusal(null)
     onSigningIn()
     const held = token.trim()
-    const client = createDataClient({ token: () => held, fetch, base, language: locale })
+    const client = createDataClient({ token: () => held, fetch, base, language: locale, say: tSentence })
     const menu = await client.forms()
     if (menu.ok) setToken('')
     const refused = menu.ok ? await onSignedIn({ client, menu: menu.value }) : menu.message

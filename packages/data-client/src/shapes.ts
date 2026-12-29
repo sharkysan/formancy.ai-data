@@ -15,6 +15,7 @@ import type {
   RecordDeleted,
   RecordList,
 } from '@formancy/data-core'
+import type { Said } from '@formancy/data-core'
 import type { Refusal } from './client.js'
 
 /*
@@ -38,7 +39,7 @@ export function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string'
 }
 
-function isFieldError(value: unknown): value is FieldError {
+export function isFieldError(value: unknown): value is FieldError {
   return isRecord(value) && typeof value['field'] === 'string' && typeof value['code'] === 'string' && typeof value['message'] === 'string'
 }
 
@@ -399,10 +400,12 @@ export function isResolved(body: unknown): body is { rows: LookupRow[] } {
 }
 
 /** A non-2xx answer: the server's refusal when it carries a sentence, otherwise not the server's to have said. */
-export function refusalOf(status: number, body: unknown): Refusal {
+export function refusalOf(status: number, body: unknown): Refusal & { said?: Said } {
   if (!isRecord(body) || typeof body['message'] !== 'string') return { ok: false, status, code: 'unexpected', message: UNEXPECTED }
   const code = typeof body['code'] === 'string' ? body['code'] : `http-${String(status)}`
-  const refusal: Refusal = { ok: false, status, code, message: body['message'] }
+  const refusal: Refusal & { said?: Said } = { ok: false, status, code, message: body['message'] }
+  // Read as what it is where the sentence is put into words, and nowhere before (words.ts).
+  if (body['said'] !== undefined) refusal.said = body['said'] as Said
   if (Array.isArray(body['fieldErrors'])) refusal.fieldErrors = body['fieldErrors'].filter(isFieldError)
   return refusal
 }

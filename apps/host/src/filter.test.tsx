@@ -295,7 +295,7 @@ describe.each(ENGINES)("a grid's filter on $engine", (engine) => {
 
     plane.sent.length = 0
     const amount = within(await openFilter(user, 'Records', 'Amount'))
-    await user.type(amount.getByLabelText('From'), '1000,50{Enter}')
+    await user.type(amount.getByLabelText('From'), "1'000,50{Enter}")
     expect(amount.getByRole('status').textContent).toBe('Write numbers with a point and no separators: 1000.50.')
     expect(await floor('a panel refused')).toEqual(CLEAN('a panel refused'))
     await user.keyboard('{Escape}')

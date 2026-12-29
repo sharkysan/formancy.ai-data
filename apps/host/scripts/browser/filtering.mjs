@@ -115,12 +115,12 @@ export function filterJourney(plane, { check }) {
       'A filter panel refused (Records)',
       async (page) => {
         const from = panel(page, 'Amount').getByRole('textbox', { name: 'From' })
-        await from.fill('1000,50')
+        await from.fill("1'000,50")
         await from.press('Enter')
         const said = panel(page, 'Amount').getByRole('status')
         await until(async () => (await said.textContent()) === 'Write numbers with a point and no separators: 1000.50.', 'the panel never said why it refused')
         check('a panel refused: the keyboard is on the box it is about', await focusedOn(page, from))
-        check('a panel refused: what was typed is kept', same(await from.inputValue(), '1000,50'))
+        check('a panel refused: what was typed is kept', same(await from.inputValue(), "1'000,50"))
       },
     ],
     [

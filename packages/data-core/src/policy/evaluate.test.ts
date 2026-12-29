@@ -12,6 +12,7 @@ import {
 } from './evaluate.js'
 import type { FormPolicy, PolicyContext } from './types.js'
 import { validatePolicy } from './validate.js'
+import { english } from '../test-english.js'
 
 /*
  * Bindings shaped like what generateForm produces for the fixture's
@@ -360,6 +361,19 @@ describe('checkSubmittedFields', () => {
     })
   })
 
+  // A page open while a form is published again sends one field too many,
+  // and says so in its person's language (0243). Several are one message no
+  // one text makes, which must not carry the first one's as if it did.
+  test('says what one refused field’s sentence is made of, and of several nothing', () => {
+    expect(checkSubmittedFields(ORDER_POLICY, CLERK, ORDER, 'create', ['order_date', 'discount'])).toEqual({
+      ok: false,
+      code: 'over-posting',
+      message: 'discount is not a field of this form',
+      said: { text: '{field} is not a field of this form', values: { field: 'discount' } },
+    })
+    expect(checkSubmittedFields(ORDER_POLICY, CLERK, ORDER, 'create', ['amount', 'discount'])).not.toHaveProperty('said')
+  })
+
   // A field the account may INSERT and not UPDATE is written on create only
   // (0027). formancy has no per-operation mode, so the renderer still shows it
   // enabled on update and submits it: a changed value there is a write the
@@ -372,7 +386,7 @@ describe('checkSubmittedFields', () => {
       ...ORDER,
       fields: ORDER.fields.map((binding) => (binding.field === 'amount' ? column('amount', { create: true, update: false }) : binding)),
     }
-    expect(checkSubmittedFields(ORDER_POLICY, MANAGER, createOnly, 'update', ['amount', 'order_date'])).toEqual({
+    expect(english(checkSubmittedFields(ORDER_POLICY, MANAGER, createOnly, 'update', ['amount', 'order_date']))).toEqual({
       ok: false,
       code: 'over-posting',
       message: 'amount is never written by this form on update',
@@ -391,7 +405,7 @@ describe('checkSubmittedFields', () => {
   // On update, a new value would move the record into another tenant.
   test('refuses the tenant column on create and on update', () => {
     for (const operation of ['create', 'update'] as const) {
-      expect(checkSubmittedFields(CUSTOMER_POLICY, MANAGER, CUSTOMER, operation, ['tenant_id', 'name'])).toEqual({
+      expect(english(checkSubmittedFields(CUSTOMER_POLICY, MANAGER, CUSTOMER, operation, ['tenant_id', 'name']))).toEqual({
         ok: false,
         code: 'over-posting',
         message: 'tenant_id is pinned by a row filter: its value comes from the trusted context, never from the request',
@@ -403,7 +417,7 @@ describe('checkSubmittedFields', () => {
   // its column name, it is refused like any key the form lacks, rather than
   // reaching an insert that names it.
   test('refuses the tenant column posted by name on a form that has no field for it', () => {
-    expect(checkSubmittedFields(ORDER_POLICY, CLERK, ORDER, 'create', ['customer', 'tenant_id'])).toEqual({
+    expect(english(checkSubmittedFields(ORDER_POLICY, CLERK, ORDER, 'create', ['customer', 'tenant_id']))).toEqual({
       ok: false,
       code: 'over-posting',
       message: 'tenant_id is not a field of this form',
@@ -553,7 +567,7 @@ describe('lookupRowFilter', () => {
   // nothing. `[]` is how a policy says a target is shared by every tenant.
   test('refuses a lookup the policy says nothing about; [] is the explicit "every row"', () => {
     for (const field of ['approved_by', 'constructor']) {
-      expect(lookupRowFilter(ORDER_POLICY, MANAGER, ORDER, 'update', field)).toEqual({
+      expect(english(lookupRowFilter(ORDER_POLICY, MANAGER, ORDER, 'update', field))).toEqual({
         ok: false,
         code: 'unknown-lookup',
         message: `the policy says nothing about which rows ${field} may offer, so it offers none`,
@@ -602,7 +616,7 @@ describe('lookupRowFilter', () => {
   // create orders but is granted nothing on the customer field would otherwise
   // search every customer of the tenant through it.
   test('refuses an actor who may neither read nor write the field', () => {
-    expect(lookupRowFilter(ORDER_POLICY, MANAGER, ORDER, 'update', 'created_by')).toEqual({
+    expect(english(lookupRowFilter(ORDER_POLICY, MANAGER, ORDER, 'update', 'created_by'))).toEqual({
       ok: false,
       code: 'field-denied',
       message: 'this actor may neither read nor write created_by, so its options are not theirs to search',

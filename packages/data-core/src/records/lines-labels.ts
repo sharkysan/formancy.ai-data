@@ -1,6 +1,7 @@
 import type { FormSchema } from '@formancy/spec'
 import type { FormBindings } from '../generate/types.js'
 import type { LabelMatch } from '../lookup/types.js'
+import { sentence } from '../sentence.js'
 import { rejectedSelection } from './answers.js'
 import type { CsvCell } from './csv.js'
 import { fieldHeading } from './heading.js'
@@ -87,13 +88,15 @@ export function lineLabelErrors(form: FormSchema, columns: readonly LinesColumn[
       errors.push({
         field,
         code: 'several-options',
-        message: `More than one option is labelled so: a “${keyColumn(form, field)}” column says which one is meant.`,
+        ...sentence('More than one option is labelled so: a “{column}” column says which one is meant.', { column: keyColumn(form, field) }),
       })
     else if (match.found === 'too-many')
       errors.push({
         field,
         code: 'too-many-options',
-        message: `Too many options are labelled much like this to tell which one bears it: a “${keyColumn(form, field)}” column says which one is meant.`,
+        ...sentence('Too many options are labelled much like this to tell which one bears it: a “{column}” column says which one is meant.', {
+          column: keyColumn(form, field),
+        }),
       })
   }
   return errors

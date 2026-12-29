@@ -1,4 +1,5 @@
-import type { FormBindings, PlanRefusalCode, RecordFailure, RuntimeRefusal, UnknownOutcome } from '@formancy/data-core'
+import { sentenceOf } from '@formancy/data-core'
+import type { FormBindings, PlanRefusalCode, RecordFailure, RuntimeRefusal, Sentence, UnknownOutcome } from '@formancy/data-core'
 
 /** What a person is told whose record moved on since they read it, whether the read before the write found it or the statement's own guard. */
 const STALE = 'The record changed since it was read. Reload it, review the changes, and save again.'
@@ -10,12 +11,15 @@ export interface HttpRefusal {
 }
 
 /**
- * A planner or policy refusal as an HTTP answer.
+ * A planner or policy refusal as an HTTP answer, its sentence and what the
+ * sentence is made of (0243) handed on together.
  *
  * Access refusals are 403 and say which rule, never which value: the policy's
  * own messages name keys, columns and attributes only (0011).
  */
-export function planRefusal(code: PlanRefusalCode, message: string): HttpRefusal {
+export function planRefusal(refusal: { code: PlanRefusalCode } & Sentence): HttpRefusal {
+  const { code } = refusal
+  const said = sentenceOf(refusal)
   switch (code) {
     case 'operation-denied':
     case 'field-denied':
@@ -24,23 +28,23 @@ export function planRefusal(code: PlanRefusalCode, message: string): HttpRefusal
     case 'unknown-lookup':
     case 'operation-unavailable':
     case 'transition-denied':
-      return { status: 403, body: { code, message } }
+      return { status: 403, body: { code, ...said } }
     case 'drift':
       // The bundle's snapshot no longer matches what it was published with, or
       // the database as it is now stops this operation for the form as
       // published (0041): an administrator reviews drift, a person filling in
       // a form cannot. The message is the planner's sentence, which names no
       // column; what changed is in the server's log and in drift review.
-      return { status: 409, body: { code, message } }
+      return { status: 409, body: { code, ...said } }
     case 'invalid-context':
       // The host's token verified, and still did not produce a context the
       // policy can read: a deployment problem, not the person's.
-      return { status: 403, body: { code, message } }
+      return { status: 403, body: { code, ...said } }
     case 'unstampable':
       // A column the server stamps cannot hold who the token says the person
       // is (0153): a deployment problem too, which no retry changes. The
       // message names the column and never the value.
-      return { status: 403, body: { code, message } }
+      return { status: 403, body: { code, ...said } }
     case 'invalid-policy':
     case 'invalid-bindings':
       return { status: 500, body: { code, message: 'This form is published with a configuration the server cannot apply.' } }
@@ -52,15 +56,15 @@ export function planRefusal(code: PlanRefusalCode, message: string): HttpRefusal
     case 'not-searchable':
     case 'not-filterable':
     case 'invalid-cursor':
-      return { status: 400, body: { code, message } }
+      return { status: 400, body: { code, ...said } }
     case 'cursor-gone':
       // The row a page continues after is deleted, or no longer one the
       // person may read (0108): the request was sound, the data moved under
       // it, and the first page is where to start again.
-      return { status: 409, body: { code, message } }
+      return { status: 409, body: { code, ...said } }
     case 'version-ended':
       // The version as read had ended (0113): history, which the person cannot change here.
-      return { status: 409, body: { code, message } }
+      return { status: 409, body: { code, ...said } }
     case 'stale':
       // The record as read is at another version than the one named: nothing was sent, and the person is told what the statement's own guard tells them.
       return { status: 409, body: { code, message: STALE } }

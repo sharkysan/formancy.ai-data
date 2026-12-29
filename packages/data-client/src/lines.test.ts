@@ -98,6 +98,10 @@ describe('readLinesFile', () => {
       code: 'too-large',
       line: null,
       message: expect.stringContaining(`${String(EXPORT_MAX_BYTES / (1024 * 1024))} MB`),
+      said: {
+        text: 'The file is larger than {max} MB, the most a file of records can be. Choose a smaller file.',
+        values: { max: String(EXPORT_MAX_BYTES / (1024 * 1024)) },
+      },
     })
     expect(await readLinesFile(sized(EXPORT_MAX_BYTES, 'Id\n1\n'))).toMatchObject({ ok: true, headers: ['Id'] })
   })
@@ -122,7 +126,8 @@ describe('readLinesFile', () => {
   test('leaves a line the reader refuses out of every page, named with why', async () => {
     const read = await readLinesFile(file('Id,Name\n1,A\n2\n3,C\n'))
     if (!read.ok) throw new Error(read.message)
-    expect(read.refused).toEqual([{ line: 3, message: 'Line 3 has 1 cell where the header has 2.' }])
+    const said = { text: 'Line {line} has 1 cell where the header has {headers}.', values: { line: '3', headers: '2' } }
+    expect(read.refused).toEqual([{ line: 3, message: 'Line 3 has 1 cell where the header has 2.', said }])
     expect(read.pages.map((page) => page.lines.map(({ line }) => line))).toEqual([[2, 4]])
   })
 })
@@ -183,7 +188,11 @@ describe('linesPages', () => {
   test('names a line too large for any request, and pages the lines around it', () => {
     const lines = numbered(3, (line) => (line === 3 ? 'x'.repeat(REQUEST_BODY_MAX_BYTES) : 'small'))
     const { pages, refused } = linesPages(['Note'], lines)
-    expect(refused).toEqual([{ line: 3, message: expect.stringMatching(/^Line 3 is too large to send/) }])
+    const said = {
+      text: 'Line {line} is too large to send: a request to the data server carries at most {max} bytes.',
+      values: { line: '3', max: String(REQUEST_BODY_MAX_BYTES) },
+    }
+    expect(refused).toEqual([{ line: 3, message: expect.stringMatching(/^Line 3 is too large to send/), said }])
     expect(pages.map((page) => page.lines.map(({ line }) => line))).toEqual([[2, 4]])
   })
 })

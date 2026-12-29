@@ -6,6 +6,7 @@ import {
   planRead,
   planUpdate,
   rejectedSelection,
+  sentenceOf,
   toFormAnswers,
 } from '@formancy/data-core'
 import type { DescribedTable, FormRecord, MembershipCheck, PlanRefusal, PolicyContext, RecordFailure } from '@formancy/data-core'
@@ -188,7 +189,7 @@ export async function createdWithRows(
 ): Promise<WriteAnswer | undefined> {
   const required = requiredOf(bundle, await steps.served(request))
   if (required === null) return FORMS_UNREAD
-  return required.length > 0 ? planRefusal('operation-unavailable', CREATED_WITH_ROWS) : undefined
+  return required.length > 0 ? planRefusal({ code: 'operation-unavailable', message: CREATED_WITH_ROWS }) : undefined
 }
 
 /** A create's answers planned over the description it is decided over, its echoes removed first (0022): a create's, and each line's of a file (0183). */
@@ -202,7 +203,7 @@ export function createRefused(
   request: FastifyRequest<{ Params: { id: string } }>,
   plan: Exclude<ReturnType<typeof planCreate>, { ok: true }>,
 ): WriteAnswer {
-  if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }
+  if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, ...sentenceOf(plan), fieldErrors: plan.fieldErrors } }
   return steps.refusal(request, 'create', plan)
 }
 
@@ -238,7 +239,7 @@ export async function createOne(
 ): Promise<WriteAnswer> {
   const actor = steps.context(request)
   const authorized = authorizeOperation(bundle.policy, actor, 'create')
-  if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
+  if (!authorized.ok) return planRefusal(authorized)
   const plan = plannedCreate(bundle, actor, answers, described)
   if (!plan.ok) return createRefused(steps, request, plan)
   planned?.(plan.moved)
@@ -268,7 +269,7 @@ async function created(
   answers: Record<string, unknown>,
 ): Promise<WriteAnswer> {
   const authorized = authorizeOperation(bundle.policy, steps.context(request), 'create')
-  if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
+  if (!authorized.ok) return planRefusal(authorized)
   const rows = await createdWithRows(steps, request, bundle)
   if (rows !== undefined) return rows
   const root = await steps.describedRoot(bundle, open)
@@ -332,7 +333,7 @@ export async function updateOne(
   const { record, version, answers } = change
   const actor = steps.context(request)
   const authorized = authorizeOperation(bundle.policy, actor, 'update')
-  if (!authorized.ok) return planRefusal(authorized.code, authorized.message)
+  if (!authorized.ok) return planRefusal(authorized)
   const read = await readForWrite(steps, bundle, open, actor, record)
   if (!read.ok) return read.answer
   const { current, unread, described } = read
@@ -352,7 +353,7 @@ export async function updateOne(
     { allPicked },
   )
   if (!plan.ok) {
-    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, message: plan.message, fieldErrors: plan.fieldErrors } }
+    if (plan.code === 'invalid-values') return { status: 422, body: { code: plan.code, ...sentenceOf(plan), fieldErrors: plan.fieldErrors } }
     if (plan.code === 'record-not-read' && unread !== undefined) return recordFailure(bundle.bindings, unread)
     return steps.refusal(request, 'update', plan)
   }

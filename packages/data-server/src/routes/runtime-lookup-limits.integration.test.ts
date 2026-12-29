@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { EMPTY_PRESENTATION, MAX_LOOKUP_DEADLINE_MS } from '@formancy/data-core'
 import type { FieldBinding, FormPolicy, ObjectRef } from '@formancy/data-core'
-import { blockTable, POSTGRES_IMAGE, SQLSERVER_IMAGE, startPostgresFixture, startSqlServerFixture } from '@formancy/data-fixtures'
+import { blockTable, english, POSTGRES_IMAGE, SQLSERVER_IMAGE, startPostgresFixture, startSqlServerFixture } from '@formancy/data-fixtures'
 import type { BlockedTable, PostgresFixture, SqlServerFixture } from '@formancy/data-fixtures'
 import { createIdentityVerifier } from '@formancy/data-identity'
 import type { FastifyInstance } from 'fastify'
@@ -334,7 +334,7 @@ describe.each(ENGINES)('lookup limits on $engine', ({ connection }) => {
     try {
       const answer = call('short', `/v1/forms/${form}/records/count`, {})
       await until(async () => (await blocked.waiting()) === 1, 'the count waited behind the lock')
-      expect(await answer).toEqual({
+      expect(english(await answer)).toEqual({
         status: 503,
         json: {
           code: 'count-timeout',
@@ -383,7 +383,7 @@ describe.each(ENGINES)('lookup limits on $engine', ({ connection }) => {
             ])
           }
         })()
-        expect(await answer).toEqual({ status: 503, json: refusal })
+        expect(english(await answer)).toEqual({ status: 503, json: refusal })
         await watching
         expect(seen, `the ${action} statement reached the database`).toBe(1)
         await until(async () => (await blocked.waiting()) === 0, `the ${action} statement stopped waiting while the lock was held`, 5_000)

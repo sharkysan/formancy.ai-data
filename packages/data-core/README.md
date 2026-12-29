@@ -641,6 +641,20 @@ with a sentence naming the line where one is at fault. Each line is then
 `create-lines-answer`, declared here so the server and the client
 compile against one shape.
 
+### What a refusal says
+
+```ts
+sentence('No form is called {id}.', { id }) // { message: 'No form is called order.', said: { text, values } }
+sentence('No such record.')                 // { message: 'No such record.' }
+sentenceOf(refusal)                         // its message, and what it is made of where it has a gap
+```
+
+A refusal's sentence is English, and one with a gap carries its text and its
+values beside its `message`, which a page in another language finds its words by
+([0243](../../docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
+One text is one whole sentence: what differs by a number is two. A value is one
+the sentence shows, and whoever refuses with another's words hands on both.
+
 ## Record requests
 
 The one place a browser's request becomes an adapter's: the policy, the

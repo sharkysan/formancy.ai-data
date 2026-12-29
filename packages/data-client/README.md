@@ -21,7 +21,7 @@ Apache-2.0 `@formancy/spec` for types only.
 ## What it exports
 
 ```ts
-createDataClient({ token, base?, fetch?, language? }) // → { forms, form, read, list, exportRecords, create, update, supersede, delete, deleteChosen, updateChosen, save, runAction, checkLines, createLines, linesAnswer, reconcile, reconcileChosen, reconcileLines, query, resolve, saveView, removeView }
+createDataClient({ token, base?, fetch?, language?, say? }) // → { forms, form, read, list, exportRecords, create, update, supersede, delete, deleteChosen, updateChosen, save, runAction, checkLines, createLines, linesAnswer, reconcile, reconcileChosen, reconcileLines, query, resolve, saveView, removeView }
 isUnknownWrite(outcome) // → whether a create, update or delete's outcome is an UnknownWrite
 isUnknownAction(outcome) // → whether a run's outcome is an UnknownAction
 isUnknownLines(outcome) // → whether a page of a file's lines is an UnknownLines
@@ -340,6 +340,30 @@ a view by that. Without `language` nothing is sent, and nothing is read of
 the browser's. A server older than 0242 answers the first two as published
 and refuses the file, so upgrade the server before the client.
 
+`say`, a function from a sentence to the page's words, puts every sentence
+of a refusal into the page's language as the client hands it on, the
+server's and its own, on the refusal, on a field and on each record or line
+of a request over many
+([0243](../../docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)):
+
+```ts
+createDataClient({
+  token,
+  say: ({ message, said }) => (said === undefined ? words[message] : fill(words[said.text], said.values)) ?? message,
+})
+```
+
+A sentence is found by its English: `message`, or, where it has a gap,
+`said.text`, `No form is called {id}.`, with `{ id: 'order' }` in
+`said.values`. Answer a sentence you have no words for with its `message`.
+`say` is not asked of a `declined` write, whose reason is your deployment's
+own, worded in the database. Left out, every sentence is the server's
+English. What is refused outside a client -- by `readLinesFile`,
+`linesPages`, `csvRecord`, `parseFilterLine`, `headerCondition` -- carries
+`said` itself, and so does a hint of `completeFilterLine` in the line's own
+words: say them by the same function. A server older than 0243 sends no
+`said`, and its sentences with a gap stay English.
+
 ## The rules it keeps for a host
 
 - **The token is the host's, per request.** `token()` is called once for every
@@ -556,8 +580,10 @@ to update asks under update's filter without a new application.
   keys the database numbers, is `unverifiable` until a person searches for
   its records
   ([0183](../../docs/decisions/0183-a-files-lines-are-checked-then-created-each-on-its-own-a-page-at-a-time-with-one-answer-per-line.md)).
-- **Error sentences are the server's English.** The codes stay on the refusal
-  for a host that translates.
+- **It has no words of another language.** Error sentences are English until
+  a host gives it `say`, and what may be said is found in the sources and not
+  in a list this package exports
+  ([0243](../../docs/decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
 - **A source answers for every name the document carries.** A host with its
   own named lists merges maps; a name the server does not know fails closed,
   as "could not be loaded".

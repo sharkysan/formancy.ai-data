@@ -34,6 +34,7 @@ import {
   TENANT,
   text,
 } from './test-support.js'
+import { english } from '../test-english.js'
 
 /*
  * A file's columns given to a form's fields, and its lines read into the
@@ -146,7 +147,7 @@ describe('the default map', () => {
   // fields' keys, so the person can head each column by its key.
   test('refuses a header two fields answer, naming it and both fields’ keys', () => {
     const headers = exportHeaders(REPEATED).reverse()
-    expect(linesColumns(PG, REPEATED, ORDER.bindings, ORDER_POLICY, CLERK, headers)).toEqual({
+    expect(english(linesColumns(PG, REPEATED, ORDER.bindings, ORDER_POLICY, CLERK, headers))).toEqual({
       ok: false,
       code: 'file-columns',
       message: 'The file’s columns cannot be given to this form’s fields.',
@@ -283,7 +284,7 @@ describe('a file the form cannot read', () => {
   // (0184). Watched failing with the check left out: the columns read,
   // `ok: true`.
   test('is refused once for a field every create needs and no column fills', () => {
-    expect(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Order date', 'Notes'])).toEqual({
+    expect(english(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Order date', 'Notes']))).toEqual({
       ok: false,
       code: 'file-columns',
       message: 'The file’s columns cannot be given to this form’s fields.',
@@ -342,7 +343,7 @@ describe('a caller’s map', () => {
   // not have, and a column held as what its field cannot be.
   test('is refused where it names a field twice, or names what the form does not have', () => {
     const refused = (headers: string[], map: LinesMap) => {
-      const read = linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, headers, map)
+      const read = english(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, headers, map))
       return read.ok ? [] : 'problems' in read ? read.problems : [read.message]
     }
     const base: LinesMap = [
@@ -370,7 +371,7 @@ describe('a caller’s map', () => {
   // true`, and `undefined` a TypeError.
   test('is refused where an entry is neither null nor a field held as a value, a key or a label', () => {
     const refused = (map: unknown[]) =>
-      linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Kunde', 'Datum', 'Farbe', 'Betrag'], map as LinesMap)
+      english(linesColumns(PG, ORDER.form, ORDER.bindings, ORDER_POLICY, CLERK, ['Kunde', 'Datum', 'Farbe', 'Betrag'], map as LinesMap))
     const problems = (...said: string[]) => ({
       ok: false,
       code: 'file-columns',

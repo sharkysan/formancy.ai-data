@@ -3,6 +3,7 @@ import type { NormalizedType } from '../metadata.js'
 import type { FilterCondition } from '../runtime.js'
 import { columnFilter, dayAfter, filterOffer, readFilter } from './filter.js'
 import { AMOUNT, BOOLEAN, col, DATE, INT32, text } from './test-support.js'
+import { english } from '../test-english.js'
 
 /*
  * A person's conditions on a list's columns (0104), decided once for a
@@ -75,7 +76,7 @@ describe('columnFilter', () => {
   // trailing space is part of what a varchar holds.
   test('takes text exactly as it is typed', () => {
     expect(equals(text(20), ' Muster ')).toMatchObject({ ok: true, filter: { value: ' Muster ' } })
-    expect(equals(text(2, true), 'C ')).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
+    expect(english(equals(text(2, true), 'C '))).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
   })
 
   // Each of these binds as something else on one engine, or fails the
@@ -95,7 +96,7 @@ describe('columnFilter', () => {
       [BOOLEAN, '1'],
       [text(3), 'four'],
     ] as const) {
-      expect(equals(type, value), `${type.kind} ${value}`).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
+      expect(english(equals(type, value)), `${type.kind} ${value}`).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
     }
   })
 
@@ -117,10 +118,10 @@ describe('columnFilter', () => {
   // A planner that let an operator through on a kind that does not offer it
   // would hand an adapter a contains on a number, which each spells apart.
   test('refuses an operator the column does not offer', () => {
-    expect(planned(INT32, { op: 'contains', text: '7' })).toEqual({ ok: false, message: 'c offers no contains condition.' })
-    expect(planned(text(20), { op: 'range', from: 'a', to: 'b' })).toEqual({ ok: false, message: 'c offers no range condition.' })
-    expect(planned(INSTANT, { op: 'equals', value: '2026-10-01' })).toEqual({ ok: false, message: 'c offers no equals condition.' })
-    expect(planned(INT32, { op: 'null' })).toEqual({ ok: false, message: 'c offers no null condition.' })
+    expect(english(planned(INT32, { op: 'contains', text: '7' }))).toEqual({ ok: false, message: 'c offers no contains condition.' })
+    expect(english(planned(text(20), { op: 'range', from: 'a', to: 'b' }))).toEqual({ ok: false, message: 'c offers no range condition.' })
+    expect(english(planned(INSTANT, { op: 'equals', value: '2026-10-01' }))).toEqual({ ok: false, message: 'c offers no equals condition.' })
+    expect(english(planned(INT32, { op: 'null' }))).toEqual({ ok: false, message: 'c offers no null condition.' })
     expect(columnFilter(column(INT32, true), { op: 'null' }, 'c')).toEqual({ ok: true, filter: { op: 'null', column: 'c' } })
     expect(planned(text(20), { op: 'contains', text: 'AG' })).toEqual({ ok: true, filter: { op: 'contains', column: 'c', type: text(20), text: 'AG' } })
   })
@@ -136,8 +137,8 @@ describe('columnFilter', () => {
       ok: true,
       filter: { from: '2026-01-01', to: '2026-01-31', before: null },
     })
-    expect(planned(INT32, { op: 'range', from: 'x', to: '7' })).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
-    expect(planned(INT32, { op: 'range', from: null, to: null })).toEqual({ ok: false, message: 'A range on c has a from, a to or both.' })
+    expect(english(planned(INT32, { op: 'range', from: 'x', to: '7' }))).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
+    expect(english(planned(INT32, { op: 'range', from: null, to: null }))).toEqual({ ok: false, message: 'A range on c has a from, a to or both.' })
   })
 
   // A timestamp's range is whole days, compared with the stored value: a
@@ -153,7 +154,7 @@ describe('columnFilter', () => {
       ok: true,
       filter: { from: null, to: null, before: '2024-02-29T00:00:00' },
     })
-    expect(planned(WALL_CLOCK, { op: 'range', from: '2026-10-01T12:00:00', to: null })).toEqual({
+    expect(english(planned(WALL_CLOCK, { op: 'range', from: '2026-10-01T12:00:00', to: null }))).toEqual({
       ok: false,
       message: 'A value given for c is not one it can hold.',
     })
@@ -180,7 +181,7 @@ describe('columnFilter', () => {
       ok: true,
       filter: { from: null, above: null, to: null, before: '2026-11-01' },
     })
-    expect(planned(INT32, { op: 'range', from: '1.5', to: null, exclusive: 'from' })).toEqual({
+    expect(english(planned(INT32, { op: 'range', from: '1.5', to: null, exclusive: 'from' }))).toEqual({
       ok: false,
       message: 'A value given for c is not one it can hold.',
     })
@@ -219,7 +220,7 @@ describe('columnFilter', () => {
   // them, on an instant and a wall-clock timestamp alike.
   test('says where a range after the last day SQL Server stores may start', () => {
     for (const column of [INSTANT, WALL_CLOCK])
-      expect(planned(column, { op: 'range', from: '9999-12-31', to: null, exclusive: 'from' })).toEqual({
+      expect(english(planned(column, { op: 'range', from: '9999-12-31', to: null, exclusive: 'from' }))).toEqual({
         ok: false,
         message:
           'A range on c cannot start after 9999-12-31, since the next midnight is past what SQL Server stores. From 9999-12-31 on finds that day and anything later.',
@@ -340,17 +341,17 @@ describe('readFilter', () => {
   // condition it is: a page that heard a search's code would offer to ask
   // again, or blame a search box the person never typed in.
   test('holds what contains finds to a search’s rules, refused as a condition', () => {
-    expect(readFilter([{ field: 'name', op: 'contains', text: 'x'.repeat(201) }], 'field')).toEqual({
+    expect(english(readFilter([{ field: 'name', op: 'contains', text: 'x'.repeat(201) }], 'field'))).toEqual({
       ok: false,
       code: 'not-filterable',
       message: 'What a contains condition on name finds is at most 200 characters, and this has 201.',
     })
-    expect(readFilter([{ field: 'name', op: 'contains', text: 'a\u0007b' }], 'field')).toEqual({
+    expect(english(readFilter([{ field: 'name', op: 'contains', text: 'a\u0007b' }], 'field'))).toEqual({
       ok: false,
       code: 'not-filterable',
       message: 'What a contains condition on name finds cannot contain a control character.',
     })
-    expect(readFilter([{ field: 'name', op: 'contains', text: 'a\ud800b' }], 'field')).toEqual({
+    expect(english(readFilter([{ field: 'name', op: 'contains', text: 'a\ud800b' }], 'field'))).toEqual({
       ok: false,
       code: 'not-filterable',
       message: 'What a contains condition on name finds cannot contain an unpaired UTF-16 surrogate.',

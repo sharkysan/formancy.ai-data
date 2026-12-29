@@ -6,6 +6,8 @@ import { readSort } from '../records/list-query.js'
 import type { RelatedField } from '../records/related-filter.js'
 import type { PolicyContext } from '../policy/types.js'
 import type { ListColumns, ListFilterTerm, ListView, StoredListView, ViewFilterTerm } from '../runtime.js'
+import { sentence, sentenceOf } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { relativeShape, resolveTerm, standIn } from './view-values.js'
 
 /*
@@ -47,8 +49,16 @@ function rolesProblem(roles: unknown, at: string): string | null {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** What is wrong with a name, as the end of a sentence about it. */
+export type NameProblem =
+  | 'must be text'
+  | 'needs words a person can read'
+  | 'cannot start or end with a space'
+  | 'cannot contain a control character'
+  | 'cannot contain an unpaired UTF-16 surrogate'
+
 /** Why a view's name is not one a picker can show, or `null`: words, with no space around them, no control character and no lone surrogate. */
-export function nameProblem(name: unknown): string | null {
+export function nameProblem(name: unknown): NameProblem | null {
   if (typeof name !== 'string') return 'must be text'
   if (name.trim() === '') return 'needs words a person can read'
   if (name.trim() !== name) return 'cannot start or end with a space'
@@ -182,30 +192,32 @@ export function viewFit(
   bindings: FormBindings,
   columns: Pick<ListColumns, 'filterable' | 'sortable'>,
   related: readonly RelatedField[] = [],
-): string | null {
+): Sentence | null {
   const read = readFilter(view.filter, 'field')
-  if (!read.ok) return read.message
+  if (!read.ok) return sentenceOf(read)
   if (canonicalize(read.filter) !== canonicalize(view.filter))
-    return 'its filter is not as a request reads it: what a contains condition finds is stored trimmed.'
+    return sentence('its filter is not as a request reads it: what a contains condition finds is stored trimmed.')
   for (const term of read.filter) {
-    if (!columns.filterable.some((offered) => offered.field === term.field)) return `${term.field} is not a field this list is filtered by.`
+    if (!columns.filterable.some((offered) => offered.field === term.field))
+      return sentence('{field} is not a field this list is filtered by.', { field: term.field })
     const through = related.find((entry) => entry.field === term.field)
     if (through !== undefined) {
       const planned = columnFilter(through.column, term, term.field)
-      if (!planned.ok) return planned.message
+      if (!planned.ok) return sentenceOf(planned)
       continue
     }
     const binding = bindings.fields.find((candidate) => candidate.field === term.field)
-    if (binding === undefined) return `${term.field} is not a field this list is filtered by.`
+    if (binding === undefined) return sentence('{field} is not a field this list is filtered by.', { field: term.field })
     if (binding.kind === 'lookup') {
       const problem = lookupConditionProblem(binding, term, term.field)
       if (problem !== null) return problem
       continue
     }
     const planned = columnFilter({ name: binding.column, type: binding.type, nullable: binding.nullable }, term, term.field)
-    if (!planned.ok) return planned.message
+    if (!planned.ok) return sentenceOf(planned)
   }
-  for (const term of view.sort) if (!columns.sortable.includes(term.field)) return `${term.field} is not a field this list is sorted by.`
+  for (const term of view.sort)
+    if (!columns.sortable.includes(term.field)) return sentence('{field} is not a field this list is sorted by.', { field: term.field })
   return null
 }
 
@@ -226,7 +238,7 @@ export function storedViewFit(view: StoredListView, bindings: FormBindings, colu
     if (!stood.ok) return stood.message
     filter.push(stood.term)
   }
-  return viewFit({ name: view.name, filter, sort: view.sort }, bindings, columns)
+  return viewFit({ name: view.name, filter, sort: view.sort }, bindings, columns)?.message ?? null
 }
 
 /**

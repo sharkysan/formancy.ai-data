@@ -1,4 +1,4 @@
-import { cursorRefusal, planList, recordPage, validateListQuery } from '@formancy/data-core'
+import { cursorRefusal, planList, recordPage, sentenceOf, validateListQuery } from '@formancy/data-core'
 import type { DescribedTable, PolicyContext, RecordFailure, RecordList } from '@formancy/data-core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PublishedBundle } from '../bundle.js'
@@ -82,11 +82,11 @@ async function listed(
   abandoned: Abandonment,
 ): Promise<RecordList | FastifyReply> {
   const query = validateListQuery(request.body === undefined ? {} : request.body)
-  if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
+  if (!query.ok) return reply.code(400).send({ code: query.code, ...sentenceOf(query) })
   const bundle = await steps.published(request.params.id, reply)
   if (bundle === undefined) return reply
   const plan = planList(bundle.snapshot, bundle.bindings, bundle.policy, steps.context(request), query.query)
-  if (!plan.ok) return steps.answered(reply, planRefusal(plan.code, plan.message))
+  if (!plan.ok) return steps.answered(reply, planRefusal(plan))
   const open = await steps.connection(bundle, reply)
   if (open === undefined) return reply
   const outcome = await unlessLeft(abandoned, (signal) => open.records.list(plan.request, signal))
@@ -98,6 +98,6 @@ async function listed(
   const drifted = steps.undecided(request, bundle, outcome.described, 'list')
   if (drifted !== undefined) return steps.answered(reply, drifted)
   const gone = cursorRefusal(outcome)
-  if (gone !== undefined) return steps.answered(reply, planRefusal(gone.code, gone.message))
+  if (gone !== undefined) return steps.answered(reply, planRefusal(gone))
   return recordPage(bundle.bindings, plan, outcome.rows)
 }

@@ -1,4 +1,4 @@
-import { authorizeBulk, bulkAnswers, bulkOffered, chosenTwice, readBulkBody, readChangeBody } from '@formancy/data-core'
+import { authorizeBulk, bulkAnswers, bulkOffered, chosenTwice, readBulkBody, readChangeBody, sentenceOf } from '@formancy/data-core'
 import type {
   ChosenAnswer,
   ChosenBody,
@@ -130,11 +130,11 @@ function refusedAsAWhole(
   records: ChosenBody['records'],
 ): WriteAnswer | undefined {
   const allowed = authorizeBulk(bundle.policy, steps.context(request), bundle.bindings, operation)
-  if (!allowed.ok) return planRefusal(allowed.code, allowed.message)
+  if (!allowed.ok) return planRefusal(allowed)
   const twice = chosenTwice(bundle.snapshot, bundle.bindings, records)
   if (twice === null) return undefined
   const named = twice.records.map((at) => records[at]?.record ?? '')
-  return { status: 400, body: { code: twice.code, message: twice.message, records: named } satisfies RuntimeRefusal & { records: string[] } }
+  return { status: 400, body: { code: twice.code, ...sentenceOf(twice), records: named } satisfies RuntimeRefusal & { records: string[] } }
 }
 
 /** Steps 4 to 7 of a delete, answered rather than sent: the route runs it once per sending of the write id. */
@@ -164,7 +164,7 @@ async function changedEach(
   if (refused !== undefined) return refused
   const decided = bulkAnswers(bundle.snapshot, bundle.bindings, bundle.policy, steps.context(request), body.answers)
   if (!decided.ok) {
-    if (decided.code === 'invalid-values') return { status: 422, body: { code: decided.code, message: decided.message, fieldErrors: decided.fieldErrors } }
+    if (decided.code === 'invalid-values') return { status: 422, body: { code: decided.code, ...sentenceOf(decided), fieldErrors: decided.fieldErrors } }
     return steps.refusal(request, 'update', decided)
   }
   // A selection no record could take refuses the request, as an update alone of any of them would be refused.
@@ -202,7 +202,7 @@ export function registerBulkRoute(app: FastifyInstance, steps: BulkRouteSteps): 
   ) =>
     app.post<{ Params: { id: string } }>(`/v1/forms/:id/records/${operation}`, async (request, reply: FastifyReply) => {
       const shaped = read(request.body)
-      if (!shaped.ok) return reply.code(400).send({ code: shaped.code, message: shaped.message })
+      if (!shaped.ok) return reply.code(400).send({ code: shaped.code, ...sentenceOf(shaped) })
       const trail = request.auditTrail
       // Every record the request names, by its keyed hash, from before the write id is read: a refused request names them too.
       if (trail !== undefined) {

@@ -4,6 +4,7 @@ import { controlFor } from '../generate/controls.js'
 import type { FieldBinding, FormBindings } from '../generate/types.js'
 import { decodeKeyToken, encodeKeyToken } from '../lookup/token.js'
 import type { ColumnMeta } from '../metadata.js'
+import { sentenceOf } from '../sentence.js'
 import type { FieldError, FormRecord } from './plan-types.js'
 import { recordToken } from './token.js'
 import type { RecordRead, RecordValue } from './types.js'
@@ -79,7 +80,7 @@ export function columnAnswer(binding: ColumnBinding, column: ColumnMeta, answer:
     else if (answer !== null) return { ok: false, error: { field: binding.field, code: 'type', message: 'Expected yes, no or no answer.' } }
   }
   const parsed = codecFor(column).parse(given)
-  if (!parsed.ok) return { ok: false, error: { field: binding.field, code: parsed.code, message: parsed.message } }
+  if (!parsed.ok) return { ok: false, error: { field: binding.field, code: parsed.code, ...sentenceOf(parsed) } }
   if (!fixed.has(column.name)) return { ok: true, values: [written(column, parsed.value)] }
   if (fixed.get(column.name) === parsed.value) return { ok: true, values: [] }
   return { ok: false, error: { field: binding.field, code: 'read-only', message: "A record's key is not changed by an update." } }
@@ -106,7 +107,7 @@ export function lookupAnswer(binding: LookupBinding, columns: readonly ColumnMet
     if (free.length === 0) return { ok: false, error: { field: binding.field, code: 'required', message: 'A value is required.' } }
     for (const column of free) {
       const parsed = codecFor(column).parse(null)
-      if (!parsed.ok) return { ok: false, error: { field: binding.field, code: parsed.code, message: parsed.message } }
+      if (!parsed.ok) return { ok: false, error: { field: binding.field, code: parsed.code, ...sentenceOf(parsed) } }
     }
     return { ok: true, values: free.map((column) => written(column, null)) }
   }

@@ -1,6 +1,7 @@
 import { Fragment, createElement } from 'react'
 import type { ReactNode } from 'react'
-import { GERMAN } from './german/index.js'
+import type { Sentence } from '@formancy/data-client'
+import { GERMAN, GERMAN_SERVER } from './german/index.js'
 import { language, locale } from './language.js'
 import type { Language } from './language.js'
 import type { Said } from './leave.js'
@@ -18,15 +19,19 @@ import type { Said } from './leave.js'
  * said in more than one place is a constant holding the English, and `t()` is
  * where it is said.
  *
- * What the page does not write is not translated here: a form's title and its
- * labels are the document's, a value is the database's, and a refusal is the
- * server's sentence.
+ * What the page does not write is not in those files: a form's title and its
+ * labels are the document's, and a value is the database's. A refusal is
+ * the server's sentence, data-client's, or data-core's where it reads a
+ * filter or a file in the browser, and is said by `tSentence` (0243).
  */
 
 /** Every text the page says, as English writes it. A `|context` at the end tells two meanings of one English word apart, and is never drawn. */
 export type Text = keyof typeof GERMAN
 
 const WORDS: Readonly<Record<Exclude<Language, 'en'>, Readonly<Record<Text, string>>>> = { de: GERMAN }
+
+/** The same for the sentences the page did not write, which come to it as they are said: any text may, and one it has no words for is English. */
+const SENTENCES: Readonly<Record<Exclude<Language, 'en'>, Readonly<Record<string, string>>>> = { de: GERMAN_SERVER }
 
 /** The names of the gaps in a text: `record` in `Created record {record}.` */
 type Gap<T> = T extends `${string}{${infer Name}}${infer Rest}` ? Name | Gap<Rest> : never
@@ -40,12 +45,30 @@ const GAP = /\{(\w+)\}/
 /** German as Switzerland and Liechtenstein write it: no ß, and «so» where Germany quotes „so“. */
 const SWISS = /^de-(?:CH|LI)\b/i
 
+/** German as the person's browser asks for it. */
+const spelled = (german: string): string => (SWISS.test(locale()) ? german.replaceAll('ß', 'ss').replaceAll('„', '«').replaceAll('“', '»') : german)
+
 /** The words of `text`, its gaps still open. */
 function words(text: Text): string {
   const spoken = language()
-  if (spoken === 'en') return text.replace(/\|[^|{}]*$/, '')
-  const said = WORDS[spoken][text]
-  return SWISS.test(locale()) ? said.replaceAll('ß', 'ss').replaceAll('„', '«').replaceAll('“', '»') : said
+  return spoken === 'en' ? text.replace(/\|[^|{}]*$/, '') : spelled(WORDS[spoken][text])
+}
+
+/**
+ * A sentence the page did not write, in the language it speaks (0243): found
+ * by its text where it has gaps, and by itself where it has none. In English
+ * where the page has no words for it -- a server of a later release says
+ * something else, or fills other gaps -- since a refusal unsaid would leave
+ * a person with nothing. The one function the client is given (sign-in.tsx),
+ * and what shows a sentence of data-core's own calls.
+ */
+export function tSentence({ message, said }: Sentence): string {
+  const spoken = language()
+  const text = said?.text ?? message
+  if (spoken === 'en' || !Object.hasOwn(SENTENCES[spoken], text)) return message
+  const parts = spelled(SENTENCES[spoken][text] as string).split(GAP)
+  const filled = parts.map((part, at) => (at % 2 === 0 ? part : said?.values[part]))
+  return filled.includes(undefined) ? message : filled.join('')
 }
 
 /** `text` cut at its gaps: words at the even places, the gaps' names at the odd. */

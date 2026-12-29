@@ -41,6 +41,8 @@ import {
   UNEXPECTED,
   UNREACHABLE,
 } from './shapes.js'
+import { handingOn } from './words.js'
+import type { Say } from './words.js'
 import { newWriteId, writeOutcome } from './writes.js'
 import type { DeleteOutcome, UnknownWrite, WriteAnswer, WriteIntent, WriteOutcome } from './writes.js'
 
@@ -57,7 +59,9 @@ import type { DeleteOutcome, UnknownWrite, WriteAnswer, WriteIntent, WriteOutcom
  *   are refused before anything is sent: `form('..')` would be `GET /v1/`.
  * - **A refusal** is the server's code and sentence, verbatim. The client adds
  *   words only when the server said none: nothing answered (`unreachable`), or
- *   what answered was not the data server's shape (`unexpected`).
+ *   what answered was not the data server's shape (`unexpected`). A page in
+ *   another language gives the client the function that says a sentence in
+ *   it, and every sentence is handed on in its words (`say`, 0243).
  * - **A write** is known only when the data server says what happened to it.
  *   Its answer lost -- by the database, said in the server's 502, or between
  *   the page and the server -- it is an `UnknownWrite`, not a refusal, and
@@ -97,12 +101,23 @@ export interface DataClientOptions {
    * again.
    */
   language?: () => string | undefined
+  /**
+   * Says a sentence in the page's language (0243): its answer is the
+   * `message` of every sentence the client hands on, the server's and its
+   * own, field errors included. A sentence is found by its English,
+   * `message`, or by `said.text` where it has gaps, filled from
+   * `said.values`; one it has no words for it answers with `message`, as
+   * the client does without `say`. Never asked of a `declined` write
+   * (0156), whose reason is worded in the database.
+   */
+  say?: Say
 }
 
 /**
  * Why a call did not succeed. `status` is the HTTP status, or 0 when nothing
  * answered or nothing was sent. `code` and `message` are the server's when it
- * gave them; `fieldErrors` is present when the refusal concerns fields. On
+ * gave them, each sentence in the words of `say` where the client was given
+ * it (0243); `fieldErrors` is present when the refusal concerns fields. On
  * `declined` (0156) the message is the deployment's reason for refusing a
  * write, in its own words, which a host shows the person as theirs.
  */
@@ -137,6 +152,9 @@ export interface RecordFile {
 export function createDataClient(options: DataClientOptions) {
   const base = withoutTrailingSlashes(options.base ?? '')
   const send = options.fetch ?? globalThis.fetch.bind(globalThis)
+  const say: Say = options.say ?? (({ message }) => message)
+  /** What each function below resolves to: its outcome, in the page's words. */
+  const handed = handingOn(say)
 
   /** The request sent once, and the response it came to, its body unread. `accept` is JSON's unless the caller asks for a file. */
   async function dispatch(request: Request, accept = 'application/json'): Promise<Dispatched> {
@@ -182,7 +200,7 @@ export function createDataClient(options: DataClientOptions) {
    * is not compared here: where a proxy compresses, `content-length`
    * counts the compressed bytes.
    */
-  async function download(request: Request): Promise<Outcome<Blob>> {
+  async function downloaded(request: Request): Promise<Outcome<Blob>> {
     const answer = await dispatch(request, 'text/csv, application/json')
     if ('sent' in answer) return invalidName
     if (!answer.answered) return { ok: false, status: 0, code: 'unreachable', message: UNREACHABLE }
@@ -201,7 +219,9 @@ export function createDataClient(options: DataClientOptions) {
   }
 
   /** A read: changes nothing, so an answer that went wrong is a refusal, and asking again is safe (0029). */
-  async function call<T>(request: Request & { read: (body: unknown) => T | undefined }): Promise<Outcome<T>> {
+  const call = async <T>(request: Request & { read: (body: unknown) => T | undefined }): Promise<Outcome<T>> => handed(await answered(request))
+
+  async function answered<T>(request: Request & { read: (body: unknown) => T | undefined }): Promise<Outcome<T>> {
     const answer = await exchange(request)
     if ('sent' in answer) return invalidName
     if (!answer.answered) return { ok: false, status: 0, code: 'unreachable', message: UNREACHABLE }
@@ -229,7 +249,7 @@ export function createDataClient(options: DataClientOptions) {
   ): Promise<WriteOutcome> {
     const answer = await sendWrite(formId, intent, body)
     // Nothing was sent: a refusal like any other.
-    return 'sent' in answer ? invalidName : writeOutcome(answer, intent)
+    return handed('sent' in answer ? invalidName : writeOutcome(answer, intent))
   }
 
   const read = (formId: string, record: string): Promise<Outcome<FormRecord>> =>
@@ -268,7 +288,7 @@ export function createDataClient(options: DataClientOptions) {
     return 'sent' in answer ? invalidName : answer
   }
   // A file's lines are checked, created and settled by lines.ts, which reads their answers, over this transport.
-  const lines = linesRoutes(sendLines, read)
+  const lines = linesRoutes(sendLines, read, say)
   /** Chosen records to one of their routes (0173, 0175), the body as `chosen.ts` made it, with a write id of its own. */
   const sendChosen: SendChosen = async (formId, route, body) => {
     const answer = await exchange({
@@ -282,7 +302,7 @@ export function createDataClient(options: DataClientOptions) {
     return 'sent' in answer ? invalidName : answer
   }
   // The chosen records of a page are deleted, changed and reconciled by chosen.ts, which reads their answers, over this transport.
-  const chosen = chosenRoutes(sendChosen, read)
+  const chosen = chosenRoutes(sendChosen, read, say)
 
   return {
     /**
@@ -363,13 +383,15 @@ export function createDataClient(options: DataClientOptions) {
      * whole is `incomplete`, never a file.
      */
     exportRecords: async (formId: string, query: Partial<Omit<RecordExportQuery, 'language'>> = {}, signal?: AbortSignal): Promise<Outcome<RecordFile>> => {
-      const file = await download({
-        method: 'POST',
-        names: [formId],
-        route: ([form]) => `/v1/forms/${String(form)}/records/export`,
-        body: { search: query.search, sort: query.sort, parent: query.parent, filter: query.filter, language: language() },
-        signal,
-      })
+      const file = handed(
+        await downloaded({
+          method: 'POST',
+          names: [formId],
+          route: ([form]) => `/v1/forms/${String(form)}/records/export`,
+          body: { search: query.search, sort: query.sort, parent: query.parent, filter: query.filter, language: language() },
+          signal,
+        }),
+      )
       return file.ok ? { ok: true, value: { file: file.value, name: exportFileName(formId) } } : file
     },
 
@@ -422,7 +444,7 @@ export function createDataClient(options: DataClientOptions) {
     delete: async (formId: string, removal: { record: string; version: string }): Promise<DeleteOutcome> => {
       const intent = { operation: 'delete', record: removal.record, version: removal.version } as const
       const answer = await sendWrite(formId, intent, { record: removal.record, version: removal.version })
-      return 'sent' in answer ? invalidName : writeOutcome(answer, intent)
+      return handed('sent' in answer ? invalidName : writeOutcome(answer, intent))
     },
 
     /**
@@ -470,7 +492,7 @@ export function createDataClient(options: DataClientOptions) {
         ...('update' in record ? { record: record.update.record, version: record.update.version } : { record: null, version: null }),
       } as const
       const answer = await sendWrite(formId, intent, { record, rows: body.rows })
-      return 'sent' in answer ? invalidName : saveOutcome(answer, intent)
+      return handed('sent' in answer ? invalidName : saveOutcome(answer, intent))
     },
 
     /**
@@ -498,7 +520,7 @@ export function createDataClient(options: DataClientOptions) {
         // New for every call, as every write's is (0031).
         headers: { [WRITE_ID_HEADER]: newWriteId() },
       })
-      return 'sent' in answer ? invalidName : actionOutcome(answer, { action: name, records })
+      return handed('sent' in answer ? invalidName : actionOutcome(answer, { action: name, records }))
     },
 
     /**

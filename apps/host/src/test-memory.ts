@@ -1,4 +1,5 @@
 import type { DataClient, FormMenu, FormRecord, PublishedForm, SaveBody, UnknownWrite, WriteOutcome } from '@formancy/data-client'
+import { tSentence } from './say.js'
 
 /*
  * Records from memory behind the client's own calls, for the suites that ask
@@ -162,7 +163,8 @@ export function memory({ count = 3, definition = orderForm() }: { count?: number
     const update = (): WriteOutcome =>
       stored(request.record).version === request.version
         ? { ok: true, value: store(request.record, request.answers) }
-        : { ok: false, status: 409, code: 'stale', message: STALE }
+        : // In the page's language, as the client the page makes hands every refusal on (0243).
+          { ok: false, status: 409, code: 'stale', message: tSentence({ message: STALE }) }
     await answered()
     return say === null ? update() : say(update, request)
   }

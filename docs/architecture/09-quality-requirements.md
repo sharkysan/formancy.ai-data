@@ -415,11 +415,12 @@ Stated because an unstated non-goal reads as an oversight:
 - **A production composed stack.** `compose.yaml` is a clean install to try
   the module on, with no TLS, one replica and SQL Server's Developer edition
   ([0032](../decisions/0032-a-clean-install-is-the-composed-stack-and-ci-runs-its-guide.md)).
-- **Localised server sentences.** The server answers in English with a
-  stable code; a host that shows another language maps the codes
-  ([0029](../decisions/0029-a-host-renders-a-published-form-through-one-client.md)).
-  The host page's own words are in English and German
-  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)), and it shows the server's as they come.
+- **A server that answers in another language.** It answers in English, with
+  a stable code and what a sentence with a gap is made of, and a host that
+  shows another language says it there. The host page does, in English and
+  German, what only a program or an administrator causes left in English
+  ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md),
+  [0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
 - **A manual accessibility audit.** Automated checking in jsdom and in three
   browsers is a floor; nothing in this repository records a run of the apps
   with assistive technology, and nothing here claims more.

@@ -1,3 +1,6 @@
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
+
 /**
  * Exact numbers, as strings, never through a JavaScript number.
  *
@@ -7,7 +10,7 @@
  * and integers as numbers only while they are safe integers.
  */
 
-export type NumberOutcome = { ok: true; value: string } | { ok: false; code: string; message: string }
+export type NumberOutcome = { ok: true; value: string } | ({ ok: false; code: string } & Sentence)
 
 /**
  * What the generated form's pattern accepts, and a little more: optional sign,
@@ -40,7 +43,7 @@ export function parseDecimal(text: string, precision: number | null, scale: numb
 
   const digits = whole.replace(/^0+/, '')
   if (scale !== null && fraction.length > scale) {
-    return { ok: false, code: 'too-many-fraction-digits', message: `At most ${String(scale)} digits after the decimal point.` }
+    return { ok: false, code: 'too-many-fraction-digits', ...sentence('At most {digits} digits after the decimal point.', { digits: scale }) }
   }
   // An unconstrained numeric keeps the scale it was given, as PostgreSQL does;
   // a constrained one is padded to its scale, as both engines return it.
@@ -49,7 +52,7 @@ export function parseDecimal(text: string, precision: number | null, scale: numb
   if (precision !== null) {
     const allowed = precision - (scale ?? 0)
     if (digits.length > allowed) {
-      return { ok: false, code: 'too-many-integer-digits', message: `At most ${String(allowed)} digits before the decimal point.` }
+      return { ok: false, code: 'too-many-integer-digits', ...sentence('At most {digits} digits before the decimal point.', { digits: allowed }) }
     }
   }
 
@@ -91,7 +94,7 @@ export function parseInteger(value: number | string, min: string, max: string): 
   }
   const big = BigInt(text)
   if (big < BigInt(min) || big > BigInt(max)) {
-    return { ok: false, code: 'out-of-range', message: `Enter a whole number from ${min} to ${max}.` }
+    return { ok: false, code: 'out-of-range', ...sentence('Enter a whole number from {min} to {max}.', { min, max }) }
   }
   return { ok: true, value: text }
 }

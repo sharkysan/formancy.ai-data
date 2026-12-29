@@ -10,6 +10,7 @@ import {
   READ_REFUSED,
   readableFields,
   runtimeOperations,
+  sentenceOf,
   startingDefaults,
   stateMoves,
   togetherOf,
@@ -76,7 +77,7 @@ export interface FormRouteSteps {
 export function registerFormRoute(app: FastifyInstance, steps: FormRouteSteps): void {
   app.get<{ Params: { id: string } }>('/v1/forms/:id', async (request, reply) => {
     const asked = queriedLanguage(request)
-    if (!asked.ok) return reply.code(400).send({ code: asked.code, message: asked.message })
+    if (!asked.ok) return reply.code(400).send({ code: asked.code, ...sentenceOf(asked) })
     const published = await steps.published(request.params.id, reply)
     if (published === undefined) return reply
     const bundle = spoken(published, asked.language)
@@ -92,7 +93,7 @@ export function registerFormRoute(app: FastifyInstance, steps: FormRouteSteps): 
     const root = await steps.describedRoot(bundle, open)
     if (!root.ok) return steps.answered(reply, root.answer)
     const decided = runtimeOperations(bundle.snapshot, bundle.bindings, bundle.policy, root.described)
-    if (!decided.ok) return steps.answered(reply, planRefusal(decided.code, decided.message))
+    if (!decided.ok) return steps.answered(reply, planRefusal(decided))
     const { verdict } = decided
     if (!verdict.readable) return steps.answered(reply, steps.driftAnswer(request, 'form', decided.drift, READ_REFUSED))
     const operations = allowed.filter((operation) => operation === 'read' || verdict.writable[operation])

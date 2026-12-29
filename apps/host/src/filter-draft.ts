@@ -1,6 +1,6 @@
 import type { FilterOp, LineField, ListFilterTerm } from '@formancy/data-client'
 import { headerCondition } from '@formancy/data-client'
-import { t } from './say.js'
+import { t, tSentence } from './say.js'
 
 /*
  * What a column's filter panel holds while it is open (0205), as data: the
@@ -104,7 +104,7 @@ const quoted = (value: string): string => `"${value.replace(/\\/gu, '\\\\').repl
 
 function read(field: LineField, operator: string, typed: string, at: 'text' | 'from' | 'to'): DraftRead {
   const given = headerCondition(`${operator} ${quoted(typed)}`, field)
-  return given.ok ? given : { ok: false, at, message: given.message }
+  return given.ok ? given : { ok: false, at, message: tSentence(given) }
 }
 
 function rangeOf(field: LineField, draft: FilterDraft): DraftRead {

@@ -112,7 +112,7 @@ describe('what a person typed', () => {
   test('is refused as the line refuses it, naming the box', () => {
     const typed = edited(blank(AMOUNT), { from: '10', to: "1'000,50" })
     expect(termOf(AMOUNT, typed)).toEqual({ ok: false, at: 'to', message: 'Write numbers with a point and no separators: 1000.50.' })
-    expect(termOf(AMOUNT, edited(typed, { from: '1,5' }))).toEqual({ ok: false, at: 'from', message: 'Write numbers with a point and no separators: 1.5.' })
+    expect(termOf(AMOUNT, edited(typed, { from: '1,234' }))).toEqual({ ok: false, at: 'from', message: 'Write numbers with a point and no separators: 1.234.' })
     expect(termOf(CUSTOMER, edited(blank(CUSTOMER), { text: 'Nobody' }))).toMatchObject({ ok: false, at: 'text' })
     expect(termOf(NOTES, edited(blank(NOTES), { text: '   ' }))).toMatchObject({ ok: true, term: null })
   })

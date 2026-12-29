@@ -1,4 +1,6 @@
-import { UNENCODABLE } from './csv.js'
+import { sentence } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
+import { UNENCODABLE, unencodableHeader } from './csv.js'
 import type { CsvCell } from './csv.js'
 
 /*
@@ -37,7 +39,7 @@ import type { CsvCell } from './csv.js'
 export type CsvSeparator = ',' | ';'
 
 /** One line below the header, numbered as a spreadsheet numbers its row: its cells, one per header, or why it cannot be read. */
-export type CsvLine = { line: number; ok: true; cells: CsvCell[] } | { line: number; ok: false; message: string }
+export type CsvLine = { line: number; ok: true; cells: CsvCell[] } | ({ line: number; ok: false } & Sentence)
 
 /** A file read: its separator, its headers, and every line below them in order. */
 export interface CsvFile {
@@ -48,11 +50,10 @@ export interface CsvFile {
 }
 
 /** A file that cannot be read at all: `empty`, or `malformed` on `line`. */
-export interface CsvReadRefusal {
+export interface CsvReadRefusal extends Sentence {
   ok: false
   code: 'empty' | 'malformed'
   line: number
-  message: string
 }
 
 const BOM = '﻿'
@@ -147,31 +148,40 @@ function separatorOf(text: string): CsvSeparator {
 /** 0079's apostrophe undone: one taken off a cell that starts with one. */
 const undone = (cell: CsvCell): CsvCell => (cell !== null && cell.startsWith("'") ? cell.slice(1) : cell)
 
-function malformed(line: number, message: string): CsvReadRefusal {
-  return { ok: false, code: 'malformed', line, message }
+function malformed(line: number, said: Sentence): CsvReadRefusal {
+  return { ok: false, code: 'malformed', line, ...said }
 }
 
 function faultOf(line: number, fault: 'unclosed' | 'mid-cell'): CsvReadRefusal {
   return fault === 'unclosed'
-    ? malformed(line, `Line ${String(line)} opens a quote that never closes.`)
-    : malformed(line, `Line ${String(line)} has a quote in the middle of a cell: a quoted cell ends at its closing quote, then a separator or the line’s end.`)
+    ? malformed(line, sentence('Line {line} opens a quote that never closes.', { line }))
+    : malformed(
+        line,
+        sentence('Line {line} has a quote in the middle of a cell: a quoted cell ends at its closing quote, then a separator or the line’s end.', { line }),
+      )
 }
 
-const cellsSaid = (count: number): string => (count === 1 ? '1 cell' : `${String(count)} cells`)
+/** That a line has another number of cells than its header, read from a file or sent in a request (`readLinesBody`). */
+export const otherCells = (line: number, cells: number, headers: number): Sentence =>
+  cells === 1
+    ? sentence('Line {line} has 1 cell where the header has {headers}.', { line, headers })
+    : sentence('Line {line} has {cells} cells where the header has {headers}.', { line, cells, headers })
 
 /** One line below the header, read or refused alone. */
 function lineOf(line: number, scanned: Extract<Scanned, { ok: true }>, headers: readonly string[]): CsvLine {
   if (scanned.strayReturn) {
-    return { line, ok: false, message: `Line ${String(line)} holds a carriage return outside quotes, which ends no line: quote the cell that holds it.` }
+    return { line, ok: false, ...sentence('Line {line} holds a carriage return outside quotes, which ends no line: quote the cell that holds it.', { line }) }
   }
-  if (scanned.cells.length !== headers.length) {
-    return { line, ok: false, message: `Line ${String(line)} has ${cellsSaid(scanned.cells.length)} where the header has ${String(headers.length)}.` }
-  }
+  if (scanned.cells.length !== headers.length) return { line, ok: false, ...otherCells(line, scanned.cells.length, headers.length) }
   const cells = scanned.cells.map(undone)
   const bad = cells.findIndex((cell) => cell !== null && UNENCODABLE.test(cell))
   if (bad >= 0) {
     const header = headers[bad] as string
-    return { line, ok: false, message: `Line ${String(line)}: ${header} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.` }
+    return {
+      line,
+      ok: false,
+      ...sentence('Line {line}: {header} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.', { line, header }),
+    }
   }
   return { line, ok: true, cells }
 }
@@ -189,10 +199,11 @@ export function readCsv(text: string): CsvFile | CsvReadRefusal {
   const separator = separatorOf(body)
   const header = scan(body, 0, separator)
   if (!header.ok) return faultOf(1, header.fault)
-  if (header.strayReturn) return malformed(1, 'Line 1, the header, holds a carriage return outside quotes, which ends no line: quote the cell that holds it.')
+  if (header.strayReturn)
+    return malformed(1, sentence('Line 1, the header, holds a carriage return outside quotes, which ends no line: quote the cell that holds it.'))
   const headers = header.cells.map((cell) => undone(cell) ?? '')
   const bad = headers.findIndex((cell) => UNENCODABLE.test(cell))
-  if (bad >= 0) return malformed(1, `The header of column ${String(bad + 1)} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.`)
+  if (bad >= 0) return malformed(1, unencodableHeader(bad + 1))
 
   const lines: CsvLine[] = []
   let at = header.next

@@ -13,6 +13,7 @@ import { createSnapshot } from '../snapshot.js'
 import { givenStart } from './defaults.js'
 import { generateForm } from './generate.js'
 import type { FieldBinding, GenerationRequest } from './types.js'
+import { english } from '../test-english.js'
 
 /*
  * An enum column is a select of exactly its labels (0170), in the order the
@@ -287,11 +288,14 @@ describe('an enum in a filter and a key', () => {
       ok: true,
       filter: { op: 'equals', column: 'priority', type: PRIORITY, value: 'high' },
     })
-    expect(columnFilter(priority, { op: 'equals', value: 'High' }, 'priority')).toEqual({
+    expect(english(columnFilter(priority, { op: 'equals', value: 'High' }, 'priority'))).toEqual({
       ok: false,
       message: 'A value given for priority is not one it can hold.',
     })
-    expect(columnFilter(priority, { op: 'range', from: 'high', to: null }, 'priority')).toEqual({ ok: false, message: 'priority offers no range condition.' })
+    expect(english(columnFilter(priority, { op: 'range', from: 'high', to: null }, 'priority'))).toEqual({
+      ok: false,
+      message: 'priority offers no range condition.',
+    })
   })
 
   // A token, a row filter or a lookup key is bound cast to the enum: a value

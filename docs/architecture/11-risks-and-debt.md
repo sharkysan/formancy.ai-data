@@ -747,12 +747,17 @@ light room on every page here: the palette is upstream's, which has one. In
 it the rows kept on screen while the next are asked for are dimmed by a
 tenth, which is faint; the line above them says so in words.
 
-**The host page.** Its own words are English and German; the server's
-sentences are English in both, and dates
+**The host page.** Its own words are English and German, and dates
 and numbers are written alike in both. Another language draws the workspace
 anew, which closes the open record, and whether the German is good German
 is held by review alone
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+What it is refused with is in its language, with a field called by its key
+and what several fields are refused for at once in English, and in English
+wherever a server of an earlier release says something with a gap; the check
+that finds the sentences reads sources, and would miss one put together from
+parts that are none
+([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
 A form's words are in German where its administrator gave them, which only
 an import or a program does until the studio has a step for it; nothing
 says that a translation is older than the word it translates, and what is

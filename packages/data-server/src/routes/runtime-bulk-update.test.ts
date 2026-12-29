@@ -28,6 +28,7 @@ import { validateBundle } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { english } from '@formancy/data-fixtures'
 
 /*
  * `POST /v1/forms/:id/records/update-chosen` and what `GET /v1/forms/:id`
@@ -391,7 +392,7 @@ describe('changing chosen records', () => {
   // came inside a 200, once per record.
   test('refuses answers no codec takes, a field outside the grant, and a selection not among the options, before any record is read', async () => {
     const invalid = await changeChosen('ticket', { records: chosen([1, 2]), answers: { status: 'x'.repeat(21), note: 5 } })
-    expect([invalid.statusCode, invalid.json()]).toEqual([
+    expect(english([invalid.statusCode, invalid.json()])).toEqual([
       422,
       {
         code: 'invalid-values',
@@ -400,7 +401,7 @@ describe('changing chosen records', () => {
       },
     ])
     const outside = await changeChosen('ticket', { records: chosen([1, 2]), answers: { title: 'x', note: 'y' } })
-    expect([outside.statusCode, outside.json()]).toEqual([
+    expect(english([outside.statusCode, outside.json()])).toEqual([
       403,
       { code: 'over-posting', message: 'title is not changed in chosen records together with this form' },
     ])

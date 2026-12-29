@@ -21,7 +21,7 @@ import type {
 import type { Work } from './leave.js'
 import { columnsMatched, mapOf, mappingOf, pick, twice } from './lines-mapping.js'
 import type { LinesMapping } from './lines-mapping.js'
-import { t } from './say.js'
+import { t, tSentence } from './say.js'
 
 /*
  * One run of a CSV file's lines on the host page (0185), decided here and
@@ -211,12 +211,15 @@ export function chosen(now: LinesRun, name: string): LinesRun {
   return now.state === 'choosing' || now.state === 'reading' ? { state: 'reading', name, file: null, probe: null, n: now.n } : now
 }
 
+/** The lines no request carries, each with its why as the page says it (0243): the reader's sentence, or data-client's of its size. */
+const unsentSaid = (lines: readonly UnsentLine[]): UnsentLine[] => lines.map(({ line, ...why }) => ({ line, message: tSentence(why) }))
+
 /** The file as data-client read it: refused at the input, or its first line ready to ask the columns with. */
 export function fileRead(now: LinesRun, read: LinesFile | LinesFileRefusal): LinesRun {
   if (now.state !== 'reading' || now.file !== null) return now
-  if (!read.ok) return { state: 'choosing', refusal: { message: read.message, lines: [] }, n: now.n }
+  if (!read.ok) return { state: 'choosing', refusal: { message: tSentence(read), lines: [] }, n: now.n }
   const probe = read.pages[0]?.lines[0]
-  if (probe === undefined) return { state: 'choosing', refusal: { message: t(NOTHING_SENDABLE), lines: read.refused }, n: now.n }
+  if (probe === undefined) return { state: 'choosing', refusal: { message: t(NOTHING_SENDABLE), lines: unsentSaid(read.refused) }, n: now.n }
   const file: LinesSource = { name: now.name, separator: read.separator, headers: read.headers, lines: read.lines }
   return { ...now, file, probe }
 }
@@ -226,7 +229,7 @@ function planned(file: LinesSource, mapping: LinesMapping, matched: boolean, n: 
   const map = mapOf(mapping)
   const cut = linesPages(file.headers, file.lines, map)
   const sendable = cut.pages.flatMap((page) => page.lines)
-  const plan: LinesPlan = { file, mapping, map, matched, sendable, unsent: cut.refused }
+  const plan: LinesPlan = { file, mapping, map, matched, sendable, unsent: unsentSaid(cut.refused) }
   const checks = { ...plan, checks: new Map<number, LineCheck>(), columns: null, remaining: sendable, from: sendable.length, n }
   return sendable.length === 0 ? { ...checks, state: 'preview' } : { ...checks, state: 'checking', stopping: false }
 }

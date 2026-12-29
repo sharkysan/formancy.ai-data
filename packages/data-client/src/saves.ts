@@ -1,6 +1,6 @@
 import type { SavedRecord, SavePart, SaveRefusal } from '@formancy/data-core'
 import type { Refusal } from './client.js'
-import { isFormRecord, isRecord } from './shapes.js'
+import { isFieldError, isFormRecord, isRecord } from './shapes.js'
 import { isUnknownWrite, writeOutcome } from './writes.js'
 import type { UnknownWrite, WriteAnswer, WriteIntent } from './writes.js'
 
@@ -55,7 +55,7 @@ function partsOf(body: unknown): Pick<SaveRefusal, 'at' | 'parts' | 'rows'> {
   const read: Pick<SaveRefusal, 'at' | 'parts' | 'rows'> = {}
   if (isPart(at)) read.at = at
   if (Array.isArray(parts) && parts.every((part) => isRecord(part) && isPart(part['at']) && Array.isArray(part['fieldErrors']))) {
-    read.parts = parts as NonNullable<SaveRefusal['parts']>
+    read.parts = (parts as NonNullable<SaveRefusal['parts']>).map((part) => ({ at: part.at, fieldErrors: part.fieldErrors.filter(isFieldError) }))
   }
   const counted = (name: string): boolean => isRecord(rows) && typeof rows[name] === 'number'
   if (isRecord(rows) && typeof rows['form'] === 'string' && typeof rows['field'] === 'string' && ['min', 'max', 'held'].every(counted)) {

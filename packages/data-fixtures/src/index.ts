@@ -185,5 +185,6 @@ export {
   withLines,
 } from './saves.js'
 export type { SaveAnswer, SaveCase, SavedForms, SaveExpectation } from './saves.js'
+export { english } from './english.js'
 export { serverMajor, VERSION_FACTS, versionFact } from './versions.js'
 export type { VersionFact, VersionFactName } from './versions.js'

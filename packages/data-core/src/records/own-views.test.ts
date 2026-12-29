@@ -3,6 +3,7 @@ import type { ListView } from '../runtime.js'
 import { listable, listColumns } from './list.js'
 import { OWN_VIEWS_LIMIT, ownViewsProblems, readOwnView, removedOwnView, savedOwnView } from './own-views.js'
 import { CLERK, CLERK_FIELDS, ORDER_POLICY, PG, PG_ORDER } from './test-support.js'
+import { english } from '../test-english.js'
 
 /*
  * A person's own list views (0126), as data: read from what a page sends,
@@ -41,7 +42,7 @@ describe('readOwnView', () => {
       message: 'A view is { name, filter, sort } and nothing else: default is not one of them.',
     })
     expect(readOwnView({ ...PLACED, name: ' ' })).toEqual({ ok: false, message: "A view's name needs words a person can read." })
-    expect(readOwnView({ ...PLACED, name: 'x'.repeat(81) })).toEqual({ ok: false, message: "A view's name is at most 80 characters." })
+    expect(english(readOwnView({ ...PLACED, name: 'x'.repeat(81) }))).toEqual({ ok: false, message: "A view's name is at most 80 characters." })
     expect(readOwnView({ name: 'Placed', sort: [] })).toEqual({ ok: false, message: 'The filter is a list of { field, op, … }.' })
     expect(readOwnView({ name: 'Placed', filter: [] })).toEqual({ ok: false, message: 'The sort is a list of { field, direction }.' })
     expect(readOwnView({ name: 'Nothing', filter: [], sort: [] })).toEqual({
@@ -69,7 +70,7 @@ describe('savedOwnView', () => {
   // fit: the auditor's view on an amount they may not read was saved.
   test('refuses a view their list could not run', () => {
     const auditor = listColumns(PG_ORDER, ['id', 'order_date', 'status'], [])
-    expect(savedOwnView([], LARGE, PG_ORDER, auditor)).toEqual({ ok: false, message: 'amount is not a field this list is filtered by.' })
+    expect(english(savedOwnView([], LARGE, PG_ORDER, auditor))).toEqual({ ok: false, message: 'amount is not a field this list is filtered by.' })
   })
 
   // A condition through a lookup (0139) is one their list runs too, so a
@@ -82,11 +83,11 @@ describe('savedOwnView', () => {
     const columns = listColumns(PG_ORDER, CLERK_FIELDS, [], { related: listed.related })
     const muster: ListView = { name: 'Muster', filter: [{ field: 'customer.name', op: 'contains', text: 'Muster' }], sort: [] }
     expect(savedOwnView([], muster, PG_ORDER, columns, listed.related)).toEqual({ ok: true, views: [muster] })
-    expect(savedOwnView([], { ...muster, filter: [{ field: 'customer.name', op: 'null' }] }, PG_ORDER, columns, listed.related)).toEqual({
+    expect(english(savedOwnView([], { ...muster, filter: [{ field: 'customer.name', op: 'null' }] }, PG_ORDER, columns, listed.related))).toEqual({
       ok: false,
       message: 'customer.name offers no null condition.',
     })
-    expect(savedOwnView([], muster, PG_ORDER, COLUMNS)).toEqual({ ok: false, message: 'customer.name is not a field this list is filtered by.' })
+    expect(english(savedOwnView([], muster, PG_ORDER, COLUMNS))).toEqual({ ok: false, message: 'customer.name is not a field this list is filtered by.' })
     expect(listColumns(PG_ORDER, CLERK_FIELDS, [], { own: [muster, PLACED], related: listed.related }).own).toEqual([muster, PLACED])
     expect(listColumns(PG_ORDER, CLERK_FIELDS, [], { own: [muster, PLACED] }).own).toEqual([PLACED])
   })
@@ -97,11 +98,14 @@ describe('savedOwnView', () => {
   // saved under another name.
   test('refuses a view asking what an offered view or another of theirs asks', () => {
     const offered = listColumns(PG_ORDER, CLERK_FIELDS, [{ ...PLACED, name: 'Open orders' }])
-    expect(savedOwnView([], { ...PLACED, name: 'Mine' }, PG_ORDER, offered)).toEqual({
+    expect(english(savedOwnView([], { ...PLACED, name: 'Mine' }, PG_ORDER, offered))).toEqual({
       ok: false,
       message: 'It asks what the view “Open orders” asks: pick that one.',
     })
-    expect(savedOwnView([PLACED], { ...PLACED, name: 'Again' }, PG_ORDER, COLUMNS)).toEqual({ ok: false, message: 'It asks what your view “Placed” asks.' })
+    expect(english(savedOwnView([PLACED], { ...PLACED, name: 'Again' }, PG_ORDER, COLUMNS))).toEqual({
+      ok: false,
+      message: 'It asks what your view “Placed” asks.',
+    })
   })
 
   // The limit counts views, so one saved again in its place is never the
@@ -113,7 +117,7 @@ describe('savedOwnView', () => {
       filter: [{ field: 'id', op: 'equals', value: String(index + 1) }],
       sort: [],
     }))
-    expect(savedOwnView(full, LARGE, PG_ORDER, COLUMNS)).toEqual({
+    expect(english(savedOwnView(full, LARGE, PG_ORDER, COLUMNS))).toEqual({
       ok: false,
       message: `You keep ${String(OWN_VIEWS_LIMIT)} views of this form: remove one first.`,
     })

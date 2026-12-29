@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { LIST_PAGE_SIZE, REQUEST_BODY_MAX_BYTES } from '../runtime.js'
 import { readLinesBody } from './lines-body.js'
+import { english } from '../test-english.js'
 
 /*
  * A request carrying a page of a file's lines (0183), by its shape alone:
@@ -67,12 +68,12 @@ describe('readLinesBody', () => {
   // words it, before `lineAnswers`, which throws for such a line. Watched
   // failing with the count unchecked: the short line's body was read.
   test('refuses a line whose cells are not one per header, naming it', () => {
-    expect(readLinesBody({ headers: HEADERS, lines: [{ line: 7, cells: ['2026-12-12'] }] })).toEqual({
+    expect(english(readLinesBody({ headers: HEADERS, lines: [{ line: 7, cells: ['2026-12-12'] }] }))).toEqual({
       ok: false,
       code: 'invalid-request',
       message: 'Line 7 has 1 cell where the header has 2.',
     })
-    expect(readLinesBody({ headers: HEADERS, lines: [...page(1), { line: 9, cells: ['a', 'b', 'c'] }] })).toEqual({
+    expect(english(readLinesBody({ headers: HEADERS, lines: [...page(1), { line: 9, cells: ['a', 'b', 'c'] }] }))).toEqual({
       ok: false,
       code: 'invalid-request',
       message: 'Line 9 has 3 cells where the header has 2.',

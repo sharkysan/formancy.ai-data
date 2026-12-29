@@ -1,4 +1,6 @@
 import type { ListFilterTerm } from '../runtime.js'
+import { sentenceOf } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { conditionsOf, lineNames, lineTokens, parseFilterLine, quoted, shownValue, written } from './filter-line.js'
 import type { LineField, LineToken } from './filter-line.js'
 
@@ -34,7 +36,7 @@ const bare = (field: LineField): string => (field.input === 'text' && field.oper
  * A box's text as the condition it puts on its column -- null for an empty
  * box, which is none -- or the line's refusal of it.
  */
-export function headerCondition(text: string, field: LineField): { ok: true; term: ListFilterTerm | null } | { ok: false; message: string } {
+export function headerCondition(text: string, field: LineField): { ok: true; term: ListFilterTerm | null } | ({ ok: false } & Sentence) {
   const found = lineTokens(text)
   const [first] = found
   if (first === undefined) return { ok: true, term: null }
@@ -56,7 +58,7 @@ export function headerCondition(text: string, field: LineField): { ok: true; ter
     line = `${name} ${bare(field)} ${one}`
   }
   const read = parseFilterLine(line, [field])
-  if (!read.ok) return { ok: false, message: read.message }
+  if (!read.ok) return { ok: false, ...sentenceOf(read) }
   return { ok: true, term: read.filter[0] ?? null }
 }
 

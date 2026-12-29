@@ -6,6 +6,8 @@ import type { FieldBinding, FormBindings, StampBinding } from '../generate/types
 import { bindingsVersionProblem } from '../generate/version.js'
 import { isLookupKeyType } from '../lookup/values.js'
 import type { ColumnMeta, MetadataSnapshot, ObjectMeta } from '../metadata.js'
+import { sentenceOf } from '../sentence.js'
+import type { Sentence } from '../sentence.js'
 import { findObject } from '../snapshot.js'
 import type { FormRecord, PlanRefusal, PlanRefusalCode } from './plan-types.js'
 import type { RecordColumn, RecordConcurrency, RecordTarget } from './types.js'
@@ -20,8 +22,9 @@ import type { RecordColumn, RecordConcurrency, RecordTarget } from './types.js'
  * what the snapshot says, and every type a request carries is the snapshot's.
  */
 
-export function refuse(code: PlanRefusalCode, message: string): PlanRefusal {
-  return { ok: false, code, message }
+/** A refusal under `code`, in the sentence given: one with a gap as `sentence` made it, or as another planner refused with, so that it keeps what it is made of (0243). */
+export function refuse(code: PlanRefusalCode, said: string | Sentence): PlanRefusal {
+  return { ok: false, code, ...(typeof said === 'string' ? { message: said } : sentenceOf(said)) }
 }
 
 /**

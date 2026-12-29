@@ -6,6 +6,7 @@ import { useState } from 'react'
 import type { ReactElement } from 'react'
 import type { FilterDays, LineField, ListFilterTerm, LookupRow } from '@formancy/data-client'
 import { FilterPanel } from './filter-panel.js'
+import { speak } from './language.js'
 import { audit, focusedName, unnamed } from './test-accessible.js'
 
 /*
@@ -22,6 +23,7 @@ import { audit, focusedName, unnamed } from './test-accessible.js'
 afterEach(() => {
   cleanup()
   document.title = ''
+  speak('en')
 })
 
 const field = (over: Partial<LineField> & Pick<LineField, 'field' | 'label' | 'input' | 'operators'>): LineField => over
@@ -219,6 +221,21 @@ describe('a panel', () => {
     expect(box('Contains').value).toBe('ur')
   })
 
+  // A German reader types 1000,50 (0243). Told how to write it, they would
+  // type every amount twice; told so in English, not even that.
+  test('takes a decimal comma, and says in the page’s language what it cannot take', async () => {
+    speak('de', [])
+    const user = userEvent.setup()
+    const heard = open(AMOUNT)
+    await user.type(box('Von'), '1000,50{Enter}')
+    expect(heard.applied).toEqual([{ field: 'amount', op: 'range', from: '1000.50', to: null }])
+    cleanup()
+    const refused = open(AMOUNT)
+    await user.type(box('Von'), '1,234{Enter}')
+    expect(refused.applied).toEqual([])
+    expect(computeAccessibleDescription(box('Von'))).toContain('Schreiben Sie Zahlen mit Punkt und ohne Trennzeichen, zum Beispiel 1.234.')
+  })
+
   // What the line refuses is said in the panel, on the box it is about,
   // which has the keyboard; what was typed is kept and nothing is applied.
   // Said on the grid's line instead, it would be under the panel.
@@ -238,7 +255,7 @@ describe('a panel', () => {
     expect(box('To').getAttribute('aria-invalid')).toBeNull()
     // Done pressed with the pointer: the keyboard goes to the box refused, wherever it was.
     await user.clear(box('From'))
-    await user.type(box('From'), '1,5')
+    await user.type(box('From'), "1'234")
     await user.click(press('Done'))
     expect(focusedName()).toBe('From')
   })
@@ -544,7 +561,8 @@ describe('the accessibility floor', () => {
   test('holds with a refusal said and with a list open', async () => {
     const user = userEvent.setup()
     open(AMOUNT, { start: { field: 'amount', op: 'equals', value: '5' }, said: 'Amount is 5' })
-    await user.type(box('To'), '1,5{Enter}')
+    await user.type(box('To'), "1'234{Enter}")
+    expect(box('To').getAttribute('aria-invalid')).toBe('true')
     expect(await audit()).toEqual([])
     cleanup()
     open(CUSTOMER, { start: { field: 'customer', op: 'any-of', values: ['k1:1', 'k1:77'] } })

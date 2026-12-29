@@ -162,20 +162,24 @@ export function unsaid(file, source, texts) {
 /** The page's own sources: neither a test nor what a test is made of, nor the words of a language. */
 export const sources = (dir) => readdirSync(dir).filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^test-|\.d\.ts$/.test(file))
 
-/** Every entry of the files under `german/`, as `[file, English, German]`. */
-export function entries(dir) {
-  return readdirSync(join(dir, 'german'))
-    .filter((file) => file !== 'index.ts')
-    .flatMap((file) => {
-      const tree = ts.createSourceFile(file, readFileSync(join(dir, 'german', file), 'utf8'), ts.ScriptTarget.Latest, true)
-      const found = []
-      const visit = (node) => {
-        if (ts.isPropertyAssignment(node)) found.push([file, node.name.text, node.initializer.text])
-        ts.forEachChild(node, visit)
-      }
-      visit(tree)
-      return found
-    })
+/** The files under `german/` that hold what the page itself says: not the one that puts them together, nor the one of what the server and the libraries say, which their own sources are read for (server-texts.mjs, 0243). */
+const pageFiles = (dir) => readdirSync(join(dir, 'german')).filter((file) => file !== 'index.ts' && file !== 'server.ts')
+
+/** The gaps of a text by their names, in one order. */
+export const gaps = (text) => [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort()
+
+/** Every entry of `files` under `german/`, the page's own where none are named, as `[file, English, German]`. */
+export function entries(dir, files = pageFiles(dir)) {
+  return files.flatMap((file) => {
+    const tree = ts.createSourceFile(file, readFileSync(join(dir, 'german', file), 'utf8'), ts.ScriptTarget.Latest, true)
+    const found = []
+    const visit = (node) => {
+      if (ts.isPropertyAssignment(node)) found.push([file, node.name.text, node.initializer.text])
+      ts.forEachChild(node, visit)
+    }
+    visit(tree)
+    return found
+  })
 }
 
 /** Every string literal of `source`: what says which texts are still said. */

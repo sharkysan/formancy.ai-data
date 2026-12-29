@@ -17,6 +17,7 @@
  */
 export { createDataClient } from './client.js'
 export type { DataClient, DataClientOptions, Outcome, RecordFile, Refusal } from './client.js'
+export type { Say } from './words.js'
 export { isUnknownWrite } from './writes.js'
 export type { DeleteOutcome, UnknownWrite, WriteOutcome } from './writes.js'
 export type { SaveOutcome, SaveRefused } from './saves.js'
@@ -93,11 +94,13 @@ export type {
   RecordExportQuery,
   RecordList,
   RecordListQuery,
+  Said,
   SaveBody,
   SaveChange,
   SavedRecord,
   SavePart,
   SaveRecordChange,
+  Sentence,
   StateMoves,
   TogetherChild,
   UnwrittenReason,

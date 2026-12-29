@@ -6,6 +6,8 @@ import {
   pickFilters,
   pickTerms,
   scopeRowFilters,
+  sentence,
+  sentenceOf,
   validateLookupQuery,
 } from '@formancy/data-core'
 import type {
@@ -73,11 +75,11 @@ export type LookupScope = { ok: true; config: LookupConfig; filters: RowFilters 
  */
 export function lookupScope(bundle: PublishedBundle, context: PolicyContext, operation: PolicyOperation, field: string): LookupScope {
   const filter = lookupRowFilter(bundle.policy, context, bundle.bindings, operation, field)
-  if (!filter.ok) return { ok: false, refusal: planRefusal(filter.code, filter.message) }
+  if (!filter.ok) return { ok: false, refusal: planRefusal(filter) }
   const config = buildLookupConfig(bundle.bindings, field, { snapshot: bundle.snapshot })
   // buildLookupConfig found the target in this snapshot, or it would have thrown.
   const scoped = scopeRowFilters(findObject(bundle.snapshot, config.target) as ObjectMeta, filter.filter, `lookups.${field}`)
-  if (!scoped.ok) return { ok: false, refusal: planRefusal(scoped.code, scoped.message) }
+  if (!scoped.ok) return { ok: false, refusal: planRefusal(scoped) }
   return { ok: true, config, filters: scoped.filters }
 }
 
@@ -111,7 +113,7 @@ async function lookupFor(
     (entry): entry is Extract<FieldBinding, { kind: 'lookup' }> => entry.kind === 'lookup' && entry.source === request.params.source,
   )
   if (binding === undefined) {
-    await reply.code(404).send({ code: 'unknown-lookup', message: `This form has no lookup called ${request.params.source}.` })
+    await reply.code(404).send({ code: 'unknown-lookup', ...sentence('This form has no lookup called {source}.', { source: request.params.source }) })
     return undefined
   }
   // Decided before a connection is opened.
@@ -200,7 +202,9 @@ function stopped(steps: LookupRouteSteps, request: LookupRequest, reply: Fastify
   if (kind === 'resolve') return reply.code(503).send({ code: 'unavailable', message: UNAVAILABLE.resolve } satisfies RuntimeRefusal)
   return reply.code(503).send({
     code: 'lookup-timeout',
-    message: `The search took longer than this server allows (${String(ms)} ms), and the database was told to stop it. The same search will take as long again.`,
+    ...sentence('The search took longer than this server allows ({ms} ms), and the database was told to stop it. The same search will take as long again.', {
+      ms,
+    }),
   } satisfies RuntimeRefusal)
 }
 
@@ -227,7 +231,7 @@ export function registerLookupRoutes(app: FastifyInstance, steps: LookupRouteSte
       'search',
       async (open, config, filters, signal) => {
         const query = validateLookupQuery(config, { search: body['search'] ?? '', offset: body['offset'] ?? 0, limit: body['limit'] ?? config.maxPageSize })
-        if (!query.ok) return reply.code(400).send({ code: query.code, message: query.message })
+        if (!query.ok) return reply.code(400).send({ code: query.code, ...sentenceOf(query) })
         if (filters === null) return NOTHING
         return open.lookups.search(config, query.query, filters, signal)
       },

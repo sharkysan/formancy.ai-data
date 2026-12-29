@@ -1,4 +1,4 @@
-import { driftRefusal, listable, listColumns, planRead, toFormAnswers, todayOf, viewsFor } from '@formancy/data-core'
+import { driftRefusal, listable, listColumns, planRead, sentenceOf, todayOf, toFormAnswers, viewsFor } from '@formancy/data-core'
 import type {
   DescribedTable,
   DriftChange,
@@ -197,7 +197,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
       if (reply.request.auditTrail !== undefined) reply.request.auditTrail.formVersion = loaded.version
       return loaded.bundle
     }
-    await reply.code(loaded.status).send({ code: loaded.code, message: loaded.message })
+    await reply.code(loaded.status).send({ code: loaded.code, ...sentenceOf(loaded) })
     return undefined
   }
 
@@ -283,7 +283,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
       },
       'refused: the database no longer fits this form as published',
     )
-    return planRefusal('drift', message)
+    return planRefusal({ code: 'drift', message })
   }
 
   /** A planner's refusal as the answer, its drift said in the log first, under the operation the audit names. */
@@ -292,7 +292,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
     operation: PolicyOperation | 'list' | 'count' | 'action',
     plan: PlanRefusal,
   ): WriteAnswer {
-    return plan.code === 'drift' && plan.drift !== undefined ? driftAnswer(request, operation, plan.drift, plan.message) : planRefusal(plan.code, plan.message)
+    return plan.code === 'drift' && plan.drift !== undefined ? driftAnswer(request, operation, plan.drift, plan.message) : planRefusal(plan)
   }
 
   /** The root as the catalog describes it now, or the answer when it cannot be described: 503 when the database cannot say, 409 when the table is not one it describes. */
@@ -379,7 +379,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
     own: readonly ListView[],
   ): { ok: true; columns: ListColumns; related: RelatedField[] } | { ok: false; answer: WriteAnswer } {
     const listed = listable(bundle.snapshot, bundle.bindings, bundle.policy, actor)
-    if (!listed.ok) return { ok: false, answer: planRefusal(listed.code, listed.message) }
+    if (!listed.ok) return { ok: false, answer: planRefusal(listed) }
     const presentation = bundle.format === 2 ? bundle.presentation : { views: [], unfiltered: [] }
     const views = viewsFor(presentation.views ?? [], actor, todayOf(Date.now()))
     return {
@@ -419,7 +419,7 @@ export async function runtimeRoutes(app: FastifyInstance, options: RuntimeOption
     const bundle = await published(request.params.id, reply)
     if (bundle === undefined) return reply
     const plan = planRead(bundle.snapshot, bundle.bindings, bundle.policy, context(request), body['record'])
-    if (!plan.ok) return answered(reply, planRefusal(plan.code, plan.message))
+    if (!plan.ok) return answered(reply, planRefusal(plan))
     const open = await connection(bundle, reply)
     if (open === undefined) return reply
     const outcome = await open.records.read(plan.request)

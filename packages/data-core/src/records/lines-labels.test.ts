@@ -7,6 +7,7 @@ import type { LinesLabelled } from './lines-labels.js'
 import { planCreate } from './plan.js'
 import type { PlanRefusal } from './plan-types.js'
 import { CLERK, described, ORDER_POLICY, orderForm, PG } from './test-support.js'
+import { english } from '../test-english.js'
 
 /*
  * A file's lookup column of labels (0184): where no column holds the
@@ -145,14 +146,14 @@ describe('a lookup’s column of labels', () => {
     expect(errorsOf('Acme AG')).toEqual([])
     expect(errorsOf(null)).toEqual([])
     expect(errorsOf('Nobody AG')).toEqual([{ field: 'customer', code: 'not-an-option', message: 'This is not one of the options this form offers.' }])
-    expect(errorsOf('Twin AG')).toEqual([
+    expect(english(errorsOf('Twin AG'))).toEqual([
       {
         field: 'customer',
         code: 'several-options',
         message: 'More than one option is labelled so: a “Customer (key)” column says which one is meant.',
       },
     ])
-    expect(errorsOf('AG')).toEqual([
+    expect(english(errorsOf('AG'))).toEqual([
       {
         field: 'customer',
         code: 'too-many-options',

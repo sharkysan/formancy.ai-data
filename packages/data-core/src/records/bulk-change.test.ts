@@ -5,6 +5,7 @@ import { bulkAnswers, readChangeBody } from './bulk.js'
 import { planUpdate } from './plan.js'
 import { audited, auditedForm, AUDITED_POLICY, signedIn } from './test-stamps.js'
 import { actor, AUDITOR, CLERK, described, ORDER_POLICY, ORDER_TOKEN, PG, PG_ORDER } from './test-support.js'
+import { english } from '../test-english.js'
 
 /*
  * What is decided once for a request that changes the chosen records of a
@@ -92,7 +93,7 @@ describe('bulkAnswers', () => {
   // at all change nothing. Watched failing with the grant's fields not
   // asked: the order date of every chosen record was changed.
   test('refuses a field outside the grant as over-posting, and answers a grant the policy cannot hold refused', () => {
-    expect(answers({ order_date: '2026-11-22', notes: 'x' })).toEqual({
+    expect(english(answers({ order_date: '2026-11-22', notes: 'x' }))).toEqual({
       ok: false,
       code: 'over-posting',
       message: 'order_date is not changed in chosen records together with this form',
@@ -122,7 +123,7 @@ describe('bulkAnswers', () => {
   // the amount's error hid the customer's.
   test('decodes every answer once, and refuses the request with every error', () => {
     expect(answers({ amount: '12.5', notes: null, status: 'shipped' })).toEqual({ ok: true, memberships: [] })
-    expect(answers({ amount: 'twelve', customer: 'k1:2,1001', notes: null })).toEqual({
+    expect(english(answers({ amount: 'twelve', customer: 'k1:2,1001', notes: null }))).toEqual({
       ok: false,
       code: 'invalid-values',
       message: 'customer, amount cannot be written',

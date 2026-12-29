@@ -27,6 +27,7 @@ import {
   text,
 } from './test-support.js'
 import type { ListRequest } from './types.js'
+import { english } from '../test-english.js'
 
 /*
  * A condition that holds several values of one field (0206): a row holds it
@@ -64,7 +65,7 @@ describe('what offers any-of', () => {
   // would draw a choice that asks for nothing.
   test('is not a boolean, whose two values together are every value', () => {
     expect(filterOffer(column(BOOLEAN, true))?.operators).toEqual(['equals', 'null', 'not-null'])
-    expect(anyOf(BOOLEAN, ['true', 'false'])).toEqual({ ok: false, message: 'c offers no any-of condition.' })
+    expect(english(anyOf(BOOLEAN, ['true', 'false']))).toEqual({ ok: false, message: 'c offers no any-of condition.' })
   })
 })
 
@@ -97,7 +98,7 @@ describe('readFilter, of any-of', () => {
     const condition = (field: string, values: string[]) => ({ field, op: 'any-of', values })
     const half = ANY_OF_MAX_VALUES / 2
     expect(readFilter([condition('a', many(half)), condition('b', many(half))], 'field')).toMatchObject({ ok: true })
-    expect(readFilter([condition('a', many(half)), condition('b', many(half + 1))], 'field')).toEqual({
+    expect(english(readFilter([condition('a', many(half)), condition('b', many(half + 1))], 'field'))).toEqual({
       ok: false,
       code: 'not-filterable',
       message: `A filter names at most ${String(ANY_OF_MAX_VALUES)} values in its any-of conditions, and this one names ${String(ANY_OF_MAX_VALUES + 1)}.`,
@@ -135,7 +136,7 @@ describe('columnFilter, of any-of', () => {
   // One value the column cannot hold refuses the condition: left out, the
   // rows shown would be fewer than the person asked for, unsaid.
   test('refuses a value the column cannot hold, naming the column and not the value', () => {
-    expect(anyOf(INT32, ['7', 'seven'])).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
+    expect(english(anyOf(INT32, ['7', 'seven']))).toEqual({ ok: false, message: 'A value given for c is not one it can hold.' })
   })
 })
 
@@ -169,10 +170,10 @@ describe('lookupFilter, of any-of', () => {
   // list is asked for.
   test('refuses a record the lookup cannot refer to', () => {
     const message = 'A record given for customer is not one it can refer to.'
-    expect(customers(['k1:1,1001', 'k1:7'])).toEqual({ ok: false, message })
-    expect(customers(['k1:1,1001', 'k1:1,many'])).toEqual({ ok: false, message })
+    expect(english(customers(['k1:1,1001', 'k1:7']))).toEqual({ ok: false, message })
+    expect(english(customers(['k1:1,1001', 'k1:1,many']))).toEqual({ ok: false, message })
     const condition: FilterCondition = { op: 'any-of', values: ['k1:1,1001', 'Muster AG'] }
-    expect(lookupConditionProblem(CUSTOMER, condition, 'customer')).toBe(message)
+    expect(english(lookupConditionProblem(CUSTOMER, condition, 'customer'))).toEqual({ message })
     expect(lookupConditionProblem(CUSTOMER, { op: 'any-of', values: ['k1:1,1001'] }, 'customer')).toBeNull()
   })
 })
@@ -321,7 +322,7 @@ describe('a view of several values', () => {
   // both could not say which one a grid is on.
   test('is one view with another that names the same values in another order', () => {
     expect(viewShapeProblems([OPEN, turned('Turned')])).toEqual(['/views/1: asks what “Open” asks, so a picker could not tell them apart'])
-    expect(savedOwnView([], turned('Mine'), PG_ORDER, listColumns(PG_ORDER, CLERK_FIELDS, [OPEN]))).toEqual({
+    expect(english(savedOwnView([], turned('Mine'), PG_ORDER, listColumns(PG_ORDER, CLERK_FIELDS, [OPEN])))).toEqual({
       ok: false,
       message: 'It asks what the view “Open” asks: pick that one.',
     })

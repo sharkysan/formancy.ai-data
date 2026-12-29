@@ -647,7 +647,11 @@ describe('a file of text UTF-8 cannot carry, on SQL Server alone (0079)', () => 
         expect({ bytes, status: refused.status, body: refused.json() }).toEqual({
           bytes,
           status: 409,
-          body: { code: 'unencodable', message: 'Name holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.' },
+          body: {
+            code: 'unencodable',
+            message: 'Name holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.',
+            said: { text: '{header} holds text a CSV file cannot carry: an unpaired surrogate or a NUL character.', values: { header: 'Name' } },
+          },
         })
         await ddl.run(['delete from sales.customer where tenant_id = 1 and customer_no = 3005'])
       }

@@ -4,6 +4,7 @@ import { completeFilterLine } from './filter-complete.js'
 import { headerCondition, headerText } from './filter-header.js'
 import { parseFilterLine, printFilterLine } from './filter-line.js'
 import type { LineField } from './filter-line.js'
+import { english } from '../test-english.js'
 
 /*
  * Several values of one field in the filter line (0206): `status = placed
@@ -38,13 +39,13 @@ const EMPLOYEE: LineField = {
 }
 const FIELDS = [STATUS, AMOUNT, RUSH, EMPLOYEE]
 
-const read = (text: string) => parseFilterLine(text, FIELDS)
+const read = (text: string) => english(parseFilterLine(text, FIELDS))
 const terms = (text: string): ListFilterTerm[] => {
   const line = read(text)
   if (!line.ok) throw new Error(line.message)
   return line.filter
 }
-const options = (text: string) => completeFilterLine(text, text.length, FIELDS).options
+const options = (text: string) => english(completeFilterLine(text, text.length, FIELDS).options)
 
 describe('several values in the line', () => {
   // The words between the values are the person's own: "placed or

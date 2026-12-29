@@ -960,6 +960,14 @@ and each of these fails on the change that breaks what it holds:
   constant drawn as it is written, is `apps/host/src/spoken.test.tsx`'s,
   which walks the page in a language nobody speaks
   ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).
+- **What a person is refused with.** `scripts/server-texts.test.mjs`
+  follows the modules the runtime plane's routes and data-client load, and
+  reads out of them every sentence a person can be told: each has German in
+  `apps/host/src/german/server.ts` or is left with a reason, is one text
+  with its gaps named, and is handed on with what it is made of; and the
+  German is of sentences still said. That every function of the client asks
+  for the page's words is `packages/data-client/src/words.test.ts`'s
+  ([0243](../decisions/0243-a-refusal-is-said-in-the-pages-language-found-by-its-english-and-a-sentence-with-a-gap-says-what-it-is-made-of.md)).
 - **This documentation.** `scripts/architecture.test.mjs`: `docs/README.md`
   and these twelve sections exist; the building blocks name every workspace
   package and app; every decision record is linked from a section; every
