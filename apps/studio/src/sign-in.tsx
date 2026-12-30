@@ -4,6 +4,7 @@ import type { Administration, HostIdentity } from '@formancy/data-server'
 import { createAdminClient } from './api.js'
 import type { AdminClient } from './api.js'
 import { IdentityList, TOKEN_KEPT } from './identity.js'
+import mark from './mark.svg'
 
 /**
  * Who signed in, the client that speaks for them, the connections the
@@ -78,6 +79,7 @@ export function SignIn({ fetch, onSignedIn }: { fetch: typeof globalThis.fetch; 
   return (
     <main className="signin" aria-labelledby="signin-heading">
       <div className="signin-card">
+        <img className="mark" src={mark} alt="" />
         <p className="eyebrow">Formancy Data &middot; studio</p>
         <h1 id="signin-heading">Sign in to the studio</h1>
         <p className="lede">

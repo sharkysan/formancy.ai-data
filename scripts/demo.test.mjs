@@ -474,7 +474,7 @@ describe("the demo's headers (0069)", () => {
     ['eval allowed', { policy: { ...POLICY, 'script-src': ["'self'", "'unsafe-eval'"] } }, 'unsafe-eval'],
     [
       'data: images neither the page nor its stylesheets use',
-      { html: index.replace('href="data:,"', 'href="./icon.svg"'), stylesheets: ['a { color: red }'] },
+      { html: index.replace(/href="data:[^"]*"/, 'href="./icon.svg"'), stylesheets: ['a { color: red }'] },
       'data:',
     ],
     ['data: images refused while the theme draws them', { policy: { ...POLICY, 'img-src': ["'self'"] } }, 'data:'],

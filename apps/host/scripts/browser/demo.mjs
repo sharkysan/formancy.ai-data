@@ -226,6 +226,13 @@ export async function demoPass({ origin, prefix, check, timed }) {
       'axe finds nothing on the sign-in, and measured contrast and target size there',
       signIn.violations.length === 0 && signIn.measured.length === 2 && signIn.undecided.length === 0 ? null : JSON.stringify(signIn),
     )
+    // Two of the five were below the fold in a card as narrow as a form with one box (0248).
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const below = await page
+      .getByRole('list', { name: 'People' })
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.filter((button) => button.getBoundingClientRect().bottom > window.innerHeight).map((button) => button.textContent))
+    check('everyone a visitor may be is in sight on a laptop', below.length === 0 ? null : `below the window: ${below.join(', ')}`)
     await page.setViewportSize({ width: 320, height: 800 })
     const sideways = await page.evaluate(() => document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth)
     check('the sign-in does not scroll sideways at 320 pixels', sideways <= 0 ? null : `it scrolls ${String(sideways)} px`)

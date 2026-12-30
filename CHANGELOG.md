@@ -12,6 +12,14 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Changed
+
+- **The pages carry formancy's mark**, beside their name and in the browser's tab, which was empty
+  ([0248](docs/decisions/0248-the-pages-carry-formancys-mark-and-the-demos-sign-in-is-as-wide-as-the-page.md)):
+  the host page, the studio and the examples. An application built from the host page puts its own
+  there. The live demo's sign-in is as wide as the page, its five people side by side, and leads on
+  to the demo of Data and Report together.
+
 ## 0.10.0 — 2026-12-30
 
 **The tenth release of Formancy Data: a number is stored as it was typed, forms run in a Vue

@@ -62,9 +62,10 @@ export const POLICY = Object.freeze({
   // The faces the built stylesheet names, files of the build, from
   // formancy.ai's origin.
   'font-src': ["'self'"],
-  // The page loads no image. The Blueprint theme draws the date and time
+  // The page loads no image file. The Blueprint theme draws the date and time
   // fields' icons as data: SVGs where Safari on a touch device draws no
-  // picker icon of its own, and index.html's icon is `data:,`.
+  // picker icon of its own, and index.html's icon and the mark beside the
+  // page's name are data: SVGs too (0248).
   'img-src': ['data:'],
   // The page fetches nothing: the snapshot is in the build. Vite's preload
   // fetches the Angular chunk from formancy.ai's origin in a browser without

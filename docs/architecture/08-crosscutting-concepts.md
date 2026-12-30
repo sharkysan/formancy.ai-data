@@ -1058,6 +1058,11 @@ user interface is the rule, and this is what each part of it rests on.
   ([0069](../decisions/0069-the-examples-page-is-served-at-formancy-ai-data-examples.md)),
   and the live demo is the host page with its own header
   ([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md)).
+  What the three apps share with the site is formancy's mark, beside each
+  page's name and in its tab, in the page itself since no policy here lets
+  an image be asked for
+  ([0248](../decisions/0248-the-pages-carry-formancys-mark-and-the-demos-sign-in-is-as-wide-as-the-page.md)):
+  `scripts/mark.test.mjs`.
 
 **What it costs.** WebKit here is Playwright's Linux port, not Safari;
 nothing runs on a phone; a Playwright release can turn a leg red (0058).

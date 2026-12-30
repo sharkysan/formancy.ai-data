@@ -11,6 +11,9 @@ import type { SignedIn } from './sign-in.js'
 /** Where the source is, which the page says because formancy.ai/data/demo/ is reached without the README (0070), as the examples page does (0069). */
 const REPOSITORY = 'https://github.com/sharkysan/formancy.ai-data'
 
+/** The demo in which Report prints what Data holds, in German; each other language is under it (0248). */
+const TOGETHER = 'https://formancy.ai/report/demo/'
+
 /** What the page says while the Worker starts the visitor's server, whose start deploy/demo/Dockerfile's header measures. */
 const STARTING = 'Starting your own server and database: the first start takes a few seconds.'
 
@@ -237,6 +240,11 @@ export function PersonaSignIn({
               )
             })}
           </ul>
+          <p className="together-demo">
+            {tNodes('An order becomes a printed invoice: {demo}.', {
+              demo: <a href={spokenNow() === 'de' ? TOGETHER : `${TOGETHER}en/`}>{t('the demo of Data and Report together')}</a>,
+            })}
+          </p>
           <p className="hint">
             {t(
               'One cookie holds a random name for your server and nothing else. Whoever holds it can sign in to your server, so it goes only to this demo’s own addresses, no script can read it, and your browser keeps it no longer than its session. The token for the person you choose is held in this tab’s memory and sent only in the Authorization header; reloading the page signs you out, and your server keeps your changes until it stops.',

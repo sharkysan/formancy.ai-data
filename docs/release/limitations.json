@@ -2206,7 +2206,7 @@
       ]
     },
     "0069": {
-      "reviewed": "sha256:aef23315ece95ef712e042c4d975f6a6edc2709255549a88d5cf2b1c60b083c5",
+      "reviewed": "sha256:b62aad7fe33453eea2e7a363885d64c2b4056e7c710f447c2a5cd09581733d99",
       "limitations": [
         {
           "area": "operations",
@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:1a32ff1c70f2a06e20e46ff3c4b1e3234b355bbcacac20ac98f6ffcf879138ed",
+      "reviewed": "sha256:5cc4d7e882eab81d2e3db44b55c4eef1e12357cd04550065defd55156c1f48f4",
       "limitations": [
         {
           "area": "operations",
@@ -2717,7 +2717,7 @@
       "none": "Test support for this repository's suites: data-fixtures is never published, and nobody who installs, integrates or operates the module starts its containers or reads how one that failed to start is reported."
     },
     "0083": {
-      "reviewed": "sha256:5a2ddb659402d93b83aa9cdfe4d0a0426f52bbc56294f5abfda5d4df129cbc44",
+      "reviewed": "sha256:60748bc82fc24c97efbf6bfe06ef44129ff990d1fc8b3005b7a7721de5cacbec",
       "limitations": [
         {
           "area": "host",
@@ -6773,6 +6773,15 @@
         {
           "area": "host",
           "says": "A code scanner that ends each code with Enter saves the record after the first one."
+        }
+      ]
+    },
+    "0248": {
+      "reviewed": "sha256:7bb3d278fdf377c00b0c47d66bacce5b3c2c7331ee1476fab94b3fb2c31aa151",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "An application built from the host page shows formancy's mark beside its name and in the browser's tab until its own is put there."
         }
       ]
     }
