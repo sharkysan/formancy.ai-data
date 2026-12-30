@@ -30,7 +30,8 @@ where an order becomes a printed invoice: another demo, on a server of its own
 ([0248](../decisions/0248-the-pages-carry-formancys-mark-and-the-demos-sign-in-is-as-wide-as-the-page.md)).
 
 The demo is in German as well as in English: in your browser's language to
-begin with, and in the one you choose at the head of the sign-in card or over
+begin with, or in the one its link names,
+`https://formancy.ai/data/demo/?lang=en`, and in the one you choose at the head of the sign-in card or over
 Sign out. The forms carry their German in the version published, and what each
 person may do is said in either from the same grants. The sample data stays as
 it is, and what you search for is what is stored: `shipped`, where the list says

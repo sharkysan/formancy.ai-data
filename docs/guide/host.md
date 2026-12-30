@@ -41,7 +41,10 @@ still hears the record's heading, and that a record was opened
 
 The page speaks English or German: your browser's language where it has it,
 and English otherwise, until you choose one, beside your name over Sign out or
-at the head of the sign-in card. The choice is kept in this browser. Another language draws
+at the head of the sign-in card. The choice is kept in this browser. A link to
+the page may name the language it opens in, `?lang=en` or `?lang=de`, which goes
+before the browser's and after your choice
+([0249](../decisions/0249-a-link-says-which-language-the-host-page-opens-in.md)). Another language draws
 the page anew: you stay on your form, the open record is closed, and what you
 typed and did not save is asked about first
 ([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)).

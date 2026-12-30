@@ -12,6 +12,13 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ## Unreleased
 
+### Added
+
+- **A link says which language the host page opens in**, `?lang=en` or `?lang=de`
+  ([0249](docs/decisions/0249-a-link-says-which-language-the-host-page-opens-in.md)): it goes before the
+  browser's language and after the one a person chose on the page, and is not kept. The live demo
+  takes it too.
+
 ### Changed
 
 - **The pages carry formancy's mark**, beside their name and in the browser's tab, which was empty

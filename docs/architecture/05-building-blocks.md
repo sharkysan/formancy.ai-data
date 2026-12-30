@@ -751,7 +751,8 @@ a record in it by its key
 ([0218](../decisions/0218-the-host-page-calls-a-record-what-the-list-calls-it.md)); `src/say.ts` puts each into
 the language `src/language.ts` holds, from English where it is said and from
 `src/german/`, a file for each part of the page
-([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md)),
+([0241](../decisions/0241-the-host-page-speaks-the-persons-language-and-a-text-is-its-own-key.md),
+[0249](../decisions/0249-a-link-says-which-language-the-host-page-opens-in.md)),
 a day, a time and an amount as the browser's region writes them by
 `src/region.ts`
 ([0245](../decisions/0245-a-list-writes-days-times-and-amounts-as-the-persons-region-does-and-never-another-value.md)),
