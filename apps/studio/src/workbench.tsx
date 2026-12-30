@@ -24,6 +24,7 @@ import { PreviewStep } from './preview.js'
 import { PublishStep } from './publish.js'
 import { ReviewStep } from './review.js'
 import type { SignedIn } from './sign-in.js'
+import mark from './mark.svg'
 
 type StepId = 'connect' | 'choose' | 'generate' | 'policy' | 'presentation' | 'preview' | 'publish' | 'drift' | 'review' | 'browse'
 
@@ -437,7 +438,10 @@ export function Workbench({ signedIn, onSignOut }: { signedIn: SignedIn; onSignO
         Skip to the step
       </a>
       <header className="studio-side">
-        <h1 className="brand">Formancy Data Studio</h1>
+        <div className="named-studio">
+          <img className="mark" src={mark} alt="" />
+          <h1 className="brand">Formancy Data Studio</h1>
+        </div>
         <section className="signed-in" aria-labelledby="signed-in-heading">
           <h2 id="signed-in-heading">Signed in</h2>
           <IdentityList identity={identity} />

@@ -3,7 +3,6 @@ export const FRAME = {
   // host.tsx
   'Formancy Data host: published forms, their records and their rows': 'Formancy Data: Formulare mit ihren Datensätzen und Zeilen',
   'Skip to the workspace': 'Zum Arbeitsbereich springen',
-  'The host page': 'Beispielanwendung',
   'What a host application’s people see: the forms they may read, their records in a grid, and each record drawn by {react} and {angular} through {client}. Every answer is the data server’s.':
     'So sieht es in Ihrer Anwendung aus: die Formulare, die jemand lesen darf, ihre Datensätze als Tabelle und jeder Datensatz als Formular, dargestellt mit {react} und {angular} über {client}. Alle Daten kommen vom Datenserver.',
   'You are signed in, but the rest of this page could not be loaded. Reload the page and sign in again.':
@@ -44,6 +43,8 @@ export const FRAME = {
     'Ein einziges Cookie enthält einen zufälligen Namen für Ihren Server und sonst nichts. Wer es hat, kann sich an Ihrem Server anmelden. Deshalb geht es nur an die Adressen dieser Demo, kein Skript kann es lesen, und Ihr Browser behält es nicht länger als seine Sitzung. Das Token der gewählten Person bleibt im Speicher dieses Tabs und wird nur im Authorization-Header gesendet. Wenn Sie die Seite neu laden, sind Sie abgemeldet; Ihr Server behält Ihre Änderungen, bis er endet.',
   'Each internet connection can run {n} demo servers at once. To count them, the demo keeps a code made from your IP address and deletes it a little over an hour after your server starts at the latest. It never stores the address itself, but whoever runs the demo could work it out from the code until then.':
     'Über einen Internetanschluss können {n} Demo-Server gleichzeitig laufen. Um sie zu zählen, behält die Demo einen Code, der aus Ihrer IP-Adresse gebildet ist, und löscht ihn spätestens gut eine Stunde nach dem Start Ihres Servers. Die Adresse selbst speichert sie nie, aber wer die Demo betreibt, könnte sie bis dahin aus dem Code errechnen.',
+  'An order becomes a printed invoice: {demo}.': 'Aus dem Auftrag wird eine gedruckte Rechnung: {demo}.',
+  'the demo of Data and Report together': 'die Demo von Data und Report zusammen',
   'Formancy Data is source-available: {repository} on GitHub.': 'Der Quelltext von Formancy Data ist einsehbar: {repository} auf GitHub.',
   'The demo could not be reached.': 'Die Demo ist nicht erreichbar.',
   'The demo did not answer in a way this page understands.': 'Diese Seite versteht die Antwort der Demo nicht.',

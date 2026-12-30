@@ -118,6 +118,8 @@ describe('signed out, the demo', () => {
     expect(said).toContain(`Each internet connection can run ${String(MAX_PER_CONNECTION)} demo servers at once`)
     expect(said).toMatch(/a code made from your IP address .* could work it out from the code until then/)
     expect(within(card).getByRole('link', { name: 'sharkysan/formancy.ai-data' }).getAttribute('href')).toBe(REPOSITORY)
+    // The demo that goes on to the invoice (0248), in the language the page is in; persona-language.test.tsx has the German one.
+    expect(within(card).getByRole('link', { name: 'the demo of Data and Report together' }).getAttribute('href')).toBe('https://formancy.ai/report/demo/en/')
     expect(await floor('the people')).toEqual(CLEAN('the people'))
   })
 

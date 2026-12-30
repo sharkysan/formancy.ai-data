@@ -69,6 +69,14 @@ describe('the demo’s sign-in, turned to another language', () => {
     expect(screen.getByText('Firmen und Personen sind hier erfunden. Bitte geben Sie nichts Echtes ein.')).toBeTruthy()
   })
 
+  // The demo that goes on to the invoice is at an address for each language: a German reader was sent to an English page (0248).
+  test('leads to the demo of Data and Report in the language it is in', async () => {
+    const { user } = await page()
+    expect(screen.getByRole('link', { name: 'the demo of Data and Report together' }).getAttribute('href')).toBe('https://formancy.ai/report/demo/en/')
+    await turnTo(user, 'Deutsch')
+    expect(screen.getByRole('link', { name: 'die Demo von Data und Report zusammen' }).getAttribute('href')).toBe('https://formancy.ai/report/demo/')
+  })
+
   // The page spoke German at once and its people English until it was
   // loaded again: the sentence that says who somebody is, the one thing to
   // read before choosing. Nobody is taken off the page meanwhile, or the

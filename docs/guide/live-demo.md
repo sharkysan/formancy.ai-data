@@ -24,6 +24,11 @@ from what the forms' policies grant:
   its orders and their lines.
 - **Jonas**, the same for a firm in Germany.
 
+Under them a line leads to
+[the demo of Data and Report together](https://formancy.ai/report/demo/en/),
+where an order becomes a printed invoice: another demo, on a server of its own
+([0248](../decisions/0248-the-pages-carry-formancys-mark-and-the-demos-sign-in-is-as-wide-as-the-page.md)).
+
 The demo is in German as well as in English: in your browser's language to
 begin with, and in the one you choose at the head of the sign-in card or over
 Sign out. The forms carry their German in the version published, and what each

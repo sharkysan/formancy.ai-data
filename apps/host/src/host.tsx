@@ -6,6 +6,7 @@ import type { Language } from './language.js'
 import { LanguageChoice } from './language-choice.js'
 import { readPage } from './page.js'
 import type { Page } from './page.js'
+import mark from './mark.svg'
 import { browserStorage } from './prefs.js'
 import { Ring } from './ring.js'
 import { SaveContext, saveFile } from './save-file.js'
@@ -166,8 +167,10 @@ export function Host({
           {t('Skip to the workspace')}
         </a>
         <header className={signedIn === null ? 'masthead' : 'masthead appbar'}>
-          {signedIn === null ? <p className="eyebrow">{t('The host page')}</p> : null}
-          <h1>Formancy Data</h1>
+          <div className="named">
+            <img className="mark" src={mark} alt="" />
+            <h1>Formancy Data</h1>
+          </div>
           {signedIn === null ? (
             <p className="lead">
               {tNodes(

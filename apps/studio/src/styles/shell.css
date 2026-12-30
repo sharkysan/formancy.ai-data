@@ -90,6 +90,25 @@
   padding: 1rem 0.875rem;
 }
 
+/* formancy's mark, beside the studio's name and over its sign-in (0248). */
+.mark {
+  display: block;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.studio-side .named-studio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-side .mark {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 .brand {
   margin: 0;
   font-family: var(--display);
