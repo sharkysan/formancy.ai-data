@@ -17,8 +17,9 @@ Apache-2.0 [formancy](https://github.com/sharkysan/formancy.ai) engine.
   version column every writer increments, which a PostgreSQL table needs.
 - **Your rules, on every request**, with your application's own token,
   verified offline: no users, passwords or sessions of its own.
-- **A schema change is checked** against each published form, and the
-  server refuses what it blocks rather than writing past it.
+- **A schema change is checked** against each published form when an
+  administrator asks, and what it breaks in the form's own table the server
+  refuses on every request rather than writing past it.
 - **Proved on real servers.** No mocked driver: every adapter behaviour is
   tested against real PostgreSQL and SQL Server in every CI run.
 
