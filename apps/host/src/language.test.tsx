@@ -55,6 +55,26 @@ describe('the language a person arrives in', () => {
     expect(arrivingLanguage(localStorage, BOTH, ['de'])).toBe('en')
   })
 
+  // Somebody with a German browser went from an English page to a German sign-in: the page they come from knows which language they were reading (0249).
+  test.each<[string, string, Language]>([
+    ['the one the link names, before the browser’s', '?lang=en', 'en'],
+    ['the one it names with a region', '?lang=en-GB', 'en'],
+    ['the browser’s, where the link names one the page has no words in', '?lang=it', 'de'],
+    ['the browser’s, where the link names none', '?lang=', 'de'],
+    ['the browser’s, where the link says something else', '?from=home', 'de'],
+  ])('is %s', (_, search, expected) => {
+    window.history.replaceState(null, '', `/${search}`)
+    expect(arrivingLanguage(localStorage, BOTH, ['de-CH'])).toBe(expected)
+    expect(localStorage.length).toBe(0)
+  })
+
+  // A link that turned the page back each time would take the choice away from whoever made it.
+  test('is the one chosen here before, whatever the link names', () => {
+    localStorage.setItem(PREFERENCES.language, 'de')
+    window.history.replaceState(null, '', '/?lang=en')
+    expect(arrivingLanguage(localStorage, BOTH, ['de'])).toBe('de')
+  })
+
   // A choice kept from a page offered in more languages, or written by hand, must not leave the page without words.
   test('is never one the page is not offered in', () => {
     localStorage.setItem(PREFERENCES.language, 'de')

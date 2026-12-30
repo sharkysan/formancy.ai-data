@@ -2,7 +2,8 @@ import { PREFERENCES, readPreference, writePreference } from './prefs.js'
 
 /*
  * The language the page speaks (0241): one at a time, the one the person
- * chose, else the first of their browser's the page has, else English.
+ * chose, else the one the link they came by names (0249), else the first of
+ * their browser's the page has, else English.
  *
  * It is held here rather than in React: what the page says is composed in
  * sessions, flows and grid callbacks as much as in components, and a sentence
@@ -62,8 +63,11 @@ export function writeLanguage(storage: Storage | undefined, chosen: Language): v
   writePreference(storage, PREFERENCES.language, chosen)
 }
 
-/** The language a person arrives in: the one they chose, else the first their browser asks for that is `offered`, else English. */
+/** The languages a link names, `?lang=en` or `?lang=en-GB`: none where it names none. Never kept: the next link may name another. */
+const linkTags = (): readonly string[] => (typeof location === 'undefined' ? [] : new URLSearchParams(location.search).getAll('lang'))
+
+/** The language a person arrives in: the one they chose, else the first that is `offered` of the link's and then their browser's, else English. */
 export function arrivingLanguage(storage: Storage | undefined, offered: readonly Language[], tags: readonly string[] = browserTags()): Language {
-  const asked = tags.map(languageOf)
+  const asked = [...linkTags(), ...tags].map(languageOf)
   return readLanguage(storage, offered) ?? asked.flatMap((code) => offered.filter((one) => one === code))[0] ?? offered[0] ?? FIRST
 }

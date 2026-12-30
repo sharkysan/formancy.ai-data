@@ -6649,7 +6649,7 @@
       "none": "It names the mark's owner in the legal notice and not in the demo's foot, and changes nothing a person can do with the product."
     },
     "0241": {
-      "reviewed": "sha256:816c5160d5dd5633d23907dd772ab9c913669e2c4c333e5555b5a2f2cc3f7de2",
+      "reviewed": "sha256:24fd04667b1d292d980157ed2bcd7e1320d6b2b9413cfd1fcee355a035405bb0",
       "limitations": [
         {
           "area": "host",
@@ -6782,6 +6782,16 @@
         {
           "area": "host",
           "says": "An application built from the host page shows formancy's mark beside its name and in the browser's tab until its own is put there."
+        }
+      ]
+    },
+    "0249": {
+      "reviewed": "sha256:a52f3b8b5619535d40010161d27fb4d8edc4f6e60b432b1c00dc604f45c8e137",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "A language a link names, `?lang=en`, does not change the one a person chose on the host page before, and stays in the address while the page is open.",
+          "heldBy": "apps/host/src/language.test.tsx"
         }
       ]
     }
