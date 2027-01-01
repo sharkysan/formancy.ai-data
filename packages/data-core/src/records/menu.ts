@@ -1,6 +1,8 @@
 import { canonicalize } from '@formancy/spec'
 import { offeredFor } from '../generate/offers.js'
 import type { FieldBinding, FormBindings, SectionBinding } from '../generate/types.js'
+import type { MetadataSnapshot } from '../metadata.js'
+import { deleteProblems } from '../policy/cascades.js'
 import { authorizeOperation, readableFields } from '../policy/evaluate.js'
 import { byCodepoint, OPERATIONS } from '../policy/inputs.js'
 import { formGroup } from '../presentation/group.js'
@@ -36,10 +38,16 @@ import type { MenuSaves, MenuTogether } from './together.js'
  * function, so the two cannot disagree about the policy. Both narrow it
  * once more, alike: a record a together child requires rows of is offered
  * no create where the person could not make the save that creates it with
- * them (`formMenu`, whose answer the form route reads too).
+ * them (`formMenu`, whose answer the form route reads too). Delete is not
+ * offered where `deleteProblems` finds a reason, so a stored form whose
+ * delete the snapshot cannot vouch for still lists read, create and update
+ * (0256).
  */
-export function grantedOperations(bindings: FormBindings, policy: FormPolicy, context: PolicyContext): PolicyOperation[] {
-  return OPERATIONS.filter((operation) => (operation === 'read' || offeredFor(bindings, operation, null)) && authorizeOperation(policy, context, operation).ok)
+export function grantedOperations(bindings: FormBindings, policy: FormPolicy, context: PolicyContext, snapshot: MetadataSnapshot): PolicyOperation[] {
+  const offered = OPERATIONS.filter(
+    (operation) => (operation === 'read' || offeredFor(bindings, operation, null)) && authorizeOperation(policy, context, operation).ok,
+  )
+  return offered.includes('delete') && deleteProblems(snapshot, bindings, policy).length > 0 ? offered.filter((operation) => operation !== 'delete') : offered
 }
 
 /** One published form as the menu reads it: its id, its title, what its presentation says of its group, and what deciding its entry needs. */
@@ -87,7 +95,7 @@ type ColumnBinding = Extract<FieldBinding, { kind: 'column' }>
  * out; `formMenu` only compares what this read.
  */
 export function menuForm(bundle: MenuBundle, context: PolicyContext): MenuForm {
-  const operations = grantedOperations(bundle.bindings, bundle.policy, context)
+  const operations = grantedOperations(bundle.bindings, bundle.policy, context, bundle.snapshot)
   const named = { id: bundle.id, title: bundle.title, group: formGroup(bundle.group, bundle.bindings.root, bundle.snapshot.kind) }
   const together = menuTogether(bundle, context)
   if (!operations.includes('read')) return { ...named, operations, listedBy: null, key: null, lookups: [], readable: [], together, saves: null }

@@ -227,8 +227,10 @@ the actions and their words
 ([0163](../decisions/0163-the-studio-binds-a-routine-as-an-action-offering-each-parameter-only-what-the-generator-binds-and-says-what-it-does-before-it-is-granted.md)).
 
 On the Policy step, a role that may update or delete must also be able to
-read, so its write names the version it read
-([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md)).
+read, so its write names the version it read. Publishing, importing and
+approving refuse a grant of update without read
+([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md),
+[0257](../decisions/0257-a-stored-form-that-grants-update-without-read-stays-served-and-update-is-refused-of-a-person-who-may-not-read.md)).
 A grant of delete is refused when the snapshot says row security applies, or
 cannot be established, on a table past the root the delete reaches
 ([0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md)).

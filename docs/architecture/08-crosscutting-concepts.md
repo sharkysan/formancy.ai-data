@@ -286,8 +286,10 @@ one spelling the host signed, base64url without padding
 ([0101](../decisions/0101-a-host-token-is-refused-unless-it-is-its-compact-form-exactly.md)); a key set
 is selected by `kid` and read again on SIGHUP, and nothing is fetched
 ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md));
-a failed reload keeps the previous set and `/health` says the keys are stale
-([0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md));
+a failed reload keeps the previous set and `/health` stays 200 with the keys
+stale
+([0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md),
+[0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md));
 an HS256 key is warned at every start
 ([0252](../decisions/0252-an-hs256-identity-key-is-warned-at-every-start.md)).
 
@@ -343,10 +345,15 @@ the menu names only the forms a person may read
 a delete reaches other tables only through foreign keys the policy names
 ([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)),
 and is refused when the snapshot says row security applies or cannot be
-established on a table past the root
-([0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md));
-a role that may update must be able to read
-([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md));
+established on a table past the root; a stored form with that grant stays
+served, and only delete is not offered
+([0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md),
+[0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md));
+a role that may update must be able to read; publishing, importing and
+approving refuse the grant, and a stored form stays served, with update
+refused of a person who may not read
+([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md),
+[0257](../decisions/0257-a-stored-form-that-grants-update-without-read-stays-served-and-update-is-refused-of-a-person-who-may-not-read.md));
 an action is run by the roles the policy names for it and nobody else, each
 of which may read, and may read every field the action passes, and needs
 no update -- what the routine then writes is the deployment's, bound by no

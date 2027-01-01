@@ -10,11 +10,13 @@ import type { CascadeRule, DeleteAction, FormPolicy } from './types.js'
  * keys that refer to it and to every table a delete of it reaches, and
  * whether the policy may grant it (0050, 0051).
  *
- * One decision, asked at publish and on every read of a bundle
- * (`policyProblems`), by the planner before a delete is sent, by drift review
- * through `unaccepted`, and by the studio: so a delete the policy cannot
- * grant is refused alike everywhere, and a key that would act on a delete
- * stops it in review exactly where it would be refused at publish.
+ * One decision, asked at publish (`policyProblems`, and
+ * `deleteRowSecurityProblems` at every write), by the planner before a
+ * delete is sent, by drift review through `unaccepted`, and by the studio:
+ * so a delete the policy cannot grant is refused alike everywhere, and a
+ * key that would act on a delete stops it in review exactly where it would
+ * be refused at publish. A stored form whose delete a table's row security
+ * refuses is still served; only delete is not offered (0256).
  *
  * A delete reaches another table's rows only through a key the policy's
  * `cascades` names with what it does (0051): every key that cascades, sets
@@ -399,6 +401,20 @@ export function deleteProblems(snapshot: MetadataSnapshot, bindings: FormBinding
     ...blocked.secured.map(granted),
     ...strayAcceptances(policy, walked, root.ref),
   ]
+}
+
+/**
+ * Why a grant of delete is refused because a table past the root has row
+ * security the snapshot says applies or cannot tell (0254). Asked at every
+ * write of a bundle. A stored version with these problems is still served;
+ * delete is not offered and `planDelete` refuses it (0256).
+ */
+export function deleteRowSecurityProblems(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy): string[] {
+  if (!grantsDelete(policy)) return []
+  const root = findObject(snapshot, bindings.root)
+  if (root === undefined || root.referencedBy === undefined) return []
+  const walked = walk(snapshot, root.ref)
+  return blockers(walked, root.ref, snapshot).secured.map((clause) => `${GRANTED} ${clause}`)
 }
 
 /** One key a delete reaches, with the table of the reach it refers to. */

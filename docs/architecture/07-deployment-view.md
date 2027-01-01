@@ -537,10 +537,13 @@ the process.
 On SIGHUP the server reads the same path again (`identity-file.ts`): a set
 that is accepted replaces the one in force between tokens and logs the kids
 added, removed and replaced; a file that cannot be read or is refused leaves
-the set in force, logs so at `error`, and `/health` answers 503 with
+the set in force, logs so at `error`, and `/health` stays 200 with
 `identityKeysStale: true` until a later read succeeds
 ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md),
-[0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
+[0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md),
+[0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)).
+The image `HEALTHCHECK` treats a non-200 as down, so a stale set does not
+take the process out of rotation.
 Nothing is fetched: a provider's set reaches the file through the operator's
 own job, which the key set tool's `check` command lets refuse a bad file
 before renaming it into place. The `container` job sends a running container

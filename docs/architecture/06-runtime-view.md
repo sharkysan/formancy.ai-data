@@ -194,10 +194,11 @@ moment can both succeed, and nothing deletes a draft (0065).
    ([0014](../decisions/0014-host-identity-is-verified-offline.md)). With
    `FORMANCY_DATA_IDENTITY_KEYS_FILE` the key is chosen by kid from a set
    `identity-file.ts` reads again on SIGHUP, the old set kept if refused,
-   and `/health` answering 503 with `identityKeysStale` until a later read
+   and `/health` staying 200 with `identityKeysStale` until a later read
    succeeds
    ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md),
-   [0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
+   [0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md),
+   [0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)).
    A refusal is 401, logged by jose's code, never with the token. The
    token's `sub`, roles and mapped claims become the `PolicyContext`, and
    nothing in a body or a query does (0011).
@@ -293,7 +294,7 @@ limits are worked out from the stylesheets' heights, not measured (0145);
 a host with no
 backend cannot hold a
 signing secret (0014); a key file refused on SIGHUP is said in an `error`
-line, and `/health` answers 503 with `identityKeysStale` (0059, 0251).
+line, and `/health` stays 200 with `identityKeysStale` (0059, 0251, 0256).
 
 ## 6.5 A page of records, sorted, searched and filtered
 
@@ -556,7 +557,11 @@ save or a delete still blanks while it is asked (0146); the rest is 0044's and 0
    read at a version newer than the one sent, every echo of a field the
    actor may not write is removed, and the statement answers the save stale
    ([0098](../decisions/0098-an-echo-the-record-moved-since-it-was-read-is-a-stale-save.md)),
-   and `planUpdate` needs a confirmed concurrency token. Where the policy
+   and `planUpdate` needs a confirmed concurrency token. A stored form
+   that grants update to a role that may not read is still opened; update
+   is refused of a person who may not read
+   ([0257](../decisions/0257-a-stored-form-that-grants-update-without-read-stays-served-and-update-is-refused-of-a-person-who-may-not-read.md)).
+   Where the policy
    names a state field, a change of it is a listed move for one of the
    actor's roles from the record as read -- a create's from nothing -- or
    403 `transition-denied` before any statement, and the plan's `moved`
@@ -659,6 +664,9 @@ and SQL Server over-reports a trigger's ROLLBACK and raise as unknown (0031).
    and throughs, that the form offers delete, what a delete also does
    (`deleteProblems`), drift, the token and the version
    ([0050](../decisions/0050-a-record-is-deleted-one-at-a-time-by-its-token-and-the-version-its-person-read.md)).
+   A stored form whose delete a table's row security refuses is still
+   opened; delete is not offered
+   ([0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)).
 3. Each adapter's `records/delete.ts` deletes one row or none in one
    guarded statement, refused when a foreign key the policy does not name
    would act on the delete

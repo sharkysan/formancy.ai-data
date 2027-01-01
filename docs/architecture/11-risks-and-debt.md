@@ -65,10 +65,12 @@ and needs UPDATE on the parent, which 0043 declined
 A cascade deletes the rows it reaches whatever the account's row security
 says of them. A grant of delete is refused when the snapshot already says
 that security applies or cannot be established on a table past the root;
-row security turned on after the snapshot still lets the database cascade
-until drift is reviewed
+a form already stored with that grant stays served, and only delete is
+refused. Row security turned on after the snapshot still lets the database
+cascade until drift is reviewed
 ([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md),
-[0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md)).
+[0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md),
+[0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)).
 One download reads every row a list would show the person
 ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)): nothing they could not have, since a script holding their
 token can page the list, but a stolen token reads a tenant's rows in one

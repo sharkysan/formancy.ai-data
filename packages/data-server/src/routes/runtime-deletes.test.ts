@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createSnapshot, DELETE_REFUSED, describedOf, generateForm } from '@formancy/data-core'
+import { createSnapshot, DELETE_REFUSED, describedOf, EMPTY_PRESENTATION, generateForm } from '@formancy/data-core'
 import type {
   ActionAdapter,
   ColumnMeta,
@@ -29,6 +29,7 @@ import type { PublishedBundle } from '../bundle.js'
 import { validateBundle } from '../bundle.js'
 import { createFileConfigurationStore } from '../config-store.js'
 import type { ConnectionRegistry } from '../connections.js'
+import { storable } from '../publishing.js'
 
 /*
  * `POST /v1/forms/:id/records/delete` and what `GET /v1/forms/:id` says of
@@ -214,6 +215,49 @@ function bundleOf(table: string, policy: FormPolicy): PublishedBundle {
   return { format: 1, connection: 'erp', form: generated.form, bindings: generated.bindings, policy, snapshot: SNAPSHOT }
 }
 
+/**
+ * The same sales tables, with the account unable to tell whether row
+ * security applies on the lines a cascading delete reaches. A grant of
+ * delete over that snapshot is refused at publish (0254); a version already
+ * stored stays served (0256).
+ */
+const { fingerprint: _securedFingerprint, ...securedFacts } = SNAPSHOT
+const SECURED = createSnapshot({
+  ...securedFacts,
+  objects: securedFacts.objects.map((object) => (object.ref.name === 'line' ? { ...object, rowSecurity: 'unknown' as const } : object)),
+  gaps: [...securedFacts.gaps, { subject: { kind: 'object', object: ref('line') }, aspect: 'row-security', detail: 'this account cannot see the policy' }],
+})
+const WRITES = { read: ['clerk'], write: ['clerk'] }
+const SECURED_POLICY: FormPolicy = {
+  version: 1,
+  operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'], delete: ['clerk'] },
+  fields: { id: READS, tenant_id: READS, note: WRITES },
+  rowFilters: TENANT,
+  lookups: {},
+  cascades: [{ table: ref('line'), foreignKey: 'fk_line_order', onDelete: 'cascade' }],
+}
+
+function securedBundle(): PublishedBundle {
+  const generated = generateForm(SECURED, { connection: 'erp', root: ref('order'), formId: 'secured-order', title: 'secured-order', lookups: [] })
+  return { format: 1, connection: 'erp', form: generated.form, bindings: generated.bindings, policy: SECURED_POLICY, snapshot: SECURED }
+}
+
+function securedFormat2() {
+  const generation = { connection: 'erp', root: ref('order'), formId: 'secured-order', title: 'secured-order', lookups: [], pinned: [] }
+  const generated = generateForm(SECURED, generation)
+  return {
+    format: 2 as const,
+    connection: 'erp',
+    generation,
+    base: generated.form,
+    presentation: EMPTY_PRESENTATION,
+    form: generated.form,
+    bindings: generated.bindings,
+    policy: SECURED_POLICY,
+    snapshot: SECURED,
+  }
+}
+
 beforeEach(async () => {
   deletes = []
   describes = 0
@@ -226,6 +270,7 @@ beforeEach(async () => {
   await store.publish('ticket', null, ticket)
   await store.publish('read-only', null, { ...ticket, policy: READ_ONLY })
   await store.publish('order', null, bundleOf('order', CASCADING))
+  await store.publish('secured-order', null, securedBundle())
   // A form published before 0050: its bindings say nothing of delete.
   const { delete: _offered, ...before } = ticket.bindings.operations
   await store.publish('before', null, { ...ticket, bindings: { ...ticket.bindings, operations: before }, policy: READ_ONLY })
@@ -484,6 +529,39 @@ describe('the published bundle', () => {
       problems: [
         'policy: operations.delete grants purger, who may not read with this form: a delete names the version its person read, so grant read to every role that may delete',
       ],
+    })
+  })
+})
+
+describe('a published form whose delete the snapshot cannot vouch for', () => {
+  const securedSentence =
+    'policy: operations.delete grants roles, and deleting a record of sales.order reaches sales.line, where row-level security cannot be established: a cascade or a cleared reference there ignores it, so delete is refused'
+
+  // Publishing still refuses the grant (0254). A version already stored is
+  // not a corrupt bundle: GET is 200, read, create and update remain, delete
+  // is not offered and is refused, and the form stays in the menu (0256).
+  // Watched failing with deleteProblems left in the read of every bundle:
+  // GET was 500 corrupt-bundle and the menu left the form out.
+  test('is refused at publish, and once stored is served without delete', async () => {
+    expect(storable(securedFormat2(), 'secured-order', () => true)).toMatchObject({
+      ok: false,
+      refusal: { code: 'invalid-bundle', extra: { problems: [securedSentence] } },
+    })
+    expect(validateBundle(securedBundle())).toMatchObject({ ok: true })
+
+    const openedForm = await opened('secured-order')
+    expect(openedForm.statusCode, openedForm.body).toBe(200)
+    expect(openedForm.json()).toMatchObject({ operations: ['read', 'create', 'update'], deleting: null })
+
+    const removed = await remove('secured-order', { record: 'k1:7', version: VERSION })
+    expect(removed.statusCode).not.toBe(200)
+    expect(deletes).toEqual([])
+
+    const menu = await app.inject({ method: 'GET', url: '/v1/forms', headers: as('clerk') })
+    expect(menu.statusCode, menu.body).toBe(200)
+    expect(menu.json().forms.map((entry: { id: string }) => entry.id)).toContain('secured-order')
+    expect(menu.json().forms.find((entry: { id: string; operations: string[] }) => entry.id === 'secured-order')).toMatchObject({
+      operations: ['read', 'create', 'update'],
     })
   })
 })

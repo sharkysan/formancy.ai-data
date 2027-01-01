@@ -27,7 +27,7 @@ export interface KeySetFile {
   /**
    * True after a read again that failed, until a later one succeeds. The
    * set in force is still the previous one, so a typo does not refuse every
-   * token; `/health` reports the stale set so an orchestrator notices (0251).
+   * token; `/health` reports the stale set and stays 200 (0251, 0256).
    */
   readonly stale: () => boolean
   /**

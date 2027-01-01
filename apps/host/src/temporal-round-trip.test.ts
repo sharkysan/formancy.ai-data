@@ -67,7 +67,7 @@ const ENGINES = [
  * - `readonly`: the temporal fields are shown and never written: 0022's echo.
  * - `temporal`: only the temporal fields are written, the note shown.
  * - `blind`: the temporal fields are written and never shown.
- * An update without read is refused at publish (0255).
+ * An update without read is refused at publish (0255). A stored form stays served, and update is refused of a person who may not read (0257).
  */
 type Shape = 'writable' | 'readonly' | 'temporal' | 'blind'
 const SHAPES: Record<Shape, Record<'note' | 'created_at' | 'at_time', { read: boolean; write: boolean }>> = {

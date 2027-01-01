@@ -5,8 +5,9 @@ import { byCodepoint, type ParsedPolicy } from './inputs.js'
  * Who may write a lookup narrowed by its record, and the field that
  * narrows it (0191), fitted to the form: the two are one pair, so a role
  * that may write either must see the other, and one that may update
- * either must read with the form. Asked by `validatePolicy`, on
- * publish and on every read, in words the studio shows beside the grant.
+ * either must read with the form. Asked by `validatePolicy` at publish,
+ * in words the studio shows beside the grant. A stored form is fitted
+ * without the "may not read with this form" sentences (0257).
  */
 
 /** Whether `role` writes `binding` on `operation`: the policy grants both the operation and the field's write, and the form writes it then (0027). */
@@ -43,7 +44,7 @@ export function narrowingsOf(binding: FieldBinding): NarrowingBinding[] {
  * its form never holds: the lookup's own filter by that attribute says
  * the same, alike for a search and a save.
  */
-export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
+export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings, write = true): string[] {
   const problems = new Set<string>()
   const byField = new Map(bindings.fields.map((binding) => [binding.field, binding]))
   for (const lookup of bindings.fields) {
@@ -63,7 +64,7 @@ export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings
           problems.add(
             `fields.${by.field}: ${role} may write ${lookup.field}, which ${by.field} narrows, and may not read ${by.field}, so the list of ${lookup.field} is told nothing and offers nothing`,
           )
-        else if (updates && !policy.operations.read.has(role))
+        else if (write && updates && !policy.operations.read.has(role))
           problems.add(
             `operations.read: ${role} may update ${lookup.field}, which ${by.field} narrows, and may not read with this form, so an update of ${lookup.field} without ${by.field} cannot know the ${by.field} the record holds`,
           )
@@ -75,7 +76,7 @@ export function narrowedFitProblems(policy: ParsedPolicy, bindings: FormBindings
           problems.add(
             `fields.${lookup.field}: ${role} may update ${by.field}, which narrows ${lookup.field}, and may not read ${lookup.field}, so no update of ${by.field} can recheck the ${lookup.field} the record keeps`,
           )
-        else if (!policy.operations.read.has(role))
+        else if (write && !policy.operations.read.has(role))
           problems.add(
             `operations.read: ${role} may update ${by.field}, which narrows ${lookup.field}, and may not read with this form, so an update of ${by.field} without ${lookup.field} cannot recheck the ${lookup.field} the record keeps`,
           )

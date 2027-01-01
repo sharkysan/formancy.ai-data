@@ -67,9 +67,10 @@ or a key set file the server reads again when it is sent SIGHUP: a provider's
 document copied in as it is published, its keys that cannot verify the
 pinned algorithm left out and named, a kid selecting its key. A file that
 cannot be read, or is refused, leaves the set in force, is logged at error,
-and `/health` answers 503 with `identityKeysStale: true` until a later read
+and `/health` stays 200 with `identityKeysStale: true` until a later read
 succeeds
-([0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
+([0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md),
+[0256](../decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)).
 The composed stack and the minter sign HS256; a production deployment should
 use RS256, ES256 or EdDSA, or a key set of those, and the server warns at
 every start while HS256 is in force

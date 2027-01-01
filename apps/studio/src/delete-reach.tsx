@@ -106,8 +106,9 @@ function Strays({
  * that a person meets no refusal they could have been told of; what no box
  * can make grantable is said in the publish check's own words; and the list
  * says how much of the reach it is. All of it is `deleteReview`'s, the walk
- * `deleteProblems` refuses a policy by, at publish, on every read and in
- * the planner: the step decides nothing of its own.
+ * `deleteProblems` refuses a policy by, at publish, on every read of a
+ * stored version except a table's row security (0256), and in the planner:
+ * the step decides nothing of its own.
  *
  * Shown only where the form offers delete. A form that offers none, with
  * acceptances left from one that did, lists them to be removed.

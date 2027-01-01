@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { FieldBinding, FieldWrites, FormBindings } from '../generate/types.js'
 import type { FormPolicy } from './types.js'
 import { unsettableField } from './bulk-fit.js'
-import { validatePolicy } from './validate.js'
+import { fitPolicy, validatePolicy } from './validate.js'
 
 /*
  * The same two forms evaluate.test.ts uses, restated rather than shared: a
@@ -199,6 +199,15 @@ describe('validatePolicy', () => {
     const sentence = (role: string) =>
       `operations.update grants ${role}, who may not read with this form: an update names the version its person read, so grant read to every role that may update`
     expect(problems(updating, ORDER)).toEqual([sentence('Archivist'), sentence('purger')])
+  })
+
+  // A stored form with that grant is still fitted, so the planner can
+  // refuse this person's update rather than the form as a whole (0257).
+  // Watched failing with fitPolicy answering the same problems as publish.
+  test('fits a stored policy that grants update to a role that may not read', () => {
+    const updating = { ...ORDER_POLICY, operations: { ...ORDER_POLICY.operations, update: ['manager', 'purger', 'Archivist'] } }
+    expect(validatePolicy(updating, ORDER).ok).toBe(false)
+    expect(fitPolicy(updating, ORDER).parsed).not.toBeNull()
   })
 
   // A child form published before 0043 scoped nothing of its own rows while

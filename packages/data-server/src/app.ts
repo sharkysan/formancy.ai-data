@@ -54,9 +54,11 @@ export interface DataServerOptions {
    */
   trustedProxies?: readonly string[]
   /**
-   * Whether a key set file failed its last read again (0251). Absent, `/health`
-   * answers as before. True, it answers 503 with `identityKeysStale: true`,
-   * so an orchestrator notices; the previous set still verifies tokens.
+   * Whether a key set file failed its last read again (0251, 0256). Absent,
+   * `/health` answers as before. True, it stays 200 and says
+   * `identityKeysStale: true`, so a probe that treats 503 as down does not
+   * restart a server that is still serving; the previous set still verifies
+   * tokens.
    */
   identityKeysStale?: () => boolean
   /**
@@ -347,9 +349,9 @@ export async function createDataServer(options: DataServerOptions): Promise<Fast
 
   // An orchestrator polls this every few seconds; limiting it would mark a
   // healthy server unhealthy exactly when it is busiest.
-  app.get('/health', { config: { rateLimit: false } }, async (_request, reply) => {
+  app.get('/health', { config: { rateLimit: false } }, async (_request, _reply) => {
     if (options.identityKeysStale?.() === true) {
-      return reply.code(503).send({ status: 'unhealthy', identityKeysStale: true })
+      return { status: 'ok', identityKeysStale: true }
     }
     return { status: 'ok' }
   })

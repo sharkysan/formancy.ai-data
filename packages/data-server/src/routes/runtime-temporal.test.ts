@@ -97,7 +97,8 @@ function policy(fields: Record<string, { read: string[]; write: string[] }>, ope
  * The forms, by id. `writable`: the clerk writes the note and both temporal
  * fields. `temporal`: only the temporal fields, the note shown and never
  * written. `blind-field`: the clerk writes both temporal fields and may not
- * read them. An update without read is refused at publish (0255).
+ * read them. An update without read is refused at publish (0255). A stored
+ * form stays served, and update is refused of a person who may not read (0257).
  */
 const POLICIES: Record<string, FormPolicy> = {
   writable: policy({ note: RW, created_at: RW, at_time: RW }),

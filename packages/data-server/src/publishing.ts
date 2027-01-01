@@ -1,4 +1,6 @@
 import {
+  deleteRowSecurityProblems,
+  updateWithoutReadProblems,
   describeReassigned,
   diffSnapshots,
   groupProblems,
@@ -100,6 +102,16 @@ export function storable(
   if (views.length > 0) return refused(INVALID, { problems: views.map((problem) => `presentation: ${problem}`) })
   const batch = togetherBatchProblem(bundle.snapshot, bundle.bindings, bundle.policy)
   if (batch !== null) return refused(INVALID, { problems: [`bindings: ${batch}`] })
+  // A grant of delete a table's row security refuses is still asked at
+  // every write (0254); a stored version with it is served without delete
+  // (0256), so `validateBundle` on read does not report it.
+  const secured = deleteRowSecurityProblems(bundle.snapshot, bundle.bindings, bundle.policy)
+  if (secured.length > 0) return refused(INVALID, { problems: secured.map((problem) => `policy: ${problem}`) })
+  // A grant of update to a role that may not read is still asked at every
+  // write (0255); a stored version with it is served, and update is refused
+  // of a person who may not read (0257).
+  const unread = updateWithoutReadProblems(bundle.policy, bundle.bindings)
+  if (unread.length > 0) return refused(INVALID, { problems: unread.map((problem) => `policy: ${problem}`) })
   return { ok: true, bundle }
 }
 

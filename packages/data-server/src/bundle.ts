@@ -2,6 +2,7 @@ import {
   bindingsVersionProblem,
   createSnapshot,
   deleteProblems,
+  deleteRowSecurityProblems,
   findObject,
   readTogetherProblems,
   readsProblems,
@@ -10,6 +11,7 @@ import {
   togetherPolicyProblems,
   togetherProblem,
   touchColumnProblem,
+  fitPolicy,
   validatePolicy,
 } from '@formancy/data-core'
 import type { FormBindings, FormPolicy, GenerationRequest, MetadataSnapshot, ObjectRef, PresentationOverrides } from '@formancy/data-core'
@@ -83,7 +85,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  *   0027 cannot say which operation a field is written on, and is republished;
  * - every bound field must exist in the form, and the policy must fit the
  *   bindings and the snapshot (`policyProblems`), so a rule nobody enforces
- *   cannot be published;
+ *   cannot be published -- except a delete a table's row security refuses
+ *   (0254), which a write still refuses and a stored version is served
+ *   without (0256);
  * - in format 2 (0030), the form must be its base with its presentation
  *   applied, and the generation request the one this server would store and
  *   the one its base and bindings say they came from (`bundle-format2.ts`).
@@ -167,8 +171,8 @@ function checkedBundle(document: unknown): BundleValidation {
     problems.push('format 1 keeps no generation request, which is where a lookup narrowed by its record is declared (0191): publish format 2')
 
   // A snapshot no catalog could produce cannot be searched for filter columns.
-  if (wellFormed) problems.push(...policyProblems(snapshot, bindings, policy))
-  else problems.push(...fitProblems(policy, bindings))
+  if (wellFormed) problems.push(...policyProblems(snapshot, bindings, policy, false))
+  else problems.push(...fitProblems(policy, bindings, false))
   // A field a rule of the form reads together with another is no field chosen records are changed in (0175): the form's to say, not the bindings'.
   if (form.valid) problems.push(...readTogetherProblems(form.schema, policy).map((problem) => `policy: ${problem}`))
   if (format === 2 && form.valid && Array.isArray(bindings.fields))
@@ -204,18 +208,29 @@ function savesRows(bindings: FormBindings): boolean {
  * (`deleteProblems`, 0050), and a lookup saved with its record that the
  * bindings or the policy cannot hold (`togetherProblems`, 0155) -- each of
  * which the planner asks too, but the last's policy half, which only this
- * asks. One function for the bundle check, on publish and on every read,
- * and for the regeneration route's report, so the three cannot disagree
- * about one policy.
+ * asks. One function for the regeneration route's report, and for the
+ * bundle check on publish and on every read, so they cannot disagree about
+ * one policy -- except the row-security refusals of a delete (0254), which
+ * a write still asks and a stored version is served without (0256), and a
+ * grant of update to a role that may not read (0255), which a write still
+ * asks and a stored version is served without (0257).
  */
-export function policyProblems(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy): string[] {
+export function policyProblems(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy, write = true): string[] {
   return [
-    ...fitProblems(policy, bindings),
+    ...fitProblems(policy, bindings, write),
     ...unfilterableColumns(snapshot, bindings, policy),
     ...throughProblems(snapshot, bindings, policy).map((problem) => `policy: ${problem}`),
-    ...(isRecord(bindings.root) ? deleteProblems(snapshot, bindings, policy).map((problem) => `policy: ${problem}`) : []),
+    ...(isRecord(bindings.root) ? deleteProblemsOn(snapshot, bindings, policy, write).map((problem) => `policy: ${problem}`) : []),
     ...togetherProblems(snapshot, bindings, policy),
   ]
+}
+
+/** The delete problems a read of a stored bundle asks: every one but a table's row security (0254), which a write still refuses (0256). */
+function deleteProblemsOn(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy, write: boolean): string[] {
+  const problems = deleteProblems(snapshot, bindings, policy)
+  if (write) return problems
+  const secured = new Set(deleteRowSecurityProblems(snapshot, bindings, policy))
+  return problems.filter((problem) => !secured.has(problem))
 }
 
 /**
@@ -249,9 +264,13 @@ function togetherProblems(snapshot: MetadataSnapshot, bindings: FormBindings, po
   ]
 }
 
-function fitProblems(policy: FormPolicy, bindings: FormBindings): string[] {
-  const fitted = validatePolicy(policy, bindings)
-  return fitted.ok ? [] : fitted.problems.map((problem) => `policy: ${problem}`)
+function fitProblems(policy: FormPolicy, bindings: FormBindings, write: boolean): string[] {
+  if (write) {
+    const fitted = validatePolicy(policy, bindings)
+    return fitted.ok ? [] : fitted.problems.map((problem) => `policy: ${problem}`)
+  }
+  const fitted = fitPolicy(policy, bindings)
+  return fitted.parsed === null ? fitted.problems.map((problem) => `policy: ${problem}`) : []
 }
 
 /** The filter rules of a policy as stored, whatever shape a hand edit left them in; `validatePolicy` reports a bad shape. */
