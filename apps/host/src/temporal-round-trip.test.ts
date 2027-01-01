@@ -67,22 +67,21 @@ const ENGINES = [
  * - `readonly`: the temporal fields are shown and never written: 0022's echo.
  * - `temporal`: only the temporal fields are written, the note shown.
  * - `blind`: the temporal fields are written and never shown.
- * - `unread`: the clerk may update the record and may not read it at all.
+ * An update without read is refused at publish (0255).
  */
-type Shape = 'writable' | 'readonly' | 'temporal' | 'blind' | 'unread'
+type Shape = 'writable' | 'readonly' | 'temporal' | 'blind'
 const SHAPES: Record<Shape, Record<'note' | 'created_at' | 'at_time', { read: boolean; write: boolean }>> = {
   writable: { note: { read: true, write: true }, created_at: { read: true, write: true }, at_time: { read: true, write: true } },
   readonly: { note: { read: true, write: true }, created_at: { read: true, write: false }, at_time: { read: true, write: false } },
   temporal: { note: { read: true, write: false }, created_at: { read: true, write: true }, at_time: { read: true, write: true } },
   blind: { note: { read: true, write: true }, created_at: { read: false, write: true }, at_time: { read: false, write: true } },
-  unread: { note: { read: false, write: true }, created_at: { read: false, write: true }, at_time: { read: false, write: true } },
 }
 
 function policyFor(fields: readonly FieldBinding[], shape: Shape): FormPolicy {
-  const grant = (field: string) => SHAPES[shape][field as 'note'] ?? { read: shape !== 'unread', write: false }
+  const grant = (field: string) => SHAPES[shape][field as 'note'] ?? { read: true, write: false }
   return {
     version: 1,
-    operations: { read: shape === 'unread' ? [] : ['clerk'], create: ['clerk'], update: ['clerk'] },
+    operations: { read: ['clerk'], create: ['clerk'], update: ['clerk'] },
     fields: Object.fromEntries(fields.map(({ field }) => [field, { read: grant(field).read ? ['clerk'] : [], write: grant(field).write ? ['clerk'] : [] }])),
     rowFilters: [{ column: 'tenant_id', attribute: 'tenant' }],
     lookups: {},
@@ -314,27 +313,6 @@ describe.each(ENGINES)('an instant and a time on $engine, through the runtime pl
       engine === 'pg'
         ? { created_at: '2026-10-08 10:34:56+00', at_time: '10:34:00' }
         : { created_at: '2026-10-08 10:34:56.0000000 +00:00', at_time: '10:34:00.0000000' },
-    )
-  })
-
-  // A clerk who may update the record and not read it has no read to echo,
-  // so nothing is removed and the planner needs no read for them: what they
-  // send is written, here the cut values (0040's cost, beside 0022's). A
-  // rule that compared it anyway would have to read for someone the policy
-  // reads nothing for. The version is the owner's, since the clerk reads none.
-  test(`${name}: a clerk who may update and not read the record has what they send written`, async () => {
-    const { record, before } = await insert()
-    const outcome = await client.update(formId(engine, 'unread'), {
-      record,
-      version: before.version,
-      answers: { note: 'edited, unread', created_at: '2026-10-08T10:34:56Z', at_time: '10:34' },
-    })
-    const after = await heldStamped(owners, SCHEMA, engine, record)
-    expect(outcome.ok, JSON.stringify(outcome)).toBe(true)
-    expect({ note: after.note, created_at: after.created_at.text, at_time: after.at_time.text }).toEqual(
-      engine === 'pg'
-        ? { note: 'edited, unread', created_at: '2026-10-08 10:34:56+00', at_time: '10:34:00' }
-        : { note: 'edited, unread', created_at: '2026-10-08 10:34:56.0000000 +00:00', at_time: '10:34:00.0000000' },
     )
   })
 

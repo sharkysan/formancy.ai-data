@@ -194,6 +194,9 @@ services:
       FORMANCY_DATA_ADMIN_ROLES: data-admin
       FORMANCY_DATA_AUDIT_KEY: file:/run/formancy-secrets/audit-key
       FORMANCY_DATA_TRUSTED_PROXIES: 172.16.238.250,172.16.239.250
+      # Hosts are Docker service names, not loopback, and this evaluation
+      # stack uses no TLS (0250). A deployment leaves the flag unset.
+      FORMANCY_DATA_ALLOW_UNPROTECTED_TLS: "true"
     networks: [default, proxy]
     volumes:
       - formancy-data-store:/var/lib/formancy-data

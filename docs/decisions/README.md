@@ -304,3 +304,9 @@ only enforcement is "we remember" says so plainly.
 | [0247](0247-enter-in-a-records-form-is-its-save.md) | Enter in a record's form is its Save | accepted |
 | [0248](0248-the-pages-carry-formancys-mark-and-the-demos-sign-in-is-as-wide-as-the-page.md) | The pages carry formancy's mark, and the live demo's sign-in is as wide as the page | accepted |
 | [0249](0249-a-link-says-which-language-the-host-page-opens-in.md) | A link says which language the host page opens in | accepted |
+| [0250](0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md) | A connection without TLS, or that trusts any certificate, stops the server unless its host is loopback or the operator allows it | accepted; amends 0228 |
+| [0251](0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md) | A failed key set reload keeps the previous set, and `/health` says the keys are stale | accepted; amends 0059 |
+| [0252](0252-an-hs256-identity-key-is-warned-at-every-start.md) | An HS256 identity key is warned at every start | accepted |
+| [0253](0253-the-postgresql-through-parent-race-stays-because-locking-the-parent-needs-update.md) | The PostgreSQL through-parent race stays, because locking the parent needs UPDATE | accepted |
+| [0254](0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md) | A delete is refused when a table it reaches has row security the snapshot records | accepted; amends 0051 |
+| [0255](0255-a-role-that-may-update-must-be-able-to-read.md) | A role that may update must be able to read | accepted; amends 0224 |

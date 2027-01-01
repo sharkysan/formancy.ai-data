@@ -66,8 +66,18 @@ The host's tokens are verified offline, with a shared secret, a public key,
 or a key set file the server reads again when it is sent SIGHUP: a provider's
 document copied in as it is published, its keys that cannot verify the
 pinned algorithm left out and named, a kid selecting its key. A file that
-cannot be read, or is refused, leaves the set in force and is logged; the
-image's `dist/identity-keys-cli.mjs` checks a file before it is renamed into
+cannot be read, or is refused, leaves the set in force, is logged at error,
+and `/health` answers 503 with `identityKeysStale: true` until a later read
+succeeds
+([0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
+The composed stack and the minter sign HS256; a production deployment should
+use RS256, ES256 or EdDSA, or a key set of those, and the server warns at
+every start while HS256 is in force
+([0252](../decisions/0252-an-hs256-identity-key-is-warned-at-every-start.md)).
+A connection without TLS, or that takes any certificate, stops the server
+unless its host is loopback or `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` is true
+([0250](../decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md)).
+The image's `dist/identity-keys-cli.mjs` checks a file before it is renamed into
 place, and converts the secret or public key in use into a set. The server
 fetches no key from anywhere: a provider's set is the operator's own job to
 copy ([0014](../decisions/0014-host-identity-is-verified-offline.md),

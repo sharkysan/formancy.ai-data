@@ -1482,7 +1482,7 @@
       ]
     },
     "0051": {
-      "reviewed": "sha256:127b5aaefe73555492fb203b2017a42dcad98d0cb8846a53e6f76dc283c468c1",
+      "reviewed": "sha256:ac46dbd3b7bff1c47172da96b28edd8be5074f2d1effe94d18c82b8926683575",
       "limitations": [
         {
           "area": "forms",
@@ -1496,7 +1496,7 @@
         },
         {
           "area": "access",
-          "says": "On both engines a cascade deletes the rows it reaches whatever the deleting account's row security says of them, FORCE included on PostgreSQL, a filter or a block predicate on SQL Server.",
+          "says": "On both engines a cascade deletes the rows it reaches whatever the deleting account's row security says of them, FORCE included on PostgreSQL, a filter or a block predicate on SQL Server. A grant of delete is refused when the snapshot already says that security applies or cannot be established on a table past the root; row security turned on after the snapshot still lets the cascade until drift is reviewed.",
           "heldBy": "packages/data-postgres/src/cascade.integration.test.ts"
         },
         {
@@ -1746,7 +1746,7 @@
       ]
     },
     "0059": {
-      "reviewed": "sha256:666a0eeec0ffe9320dbbd8eb5a085559e99677ae7595a2da664b339ad9790025",
+      "reviewed": "sha256:2b0260047bd391aa9b8a90b3b5f214e92bc12b31d6d7a454562ef20e4e875b74",
       "limitations": [
         {
           "area": "operations",
@@ -1755,7 +1755,7 @@
         },
         {
           "area": "operations",
-          "says": "A key set file that cannot be read, or is refused, when SIGHUP arrives leaves the set in force, a key the file removed included, and only the log says so; the same file stops the next start until it is fixed.",
+          "says": "A key set file that cannot be read, or is refused, when SIGHUP arrives leaves the set in force, a key the file removed included; the log says so and `/health` answers 503 with `identityKeysStale` until a later read succeeds; the same file stops the next start until it is fixed.",
           "heldBy": "packages/data-identity/src/identity-file.test.ts"
         },
         {
@@ -6459,11 +6459,11 @@
       ]
     },
     "0224": {
-      "reviewed": "sha256:75a30a5a5c005f11e35450efedf4c32573c7b789435ec46606d0ea34804767b7",
+      "reviewed": "sha256:bfa8b1dbfab6df4e52b5282c6107928bbf7af5aba3207160562e57a23d08963d",
       "limitations": [
         {
           "area": "access",
-          "says": "A role may be given update on a form without read: its person's writes are decided without the record as read, a state's move among them refused, and only the version they name guards the rest."
+          "says": "A grant of update without read is refused at publish, on every read of a bundle, and by the planner; a form published with such a grant is not served until it is republished with read."
         },
         {
           "area": "operations",
@@ -6502,7 +6502,7 @@
       ]
     },
     "0228": {
-      "reviewed": "sha256:0786029b5e00a901f4a54a29364a321da2d6164ed37f0b776d02582375a0af2d",
+      "reviewed": "sha256:ea351aa4df1c232885fda6ab135c3bd36a2f383716e8b0fba87236b33f6b89d9",
       "limitations": [
         {
           "area": "operations",
@@ -6513,6 +6513,11 @@
           "area": "operations",
           "says": "No `PG` variable tunes a PostgreSQL connection any more: `PGMAX` and its like are not read, `PGTARGETSESSIONATTRS` alone still is.",
           "heldBy": "packages/data-postgres/src/connect.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "A connection without TLS, or that takes any certificate, whose host is not loopback stops the server unless FORMANCY_DATA_ALLOW_UNPROTECTED_TLS is true; the composed stack sets the flag because its hosts are Docker service names.",
+          "heldBy": "packages/data-server/src/connections.test.ts"
         }
       ]
     },
@@ -6792,6 +6797,66 @@
           "area": "host",
           "says": "A language a link names, `?lang=en`, does not change the one a person chose on the host page before, and stays in the address while the page is open.",
           "heldBy": "apps/host/src/language.test.tsx"
+        }
+      ]
+    },
+    "0250": {
+      "reviewed": "sha256:8ec7e3d43dad1622f4ccff2ba49017bed1eb340b6ca18f18f892f63ccb66addf",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "An operator whose database is reached by a name other than loopback, on a network they trust, must set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS; the warning remains. The composed stack and the performance harness set the flag.",
+          "heldBy": "packages/data-server/src/connections.test.ts"
+        }
+      ]
+    },
+    "0251": {
+      "reviewed": "sha256:038bcf4b2993184d2488c0a00d8ba76581b37bbea6801599fbb254f51e8fbdba",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "After a failed key-set reload the previous set, a revoked key included, still verifies tokens until the file is fixed and read again; `/health` answers 503 while the set is stale.",
+          "heldBy": "packages/data-identity/src/identity-file.test.ts"
+        }
+      ]
+    },
+    "0252": {
+      "reviewed": "sha256:3444fbf3f3a8bf109613c823dcdec19c71466eec5bd4fd1152027ca524b5b43e",
+      "limitations": [
+        {
+          "area": "operations",
+          "says": "Every start that uses HS256 logs a warning that production should use RS256, ES256 or EdDSA, or a key set of those; nothing is refused.",
+          "heldBy": "packages/data-server/src/identity-settings.test.ts"
+        }
+      ]
+    },
+    "0253": {
+      "reviewed": "sha256:78660bdabe818069875ab9189198f8a12aff80ab09f2248026a9e5896a7b7f0a",
+      "limitations": [
+        {
+          "area": "databases",
+          "says": "On PostgreSQL, under READ COMMITTED and REPEATABLE READ, an update or a delete that waits while the parent is moved out of the through scope can still land; SQL Server answers not-found. Locking the parent would need UPDATE on it.",
+          "heldBy": "packages/data-postgres/src/through.integration.test.ts"
+        }
+      ]
+    },
+    "0254": {
+      "reviewed": "sha256:bc33d4281187881953830f7e511131bf7146afd2bb255887dab6c044671de31b",
+      "limitations": [
+        {
+          "area": "access",
+          "says": "A form whose reached table has row security the snapshot records cannot offer delete until that security is gone from the snapshot, or nobody is granted delete. Row security turned on after the snapshot still lets the database cascade until drift is reviewed.",
+          "heldBy": "packages/data-core/src/policy/cascades.test.ts"
+        }
+      ]
+    },
+    "0255": {
+      "reviewed": "sha256:34e7273609bff2354fcf658eedf59b5fa1fab6e52b39421bb0f8fe4f78fa57c0",
+      "limitations": [
+        {
+          "area": "access",
+          "says": "A published form that granted update without read is not served until it is republished with read for every updating role.",
+          "heldBy": "packages/data-core/src/policy/validate.test.ts"
         }
       ]
     }

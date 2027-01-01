@@ -10,7 +10,10 @@ import {
   entraEnvironmentProblems,
   parseConnections,
   readConnections,
+  allowUnprotectedTlsSetting,
+  isLoopbackHost,
   unprotected,
+  unprotectedRefusals,
   untestedLogins,
 } from './connections.js'
 
@@ -58,6 +61,43 @@ describe('a connection the deployment lets go unprotected', () => {
       'Connection erp does not use TLS: every row it reads and writes crosses the network as it is.',
       'Connection any takes any certificate: whoever answers at its address is taken for the database.',
     ])
+  })
+
+  // Warn-only left a non-loopback connection unprotected. The process now
+  // stops unless the host is loopback or the operator set the flag (0250).
+  // Watched failing with unprotectedRefusals returning nothing.
+  test('a host that is not loopback, without TLS or taking any certificate, is refused unless the operator allows it', () => {
+    expect(isLoopbackHost('localhost')).toBe(true)
+    expect(isLoopbackHost('127.0.0.1')).toBe(true)
+    expect(isLoopbackHost('::1')).toBe(true)
+    expect(isLoopbackHost('[::1]')).toBe(true)
+    expect(isLoopbackHost('LOCALHOST')).toBe(true)
+    expect(isLoopbackHost('db.internal')).toBe(false)
+    expect(isLoopbackHost('postgres')).toBe(false)
+    const plain = { ...ERP, tls: { enabled: false as const } }
+    const any = { ...ERP, id: 'any', tls: { trustServerCertificate: true } }
+    expect(unprotectedRefusals([plain, any], false)).toEqual([
+      'Connection erp does not use TLS and its host is not loopback. Set TLS on, point it at localhost, 127.0.0.1 or ::1, or set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true.',
+      'Connection any takes any certificate and its host is not loopback. Check the certificate, point it at localhost, 127.0.0.1 or ::1, or set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true.',
+    ])
+    expect(
+      unprotectedRefusals(
+        [
+          { ...plain, host: '127.0.0.1' },
+          { ...any, host: 'localhost' },
+        ],
+        false,
+      ),
+    ).toEqual([])
+    expect(unprotectedRefusals([plain, any], true)).toEqual([])
+    expect(allowUnprotectedTlsSetting(undefined)).toEqual({ ok: true, allow: false })
+    expect(allowUnprotectedTlsSetting('')).toEqual({ ok: true, allow: false })
+    expect(allowUnprotectedTlsSetting('false')).toEqual({ ok: true, allow: false })
+    expect(allowUnprotectedTlsSetting('true')).toEqual({ ok: true, allow: true })
+    expect(allowUnprotectedTlsSetting('yes')).toEqual({
+      ok: false,
+      problem: 'FORMANCY_DATA_ALLOW_UNPROTECTED_TLS is true or false; it is "yes".',
+    })
   })
 })
 

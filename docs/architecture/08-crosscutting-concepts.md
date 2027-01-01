@@ -154,7 +154,8 @@ person, is validation in that sense: a check that cannot answer refuses.
 | A file of records that cannot be made whole -- past its byte budget or its deadline, rows that moved between pages, text UTF-8 cannot carry, labels that cannot be loaded | a JSON refusal and nothing of the file, never a shorter file sent as whole | [0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md) | `routes/runtime-exports.test.ts`, `packages/data-client/src/transport.test.ts` |
 | A stamp the context cannot fill -- an attribute the token lacks, an id its column's codec refuses, longer than the column | 403 `missing-attribute` or `unstampable`, nothing written, never cut to fit; an id the codec accepts and the database refuses, a SQL Server code page lacking one of its characters, is the database's 422 on the stamped field | [0153](../decisions/0153-the-server-stamps-who-wrote-a-record-and-when.md) | `packages/data-core/src/records/plan-stamps.test.ts`, `routes/runtime-stamps.integration.test.ts` |
 | A starting value a field does not take, or one no case holds -- a lookup's, a date's | refused at publish, saying why; dropped and said by a regeneration | [0150](../decisions/0150-an-administrator-gives-a-field-another-starting-value.md) | `packages/data-core/src/presentation/starting-value.test.ts`, `routes/admin.test.ts` |
-| A setting nobody could have meant | the process stops, naming it | [0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md), [0060](../decisions/0060-the-runtime-plane-answers-the-origins-an-operator-lists-and-the-administrators-plane-none.md), [0071](../decisions/0071-the-server-believes-the-forwarded-address-only-from-the-proxies-an-operator-names.md) | each setting's test |
+| A setting nobody could have meant | the process stops, naming it | [0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md), [0060](../decisions/0060-the-runtime-plane-answers-the-origins-an-operator-lists-and-the-administrators-plane-none.md), [0071](../decisions/0071-the-server-believes-the-forwarded-address-only-from-the-proxies-an-operator-names.md), [0250](../decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md) | each setting's test |
+| A connection without TLS, or that takes any certificate, whose host is not loopback | the process stops unless `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` is true | [0250](../decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md) | `connections.test.ts`, `scripts/server-start.test.mjs` |
 
 Test paths without a package are under `packages/data-server/src/`.
 
@@ -284,7 +285,11 @@ identity from exactly the claims the operator mapped
 one spelling the host signed, base64url without padding
 ([0101](../decisions/0101-a-host-token-is-refused-unless-it-is-its-compact-form-exactly.md)); a key set
 is selected by `kid` and read again on SIGHUP, and nothing is fetched
-([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md)).
+([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md));
+a failed reload keeps the previous set and `/health` says the keys are stale
+([0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md));
+an HS256 key is warned at every start
+([0252](../decisions/0252-an-hs256-identity-key-is-warned-at-every-start.md)).
 
 **What they may do is a `FormPolicy`**, kept apart from the form and its
 bindings, read with a `PolicyContext` the host builds from that identity and
@@ -336,7 +341,12 @@ never told
 the menu names only the forms a person may read
 ([0045](../decisions/0045-the-runtime-plane-lists-the-forms-a-person-may-read-and-nothing-about-the-others.md));
 a delete reaches other tables only through foreign keys the policy names
-([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md));
+([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)),
+and is refused when the snapshot says row security applies or cannot be
+established on a table past the root
+([0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md));
+a role that may update must be able to read
+([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md));
 an action is run by the roles the policy names for it and nobody else, each
 of which may read, and may read every field the action passes, and needs
 no update -- what the routine then writes is the deployment's, bound by no

@@ -21,6 +21,11 @@ which are kept unchanged under a heading of their own below it (0171).
 
 ### Changed
 
+- **A connection without TLS, or that takes any certificate, stops the server** unless its host is loopback or `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` is true ([0250](docs/decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md)): the composed stack sets the flag, because its hosts are Docker service names. A warning at start is no longer enough for a host that is not this machine.
+- **A failed key set reload still keeps the previous set**, and `/health` answers 503 with `identityKeysStale: true` until a later read succeeds ([0251](docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)): a typo does not refuse every token, and an orchestrator notices.
+- **An HS256 identity key is warned at every start** ([0252](docs/decisions/0252-an-hs256-identity-key-is-warned-at-every-start.md)): production should use RS256, ES256 or EdDSA, or a key set of those. HS256 stays, so the composed stack and the live demo keep working.
+- **A delete is refused when a table it reaches has row security the snapshot records** ([0254](docs/decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md)): a cascade still ignores that security in the database, and a grant cannot name it when the snapshot already says it applies or cannot tell.
+- **A role that may update must be able to read** ([0255](docs/decisions/0255-a-role-that-may-update-must-be-able-to-read.md)): a published form that granted update without read is not served until it is republished with read.
 - **The pages carry formancy's mark**, beside their name and in the browser's tab, which was empty
   ([0248](docs/decisions/0248-the-pages-carry-formancys-mark-and-the-demos-sign-in-is-as-wide-as-the-page.md)):
   the host page, the studio and the examples. An application built from the host page puts its own

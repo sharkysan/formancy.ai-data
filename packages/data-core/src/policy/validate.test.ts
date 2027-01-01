@@ -191,6 +191,16 @@ describe('validatePolicy', () => {
     expect(problems(deleting, DELETABLE_ORDER)).toEqual([sentence('Archivist'), sentence('purger')])
   })
 
+  // An update names the version its person read (0255): a role that may
+  // not read has no version but a guess. Watched failing with every update
+  // grant accepted, as 0224 left it.
+  test('refuses update granted to a role that may not read with the form', () => {
+    const updating = { ...ORDER_POLICY, operations: { ...ORDER_POLICY.operations, update: ['manager', 'purger', 'Archivist'] } }
+    const sentence = (role: string) =>
+      `operations.update grants ${role}, who may not read with this form: an update names the version its person read, so grant read to every role that may update`
+    expect(problems(updating, ORDER)).toEqual([sentence('Archivist'), sentence('purger')])
+  })
+
   // A child form published before 0043 scoped nothing of its own rows while
   // its lookup's options were filtered. A read reaches another tenant's
   // line there only by a guessed token; a delete granted on it would

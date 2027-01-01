@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openKeySetFile } from '@formancy/data-identity'
 import { SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { identityKeySource, openIdentity, readAgainOnSignal } from './identity-settings.js'
+import { hs256Warning, identityKeySource, openIdentity, readAgainOnSignal } from './identity-settings.js'
 import type { IdentityKeySource } from './identity-settings.js'
 
 /*
@@ -106,6 +106,21 @@ describe('identityKeySource', () => {
         source: { kind: 'key-set', path: '/run/identity/keys.json', algorithm },
       })
     }
+  })
+})
+
+describe('hs256Warning', () => {
+  // A start that used a shared secret and said nothing would leave an
+  // evaluation key in production unnoticed. Watched failing with the
+  // warning left out.
+  const said =
+    "The host identity key is a shared secret (HS256). A production deployment should verify with RS256, ES256 or EdDSA, or a key set of those, so a copy of the server's configuration cannot mint tokens."
+
+  test('names a shared secret, and a key set that is one, and stays silent for a public key', () => {
+    expect(hs256Warning({ kind: 'secret', reference: SECRET })).toBe(said)
+    expect(hs256Warning({ kind: 'key-set', path: '/run/identity/keys.json', algorithm: 'HS256' })).toBe(said)
+    expect(hs256Warning({ kind: 'public-key', path: '/run/keys/host.pem', algorithm: 'RS256' })).toBeUndefined()
+    expect(hs256Warning({ kind: 'key-set', path: '/run/identity/keys.json', algorithm: 'RS256' })).toBeUndefined()
   })
 })
 

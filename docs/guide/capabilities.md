@@ -124,6 +124,8 @@ get*](../../README.md#what-you-get) is the short version, and
   refuses. A through is one hop and never over a text key, and on PostgreSQL
   an update racing a move of its parent to another tenant may be written
   ([0043](../decisions/0043-a-child-forms-rows-are-reached-only-through-a-parent-its-policy-admits.md)).
+  A role that may update must also be able to read
+  ([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md)).
   Who may delete is granted there too, and each foreign key a delete acts
   through -- for the fixture's order, the keys of its lines, its deliveries
   and, past them, their parcels -- is accepted by its own box, never all at
@@ -591,6 +593,9 @@ get*](../../README.md#what-you-get) is the short version, and
   delete locks every table it reaches first. The rows a cascade reaches
   are the database's, asked of no form's policy
   ([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)).
+  A grant of delete is refused when the snapshot says row security applies,
+  or cannot be established, on a table past the root the delete reaches
+  ([0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md)).
 - **The chosen records of a page can be deleted in one request**, up to
   `LIST_PAGE_SIZE`, where the policy's `bulk.delete` grants a role that
   may delete: each record deleted on its own, as a delete of it alone
@@ -782,8 +787,10 @@ get*](../../README.md#what-you-get) is the short version, and
   ([0034](../decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md)).
 - **A host identity key rotates without a restart.** A JSON Web Key Set
   file, each key selected by the `kid` a token names and read again on
-  SIGHUP; a bad file leaves the keys in force, and nothing is fetched
-  ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md)).
+  SIGHUP; a bad file leaves the keys in force, `/health` answers 503 with
+  `identityKeysStale`, and nothing is fetched
+  ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md),
+  [0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
 - **A host page on another origin is answered when its origin is listed
   exactly**; the administrator's plane answers no other origin, and a
   request riding a grant from before an origin was removed is refused in

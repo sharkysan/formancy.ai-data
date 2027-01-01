@@ -35,5 +35,8 @@ export function serverSettings(input: ServerSettingsInput): Record<string, strin
     FORMANCY_DATA_LOOKUP_DEADLINE_MS: String(MAX_LOOKUP_DEADLINE_MS),
     PORT: String(input.port),
     NODE_ENV: 'production',
+    // Writer hosts come from testcontainers and may not be loopback; the
+    // measured stack uses no TLS (0250).
+    FORMANCY_DATA_ALLOW_UNPROTECTED_TLS: 'true',
   }
 }

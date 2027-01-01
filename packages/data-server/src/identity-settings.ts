@@ -27,6 +27,19 @@ type PublicKeyAlgorithm = Extract<OneKey, { kind: 'public-key' }>['algorithm']
 
 export type IdentityKeySetting = { ok: true; source: IdentityKeySource } | { ok: false; problem: string }
 
+/**
+ * The start warning when the host identity key is a shared secret (0252).
+ * A secret, and a key set whose algorithm is HS256, both let a copy of the
+ * server's configuration mint tokens. Start is not refused: compose, the
+ * live demo and the minter still sign HS256.
+ */
+export function hs256Warning(source: IdentityKeySource): string | undefined {
+  if (source.kind === 'secret' || (source.kind === 'key-set' && source.algorithm === 'HS256')) {
+    return "The host identity key is a shared secret (HS256). A production deployment should verify with RS256, ES256 or EdDSA, or a key set of those, so a copy of the server's configuration cannot mint tokens."
+  }
+  return undefined
+}
+
 type Environment = Readonly<Record<string, string | undefined>>
 
 export function identityKeySource(env: Environment): IdentityKeySetting {

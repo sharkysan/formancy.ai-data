@@ -60,6 +60,7 @@ function fitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
       problems.push(`operations.${operation} grants roles, and this form does not offer ${operation}`)
     }
   }
+  problems.push(...updateGrantProblems(policy))
   problems.push(...deleteGrantProblems(policy, bindings))
 
   for (const [key, entry] of policy.fields) {
@@ -197,6 +198,23 @@ function transitionFitProblems(policy: ParsedPolicy, byField: ReadonlyMap<string
     }
   }
   return problems
+}
+
+/**
+ * Every role that may update may read (0255). An update names the version
+ * its person read; a role that cannot read has no version but a guess, and
+ * a version column's are small integers that can be tried one after another.
+ * Roles match as exact strings, so this is every actor. Delete already asked
+ * the same (0050).
+ */
+function updateGrantProblems(policy: ParsedPolicy): string[] {
+  return [...policy.operations.update]
+    .filter((role) => !policy.operations.read.has(role))
+    .sort(byCodepoint)
+    .map(
+      (role) =>
+        `operations.update grants ${role}, who may not read with this form: an update names the version its person read, so grant read to every role that may update`,
+    )
 }
 
 /**

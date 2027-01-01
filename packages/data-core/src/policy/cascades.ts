@@ -315,11 +315,19 @@ function unrecorded(root: ObjectRef): string {
  * Why a grant of delete is refused whatever `cascades` names, as clauses
  * that follow `GRANTED`, kind by kind: a `referenced-by` gap over a table of
  * the reach; a table the walk could not look past, outside the scope or
- * unrecorded; a cleared column another key follows ON UPDATE; and a table
- * past the root the account may not DELETE from.
+ * unrecorded; a cleared column another key follows ON UPDATE; a table past
+ * the root the account may not DELETE from; and a table past the root whose
+ * row security applies or cannot be established (0254).
  */
-function blockers(walked: Walk, root: ObjectRef): { hidden: string[]; unseen: string[]; following: string[]; undeletable: string[] } {
+function blockers(
+  walked: Walk,
+  root: ObjectRef,
+  snapshot: MetadataSnapshot,
+): { hidden: string[]; unseen: string[]; following: string[]; undeletable: string[]; secured: string[] } {
   const table = describe(root)
+  const reached = [...walked.removed, ...walked.cleared.map(({ table: cleared }) => cleared)].filter(
+    (candidate, index, all) => !sameRef(candidate, root) && all.findIndex((known) => sameRef(known, candidate)) === index,
+  )
   return {
     hidden: walked.hidden.map(({ table: covered, gap }) =>
       sameRef(covered, root)
@@ -341,6 +349,17 @@ function blockers(walked: Walk, root: ObjectRef): { hidden: string[]; unseen: st
       (undeletable) =>
         `deleting a record of ${table} reaches ${describe(undeletable)}, which this connection's account may not DELETE from: a delete is held to the account's DELETE on every table it reaches`,
     ),
+    // A cascade or a SET NULL ignores row security on the table it reaches
+    // (0051, P5). Refused when the snapshot says it applies or cannot tell,
+    // so a grant of delete cannot name a key the account cannot see the rows of.
+    secured: reached.flatMap((reachedTable) => {
+      const object = findObject(snapshot, reachedTable)
+      if (object === undefined || object.rowSecurity === 'none') return []
+      const how = object.rowSecurity === 'applies' ? 'applies' : 'cannot be established'
+      return [
+        `deleting a record of ${table} reaches ${describe(reachedTable)}, where row-level security ${how}: a cascade or a cleared reference there ignores it, so delete is refused`,
+      ]
+    }),
   }
 }
 
@@ -357,8 +376,10 @@ function blockers(walked: Walk, root: ObjectRef): { hidden: string[]; unseen: st
  * for a table the delete reaches outside the approved schemas, whose keys
  * cannot be seen; for a cleared column another key follows ON UPDATE, which
  * would carry the change past anything `cascades` can name; for a table past
- * the root the account may not DELETE from; and for an acceptance of a key
- * the delete does not act through, or with another action than the key has.
+ * the root the account may not DELETE from; for a table past the root whose
+ * row security applies or cannot be established, because a cascade or a
+ * cleared reference ignores it (0254); and for an acceptance of a key the
+ * delete does not act through, or with another action than the key has.
  */
 export function deleteProblems(snapshot: MetadataSnapshot, bindings: FormBindings, policy: FormPolicy): string[] {
   if (!grantsDelete(policy)) return []
@@ -368,13 +389,14 @@ export function deleteProblems(snapshot: MetadataSnapshot, bindings: FormBinding
   const granted = (clause: string) => `${GRANTED} ${clause}`
   if (root.referencedBy === undefined) return [granted(unrecorded(root.ref))]
   const walked = walk(snapshot, root.ref)
-  const blocked = blockers(walked, root.ref)
+  const blocked = blockers(walked, root.ref, snapshot)
   return [
     ...blocked.hidden.map(granted),
     ...walked.acting.filter(({ key }) => unaccepted(policy, key)).map(({ key }) => granted(`${deleteEffect(root.ref, key)}, which cascades does not accept`)),
     ...blocked.unseen.map(granted),
     ...blocked.following.map(granted),
     ...blocked.undeletable.map(granted),
+    ...blocked.secured.map(granted),
     ...strayAcceptances(policy, walked, root.ref),
   ]
 }
@@ -437,12 +459,12 @@ export function deleteReview(snapshot: MetadataSnapshot, root: ObjectRef, policy
   if (object === undefined) return { acting: [], restricting: [], stray: [], blocked: [], complete: false }
   if (object.referencedBy === undefined) return { acting: [], restricting: [], stray: [], blocked: [unrecorded(object.ref)], complete: false }
   const walked = walk(snapshot, object.ref)
-  const blocked = blockers(walked, object.ref)
+  const blocked = blockers(walked, object.ref, snapshot)
   return {
     acting: walked.acting.map(({ key, onto }) => ({ key, onto, accepted: !unaccepted(policy, key) })),
     restricting: walked.restricting.map(({ key, onto, on }) => ({ key, onto, on })),
     stray: strays(policy, walked).map(({ rule, index }) => ({ index, rule })),
-    blocked: [...blocked.hidden, ...blocked.unseen, ...blocked.following, ...blocked.undeletable],
+    blocked: [...blocked.hidden, ...blocked.unseen, ...blocked.following, ...blocked.undeletable, ...blocked.secured],
     complete: walked.hidden.length === 0 && walked.unseen.length === 0,
   }
 }

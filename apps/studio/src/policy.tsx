@@ -183,8 +183,8 @@ export function PolicyStep({
         ))}
         <p className="hint">
           This form offers create: {bindings.operations.create ? 'yes' : 'no'}; update: {bindings.operations.update ? 'yes' : 'no'}; delete:{' '}
-          {offers(bindings, 'delete') ? 'yes' : 'no'}. A role granted an operation the form does not offer is refused. A role that may delete must also be able
-          to read, so its delete names the version it read.
+          {offers(bindings, 'delete') ? 'yes' : 'no'}. A role granted an operation the form does not offer is refused. A role that may update or delete must
+          also be able to read, so its write names the version it read.
         </p>
       </fieldset>
       <DeleteReach bindings={bindings} snapshot={snapshot} policy={policy} onPolicy={onPolicy} check={CHECK} />

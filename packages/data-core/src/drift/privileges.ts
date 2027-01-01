@@ -1,6 +1,6 @@
 import type { FormBindings } from '../generate/types.js'
 import type { ColumnAccess, ColumnMeta, MetadataSnapshot, ObjectMeta, ObjectRef, RowSecurity } from '../metadata.js'
-import { reachTables } from '../policy/cascades.js'
+import { grantsDelete, reachTables } from '../policy/cascades.js'
 import { findObject, recordsDeleteFacts } from '../snapshot.js'
 import {
   allFields,
@@ -302,12 +302,44 @@ function reachDeleteDrafts(comparison: Comparison): Draft[] {
     }))
 }
 
+/**
+ * Row security that appeared, or can no longer be told, on a table past the
+ * root a delete reaches (0254). A cascade or a SET NULL ignores it, so
+ * delete is stopped where the policy lets somebody delete. The root's own
+ * row security stays for review: the delete statement meets it on the row
+ * it names.
+ */
+function reachRowSecurityDrafts(comparison: Comparison): Draft[] {
+  if (!grantsDelete(comparison.policy)) return []
+  const root = comparison.bindings.root
+  return reachTables(comparison.current, root)
+    .filter((table) => !sameRef(table, root))
+    .flatMap((table) => {
+      const after = findObject(comparison.current, table)
+      if (after === undefined || after.rowSecurity === 'none') return []
+      const before = findObject(comparison.base, table)
+      if (before !== undefined && before.rowSecurity === after.rowSecurity) return []
+      return [
+        {
+          kind: 'row-security-changed' as const,
+          subject: { kind: 'object' as const, object: table },
+          affects: [],
+          stops: ['delete' as const],
+          breaksReads: false,
+          otherwise: 'review' as const,
+          message: `Row-level security on ${describe(table)}, which a delete of ${describe(root)} reaches, now ${STATE[after.rowSecurity]} for this connection. A cascade or a cleared reference there ignores it, so delete is blocked.`,
+        },
+      ]
+    })
+}
+
 /** Every privilege, row-security and account change the form rests on, for the root and each lookup's target. */
 export function privilegeChanges(comparison: Comparison): Draft[] {
   return [
     ...comparedObjects(comparison).flatMap(({ before, after }) => [...columnDrafts(comparison, before, after), ...rowSecurityDraft(comparison, before, after)]),
     ...deleteDraft(comparison),
     ...reachDeleteDrafts(comparison),
+    ...reachRowSecurityDrafts(comparison),
     ...accountChanges(comparison.base, comparison.current, comparison.bindings),
   ]
 }

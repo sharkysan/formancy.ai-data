@@ -82,6 +82,7 @@ describe('openKeySetFile', () => {
     expect(await verify(await token(b))).toMatchObject({ ok: false })
 
     expect(await file.readAgain()).toEqual({ read: true, changed: false, kids: ['a', 'c'], leftOut: [] })
+    expect(file.stale()).toBe(false)
   })
 
   // A set refused at start stops the process (data-server's main.ts): the
@@ -142,7 +143,14 @@ describe('openKeySetFile', () => {
       expect(outcome.read === false && outcome.problem, why).toMatch(problem)
       expect(await verify(await token(a)), why).toMatchObject({ ok: true })
       expect(await verify(await token(b)), why).toMatchObject({ ok: false })
+      // A failed reload keeps the previous set and marks it stale, so /health
+      // can say so; a later valid file clears the mark (0251). Watched
+      // failing with stale left false.
+      expect(file.stale(), why).toBe(true)
     }
+    await replace(text(a))
+    expect(await file.readAgain()).toMatchObject({ read: true })
+    expect(file.stale()).toBe(false)
   })
 
   // The outcome's problem goes to the log. readKeySet's sentences hold no
@@ -172,6 +180,7 @@ describe('openKeySetFile', () => {
       const file = await open(path, 'HS256')
       expect(await file.readAgain()).toEqual({ read: false, kids: ['a'], problem: 'the identity key set file could not be read as a key set' })
       expect(file.current().kids).toEqual(['a'])
+      expect(file.stale()).toBe(true)
       expect(reads).toBe(2)
     } finally {
       vi.doUnmock('./identity-keys.js')

@@ -6,11 +6,20 @@ import { createDataServer } from './app.js'
 import type { DataServerOptions } from './app.js'
 import { createFileConfigurationStore } from './config-store.js'
 import { auditKeyProblem } from './audit.js'
-import { createConnectionRegistry, entraEnvironmentProblems, parseConnections, readConnections, unprotected, untestedLogins } from './connections.js'
+import {
+  allowUnprotectedTlsSetting,
+  createConnectionRegistry,
+  entraEnvironmentProblems,
+  parseConnections,
+  readConnections,
+  unprotected,
+  unprotectedRefusals,
+  untestedLogins,
+} from './connections.js'
 import type { ConnectionRegistry } from './connections.js'
 import { corsOriginsSetting } from './cors.js'
 import { DRIVER_FACTORIES } from './drivers.js'
-import { identityKeySource, openIdentity, readAgainOnSignal } from './identity-settings.js'
+import { hs256Warning, identityKeySource, openIdentity, readAgainOnSignal } from './identity-settings.js'
 import { servedPlanes } from './planes.js'
 import { lookupDeadlineSetting } from './lookup-deadline.js'
 import { browseRolesSetting } from './browse-roles.js'
@@ -54,6 +63,9 @@ import { trustedProxiesSetting } from './trusted-proxies.js'
  *                                                  creates a file's lines, may go on sending them, checked before
  *                                                  each, 1 to 2147483647 ms; default DEFAULT_BULK_DEADLINE_MS,
  *                                                  14 s, chosen (0173, 0175, 0183)
+ *   FORMANCY_DATA_ALLOW_UNPROTECTED_TLS            true lets a connection whose host is not
+ *                                                  loopback go without TLS or take any certificate;
+ *                                                  unset or false, such a connection stops the process (0250)
  *   PORT                                           default 4390
  */
 function required(name: string): string {
@@ -201,6 +213,12 @@ if (!opened.ok) {
 }
 const { verifyIdentity, file: keyFile } = opened
 
+const allowTls = allowUnprotectedTlsSetting(process.env['FORMANCY_DATA_ALLOW_UNPROTECTED_TLS'])
+if (!allowTls.ok) {
+  console.error(allowTls.problem)
+  process.exit(1)
+}
+
 /**
  * The two planes, each on only when its configuration is present:
  *
@@ -256,6 +274,11 @@ if (storeDirectory !== undefined && connectionsFile !== undefined) {
     console.error(unfit)
     process.exit(1)
   }
+  const refusedTls = unprotectedRefusals(parsed.connections, allowTls.allow)
+  if (refusedTls.length > 0) {
+    console.error(refusedTls.join('\n'))
+    process.exit(1)
+  }
   registry = createConnectionRegistry(parsed.connections, DRIVER_FACTORIES)
   warned = [...untestedLogins(parsed.connections), ...unprotected(parsed.connections)]
   const store = createFileConfigurationStore(storeDirectory)
@@ -283,7 +306,16 @@ if (storeDirectory !== undefined && connectionsFile !== undefined) {
   })
 }
 
-const app = await createDataServer({ verifyIdentity, logger: true, rateLimit: limit.rateLimit, trustedProxies: proxies.trustedProxies, ...planes })
+const hs256 = hs256Warning(identity.source)
+if (hs256 !== undefined) warned.push(hs256)
+const app = await createDataServer({
+  verifyIdentity,
+  logger: true,
+  rateLimit: limit.rateLimit,
+  trustedProxies: proxies.trustedProxies,
+  identityKeysStale: keyFile === undefined ? undefined : () => keyFile.stale(),
+  ...planes,
+})
 const identityKeys = keyFile === undefined ? {} : { identityKeys: { kids: keyFile.current().kids, leftOut: keyFile.current().leftOut } }
 app.log.info(
   {

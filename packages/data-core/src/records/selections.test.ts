@@ -138,8 +138,11 @@ describe('an update', () => {
   test('picks every selection it cannot compare with the record as read', () => {
     expect(update({ customer: 'k1:1,1001' }, asRead({}, '2'))).toMatchObject({ ok: false, code: 'stale' })
     expect(filtersBy(update({ customer: 'k1:1,1001' }, null))).toEqual({ customer: PICKED })
-    // The intake role may update the customer and may not read it: its read holds no customer to compare with.
-    const blind: FormPolicy = { ...ORDER_POLICY, operations: { ...ORDER_POLICY.operations, update: ['clerk', 'intake'] } }
+    // The intake role may read the form and update the customer, and may not read that field: its read holds no customer to compare with.
+    const blind: FormPolicy = {
+      ...ORDER_POLICY,
+      operations: { ...ORDER_POLICY.operations, read: ['clerk', 'auditor', 'intake'], update: ['clerk', 'intake'] },
+    }
     const { customer: _hidden, ...unread } = asRead().answers
     expect(filtersBy(update({ customer: 'k1:1,1001' }, { ...asRead(), answers: unread }, { who: INTAKE, policy: blind }))).toEqual({ customer: PICKED })
   })

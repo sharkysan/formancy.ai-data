@@ -282,7 +282,10 @@ This is an evaluation stack on your own machine, not a production deployment:
 
 - **No TLS, loopback only.** The server's connections to the databases and
   the browser's to nginx are plain, which is acceptable only because neither
-  leaves the machine.
+  leaves the machine. Compose sets `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true`
+  because the connection hosts are the Docker service names `postgres` and
+  `sqlserver`, not loopback
+  ([0250](decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md)).
 - **A minted token.** The server verifies HS256 tokens signed with a key in
   the secrets volume, and `token` signs them. A deployment verifies its
   identity provider's tokens with its key set

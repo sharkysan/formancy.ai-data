@@ -137,6 +137,7 @@ describe('the policy editor', () => {
     const user = await signIn(plane)
     await discoverAndGenerateWithoutVersion(user)
     const policy = await goTo(user, 'Policy')
+    await user.type(within(policy).getByLabelText('Roles that may read'), 'clerk')
     await user.type(within(policy).getByLabelText('Roles that may update'), 'clerk')
     await user.clear(within(policy).getByLabelText('Trusted attribute of row filter 1'))
     expect(check(policy).problems).toEqual(['rowFilters[0] names no attribute'])

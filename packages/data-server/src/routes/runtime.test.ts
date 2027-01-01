@@ -193,13 +193,6 @@ const COUNTRY_POLICY: FormPolicy = {
   lookups: {},
 }
 
-/** A customer form an `editor` may update and not read: the update describes the table in a statement of its own (0041). */
-const BLIND_POLICY: FormPolicy = {
-  ...POLICY,
-  operations: { ...POLICY.operations, update: ['clerk', 'editor'] },
-  fields: { ...POLICY.fields, name: { read: ['clerk'], write: ['clerk', 'editor'] } },
-}
-
 const verifyIdentity: IdentityVerifier = async (token) =>
   token === 'clerk'
     ? { ok: true, identity: { actor: { id: 'c', roles: ['clerk'] }, attributes: { tenant: '1' } } }
@@ -374,7 +367,6 @@ beforeEach(async () => {
   // A country, whose key the database numbers: a create names no key of its own.
   const country = generateForm(SNAPSHOT, { connection: 'erp', root: ref('country'), formId: 'country', title: 'Country', lookups: [] })
   await store.publish('country', null, { ...bundle, form: country.form, bindings: country.bindings, policy: COUNTRY_POLICY })
-  await store.publish('blind', null, { ...bundle, policy: BLIND_POLICY })
   // An order's lines, scoped through their order (0043).
   const line = generateForm(SNAPSHOT, {
     connection: 'erp',
@@ -742,7 +734,7 @@ describe('the menu and the form it names (0045)', () => {
   // customer form, whose tenant filter they cannot supply, and which the
   // menu, asking the policy, did not name.
   test('names a form with the operations opening it offers, and no form opening it does not offer to read', async () => {
-    const ids = ['blind', 'country', 'customer', 'line', 'memo', 'scoped']
+    const ids = ['country', 'customer', 'line', 'memo', 'scoped']
     for (const token of ['clerk', 'clerk-042', 'stranger', 'editor', 'clerk-untenanted']) {
       const menu = (await app.inject({ method: 'GET', url: '/v1/forms', headers: as(token) })).json<{ forms: Array<{ id: string; operations: string[] }> }>()
       for (const id of ids) {
@@ -1187,14 +1179,13 @@ describe('the database as each request finds it (0041)', () => {
   })
 
   // Without a read to carry it, the description is a statement of its own:
-  // for an actor who may update and not read, and after a read that failed.
-  test('an update by a non-reader, or after a failed read, describes the table once', async () => {
-    expect((await post('/v1/forms/blind/records/update', UPDATE, 'editor')).statusCode).toBe(200)
-    expect([calls.reads, calls.describes]).toEqual([0, 1])
+  // after a read that failed. An actor who may update and not read is
+  // refused at publish (0255), so that path is no longer served.
+  test('an update after a failed read describes the table once', async () => {
     readOutcome = { ok: false, code: 'unavailable', message: 'a lock it could not get in time' }
     expect((await post('/v1/forms/customer/records/update', UPDATE)).statusCode).toBe(200)
-    expect([calls.reads, calls.describes]).toEqual([1, 2])
-    expect(calls.updates.map((update) => update.definition)).toEqual([DEFINITION, DEFINITION])
+    expect([calls.reads, calls.describes]).toEqual([1, 1])
+    expect(calls.updates.map((update) => update.definition)).toEqual([DEFINITION])
   })
 
   // The description is read inside the sending: a resend asks nothing,
@@ -1245,10 +1236,6 @@ describe('the database as each request finds it (0041)', () => {
   test('opening a form offers only what the database still allows, and is refused when it can show nothing or leaves nothing', async () => {
     catalog = { ok: true, described: NARROWED }
     expect((await app.inject({ method: 'GET', url: '/v1/forms/customer', headers: as('clerk') })).json().operations).toEqual(['read'])
-    expect((await app.inject({ method: 'GET', url: '/v1/forms/blind', headers: as('editor') })).json()).toEqual({
-      code: 'drift',
-      message: expect.stringMatching(/nothing this form offers you can be done safely/),
-    })
     catalog = { ok: true, described: RETYPED }
     const unreadable = await app.inject({ method: 'GET', url: '/v1/forms/customer', headers: as('clerk') })
     expect(unreadable.statusCode).toBe(409)

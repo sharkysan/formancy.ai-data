@@ -158,7 +158,9 @@ and [host page's](./docs/guide/host.md) pages picture them.
 - **The studio**, for every step from connecting to drift, with review by a
   second person where you want it.
 - **Operations**: one signed image, the whole stack from one command, an
-  audit event per request, and keys rotated without a restart.
+  audit event per request, and keys rotated without a restart. A connection
+  without TLS to a host that is not this machine does not start unless the
+  operator allows it.
 
 ## What it does not do yet
 
