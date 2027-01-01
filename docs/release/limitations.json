@@ -6801,11 +6801,11 @@
       ]
     },
     "0250": {
-      "reviewed": "sha256:8ec7e3d43dad1622f4ccff2ba49017bed1eb340b6ca18f18f892f63ccb66addf",
+      "reviewed": "sha256:3cb744ee4a02877c665ce0bdee403498bd6e4abc720b26ccba9e330486603c45",
       "limitations": [
         {
           "area": "operations",
-          "says": "An operator whose database is reached by a name other than loopback, on a network they trust, must set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS; the warning remains. The composed stack and the performance harness set the flag.",
+          "says": "An operator whose database is reached by a name other than loopback, on a network they trust, must set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS; the warning remains. The composed stack, the performance harness and the container job set the flag.",
           "heldBy": "packages/data-server/src/connections.test.ts"
         }
       ]

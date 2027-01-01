@@ -313,7 +313,7 @@ const app = await createDataServer({
   logger: true,
   rateLimit: limit.rateLimit,
   trustedProxies: proxies.trustedProxies,
-  identityKeysStale: keyFile === undefined ? undefined : () => keyFile.stale(),
+  ...(keyFile === undefined ? {} : { identityKeysStale: () => keyFile.stale() }),
   ...planes,
 })
 const identityKeys = keyFile === undefined ? {} : { identityKeys: { kids: keyFile.current().kids, leftOut: keyFile.current().leftOut } }

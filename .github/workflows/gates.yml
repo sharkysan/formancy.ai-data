@@ -1126,6 +1126,9 @@ jobs:
             -e FORMANCY_DATA_CONNECTIONS=/run/formancy/connections.json
             -e FORMANCY_DATA_STORE_DIR=/var/lib/formancy-data
             -e FORMANCY_DATA_ADMIN_ROLES=data-admin
+            # Hosts in that file are Docker service names, not loopback, and
+            # the file turns TLS off (0250).
+            -e FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true
           )
           healthy() {
             for _ in $(seq 1 30); do

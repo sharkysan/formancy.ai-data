@@ -98,7 +98,7 @@
   },
   "studio-policy-roles": {
     "file": "docs/images/readme/studio-policy-roles.webp",
-    "captured": "2026-12-24",
+    "captured": "2027-01-01",
     "viewport": {
       "width": 1200,
       "height": 900
@@ -110,8 +110,8 @@
       "width": 874,
       "height": 431
     },
-    "bytes": 48006,
-    "sha256": "244476afa781030242341374fb3e50ee97c4d160c11ba1f46b2a3ac9d67286de",
+    "bytes": 48942,
+    "sha256": "0283a4ee94f90080df586f3ab396135447d0033d4e7dc30cae23510d393aff75",
     "look": {
       "platform": "linux-x64",
       "playwright": "1.63.0",
@@ -123,9 +123,9 @@
       }
     },
     "database": "the captured snapshots apps/studio/src/fixtures/postgres-writer.json and postgres-owner.json (PostgreSQL 17.11) and sqlserver-reader.json (SQL Server 16.0.4295.3)",
-    "stylesheet": "sha256 529531f8da13e5cec9cb0cc4da3aa85e20e26a50fb7cb2a9cde3d30229b5d83c of src/studio.css with its imports, and @formancy/themes 0.17.0",
+    "stylesheet": "sha256 64739e883db1c481979438f88116888a7dcaf7667e88f16df3cbedb65fa10b43 of src/studio.css with its imports, and @formancy/themes 0.21.0",
     "text": {
-      "Roles": "- group \"Who may do what\":\n  - text: Who may do what Roles that may read\n  - textbox \"Roles that may read\": clerk\n  - text: Roles that may create\n  - textbox \"Roles that may create\": clerk\n  - text: Roles that may update\n  - textbox \"Roles that may update\": clerk\n  - text: Roles that may delete\n  - textbox \"Roles that may delete\"\n  - paragraph: \"This form offers create: yes; update: yes; delete: yes. A role granted an operation the form does not offer is refused. A role that may delete must also be able to read, so its delete names the version it read.\""
+      "Roles": "- group \"Who may do what\":\n  - text: Who may do what Roles that may read\n  - textbox \"Roles that may read\": clerk\n  - text: Roles that may create\n  - textbox \"Roles that may create\": clerk\n  - text: Roles that may update\n  - textbox \"Roles that may update\": clerk\n  - text: Roles that may delete\n  - textbox \"Roles that may delete\"\n  - paragraph: \"This form offers create: yes; update: yes; delete: yes. A role granted an operation the form does not offer is refused. A role that may update or delete must also be able to read, so its write names the version it read.\""
     }
   },
   "studio-publish": {

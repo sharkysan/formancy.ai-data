@@ -13,7 +13,7 @@
 
 **The process does not start** when a connection has `tls.enabled: false` or `tls.trustServerCertificate: true` and its host is not `localhost`, `127.0.0.1` or `::1`, unless `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` is `true`. Loopback starts without the flag and still warns. The flag, when true, starts and still warns. Anything but `true` or `false` stops the process naming the setting.
 
-The composed stack sets the flag, because its hosts are service names. The live demo's host is `127.0.0.1` and needs none. The performance harness sets the flag: its writer hosts come from testcontainers.
+The composed stack sets the flag, because its hosts are service names. The live demo's host is `127.0.0.1` and needs none. The performance harness sets the flag: its writer hosts come from testcontainers. The container job sets it too, because it mounts that same allowlist.
 
 ## Consequences
 
