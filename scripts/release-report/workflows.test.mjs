@@ -798,15 +798,22 @@ describe('gates.yml', () => {
     expect(kept).toEqual([])
   })
 
-  // gates.yml is code a release runs with its permissions, and a tag is a
-  // pointer whoever owns the action can move.
-  test('pins every third-party action to a commit, here and in the release', () => {
-    for (const workflow of [gates, release]) {
-      const loose = steps(workflow)
-        .map(({ step }) => step.uses)
-        .filter((uses) => typeof uses === 'string' && !uses.startsWith('actions/') && !uses.startsWith('./'))
-        .filter((uses) => !/@[0-9a-f]{40}$/.test(uses))
-      expect(loose).toEqual([])
+  // A tag is a pointer whoever owns the action can move, GitHub's own among
+  // them. CI, the security workflow and the CLA check run on every pull
+  // request, so they are held as the release is (0259). Read off the text,
+  // since a comment is no part of the workflow: each hash says which tag it
+  // was. Watched failing with actions/checkout by its tag in gates.yml.
+  test('pins every action of CI, the gates, the security workflow, the CLA check and the release to a commit, and says its tag', () => {
+    for (const file of ['ci.yml', 'gates.yml', 'security.yml', 'cla.yml', 'release.yml']) {
+      const used = readFileSync(join(repo, `.github/workflows/${file}`), 'utf8')
+        .split('\n')
+        .map((line) => /^\s*(?:- )?uses: (.*)$/.exec(line)?.[1])
+        .filter((uses) => uses !== undefined && !uses.startsWith('./'))
+      expect(used.length, file).toBeGreaterThan(file === 'ci.yml' ? -1 : 0)
+      expect(
+        used.filter((uses) => !/^[\w-]+\/[\w./-]+@[0-9a-f]{40} # v\d[\w.]*$/.test(uses)),
+        file,
+      ).toEqual([])
     }
   })
 

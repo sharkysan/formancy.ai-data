@@ -32,18 +32,28 @@ describe("the pages' policies (0083)", () => {
   // Each policy is 0069's with the sources its page was measured needing,
   // and nothing else: a second loosening is a change to the record, and
   // fails here first.
-  test("are 0069's, the host page's with 'unsafe-inline' in style-src and the studio's with nothing more", () => {
+  test("are 0069's, the studio's and the host page's with nothing more", () => {
     expect(Object.keys(WEB_PAGES)).toEqual(['/studio/', '/host/'])
     expect(STUDIO_ALLOWED).toEqual({})
-    expect(HOST_ALLOWED).toEqual({ 'style-src': ["'unsafe-inline'"] })
+    expect(HOST_ALLOWED).toEqual({})
     expect(WEB_PAGES['/studio/'].policy).toEqual(POLICY)
+    expect(WEB_PAGES['/host/'].policy).toEqual(POLICY)
     expect(pagePolicy('/studio/')).toBe(
       "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     )
-    expect(pagePolicy('/host/')).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-    )
+    expect(pagePolicy('/host/')).toBe(pagePolicy('/studio/'))
     expect(() => pagePolicy('/examples/')).toThrow('no page of the web front is served at /examples/')
+  })
+
+  // A host page whose script-src gained 'unsafe-inline' or 'unsafe-eval'
+  // would run an injected script. The policy is written out whole, so that
+  // loosening fails here first (0258).
+  test("the host page's script-src is 'self' alone, with neither 'unsafe-inline' nor 'unsafe-eval'", () => {
+    const host = pagePolicy('/host/')
+    expect(host).toContain("script-src 'self'")
+    expect(host).not.toMatch(/script-src[^;]*'unsafe-inline'/)
+    expect(host).not.toMatch(/script-src[^;]*'unsafe-eval'/)
+    expect(WEB_PAGES['/host/'].policy['script-src']).toEqual(["'self'"])
   })
 
   // The built page and the stylesheets it links, as the web image serves
@@ -61,9 +71,6 @@ describe("the pages' policies (0083)", () => {
       expect(stylesheets.length).toBeGreaterThan(0)
       const built = { html, stylesheets, address: `http://localhost:8080${location}` }
       expect(policyProblems(policy, built, { allowed })).toEqual([])
-      // An allowance is one source in one directive, and no licence for the
-      // page itself to carry what it allows a script to inject.
-      if (Object.keys(allowed).length > 0) expect(policyProblems(policy, built)).toEqual(["style-src allows 'unsafe-inline'"])
       expect(policyProblems(policy, { ...built, html: html.replace('<div id="root">', '<div id="root"><script>1</script>') }, { allowed })).toContain(
         'index.html has an inline script, which script-src refuses',
       )

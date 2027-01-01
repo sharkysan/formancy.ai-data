@@ -355,14 +355,18 @@ describe('the page check', () => {
 
   // Each page is sent with the policy scripts/web-policies.mjs gives it and
   // the browser gates held it to (0083): a web image built from an
-  // nginx.conf that lost its add_header, or whose map sends one page the
-  // other's policy, passes every browser gate -- they serve the pages
+  // nginx.conf that lost its add_header, or whose map sends the host page a
+  // looser style-src, passes every browser gate -- they serve the pages
   // themselves -- and is caught only here, through the nginx the guide
-  // starts.
-  test("fails a page sent with no policy, or with another page's", async () => {
+  // starts. The two pages' policies are the same (0258).
+  test('fails a page sent with no policy, or with a looser one', async () => {
     const answers = {
       '/studio/': ['text/html', '<p>studio</p>', {}],
-      '/host/': ['text/html', '<p>host</p>', { 'content-security-policy': pagePolicy('/studio/') }],
+      '/host/': [
+        'text/html',
+        '<p>host</p>',
+        { 'content-security-policy': pagePolicy('/host/').replace("style-src 'self'", "style-src 'self' 'unsafe-inline'") },
+      ],
       '/studio/THIRD-PARTY-NOTICES.txt': ['text/plain; charset=utf-8', 'notices', {}],
       '/host/THIRD-PARTY-NOTICES.txt': ['text/plain; charset=utf-8', 'notices', {}],
     }
@@ -378,7 +382,7 @@ describe('the page check', () => {
       const port = typeof address === 'object' && address !== null ? address.port : 0
       expect(await pageProblems(`http://127.0.0.1:${String(port)}/`)).toEqual([
         `/studio/ was sent with no Content-Security-Policy, not scripts/web-policies.mjs's "${pagePolicy('/studio/')}"`,
-        `/host/ was sent with Content-Security-Policy "${pagePolicy('/studio/')}", not scripts/web-policies.mjs's "${pagePolicy('/host/')}"`,
+        `/host/ was sent with Content-Security-Policy "${pagePolicy('/host/').replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")}", not scripts/web-policies.mjs's "${pagePolicy('/host/')}"`,
       ])
     } finally {
       server.close()

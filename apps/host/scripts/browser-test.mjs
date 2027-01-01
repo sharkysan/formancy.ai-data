@@ -267,9 +267,7 @@
 //     each pass an inline script put in the page was refused and heard, with
 //     nothing heard before it that no check read, so a pass under a policy
 //     nobody enforced, or with a listener that hears nothing, fails (0083);
-//     and the policy's one allowance, `'unsafe-inline'` in style-src, is
-//     needed: once a run, the page under the policy without it has the
-//     style elements AG Grid creates refused.
+//     and the host page's policy is 0069's, with nothing inline (0258).
 //
 // Against the page `vite build` produces, served over HTTP from the same
 // origin as the real data server -- createDataServer, in this process, over
@@ -313,7 +311,6 @@ import { walkStates } from '../../../scripts/browser-walk.mjs'
 import { controlTextClipped } from '../../../scripts/gradient-contrast.mjs'
 import { recordedPerBrowser } from '../../../scripts/release-report/gate-results.mjs'
 import { actionJourney } from './browser/acting.mjs'
-import { allowanceProblem } from './browser/allowance.mjs'
 import { arrives } from './browser/arriving.mjs'
 import { besideProblems, besideReadings } from './browser/beside.mjs'
 import { choosingJourney } from './browser/choosing.mjs'
@@ -529,7 +526,7 @@ async function run(gate, browser) {
       stage = `measuring the pass ${own.label}`
       await walk(browser, own, { gate, port: hop.port, measured })
     }
-    stage = 'checking what the passes measured, and the policy’s allowance'
+    stage = 'checking what the passes measured'
     // Every pass held the row its lost create reached; the run, the row the
     // browser takes when it can choose, which for Chromium and Firefox is
     // the resend 0031 rests on.
@@ -541,11 +538,6 @@ async function run(gate, browser) {
     check(
       'a focus that scrolls the window or a scroller: the page says where to at once, as 0058’s table says of this browser',
       focusScrollProblem(gate.asked, await focusScroll(browser)),
-    )
-    // The policy's one allowance, watched being needed in this browser (0083).
-    check(
-      'without the policy’s allowance, the browser refuses the style elements AG Grid creates',
-      await allowanceProblem(browser, `http://127.0.0.1:${String(origin.port)}`),
     )
   } finally {
     // From the browser in, each closed before what it sends to. The browser

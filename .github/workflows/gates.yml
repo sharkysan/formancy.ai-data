@@ -9,9 +9,8 @@ name: Gates
 # release report from all of them and fails the run on anything its
 # `problems` list (scripts/release-report/report.mjs).
 #
-# A release runs code from here with its own permissions, so third-party
-# actions are pinned to commit hashes, with the tag in a comment, under
-# release.yml's rule; scripts/release-report/workflows.test.mjs fails on one
+# Every action is pinned to a commit hash, with the tag in a comment, GitHub's
+# own among them (0259); scripts/release-report/workflows.test.mjs fails on one
 # that is not.
 on:
   workflow_call:
@@ -41,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
@@ -53,7 +52,7 @@ jobs:
       # runs none unasked: it puts the native binary where turbo spawns it,
       # and the placeholder left without it has no shebang.
       # scripts/node-floor.test.mjs holds both steps, in every job.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -65,7 +64,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -116,7 +115,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job verify
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -184,11 +183,11 @@ jobs:
           - { package: '@formancy/data-host', shard: '1/2' }
           - { package: '@formancy/data-host', shard: '2/2' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -196,7 +195,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -255,7 +254,7 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
           SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -304,11 +303,11 @@ jobs:
           - { package: '@formancy/data-fixtures', image: 'mcr.microsoft.com/mssql/server:2025-latest' }
           - { package: '@formancy/data-sqlserver', image: 'mcr.microsoft.com/mssql/server:2025-latest' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -316,7 +315,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -337,7 +336,7 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
           IMAGE: ${{ matrix.image }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -397,11 +396,11 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -409,7 +408,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -423,7 +422,7 @@ jobs:
       # browser: with one key for every leg, the first leg to finish would save
       # a cache the others restore without their browser.
       - name: Cache the ${{ matrix.browser }} download
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ~/.cache/ms-playwright
@@ -470,7 +469,7 @@ jobs:
       - name: Restore WebKit's system packages
         id: webkit-debs
         if: inputs.release == '' && matrix.browser == 'webkit'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/webkit-debs
           key: webkit-debs-${{ runner.os }}
@@ -499,7 +498,7 @@ jobs:
           echo "key=webkit-debs-$RUNNER_OS-$(ls "$HOME/webkit-debs" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Save WebKit's system packages
         if: inputs.release == '' && matrix.browser == 'webkit' && steps.webkit-kept.outputs.key != steps.webkit-debs.outputs.cache-matched-key
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/webkit-debs
           key: ${{ steps.webkit-kept.outputs.key }}
@@ -520,7 +519,7 @@ jobs:
         run: node scripts/release-report/collect.mjs --job browser --variant "$BROWSER"
         env:
           BROWSER: ${{ matrix.browser }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -540,11 +539,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -552,7 +551,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -563,7 +562,7 @@ jobs:
 
       # The Chromium leg's cache, by the same key.
       - name: Cache the chromium download
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ~/.cache/ms-playwright
@@ -579,7 +578,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job pictures
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -602,7 +601,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
@@ -610,7 +609,7 @@ jobs:
       # runs the active LTS: what a host installs is installed, typechecked
       # and run here, so what 26 has and 22 has not fails here (0200).
       # Cloudflare builds both demos on the same file.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -618,7 +617,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -636,14 +635,14 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job install
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
           path: release-results/
           if-no-files-found: error
           overwrite: true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-tarballs
           path: release-tarballs/
@@ -664,11 +663,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
 
@@ -1252,7 +1251,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job container --image formancy/data-server:ci
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1296,11 +1295,11 @@ jobs:
             # The release's own docker-compose-linux-x86_64.sha256.
             sha256: f45e4cb687df8b48a57f656097ce7175fa8e8bef70be407b011e29ff663f475f
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
 
@@ -1326,7 +1325,7 @@ jobs:
         run: node scripts/release-report/collect.mjs --job getting-started --variant "$COMPOSE"
         env:
           COMPOSE: ${{ matrix.compose }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1366,11 +1365,11 @@ jobs:
             # The release's own docker-compose-linux-x86_64.sha256.
             sha256: f45e4cb687df8b48a57f656097ce7175fa8e8bef70be407b011e29ff663f475f
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -1378,7 +1377,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1411,7 +1410,7 @@ jobs:
         run: node scripts/release-report/collect.mjs --job cloudflare --variant "$COMPOSE"
         env:
           COMPOSE: ${{ matrix.compose }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1442,11 +1441,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -1454,7 +1453,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1465,7 +1464,7 @@ jobs:
 
       # The Chromium leg's cache, by the same key.
       - name: Cache the chromium download
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ~/.cache/ms-playwright
@@ -1484,7 +1483,7 @@ jobs:
         id: collect
         if: ${{ !cancelled() }}
         run: node scripts/release-report/collect.mjs --job live-demo
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-results-${{ steps.collect.outputs.key }}
@@ -1515,12 +1514,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .github/node-version
       - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
@@ -1528,7 +1527,7 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1544,7 +1543,7 @@ jobs:
 
       # One directory per artefact, never merged: two jobs that wrote one key
       # stay two, and the report says so.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: release-results-*
           path: release-results
@@ -1558,7 +1557,7 @@ jobs:
       - name: The report, in the run's summary
         if: ${{ !cancelled() }}
         run: cat release-report/release-report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
           name: release-report

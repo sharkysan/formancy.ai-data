@@ -1131,12 +1131,11 @@ stays what the older figures derived until somebody measures again
 The studio's and the host page's Content-Security-Policies are sent by the
 composed stack's nginx; a deployment's own proxy sends them only if it
 copies them, nothing reads what it sends, and a host page on an origin of
-its own needs a `connect-src` the composed policy refuses. The host page's
-allows inline styles, for AG Grid's style elements, until a nonce per
-response or AG Grid's legacy stylesheets take their place, neither of them
-measured; and a script element an extension or a proxy writes into either
-page is refused, which only the console says
-([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md)).
+its own needs a `connect-src` the composed policy refuses. A script element
+an extension or a proxy writes into either page is refused, which only the
+console says
+([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md),
+[0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
 
 **Building and testing.** The workspace needs Node 22.22.3 or a later 22,
 24.15 or a later 24, or 26 or later, the releases every package it
@@ -1228,7 +1227,9 @@ cookie is the container's credential; with observability off a failed start
 leaves no kept log, only a line in the Worker's live log for whoever tails
 it then
 ([0086](../decisions/0086-a-failed-start-of-the-live-demo-says-why-in-the-workers-live-log.md));
-its page allows inline styles for AG Grid; and its lookup
+a sign-in without `Sec-Fetch-Site` is refused
+([0260](../decisions/0260-a-live-demo-sign-in-without-sec-fetch-site-is-refused.md));
+and its lookup
 deadline is four times the product's default, for a quarter of a CPU. In German its
 sample data stays as it is, the Worker answers a request that says no language in
 English, and a German word that is wrong is found by a reader alone

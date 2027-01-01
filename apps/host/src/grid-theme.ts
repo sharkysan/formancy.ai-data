@@ -1,4 +1,4 @@
-import { themeQuartz } from 'ag-grid-community'
+import { staticCssTheme } from 'ag-grid-community'
 import { GRID_HEIGHTS } from './density.js'
 
 /**
@@ -6,6 +6,13 @@ import { GRID_HEIGHTS } from './density.js'
  * theme, recoloured only through its parameters, each a variable of the
  * room's (@formancy/themes/room.css, the admin's palette, 0096) or an opaque mix of
  * parameters that are -- grid-theme.test.ts fails on anything else.
+ *
+ * The parameters are written as CSS custom properties on `.grid-bench`
+ * (styles/grid-theme.css), because the grid loads AG Grid 37's static CSS
+ * (`staticCssTheme`) and injects no style element: the host page's
+ * Content-Security-Policy can keep `style-src 'self'` (0258). The test
+ * holds that stylesheet to this object, converted as AG Grid converts a
+ * parameter to CSS.
  *
  * - The well is the room's sheet: `--glass`, white and opaque, as AG Grid
  *   requires.
@@ -84,7 +91,5 @@ export const ROOM_GRID = {
  */
 export const CONTROL_CELL = { display: 'flex', alignItems: 'center', height: '100%' } as const
 
-export const roomGrid = themeQuartz.withParams(ROOM_GRID)
-
-/** The same grid with no frame of its own: the everyday page's list reaches its lane's edges, which are ruled (0210). */
-export const edgelessGrid = roomGrid.withParams({ wrapperBorder: false, wrapperBorderRadius: 0 })
+/** Quartz, light, from the static CSS the page loads: the grid injects no style. Parameters come from `.grid-bench` through AG Grid's inherit class. */
+export const roomGrid = staticCssTheme({ theme: 'quartz', colorScheme: 'light' })

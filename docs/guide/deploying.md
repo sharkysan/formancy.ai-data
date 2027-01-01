@@ -18,9 +18,9 @@ page's
 ([0069](../decisions/0069-the-examples-page-is-served-at-formancy-ai-data-examples.md)):
 scripts, styles, fonts and fetches from the stack's origin alone, nothing
 inline and nothing evaluated, `data:` images only, no plugin, `<base>` or
-form target, and no framing; the host page's allows inline styles too, for
-the style elements AG Grid creates, which its browser gate shows refused
-without it. `nginx.conf` sends them from a map that
+form target, and no framing. The host page's is the same
+([0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
+`nginx.conf` sends them from a map that
 `node scripts/web-policies.mjs --write` writes from the module that
 defines them; `pnpm test:repo` fails when the map is not the module's, a
 location that serves files has no policy, another location could answer

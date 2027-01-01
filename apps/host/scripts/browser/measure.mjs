@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { ACCESSIBILITY_TAGS } from '@formancy/conformance'
 import { decideGradients, whyKept, withGradientsAside } from '../../../../scripts/gradient-contrast.mjs'
+import { picture } from './pixels.mjs'
 
 /** How long Angular may take to arrive, and the server to answer: generous, for a loaded runner. */
 export const WITHIN = { timeout: 20_000 }
@@ -147,9 +148,11 @@ export function parseColor(value) {
  * whatever element or pseudo-element drew it. AG Grid paints a row's
  * selection and hover on a layer of its own, which no computed style of the
  * cell names, so a contrast inside a grid is measured on the pixels.
+ * The picture is `pixels.mjs`'s: Playwright's screenshot, without the style
+ * WebKit would inject, which `style-src 'self'` refuses (0261).
  */
 export async function painted(page, points) {
-  const picture = await page.screenshot({ scale: 'css', animations: 'disabled', caret: 'hide' })
+  const png = await picture(page)
   return page.evaluate(
     async ({ data, at }) => {
       const image = new Image()
@@ -162,7 +165,7 @@ export async function painted(page, points) {
       context.drawImage(image, 0, 0)
       return at.map(({ x, y }) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)])
     },
-    { data: picture.toString('base64'), at: points },
+    { data: png.toString('base64'), at: points },
   )
 }
 

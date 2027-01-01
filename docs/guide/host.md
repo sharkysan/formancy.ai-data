@@ -806,10 +806,10 @@ for one because it has none, holds it in memory only, and forgets it on a
 reload. As with the studio, the page is served from the server's origin: in
 development Vite proxies `/v1`, and in the composed stack the same
 `deploy/web/nginx.conf` serves it at `/host/`, which the getting-started
-guide's section 5 uses, under the studio's Content-Security-Policy with
-inline styles allowed, for the style elements AG Grid creates, and
-nothing else
-([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md)).
+guide's section 5 uses, under the same Content-Security-Policy as the
+studio
+([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md),
+[0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
 
 The pictures below begin with the exact values, the fixture's order whose
 id is 2^53+1 and whose amount is the largest `numeric(18,4)` holds, under

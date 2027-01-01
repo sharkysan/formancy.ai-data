@@ -14,7 +14,7 @@ import { answered, createDatasource } from './grid-datasource.js'
 import type { DatasourceHooks, GridColumn, GridRow, GridSource, ListClient } from './grid-datasource.js'
 import type { OpenHow } from './grid-keys.js'
 import { columnDefsOf, drawWidths, gridOptionsFor, select, took } from './grid-options.js'
-import { edgelessGrid, roomGrid } from './grid-theme.js'
+import { roomGrid } from './grid-theme.js'
 import type { SizeState } from './grid-sizing.js'
 import type { Said } from './leave.js'
 import { FunnelContext } from './header-cell.js'
@@ -556,7 +556,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
       {/* Dimmed by the room's stylesheet while a page is asked for: the rows on screen stay (0146). */}
       {/* The parent AG Grid places a popup in (`popupParent`): a positioned box, as AG Grid measures one. */}
       <div
-        className={`grid-bench ${bench}`}
+        className={`grid-bench ${bench}${below ? ' edgeless' : ''}`}
         ref={well}
         style={WELL_LOOK}
         data-waiting={status.kind === 'loading' ? '' : undefined}
@@ -569,7 +569,7 @@ export const RecordGrid = forwardRef<RecordGridHandle, RecordGridProps>(function
             datasource={held.source}
             rowHeight={heights.row}
             headerHeight={heights.header}
-            theme={below ? edgelessGrid : roomGrid}
+            theme={roomGrid}
           />
         </FunnelContext.Provider>
       </div>

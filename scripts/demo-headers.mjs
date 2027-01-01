@@ -236,10 +236,9 @@ const DECIDED = Object.keys(POLICY)
  *   its faces, uses a data: URL.
  *
  * `allowed` names, directive by directive, a source a record decided to
- * allow although it is loose -- the live demo's `'unsafe-inline'` in
- * style-src, for the style elements AG Grid injects (0070) -- so an
- * allowance is one source in one directive, never a looser rule for every
- * page. It does not let index.html carry an inline style.
+ * allow although it is loose, so an allowance is one source in one
+ * directive, never a looser rule for every page. It does not let
+ * index.html carry an inline style.
  */
 export function policyProblems(policy, { html, stylesheets, address }, { allowed = {} } = {}) {
   const problems = []

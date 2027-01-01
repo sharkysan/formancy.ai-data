@@ -119,8 +119,10 @@ another site does. Each start makes a new key, so a token from before a
 restart is refused. The image, `deploy/demo/Dockerfile`, is PostgreSQL 17
 with the demo's data, and the data server built from the checkout beside
 it, with the runtime plane alone; its disk is the image's on every start.
-The page's Content-Security-Policy is the examples page's with inline
-styles allowed, which AG Grid's theme needs, and nothing else.
+The page's Content-Security-Policy is the examples page's
+([0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
+A sign-in without `Sec-Fetch-Site` starts nothing
+([0260](../decisions/0260-a-live-demo-sign-in-without-sec-fetch-site-is-refused.md)).
 The page asks search engines to index it at https://formancy.ai/data/demo/,
 which it names as its canonical address, with a description of the demo
 in place of the host page's: the deploy writes both into the copy it

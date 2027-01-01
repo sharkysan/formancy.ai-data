@@ -312,3 +312,7 @@ only enforcement is "we remember" says so plainly.
 | [0255](0255-a-role-that-may-update-must-be-able-to-read.md) | A role that may update must be able to read | accepted; amended by 0257; amends 0224 |
 | [0256](0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md) | A stored form whose delete row security refuses stays served, and a stale key set does not take `/health` down | accepted; amends 0254, 0251 |
 | [0257](0257-a-stored-form-that-grants-update-without-read-stays-served-and-update-is-refused-of-a-person-who-may-not-read.md) | A stored form that grants update without read stays served, and update is refused of a person who may not read | accepted; amends 0255 |
+| [0258](0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md) | The host page and the live demo keep `style-src 'self'`, because AG Grid loads static CSS | accepted; amends 0083, 0070; extended by 0261 |
+| [0259](0259-ci-the-security-workflow-and-the-cla-check-run-actions-pinned-to-commits.md) | CI, the security workflow and the CLA check run actions pinned to commits | accepted; amends 0226 |
+| [0260](0260-a-live-demo-sign-in-without-sec-fetch-site-is-refused.md) | A live demo sign-in without `Sec-Fetch-Site` is refused | accepted; amends 0070 |
+| [0261](0261-the-host-gate-reads-grid-pixels-without-the-style-webkit-injects-for-a-screenshot.md) | The host gate reads grid pixels without the style WebKit injects for a screenshot | accepted; extends 0258 |

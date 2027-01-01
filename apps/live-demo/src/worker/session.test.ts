@@ -63,10 +63,14 @@ describe('the session', () => {
       const read = await readSignIn(signIn(JSON.stringify({ persona: persona.id })))
       expect(read).toEqual({ ok: true, persona })
     }
-    // Sec-Fetch-Site is a browser's to send: a browser that sends none is
-    // judged by its Origin and type alone, and a charset is still JSON.
+    // A charset is still JSON. Sec-Fetch-Site is required: a request with
+    // none is refused below (0260).
     const read = await readSignIn(
-      new Request(SESSION, { method: 'POST', body: '{"persona":"otto"}', headers: { origin: PAGE, 'content-type': 'application/json; charset=utf-8' } }),
+      new Request(SESSION, {
+        method: 'POST',
+        body: '{"persona":"otto"}',
+        headers: { origin: PAGE, 'content-type': 'application/json; charset=utf-8', 'sec-fetch-site': 'same-origin' },
+      }),
     )
     expect(read.ok).toBe(true)
   })
@@ -87,6 +91,7 @@ describe('the session', () => {
     ['a browser that marks it cross-site', { 'sec-fetch-site': 'cross-site' }],
     ['a browser that marks it same-site', { 'sec-fetch-site': 'same-site' }],
     ['a browser that marks it as typed or bookmarked', { 'sec-fetch-site': 'none' }],
+    ['no Sec-Fetch-Site', { 'sec-fetch-site': '' }],
   ])('refuses a sign-in with %s', async (_name, headers) => {
     const request = signIn('{"persona":"clara"}', headers)
     for (const [name, value] of Object.entries(headers)) if (value === '') request.headers.delete(name)
@@ -119,7 +124,7 @@ describe('the session', () => {
 
   // A POST with no body at all names nobody either.
   test('refuses a sign-in with no body', async () => {
-    const request = new Request(SESSION, { method: 'POST', headers: { origin: PAGE, 'content-type': 'application/json' } })
+    const request = new Request(SESSION, { method: 'POST', headers: { origin: PAGE, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' } })
     expect((await refusal(request)).body).toEqual({
       code: 'malformed',
       message: `A sign-in is a JSON object naming one persona, {"persona": "<id>"}, in at most ${String(SIGN_IN_BYTES)} bytes.`,
@@ -172,7 +177,7 @@ describe('the session', () => {
     const request = new Request(SESSION, {
       method: 'POST',
       body: endless,
-      headers: { origin: PAGE, 'content-type': 'application/json' },
+      headers: { origin: PAGE, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
       duplex: 'half',
     })
     expect((await refusal(request)).status).toBe(400)

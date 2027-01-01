@@ -132,9 +132,9 @@ never the proxy's
 ([0031](../decisions/0031-an-answer-lost-after-a-write-is-unknown.md)). It
 sends no-sniff, no-referrer and no-framing headers, and its body limit is the
 server's own. It sends the studio and the host page, and every file under
-each, a Content-Security-Policy of the page's own: the examples page's, with
-inline styles allowed on the host page for the style elements AG Grid
-creates, from a map `node scripts/web-policies.mjs --write` writes and one
+each, a Content-Security-Policy of the page's own: the examples page's
+([0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)),
+from a map `node scripts/web-policies.mjs --write` writes and one
 `add_header` beside the others, so no location drops them; `/v1/`,
 `/health`, the redirects and the 404 carry none, and neither does the
 runtime door's server, which serves no file
@@ -412,9 +412,11 @@ Workers Builds deploys it from `main` on every push, with `pnpm build` and
 `scripts/live-demo.mjs` refuses a checkout with changes, a config that is
 not exactly the demo's, Docker not answering, and a host page demo build
 that fails the examples page's checks under the live policy,
-`scripts/live-demo-headers.mjs`: the examples page's, with `'unsafe-inline'`
-added to `style-src` for AG Grid's style elements and nothing else. It
-deploys with `--containers-rollout=immediate`, so every running demo
+`scripts/live-demo-headers.mjs`: the examples page's
+([0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
+A sign-in without `Sec-Fetch-Site` starts nothing
+([0260](../decisions/0260-a-live-demo-sign-in-without-sec-fetch-site-is-refused.md)).
+It deploys with `--containers-rollout=immediate`, so every running demo
 restarts with a new image. `scripts/live-demo.test.mjs` holds the config,
 the refusals and the headers; `pnpm test:live-demo`
 (`scripts/live-demo-gate.mjs`), in the `live-demo` job, builds the image
