@@ -76,13 +76,13 @@ describe('grantedOperations', () => {
   // one order: the part of `GET /v1/forms/:id`'s answer that asks no
   // database, which the menu says too, so the two cannot disagree on it.
   test('is what the policy grants of what the form offers, in read, create, update order', () => {
-    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, CLERK)).toEqual(['read', 'create', 'update'])
-    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, AUDITOR)).toEqual(['read'])
-    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, INTAKE)).toEqual(['create'])
+    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, CLERK, PG)).toEqual(['read', 'create', 'update'])
+    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, AUDITOR, PG)).toEqual(['read'])
+    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, INTAKE, PG)).toEqual(['create'])
     // Without a confirmed version column the form offers no update, whoever the policy grants it.
-    expect(grantedOperations(orderForm(PG, false).bindings, ORDER_POLICY, CLERK)).toEqual(['read', 'create'])
+    expect(grantedOperations(orderForm(PG, false).bindings, ORDER_POLICY, CLERK, PG)).toEqual(['read', 'create'])
     // A row filter whose attribute the context lacks scopes nothing, so it grants nothing (0011).
-    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, actor(['clerk'], {}))).toEqual([])
+    expect(grantedOperations(ORDER.bindings, ORDER_POLICY, actor(['clerk'], {}), PG)).toEqual([])
   })
 
   // Every form published before 0050 says nothing of delete in its
@@ -93,9 +93,42 @@ describe('grantedOperations', () => {
   test('lists delete only where the bindings say they offer it, after update', () => {
     const deleting: FormPolicy = { ...ORDER_POLICY, operations: { ...ORDER_POLICY.operations, delete: ['clerk'] } }
     const { delete: _delete, ...unsaid } = ORDER.bindings.operations
-    expect(grantedOperations({ ...ORDER.bindings, operations: unsaid }, deleting, CLERK)).toEqual(['read', 'create', 'update'])
-    expect(grantedOperations(orderForm(MS_FACTS).bindings, deleting, CLERK)).toEqual(['read', 'create', 'update', 'delete'])
-    expect(grantedOperations(orderForm(MS_FACTS).bindings, deleting, AUDITOR)).toEqual(['read'])
+    expect(grantedOperations({ ...ORDER.bindings, operations: unsaid }, deleting, CLERK, PG)).toEqual(['read', 'create', 'update'])
+    expect(grantedOperations(orderForm(MS_FACTS).bindings, deleting, CLERK, MS_FACTS)).toEqual(['read', 'create', 'update', 'delete'])
+    expect(grantedOperations(orderForm(MS_FACTS).bindings, deleting, AUDITOR, MS_FACTS)).toEqual(['read'])
+  })
+
+  // A stored form whose delete a reached table's row security refuses is
+  // still served: read, create and update stay, and delete is not offered
+  // (0256). Watched failing with grantedOperations ignoring deleteProblems:
+  // delete was listed.
+  test('leaves delete out where the snapshot cannot vouch for it, and keeps the other operations', () => {
+    const deleting: FormPolicy = {
+      ...ORDER_POLICY,
+      operations: { ...ORDER_POLICY.operations, delete: ['clerk'] },
+      cascades: [{ table: sales('order_line'), foreignKey: 'fk_order_line_order', onDelete: 'cascade' }],
+    }
+    const cascading = snapshot('sqlserver', (objects) => {
+      const key = objects.find((object) => object.ref.name === 'order_line')?.foreignKeys.find((candidate) => candidate.name === 'fk_order_line_order')
+      if (key !== undefined) key.onDelete = 'cascade'
+      const line = objects.find((object) => object.ref.name === 'order_line')
+      if (line !== undefined) line.rowSecurity = 'applies'
+    })
+    expect(grantedOperations(orderForm(cascading).bindings, deleting, CLERK, cascading)).toEqual(['read', 'create', 'update'])
+  })
+
+  // A stored form that grants update to a role that may not read stays
+  // served (0257). Update is not offered to a person who may not read;
+  // a person whose roles together read and update is offered both.
+  // Watched failing with update offered to a person who may not read.
+  test('leaves update out for a person who may not read, and keeps it when another of their roles reads', () => {
+    const split: FormPolicy = {
+      ...ORDER_POLICY,
+      operations: { read: ['clerk'], create: ['clerk'], update: ['editor'] },
+    }
+    expect(grantedOperations(ORDER.bindings, split, actor(['editor']), PG)).toEqual([])
+    expect(grantedOperations(ORDER.bindings, split, CLERK, PG)).toEqual(['read', 'create'])
+    expect(grantedOperations(ORDER.bindings, split, actor(['clerk', 'editor']), PG)).toEqual(['read', 'create', 'update'])
   })
 })
 

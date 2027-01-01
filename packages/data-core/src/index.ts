@@ -200,11 +200,22 @@ export {
   writableFields,
 } from './policy/evaluate.js'
 export { startingDefaults } from './policy/starting.js'
-export { validatePolicy } from './policy/validate.js'
+export { fitPolicy, updateWithoutReadProblems, validatePolicy } from './policy/validate.js'
 export { unsettableField } from './policy/bulk-fit.js'
 export { readTogether, readTogetherProblems, readTogetherReason } from './policy/read-together.js'
 export { isThroughKeyType, throughProblems, unscopedLookups } from './policy/through.js'
-export { actsOnDelete, deleteEffects, deleteProblems, deleteReach, deleteReview, grantsDelete, reachOf, reachTables, unaccepted } from './policy/cascades.js'
+export {
+  actsOnDelete,
+  deleteEffects,
+  deleteProblems,
+  deleteReach,
+  deleteReview,
+  deleteRowSecurityProblems,
+  grantsDelete,
+  reachOf,
+  reachTables,
+  unaccepted,
+} from './policy/cascades.js'
 export type { DeleteReachFacts, DeleteReview, ReachedKey } from './policy/cascades.js'
 export type { ThroughKeyType } from './policy/through.js'
 export type {

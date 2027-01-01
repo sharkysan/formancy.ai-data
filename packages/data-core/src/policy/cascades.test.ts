@@ -2,14 +2,15 @@ import { describe, expect, test } from 'vitest'
 import type { CoverageGap, ForeignKeyMeta, InboundKey, ObjectMeta } from '../metadata.js'
 import { col, factsSnapshot, fk, INT32, INT64, MS, MS_FACTS, ORDER_POLICY, orderForm, sales, table, text } from '../records/test-support.js'
 import { createSnapshot } from '../snapshot.js'
-import { deleteEffects, deleteProblems, deleteReach, deleteReview, unaccepted } from './cascades.js'
+import { deleteEffects, deleteProblems, deleteReach, deleteReview, deleteRowSecurityProblems, unaccepted } from './cascades.js'
 import type { CascadeRule, FormPolicy } from './types.js'
 
 /*
  * What a delete of one of the order form's records also does, and whether
- * a policy may grant it (0050, 0051): one decision, asked at publish, on
- * every read of a bundle, by the planner and -- through `unaccepted` -- by
- * drift review. A delete reaches another table's rows only through a
+ * a policy may grant it (0050, 0051): one decision, asked at publish, by
+ * the planner and -- through `unaccepted` -- by drift review. A stored
+ * form whose delete row security refuses is still served without delete
+ * (0256). A delete reaches another table's rows only through a
  * foreign key the policy's `cascades` names with its action; the account
  * must be able to DELETE from every table it reaches; and whatever cannot
  * be seen -- a table outside the scope, a key out of sight, a change that
@@ -272,6 +273,16 @@ describe('deleteProblems', () => {
     expect(deleteReview(lines('cascade', true, secured('order_line', 'applies')), sales('order'), accepting(LINE_KEY)).blocked).toEqual([
       'deleting a record of sales.order reaches sales.order_line, where row-level security applies: a cascade or a cleared reference there ignores it, so delete is refused',
     ])
+    // The write of a bundle asks these alone of a stored version (0256):
+    // `deleteProblems` still holds them for the planner.
+    expect(
+      deleteRowSecurityProblems(
+        lines('cascade', true, secured('order_line', 'applies')),
+        orderForm(lines('cascade', true, secured('order_line', 'applies'))).bindings,
+        accepting(LINE_KEY),
+      ),
+    ).toEqual([sentence('sales.order_line', 'applies')])
+    expect(deleteRowSecurityProblems(lines('cascade'), orderForm(lines('cascade')).bindings, accepting(LINE_KEY))).toEqual([])
   })
 
   test('refuses a grant while the account may not DELETE from a table the delete reaches', () => {

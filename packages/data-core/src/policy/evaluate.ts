@@ -95,6 +95,9 @@ function authorise(policy: ParsedPolicy, actor: TrustedContext, operation: Polic
   // string that is not an operation must not reach a property lookup.
   if (!OPERATIONS.includes(operation)) return refuse('operation-denied', `${String(operation)} is not an operation this release has`)
   if (!holds(policy.operations[operation], actor)) return refuse('operation-denied', NOT_GRANTED[operation])
+  // An update names the version its person read (0255). Decided per person:
+  // one of their roles may read, and another may update (0257).
+  if (operation === 'update' && !holds(policy.operations.read, actor)) return refuse('operation-denied', NOT_GRANTED.read)
   return resolve(policy.rowFilters, actor, 'rowFilters')
 }
 
@@ -437,7 +440,8 @@ export function stateMoves(policy: FormPolicy, context: PolicyContext, bindings:
   const prepared = prepare(policy, context, bindings)
   if (!prepared.ok || prepared.policy.transitions === null) return null
   const { field, moves } = prepared.policy.transitions
-  const theirs = moves.filter((move) => holds(move.roles, prepared.actor)).map(({ from, to }) => ({ from, to }))
+  const mayRead = holds(prepared.policy.operations.read, prepared.actor)
+  const theirs = moves.filter((move) => holds(move.roles, prepared.actor) && (move.from === null || mayRead)).map(({ from, to }) => ({ from, to }))
   // The labels of the states their moves name and no other (0129): a state only others move to stays the policy's.
   const named = new Set(theirs.flatMap((move) => (move.from === null ? [move.to] : [move.from, move.to])))
   return { field, moves: theirs, labels: labels.filter((entry) => named.has(entry.state)).map(({ state, label }) => ({ state, label })) }
@@ -454,6 +458,11 @@ export function stateMoves(policy: FormPolicy, context: PolicyContext, bindings:
 export function checkTransition(policy: FormPolicy, context: PolicyContext, bindings: FormBindings, from: string | null, to: string): PolicyDecision {
   const prepared = prepare(policy, context, bindings)
   if (!prepared.ok) return prepared
+  // An update move of an existing record is an update: a person who may not read is refused (0257).
+  if (from !== null) {
+    const scoped = authorise(prepared.policy, prepared.actor, 'update')
+    if (!scoped.ok) return scoped
+  }
   const rule = prepared.policy.transitions
   if (rule === null) return { ok: true }
   const move = rule.moves.find((candidate) => candidate.from === from && candidate.to === to)

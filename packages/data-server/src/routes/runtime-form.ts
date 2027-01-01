@@ -85,7 +85,7 @@ export function registerFormRoute(app: FastifyInstance, steps: FormRouteSteps): 
     // Every bundle as the menu reads them: for the create a together child narrows, and for the forms each lookup's record opens in (0140, 0155).
     const served = await steps.served(request, asked.language)
     // What the policy grants of what the form offers, as the menu says it (0045), create as the menu narrows it (0155); then what the database allows now.
-    const granted = grantedOperations(bundle.bindings, bundle.policy, actor)
+    const granted = grantedOperations(bundle.bindings, bundle.policy, actor, bundle.snapshot)
     const allowed = createOffered(request.params.id, bundle, served) ? granted : granted.filter((operation) => operation !== 'create')
     if (allowed.length === 0) return reply.code(403).send({ code: 'operation-denied', message: 'This form is not available to you.' })
     const open = await steps.connection(bundle, reply)

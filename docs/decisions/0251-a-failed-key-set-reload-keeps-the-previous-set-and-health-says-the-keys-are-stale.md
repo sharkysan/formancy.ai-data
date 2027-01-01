@@ -1,6 +1,6 @@
 # 0251 — A failed key set reload keeps the previous set, and `/health` says the keys are stale
 
-- **Status:** accepted; amends [0059](0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md): a failed reload still leaves the previous set in force, and `/health` now says so
+- **Status:** accepted; amended by [0256](0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md): `/health` stays 200 and says `identityKeysStale`, where this record answered 503; amends [0059](0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md): a failed reload still leaves the previous set in force, and `/health` now says so
 - **Date:** 2027-01-01
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/data-identity/src/identity-file.test.ts`: after a failed read again `stale` is true and the previous set still verifies, and a later valid file clears it; `packages/data-server/src/app.test.ts`: `/health` answers 503 with `identityKeysStale: true` while the getter is true. The `container` job checks the same 503 after a malformed file. Watched failing with `stale` left false.

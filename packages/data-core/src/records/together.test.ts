@@ -107,7 +107,7 @@ describe('offeredFor', () => {
       ok: true,
     })
     expect(planCreate(MS_FACTS, MS_LINES, DELETE_LINES, CLERK, line, described(MS_FACTS, MS_LINES), { save: 'order' })).toMatchObject({ ok: true })
-    expect(grantedOperations(MS_LINES, DELETE_LINES, CLERK)).toEqual(['read', 'update'])
+    expect(grantedOperations(MS_LINES, DELETE_LINES, CLERK, MS_FACTS)).toEqual(['read', 'update'])
   })
 })
 

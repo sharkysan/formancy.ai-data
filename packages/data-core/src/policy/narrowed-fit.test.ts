@@ -4,7 +4,7 @@ import { atlas, PLAIN_VISIT_POLICY, VISIT_POLICY, visitForm, visitRequest } from
 import { actor } from '../records/test-support.js'
 import { unsettableField } from './bulk-fit.js'
 import type { FormPolicy } from './types.js'
-import { validatePolicy } from './validate.js'
+import { fitPolicy, validatePolicy } from './validate.js'
 
 /*
  * What a policy and the other paths a record is written by are held to
@@ -64,6 +64,9 @@ describe('a policy over a lookup narrowed by its record (0191)', () => {
       'operations.read: courier may update town, which region narrows, and may not read with this form, so an update of town without region cannot know the region the record holds',
       'operations.read: courier may update region, which narrows town, and may not read with this form, so an update of region without town cannot recheck the town the record keeps',
     ])
+    // A stored form with that grant is still fitted (0257): publish
+    // refuses it, and the planner refuses this person's update.
+    expect(fitPolicy(courier, VISITS).parsed).not.toBeNull()
   })
 
   // A column a row filter pins is written from the context, which a new

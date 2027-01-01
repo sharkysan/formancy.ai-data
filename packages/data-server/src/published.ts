@@ -1,4 +1,4 @@
-import { sentence } from '@formancy/data-core'
+import { sentence, updateWithoutReadProblems } from '@formancy/data-core'
 import type { Sentence } from '@formancy/data-core'
 import type { FastifyBaseLogger } from 'fastify'
 import { validateBundle } from './bundle.js'
@@ -48,6 +48,11 @@ async function checked(store: ConfigurationStore, id: string, version: number, l
   if (!validation.ok) {
     log.error({ form: id, version, problems: validation.problems }, 'a published bundle failed validation')
     return { ok: false, status: 500, code: 'corrupt-bundle', ...sentence('Version {version} of {id} no longer validates and is not served.', { version, id }) }
+  }
+  // A stored form that grants update to a role that may not read stays
+  // served; update is refused of a person who may not read (0257).
+  if (updateWithoutReadProblems(validation.bundle.policy, validation.bundle.bindings).length > 0) {
+    log.warn({ form: id, version }, 'a published form grants update to a role that may not read')
   }
   return { ok: true, version, bundle: validation.bundle }
 }

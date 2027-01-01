@@ -48,8 +48,8 @@ function lookupProblems(binding: Extract<FieldBinding, { kind: 'lookup' }>, poli
   return problems
 }
 
-/** Everything in a well-formed policy that does not fit this form. */
-function fitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
+/** Everything in a well-formed policy that does not fit this form. `write` is publish: a stored form is fitted without 0255's update grant (0257). */
+function fitProblems(policy: ParsedPolicy, bindings: FormBindings, write: boolean): string[] {
   const problems: string[] = []
   const byField = new Map(bindings.fields.map((binding) => [binding.field, binding]))
   const pinned = new Map(policy.rowFilters.map((rule) => [rule.column, rule.attribute]))
@@ -60,7 +60,7 @@ function fitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
       problems.push(`operations.${operation} grants roles, and this form does not offer ${operation}`)
     }
   }
-  problems.push(...updateGrantProblems(policy))
+  if (write) problems.push(...updateGrantProblems(policy))
   problems.push(...deleteGrantProblems(policy, bindings))
 
   for (const [key, entry] of policy.fields) {
@@ -94,7 +94,7 @@ function fitProblems(policy: ParsedPolicy, bindings: FormBindings): string[] {
   }
   problems.push(...throughFitProblems(policy, byField))
   // Who writes a lookup narrowed by its record, and the field narrowing it, reads the other (0191).
-  problems.push(...narrowedFitProblems(policy, bindings))
+  problems.push(...narrowedFitProblems(policy, bindings, write))
   problems.push(...transitionFitProblems(policy, byField))
   problems.push(...actionFitProblems(policy, bindings))
   // Who may delete or change chosen records together (0173, 0175): bulk-fit.ts.
@@ -202,10 +202,9 @@ function transitionFitProblems(policy: ParsedPolicy, byField: ReadonlyMap<string
 
 /**
  * Every role that may update may read (0255). An update names the version
- * its person read; a role that cannot read has no version but a guess, and
- * a version column's are small integers that can be tried one after another.
- * Roles match as exact strings, so this is every actor. Delete already asked
- * the same (0050).
+ * its person read. Asked at publish; a stored form is fitted without it,
+ * and update is then refused of a person who may not read (0257).
+ * Roles match as exact strings. Delete already asked the same (0050).
  */
 function updateGrantProblems(policy: ParsedPolicy): string[] {
   return [...policy.operations.update]
@@ -282,12 +281,26 @@ function throughFitProblems(policy: ParsedPolicy, byField: ReadonlyMap<string, F
   return problems
 }
 
-/** The policy, read and fitted to the form, or every reason it cannot be applied to it. */
+/** The policy, read and fitted to the form, or every reason it cannot be applied to it. A stored form may still grant update without read (0257). */
 export function fitPolicy(policy: FormPolicy, bindings: FormBindings): { parsed: ParsedPolicy; problems: [] } | { parsed: null; problems: string[] } {
   const read = readPolicy(policy)
   if (read.parsed === null) return read
-  const problems = fitProblems(read.parsed, bindings)
+  const problems = fitProblems(read.parsed, bindings, false)
   return problems.length === 0 ? read : { parsed: null, problems }
+}
+
+/**
+ * A grant of update to a role that may not read, as publish refuses it
+ * (0255). A stored form with it is still served; the server logs it, and
+ * update is refused of a person who may not read (0257).
+ */
+export function updateWithoutReadProblems(policy: FormPolicy, bindings: FormBindings): string[] {
+  const read = readPolicy(policy)
+  if (read.parsed === null) return []
+  return [
+    ...updateGrantProblems(read.parsed),
+    ...narrowedFitProblems(read.parsed, bindings).filter((problem) => problem.includes('may not read with this form')),
+  ]
 }
 
 /**
@@ -305,6 +318,8 @@ export function fitPolicy(policy: FormPolicy, bindings: FormBindings): { parsed:
  * identifier that is not in approved metadata when it builds the query.
  */
 export function validatePolicy(policy: FormPolicy, bindings: FormBindings): PolicyValidation {
-  const { problems } = fitPolicy(policy, bindings)
+  const read = readPolicy(policy)
+  if (read.parsed === null) return { ok: false, code: 'invalid-policy', message: read.problems.join('; '), problems: read.problems }
+  const problems = fitProblems(read.parsed, bindings, true)
   return problems.length === 0 ? { ok: true } : { ok: false, code: 'invalid-policy', message: problems.join('; '), problems }
 }

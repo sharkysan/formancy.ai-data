@@ -1,6 +1,6 @@
 # 0254 — A delete is refused when a table it reaches has row security the snapshot records
 
-- **Status:** accepted; amends [0051](0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md): a cascade or a cleared reference still ignores row security in the database, and a grant of delete is refused when the snapshot says that security applies or cannot be established on a table past the root
+- **Status:** accepted; amended by [0256](0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md): a stored form whose delete this record refuses stays served, and only delete is not offered; amends [0051](0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md): a cascade or a cleared reference still ignores row security in the database, and a grant of delete is refused when the snapshot says that security applies or cannot be established on a table past the root
 - **Date:** 2027-01-01
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/data-core/src/policy/cascades.test.ts`: a cascade or a SET NULL onto a table whose `rowSecurity` is `applies` or `unknown` refuses the grant, and the root's own row security does not; `packages/data-core/src/drift/referrers.test.ts`: row security that appears on a reached table stops delete. Watched failing with the grant accepted.

@@ -1746,7 +1746,7 @@
       ]
     },
     "0059": {
-      "reviewed": "sha256:2b0260047bd391aa9b8a90b3b5f214e92bc12b31d6d7a454562ef20e4e875b74",
+      "reviewed": "sha256:915946c319f03ce2812b4a8519dba3e01dffc45a65a6fff0a078a90d9291a387",
       "limitations": [
         {
           "area": "operations",
@@ -1755,7 +1755,7 @@
         },
         {
           "area": "operations",
-          "says": "A key set file that cannot be read, or is refused, when SIGHUP arrives leaves the set in force, a key the file removed included; the log says so and `/health` answers 503 with `identityKeysStale` until a later read succeeds; the same file stops the next start until it is fixed.",
+          "says": "A key set file that cannot be read, or is refused, when SIGHUP arrives leaves the set in force, a key the file removed included; the log says so and `/health` stays 200 with `identityKeysStale` until a later read succeeds; the same file stops the next start until it is fixed.",
           "heldBy": "packages/data-identity/src/identity-file.test.ts"
         },
         {
@@ -6459,11 +6459,11 @@
       ]
     },
     "0224": {
-      "reviewed": "sha256:bfa8b1dbfab6df4e52b5282c6107928bbf7af5aba3207160562e57a23d08963d",
+      "reviewed": "sha256:dc3e164523959764e2833e8efc39d5d522d36434c4cddbd755c31cf5272ae0c3",
       "limitations": [
         {
           "area": "access",
-          "says": "A grant of update without read is refused at publish, on every read of a bundle, and by the planner; a form published with such a grant is not served until it is republished with read."
+          "says": "A grant of update without read is refused at publish. A form already stored with such a grant stays served; a person who may not read cannot update it."
         },
         {
           "area": "operations",
@@ -6811,11 +6811,11 @@
       ]
     },
     "0251": {
-      "reviewed": "sha256:038bcf4b2993184d2488c0a00d8ba76581b37bbea6801599fbb254f51e8fbdba",
+      "reviewed": "sha256:88b5eff710dd975974ddd8083f2afccf624a1803710254cfac1b3755d9fbffd1",
       "limitations": [
         {
           "area": "operations",
-          "says": "After a failed key-set reload the previous set, a revoked key included, still verifies tokens until the file is fixed and read again; `/health` answers 503 while the set is stale.",
+          "says": "After a failed key-set reload the previous set, a revoked key included, still verifies tokens until the file is fixed and read again; `/health` stays 200 with `identityKeysStale` while the set is stale.",
           "heldBy": "packages/data-identity/src/identity-file.test.ts"
         }
       ]
@@ -6841,22 +6841,47 @@
       ]
     },
     "0254": {
-      "reviewed": "sha256:bc33d4281187881953830f7e511131bf7146afd2bb255887dab6c044671de31b",
+      "reviewed": "sha256:0e02db32b9d1bc6c1ad4015e68e16b6e6c6ed3513f5bd1592633d5b764bc9854",
       "limitations": [
         {
           "area": "access",
-          "says": "A form whose reached table has row security the snapshot records cannot offer delete until that security is gone from the snapshot, or nobody is granted delete. Row security turned on after the snapshot still lets the database cascade until drift is reviewed.",
+          "says": "A form whose reached table has row security the snapshot records cannot offer delete until that security is gone from the snapshot, or nobody is granted delete. A form already stored with that grant stays served, and only delete is refused. Row security turned on after the snapshot still lets the database cascade until drift is reviewed.",
           "heldBy": "packages/data-core/src/policy/cascades.test.ts"
         }
       ]
     },
     "0255": {
-      "reviewed": "sha256:34e7273609bff2354fcf658eedf59b5fa1fab6e52b39421bb0f8fe4f78fa57c0",
+      "reviewed": "sha256:ec090cf1651821b7a23de40ca65c0f27a1c4d46fd6aee7665d23613e4c03a32d",
       "limitations": [
         {
           "area": "access",
-          "says": "A published form that granted update without read is not served until it is republished with read for every updating role.",
+          "says": "Publishing still refuses a grant of update without read. A form already stored with such a grant stays served; a person who may not read cannot update it.",
           "heldBy": "packages/data-core/src/policy/validate.test.ts"
+        }
+      ]
+    },
+    "0256": {
+      "reviewed": "sha256:f59291181fbb99ad01ce79f7f1273c8ef89a99eb11cc73370e42c9e087ba8302",
+      "limitations": [
+        {
+          "area": "access",
+          "says": "A stored form can still grant delete while the snapshot says a reached table's row security applies or cannot be told; delete is not offered and is refused until the form is republished without that grant, or the snapshot no longer says so.",
+          "heldBy": "packages/data-server/src/routes/runtime-deletes.test.ts"
+        },
+        {
+          "area": "operations",
+          "says": "After a failed key-set reload `/health` stays 200 with `identityKeysStale`, so a probe that reads only the status does not restart the process; the previous set, a revoked key included, still verifies tokens until the file is fixed and read again.",
+          "heldBy": "packages/data-server/src/app.test.ts"
+        }
+      ]
+    },
+    "0257": {
+      "reviewed": "sha256:23bfe6a04da102aa3bd66ed05363975bfd8db6c8c47a473ddcb812828d8a535f",
+      "limitations": [
+        {
+          "area": "access",
+          "says": "A person who was deliberately allowed to update without reading can no longer do so after the update. A stored form can still grant update to a role that may not read until it is republished with read for that role.",
+          "heldBy": "packages/data-server/src/routes/runtime-update-without-read.test.ts"
         }
       ]
     }

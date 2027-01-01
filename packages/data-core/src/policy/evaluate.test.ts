@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'vitest'
 import type { FieldBinding, FieldWrites, FormBindings } from '../generate/types.js'
 import {
+  authorizeBulk,
   authorizeOperation,
   checkSubmittedFields,
+  checkTransition,
   forcedValues,
   lookupRowFilter,
   readableFields,
   rowFilter,
+  stateMoves,
   throughFilters,
   writableFields,
 } from './evaluate.js'
@@ -149,6 +152,43 @@ describe('authorizeOperation', () => {
       message: 'no role of this actor may update with this form',
     })
     expect(authorizeOperation(ORDER_POLICY, MANAGER, 'update')).toEqual({ ok: true })
+  })
+
+  // A stored form may still grant update to a role that may not read
+  // (0257). Update is decided per person: one who may not read may not
+  // update, and one whose roles together read and update may do both.
+  // Watched failing with update granted to a person who may not read.
+  test('refuses update to a person who may not read, and grants it when another of their roles reads', () => {
+    const split: FormPolicy = { ...ORDER_POLICY, operations: { read: ['clerk'], create: [], update: ['editor'] } }
+    const editor: PolicyContext = { actor: { id: 'u-e', roles: ['editor'] }, attributes: { tenant: '42' } }
+    const both: PolicyContext = { actor: { id: 'u-b', roles: ['clerk', 'editor'] }, attributes: { tenant: '42' } }
+    const clerk: PolicyContext = { actor: { id: 'u-c', roles: ['clerk'] }, attributes: { tenant: '42' } }
+    expect(authorizeOperation(split, editor, 'update')).toMatchObject({ ok: false, code: 'operation-denied' })
+    expect(authorizeOperation(split, both, 'update')).toEqual({ ok: true })
+    expect(authorizeOperation(split, clerk, 'read')).toEqual({ ok: true })
+    expect(authorizeOperation(split, clerk, 'update')).toMatchObject({ ok: false, code: 'operation-denied' })
+  })
+
+  // Chosen records and a state move of an existing record are updates:
+  // a person who may not read is refused both, and one whose other role
+  // reads may make them (0257). Watched failing with both granted to a
+  // person who may not read.
+  test('refuses a bulk update and an update move to a person who may not read', () => {
+    const split: FormPolicy = {
+      ...ORDER_POLICY,
+      operations: { read: ['clerk'], create: [], update: ['editor'] },
+      fields: { ...ORDER_POLICY.fields, notes: { read: ['clerk', 'editor'], write: ['editor'] } },
+      bulk: { update: { roles: ['editor'], fields: ['notes'] } },
+      transitions: { field: 'notes', moves: [{ from: 'open', to: 'closed', roles: ['editor'] }] },
+    }
+    const editor: PolicyContext = { actor: { id: 'u-e', roles: ['editor'] }, attributes: { tenant: '42' } }
+    const both: PolicyContext = { actor: { id: 'u-b', roles: ['clerk', 'editor'] }, attributes: { tenant: '42' } }
+    expect(authorizeBulk(split, editor, ORDER, 'update')).toMatchObject({ ok: false, code: 'operation-denied' })
+    expect(authorizeBulk(split, both, ORDER, 'update')).toEqual({ ok: true })
+    expect(checkTransition(split, editor, ORDER, 'open', 'closed')).toMatchObject({ ok: false })
+    expect(checkTransition(split, both, ORDER, 'open', 'closed')).toEqual({ ok: true })
+    expect(stateMoves(split, editor, ORDER)).toEqual({ field: 'notes', moves: [], labels: [] })
+    expect(stateMoves(split, both, ORDER)?.moves).toEqual([{ from: 'open', to: 'closed' }])
   })
 
   // Role names are compared as exact strings. Folding case or trimming would

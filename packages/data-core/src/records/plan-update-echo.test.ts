@@ -134,14 +134,16 @@ describe('planUpdate and the record as read (0040)', () => {
     const blind: FormPolicy = { ...POLICY, fields: { ...POLICY.fields, created_at: { read: [], write: ['clerk'] }, at_time: { read: [], write: ['clerk'] } } }
     expect(setBy(planUpdate(SOURCE, BINDINGS, blind, CLERK, TOKEN, VERSION, UNEDITED, AS_READ, described(SOURCE, BINDINGS)))).toEqual(UNEDITED)
     expect(setBy(planUpdate(SOURCE, BINDINGS, blind, CLERK, TOKEN, VERSION, UNEDITED, undefined, described(SOURCE, BINDINGS)))).toEqual(UNEDITED)
-    // Publish, every read, and the planner refuse this policy (0255): an
-    // update names the version its person read.
+    // Publish still refuses this policy (0255). A stored form is fitted,
+    // and this person may not update because they may not read (0257).
+    // Watched failing with the planner answering invalid-policy for the
+    // form as a whole.
     const unread: FormPolicy = { ...POLICY, operations: { ...POLICY.operations, read: [] } }
     expect(validatePolicy(unread, BINDINGS).ok).toBe(false)
     const writer = actor(['clerk'])
     expect(planUpdate(SOURCE, BINDINGS, unread, writer, TOKEN, VERSION, UNEDITED, undefined, described(SOURCE, BINDINGS))).toMatchObject({
       ok: false,
-      code: 'invalid-policy',
+      code: 'operation-denied',
     })
   })
 

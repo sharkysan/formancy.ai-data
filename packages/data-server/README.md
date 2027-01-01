@@ -41,9 +41,11 @@ existed would be documented and inert.
   an import from either package is one verifier, and a set either made is
   one the other's verifier accepts. What reads the identity settings, the
   key set file tool and `main.ts` stay here.
-- **`createDataServer(options)`** — `GET /health` (`{ status: 'ok' }`, or 503
-  `{ status: 'unhealthy', identityKeysStale: true }` after a failed key-set
-  reload, [0251](../../docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)),
+- **`createDataServer(options)`** — `GET /health` (`{ status: 'ok' }`, or
+  `{ status: 'ok', identityKeysStale: true }` after a failed key-set
+  reload, still 200,
+  [0251](../../docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md),
+  [0256](../../docs/decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)),
   and `GET /v1/whoami`, which
   returns exactly the identity the server derived from the host's token so a
   wrong issuer, audience or claim mapping shows before any form depends on it.
@@ -55,6 +57,9 @@ existed would be documented and inert.
   bindings, its policy and the snapshot they came from, checked on publish and
   on every read: a hand-edited file is refused, not served
   ([0019](../../docs/decisions/0019-a-published-form-is-checked-every-time-it-is-read.md)).
+  A stored form whose delete a table's row security refuses is still served;
+  only delete is not offered
+  ([0256](../../docs/decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)).
   It never throws: bindings of another shape than it reads are a problem
   like any other (0045). A version published before bindings version 2 is refused with "republish",
   and so is a row filter on a column the snapshot's account may not read, or,
@@ -1115,9 +1120,10 @@ To rotate:
    `removed` and `replaced`, `identity keys read again; nothing changed`, or,
    at `error`, `identity keys not read again; the set in force is unchanged`
    with the reason. A failed read keeps the set in force, a key you removed
-   included, `/health` answers 503 with `identityKeysStale: true` until a
+   included, `/health` stays 200 with `identityKeysStale: true` until a
    later read succeeds
-   ([0251](../../docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)),
+   ([0251](../../docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md),
+   [0256](../../docs/decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md)),
    and the same file stops the next start until it is fixed --
    which is why step 2 comes first. A read that never returns, from a
    network mount that stalls, logs nothing, and every signal after it waits

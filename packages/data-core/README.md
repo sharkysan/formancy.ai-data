@@ -866,7 +866,10 @@ return saved.ok ? toFormAnswers(bindings, planned.fields, saved) : saved // { re
   0143) -- with
   `grantedOperations` -- what the policy grants of what the form offers
   as published, the part of `GET /v1/forms/:id`'s answer that asks no
-  database -- and the children under each, comparing only what
+  database, and not delete where `deleteProblems` finds a reason, so a
+  stored form whose delete a table's row security refuses still lists
+  read, create and update ([0256](../../docs/decisions/0256-a-stored-form-whose-delete-row-security-refuses-stays-served-and-a-stale-key-set-does-not-take-health-down.md))
+  -- and the children under each, comparing only what
   `menuForm` read. `childFields(parent, child)` is
   the structure: a lookup of the child, on the same connection, onto the
   parent's identity column for column in order, each foreign-key column of

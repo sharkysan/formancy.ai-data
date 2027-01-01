@@ -1180,7 +1180,8 @@ describe('the database as each request finds it (0041)', () => {
 
   // Without a read to carry it, the description is a statement of its own:
   // after a read that failed. An actor who may update and not read is
-  // refused at publish (0255), so that path is no longer served.
+  // refused at publish (0255). A stored form stays served, and update is
+  // refused of a person who may not read (0257).
   test('an update after a failed read describes the table once', async () => {
     readOutcome = { ok: false, code: 'unavailable', message: 'a lock it could not get in time' }
     expect((await post('/v1/forms/customer/records/update', UPDATE)).statusCode).toBe(200)

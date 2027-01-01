@@ -1047,8 +1047,8 @@ jobs:
           wait_for 'identity keys not read again' 1
           expect "401 200" "After a malformed file was moved in and the server was sent SIGHUP"
           health=$(curl -s -w '\n%{http_code}' http://127.0.0.1:4390/health)
-          if [ "$(printf '%s' "$health" | tail -n 1)" != 503 ] || ! printf '%s' "$health" | grep -q '"identityKeysStale":true'; then
-            echo "::error::After a malformed file, /health did not answer 503 with identityKeysStale: $health"
+          if [ "$(printf '%s' "$health" | tail -n 1)" != 200 ] || ! printf '%s' "$health" | grep -q '"identityKeysStale":true'; then
+            echo "::error::After a malformed file, /health did not answer 200 with identityKeysStale: $health"
             exit 1
           fi
           if [ "$(docker inspect -f '{{.State.Running}}' data-server-keys)" != true ]; then
