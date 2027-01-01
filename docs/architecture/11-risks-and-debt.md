@@ -55,11 +55,20 @@ a value is taken, though not where: a key over a tenant's rows holds the
 tenant's column.
 On PostgreSQL an update or a delete that waits for its row while another
 transaction moves the row's parent out of scope is carried out, where SQL
-Server answers not found (0043,
+Server answers not found. The locating WHERE already has an EXISTS for the
+parent; the parent is read from the statement's snapshot, and EvalPlanQual
+does not re-check it after the wait. `for share of "p"` would close the race
+and needs UPDATE on the parent, which 0043 declined
+([0253](../decisions/0253-the-postgresql-through-parent-race-stays-because-locking-the-parent-needs-update.md),
+0043,
 [0050](../decisions/0050-a-record-is-deleted-one-at-a-time-by-its-token-and-the-version-its-person-read.md)).
 A cascade deletes the rows it reaches whatever the account's row security
-says of them
-([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md)).
+says of them. A grant of delete is refused when the snapshot already says
+that security applies or cannot be established on a table past the root;
+row security turned on after the snapshot still lets the database cascade
+until drift is reviewed
+([0051](../decisions/0051-a-delete-reaches-other-tables-only-through-foreign-keys-the-policy-names.md),
+[0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md)).
 One download reads every row a list would show the person
 ([0079](../decisions/0079-a-person-downloads-the-records-a-list-shows-them-as-one-csv-file-made-whole-or-not-at-all.md)): nothing they could not have, since a script holding their
 token can page the list, but a stolen token reads a tenant's rows in one
@@ -70,10 +79,6 @@ create that leaves the field to its default, and a write by another
 application or by SQL, move it unchecked, and a move is a pair of values
 with no condition on anything else
 ([0112](../decisions/0112-a-policy-holds-a-state-field-to-the-moves-it-lists.md)).
-A grant to update a form without reading it is taken: its person's writes are
-decided without a read, so only the version guards them, and a version is a
-small number
-([0224](../decisions/0224-a-write-decided-from-a-record-read-at-another-version-is-stale-and-nothing-is-sent.md)).
 An action's routine is opaque: it may write fields no grant lets its
 person write, move a state field outside the listed moves, delete through
 keys the policy does not name, and with `reach: 'owner'` act beyond the

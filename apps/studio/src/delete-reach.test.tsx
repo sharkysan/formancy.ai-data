@@ -185,7 +185,7 @@ describe('who may delete', () => {
     const user = await signIn(plane)
     const policy = await orderPolicyOn(user)
     expect(within(policy).getByText(/^This form offers create: yes; update: yes; delete: yes\./).textContent).toBe(
-      'This form offers create: yes; update: yes; delete: yes. A role granted an operation the form does not offer is refused. A role that may delete must also be able to read, so its delete names the version it read.',
+      'This form offers create: yes; update: yes; delete: yes. A role granted an operation the form does not offer is refused. A role that may update or delete must also be able to read, so its write names the version it read.',
     )
     await grantDelete(user, policy, 'manager')
     const said = validatePolicy({ ...FITTING, operations: { ...FITTING.operations, delete: ['manager'] } }, (await proposalOf()).bindings)

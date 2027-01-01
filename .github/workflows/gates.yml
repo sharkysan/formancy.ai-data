@@ -1046,6 +1046,11 @@ jobs:
           swap_in
           wait_for 'identity keys not read again' 1
           expect "401 200" "After a malformed file was moved in and the server was sent SIGHUP"
+          health=$(curl -s -w '\n%{http_code}' http://127.0.0.1:4390/health)
+          if [ "$(printf '%s' "$health" | tail -n 1)" != 503 ] || ! printf '%s' "$health" | grep -q '"identityKeysStale":true'; then
+            echo "::error::After a malformed file, /health did not answer 503 with identityKeysStale: $health"
+            exit 1
+          fi
           if [ "$(docker inspect -f '{{.State.Running}}' data-server-keys)" != true ]; then
             echo "::error::The server stopped after a SIGHUP"
             exit 1
@@ -1121,6 +1126,9 @@ jobs:
             -e FORMANCY_DATA_CONNECTIONS=/run/formancy/connections.json
             -e FORMANCY_DATA_STORE_DIR=/var/lib/formancy-data
             -e FORMANCY_DATA_ADMIN_ROLES=data-admin
+            # Hosts in that file are Docker service names, not loopback, and
+            # the file turns TLS off (0250).
+            -e FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true
           )
           healthy() {
             for _ in $(seq 1 30); do

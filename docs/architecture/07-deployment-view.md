@@ -184,7 +184,9 @@ token reaches a log, the configuration or a container's inspect.
 `pnpm test:repo`, hold the guide's generated tables, its control names and
 the gate's pure checks without Docker.
 
-**What it is not.** The guide's section 8 says so: no TLS, loopback only, a
+**What it is not.** The guide's section 8 says so: no TLS, loopback only
+(compose sets `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` because the hosts are
+service names, [0250](../decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md)), a
 minted HS256 token, one replica, SQL Server's Developer edition, fixture
 data, secrets as plain files anybody who can run `docker` there can read,
 every service reachable at its container address by a local process on a
@@ -476,6 +478,7 @@ an adapter or `data-core` reads the environment.
 | `FORMANCY_DATA_PUBLISHER_ROLES` | publication under review | [0065](../decisions/0065-with-publisher-roles-set-a-draft-is-published-only-when-a-publisher-who-did-not-submit-it-approves-it.md) | `publisher-roles.test.ts` |
 | `FORMANCY_DATA_BROWSE_ROLES` | who may read a connection's rows; unset, nobody | [0099](../decisions/0099-a-browse-role-reads-any-table-or-views-rows-as-the-connections-account-does.md) | `browse-roles.test.ts` |
 | `FORMANCY_DATA_AUDIT_KEY` | a secret reference to at least 32 bytes; records named in the trail by keyed hash | [0023](../decisions/0023-the-audit-trail-is-operational-not-evidence.md), [0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md) | `routes/runtime.test.ts`, `scripts/server-start.test.mjs` |
+| `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` | `true` lets a non-loopback connection go without TLS or take any certificate; unset or `false`, such a connection stops the process | [0250](../decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md) | `connections.test.ts`, `scripts/server-start.test.mjs` |
 | `FORMANCY_DATA_RATE_LIMIT` | requests a minute per client address | [0034](../decisions/0034-performance-is-measured-through-the-shipped-server-and-held-without-a-clock.md) | `rate-limit.test.ts`; the `container` job |
 | `FORMANCY_DATA_TRUSTED_PROXIES` | whose `X-Forwarded-For` is believed | [0071](../decisions/0071-the-server-believes-the-forwarded-address-only-from-the-proxies-an-operator-names.md) | `trusted-proxies.test.ts`; the `container` job |
 | `FORMANCY_DATA_CORS_ORIGINS` | the origins a page may call the runtime plane from | [0060](../decisions/0060-the-runtime-plane-answers-the-origins-an-operator-lists-and-the-administrators-plane-none.md) | `cors.test.ts`, `cross-origin.test.ts`; the `container` job |
@@ -490,9 +493,14 @@ default and spelling, `PORT`'s included, is in
 [the data server's README](../../packages/data-server/README.md) and in
 `main.ts`'s own comment, and not repeated here.
 
-**A connection is what its entry says** ([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md)):
+**A connection is what its entry says** ([0228](../decisions/0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md),
+[0250](../decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md)):
 no `PG` variable of the process tunes one but `PGTARGETSESSIONATTRS`, and one without TLS,
-or that takes any certificate, is said at every start, at warn.
+or that takes any certificate, is said at every start, at warn. Unless its host is
+loopback or `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` is true, such a connection stops the
+process. The composed stack sets the flag, because its hosts are Docker service names.
+An HS256 identity key is warned at every start
+([0252](../decisions/0252-an-hs256-identity-key-is-warned-at-every-start.md)).
 
 **An allowlist entry logs in one way**: a SQL login, `user` and a
 `password` reference, as the composed stack's do, or, on SQL Server, an
@@ -529,8 +537,10 @@ the process.
 On SIGHUP the server reads the same path again (`identity-file.ts`): a set
 that is accepted replaces the one in force between tokens and logs the kids
 added, removed and replaced; a file that cannot be read or is refused leaves
-the set in force and logs so at `error`
-([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md)).
+the set in force, logs so at `error`, and `/health` answers 503 with
+`identityKeysStale: true` until a later read succeeds
+([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md),
+[0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
 Nothing is fetched: a provider's set reaches the file through the operator's
 own job, which the key set tool's `check` command lets refuse a bad file
 before renaming it into place. The `container` job sends a running container

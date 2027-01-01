@@ -60,6 +60,7 @@ describe('a policy over a lookup narrowed by its record (0191)', () => {
       },
     }
     expect(problems(courier)).toEqual([
+      'operations.update grants courier, who may not read with this form: an update names the version its person read, so grant read to every role that may update',
       'operations.read: courier may update town, which region narrows, and may not read with this form, so an update of town without region cannot know the region the record holds',
       'operations.read: courier may update region, which narrows town, and may not read with this form, so an update of region without town cannot recheck the town the record keeps',
     ])

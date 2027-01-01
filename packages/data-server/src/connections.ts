@@ -223,6 +223,49 @@ export function unprotected(connections: readonly ConnectionConfig[]): string[] 
   })
 }
 
+/** Hosts whose traffic never leaves the machine: unprotected TLS is allowed there without the operator flag (0250). */
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1'])
+
+/** Whether `host` is loopback, with or without IPv6 brackets, case ignored. */
+export function isLoopbackHost(host: string): boolean {
+  const bare = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host
+  return LOOPBACK.has(bare.toLowerCase())
+}
+
+/**
+ * `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` as written: unset or empty is off;
+ * `true` allows a non-loopback connection without TLS or that takes any
+ * certificate; `false` is the same as unset. Anything else stops the process.
+ */
+export function allowUnprotectedTlsSetting(value: string | undefined): { ok: true; allow: boolean } | { ok: false; problem: string } {
+  if (value === undefined || value === '' || value === 'false') return { ok: true, allow: false }
+  if (value === 'true') return { ok: true, allow: true }
+  return { ok: false, problem: `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS is true or false; it is "${value}".` }
+}
+
+/**
+ * Why the process must not start: a connection whose host is not loopback
+ * goes without TLS or takes any certificate, and the operator has not set
+ * `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true`. Loopback is allowed without
+ * the flag, so a database on the same machine still starts. The composed
+ * stack names Docker service hosts, so it sets the flag (0250).
+ */
+export function unprotectedRefusals(connections: readonly ConnectionConfig[], allow: boolean): string[] {
+  if (allow) return []
+  return connections.flatMap(({ id, host, tls }) => {
+    if (isLoopbackHost(host)) return []
+    if (tls?.enabled === false)
+      return [
+        `Connection ${id} does not use TLS and its host is not loopback. Set TLS on, point it at localhost, 127.0.0.1 or ::1, or set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true.`,
+      ]
+    if (tls?.trustServerCertificate === true)
+      return [
+        `Connection ${id} takes any certificate and its host is not loopback. Check the certificate, point it at localhost, 127.0.0.1 or ::1, or set FORMANCY_DATA_ALLOW_UNPROTECTED_TLS=true.`,
+      ]
+    return []
+  })
+}
+
 /**
  * The sentence main.ts logs at start for each connection that logs in as an
  * Entra principal, naming the connection and nothing of the principal: no

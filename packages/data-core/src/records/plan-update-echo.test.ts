@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { FormPolicy } from '../policy/types.js'
+import { validatePolicy } from '../policy/validate.js'
 import { planUpdate } from './plan.js'
 import type { FormRecord } from './plan-types.js'
 import { actor, CLERK, CLERK_RW, col, CUSTOMER_POLICY, customerForm, described, snapshot } from './test-support.js'
@@ -133,9 +134,15 @@ describe('planUpdate and the record as read (0040)', () => {
     const blind: FormPolicy = { ...POLICY, fields: { ...POLICY.fields, created_at: { read: [], write: ['clerk'] }, at_time: { read: [], write: ['clerk'] } } }
     expect(setBy(planUpdate(SOURCE, BINDINGS, blind, CLERK, TOKEN, VERSION, UNEDITED, AS_READ, described(SOURCE, BINDINGS)))).toEqual(UNEDITED)
     expect(setBy(planUpdate(SOURCE, BINDINGS, blind, CLERK, TOKEN, VERSION, UNEDITED, undefined, described(SOURCE, BINDINGS)))).toEqual(UNEDITED)
+    // Publish, every read, and the planner refuse this policy (0255): an
+    // update names the version its person read.
     const unread: FormPolicy = { ...POLICY, operations: { ...POLICY.operations, read: [] } }
+    expect(validatePolicy(unread, BINDINGS).ok).toBe(false)
     const writer = actor(['clerk'])
-    expect(setBy(planUpdate(SOURCE, BINDINGS, unread, writer, TOKEN, VERSION, UNEDITED, undefined, described(SOURCE, BINDINGS)))).toEqual(UNEDITED)
+    expect(planUpdate(SOURCE, BINDINGS, unread, writer, TOKEN, VERSION, UNEDITED, undefined, described(SOURCE, BINDINGS))).toMatchObject({
+      ok: false,
+      code: 'invalid-policy',
+    })
   })
 
   // A form whose only change was an unedited instant and time has nothing

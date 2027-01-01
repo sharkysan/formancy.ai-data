@@ -97,13 +97,12 @@ function policy(fields: Record<string, { read: string[]; write: string[] }>, ope
  * The forms, by id. `writable`: the clerk writes the note and both temporal
  * fields. `temporal`: only the temporal fields, the note shown and never
  * written. `blind-field`: the clerk writes both temporal fields and may not
- * read them. `blind-record`: the clerk may update and may not read at all.
+ * read them. An update without read is refused at publish (0255).
  */
 const POLICIES: Record<string, FormPolicy> = {
   writable: policy({ note: RW, created_at: RW, at_time: RW }),
   temporal: policy({ note: READ, created_at: RW, at_time: RW }),
   'blind-field': policy({ note: RW, created_at: WRITE_ONLY, at_time: WRITE_ONLY }),
-  'blind-record': policy({ note: RW, created_at: RW, at_time: RW }, { read: [] }),
 }
 
 const verifyIdentity: IdentityVerifier = async (token) =>
@@ -262,15 +261,6 @@ describe('an instant and a time on update (0040)', () => {
   test('a field the actor may write and not read is written as sent, equal or not', async () => {
     const saved = await update('blind-field', { note: 'as stored', created_at: '2026-10-08T10:34:56Z', at_time: '10:34' })
     expect(saved.statusCode).toBe(200)
-    expect(setBy()).toEqual({ note: 'as stored', created_at: '2026-10-08T10:34:56Z', at_time: '10:34' })
-  })
-
-  // 0022's cost, unchanged: an actor who may update and not read gets no
-  // echo removed, because nothing was read for them to compare with.
-  test('an actor who may update and not read has nothing removed', async () => {
-    const saved = await update('blind-record', { note: 'as stored', created_at: '2026-10-08T10:34:56Z', at_time: '10:34' })
-    expect(saved.statusCode).toBe(200)
-    expect(calls.reads).toBe(0)
     expect(setBy()).toEqual({ note: 'as stored', created_at: '2026-10-08T10:34:56Z', at_time: '10:34' })
   })
 

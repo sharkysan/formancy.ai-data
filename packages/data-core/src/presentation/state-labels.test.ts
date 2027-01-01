@@ -20,7 +20,7 @@ import type { StateLabel } from './types.js'
 
 const MOVES: FormPolicy = {
   ...ORDER_POLICY,
-  operations: { ...ORDER_POLICY.operations, update: ['clerk', 'dispatcher'] },
+  operations: { ...ORDER_POLICY.operations, read: ['clerk', 'auditor', 'dispatcher'], update: ['clerk', 'dispatcher'] },
   fields: { ...ORDER_POLICY.fields, status: { read: ['clerk', 'auditor', 'dispatcher'], write: ['clerk', 'dispatcher'] } },
   transitions: {
     field: 'status',

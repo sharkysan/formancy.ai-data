@@ -233,6 +233,47 @@ describe('deleteProblems', () => {
   // statement, under the locks it takes first, and SQL Server's batch
   // (0051). A grant the adapter would refuse at the first request is
   // refused here.
+  // A cascade or a SET NULL ignores row security on the table it reaches
+  // (0051 P5). Refused when the snapshot says it applies or cannot tell, so
+  // a grant cannot name a key whose rows the account cannot see (0254).
+  // The root's own row security is not this: the delete statement meets it
+  // on the row it names. Watched failing with the grant accepted.
+  test('refuses a grant when a table the delete reaches has row security, or cannot tell', () => {
+    const secured = (name: string, state: 'applies' | 'unknown') => (objects: ObjectMeta[]) => {
+      const found = objects.find((object) => object.ref.name === name)
+      if (found !== undefined) found.rowSecurity = state
+    }
+    const sentence = (table: string, how: string) =>
+      `operations.delete grants roles, and deleting a record of sales.order reaches ${table}, where row-level security ${how}: a cascade or a cleared reference there ignores it, so delete is refused`
+    expect(problems(lines('cascade', true, secured('order_line', 'applies')), accepting(LINE_KEY))).toEqual([sentence('sales.order_line', 'applies')])
+    const unknownLine = () => {
+      const { fingerprint: _fingerprint, ...rest } = lines('cascade')
+      return createSnapshot({
+        ...rest,
+        objects: rest.objects.map((object) => (object.ref.name === 'order_line' ? { ...object, rowSecurity: 'unknown' as const } : object)),
+        gaps: [
+          ...rest.gaps,
+          { subject: { kind: 'object', object: sales('order_line') }, aspect: 'row-security', detail: 'this account cannot see the policy' },
+        ],
+      })
+    }
+    expect(problems(unknownLine(), accepting(LINE_KEY))).toEqual([sentence('sales.order_line', 'cannot be established')])
+    expect(problems(lines('cascade', true, secured('order', 'applies')), accepting(LINE_KEY))).toEqual([])
+    expect(problems(lines('cascade', true, secured('order_line', 'applies')), ORDER_POLICY)).toEqual([])
+    expect(
+      problems(
+        lines('no-action', true, (objects) => {
+          memo('no-action')(objects)
+          secured('order_memo', 'applies')(objects)
+        }),
+        accepting(MEMO_KEY),
+      ),
+    ).toEqual([sentence('sales.order_memo', 'applies')])
+    expect(deleteReview(lines('cascade', true, secured('order_line', 'applies')), sales('order'), accepting(LINE_KEY)).blocked).toEqual([
+      'deleting a record of sales.order reaches sales.order_line, where row-level security applies: a cascade or a cleared reference there ignores it, so delete is refused',
+    ])
+  })
+
   test('refuses a grant while the account may not DELETE from a table the delete reaches', () => {
     const notLines = (object: ObjectMeta) => object.ref.name !== 'order_line'
     expect(

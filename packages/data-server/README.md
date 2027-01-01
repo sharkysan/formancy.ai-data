@@ -41,7 +41,10 @@ existed would be documented and inert.
   an import from either package is one verifier, and a set either made is
   one the other's verifier accepts. What reads the identity settings, the
   key set file tool and `main.ts` stay here.
-- **`createDataServer(options)`** — `GET /health`, and `GET /v1/whoami`, which
+- **`createDataServer(options)`** — `GET /health` (`{ status: 'ok' }`, or 503
+  `{ status: 'unhealthy', identityKeysStale: true }` after a failed key-set
+  reload, [0251](../../docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)),
+  and `GET /v1/whoami`, which
   returns exactly the identity the server derived from the host's token so a
   wrong issuer, audience or claim mapping shows before any form depends on it.
   `runtime.origins` lists the origins the runtime plane answers across
@@ -920,6 +923,12 @@ entry sets `"enabled": false`, and the login then crosses unencrypted, as
 the entry says; with `"trustServerCertificate": true` the data server checks
 that TLS starts, not with whom
 ([0081](../../docs/decisions/0081-a-sql-login-that-asks-for-tls-is-refused-when-the-server-answers-that-it-will-not-encrypt.md)).
+Unless the host is loopback or `FORMANCY_DATA_ALLOW_UNPROTECTED_TLS` is
+`true`, a connection without TLS or that takes any certificate stops the
+process
+([0250](../../docs/decisions/0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md)).
+An HS256 identity key is warned at every start
+([0252](../../docs/decisions/0252-an-hs256-identity-key-is-warned-at-every-start.md)).
 
 The host's identity is set by exactly one of three settings, beside
 `FORMANCY_DATA_ISSUER`, `FORMANCY_DATA_AUDIENCE` and
@@ -1106,7 +1115,10 @@ To rotate:
    `removed` and `replaced`, `identity keys read again; nothing changed`, or,
    at `error`, `identity keys not read again; the set in force is unchanged`
    with the reason. A failed read keeps the set in force, a key you removed
-   included, and the same file stops the next start until it is fixed --
+   included, `/health` answers 503 with `identityKeysStale: true` until a
+   later read succeeds
+   ([0251](../../docs/decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)),
+   and the same file stops the next start until it is fixed --
    which is why step 2 comes first. A read that never returns, from a
    network mount that stalls, logs nothing, and every signal after it waits
    behind it: no line within seconds is that.

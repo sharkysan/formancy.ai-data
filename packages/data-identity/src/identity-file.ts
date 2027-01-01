@@ -25,6 +25,12 @@ export interface KeySetFile {
   /** The set in force. The verifier asks for it on every token. */
   readonly current: () => KeySet
   /**
+   * True after a read again that failed, until a later one succeeds. The
+   * set in force is still the previous one, so a typo does not refuse every
+   * token; `/health` reports the stale set so an orchestrator notices (0251).
+   */
+  readonly stale: () => boolean
+  /**
    * Reads the file again. A set readKeySet accepts replaces the one in force
    * at once; anything else leaves it as it was. Reads run one at a time, in
    * the order they were asked for, and none ever rejects.
@@ -70,18 +76,21 @@ async function readSet(path: string, algorithm: KeySetAlgorithm, read: (path: st
  *
  * A read that fails keeps the set in force, a key removed from the file
  * included, because a typo or a half-written file must not refuse every
- * token; the outcome says so, and the same file then stops the next start
- * until it is fixed. `read` is injected for the tests; the server and the
- * tool read through readKeySetText.
+ * token; the outcome says so, `stale` stays true until a later read
+ * succeeds, and the same file then stops the next start until it is fixed.
+ * `read` is injected for the tests; the server and the tool read through
+ * readKeySetText.
  */
 export async function openKeySetFile(path: string, algorithm: KeySetAlgorithm, read: (path: string) => Promise<string> = readKeySetText): Promise<KeySetFile> {
   let current = await readSet(path, algorithm, read)
+  let stale = false
 
   const readOnce = async (): Promise<KeySetReadAgain> => {
     let next: KeySet
     try {
       next = await readSet(path, algorithm, read)
     } catch (error) {
+      stale = true
       return {
         read: false,
         kids: current.kids,
@@ -90,6 +99,7 @@ export async function openKeySetFile(path: string, algorithm: KeySetAlgorithm, r
     }
     const { added, removed, replaced } = current.compare(next)
     current = next
+    stale = false
     if (added.length === 0 && removed.length === 0 && replaced.length === 0) return { read: true, changed: false, kids: next.kids, leftOut: next.leftOut }
     return { read: true, changed: true, kids: next.kids, added, removed, replaced, leftOut: next.leftOut }
   }
@@ -97,6 +107,7 @@ export async function openKeySetFile(path: string, algorithm: KeySetAlgorithm, r
   let queue: Promise<unknown> = Promise.resolve()
   return {
     current: () => current,
+    stale: () => stale,
     readAgain: () => {
       const outcome = queue.then(readOnce)
       queue = outcome

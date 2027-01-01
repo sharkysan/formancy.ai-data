@@ -15,7 +15,7 @@ import { actor, CLERK, described, ORDER_POLICY, ORDER_TOKEN, PG, PG_ORDER } from
 const DISPATCHER = actor(['clerk', 'dispatcher'])
 const MOVES: FormPolicy = {
   ...ORDER_POLICY,
-  operations: { ...ORDER_POLICY.operations, update: ['clerk', 'dispatcher'] },
+  operations: { ...ORDER_POLICY.operations, read: ['clerk', 'auditor', 'dispatcher'], update: ['clerk', 'dispatcher'] },
   fields: { ...ORDER_POLICY.fields, status: { read: ['clerk', 'auditor', 'dispatcher'], write: ['clerk', 'dispatcher'] } },
   transitions: {
     field: 'status',

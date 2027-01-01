@@ -33,6 +33,21 @@ describe('the data server', () => {
     expect(response.json()).toEqual({ status: 'ok' })
   })
 
+  // A failed key-set reload keeps serving the previous set, so a typo is
+  // not an outage; /health must still tell an orchestrator the set is
+  // stale (0251). Watched failing with health answering 200 regardless.
+  test('health answers 503 while the identity key set is stale, and ok again when it is not', async () => {
+    let stale = true
+    const app = await createDataServer({ verifyIdentity, identityKeysStale: () => stale })
+    const unhealthy = await app.inject({ method: 'GET', url: '/health' })
+    expect(unhealthy.statusCode).toBe(503)
+    expect(unhealthy.json()).toEqual({ status: 'unhealthy', identityKeysStale: true })
+    stale = false
+    const healthy = await app.inject({ method: 'GET', url: '/health' })
+    expect(healthy.statusCode).toBe(200)
+    expect(healthy.json()).toEqual({ status: 'ok' })
+  })
+
   // The person wiring a host in sees exactly the identity the server derived.
   test('whoami returns the verified identity', async () => {
     const app = await createDataServer({ verifyIdentity })

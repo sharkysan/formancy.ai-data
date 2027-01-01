@@ -251,21 +251,39 @@ describe('the built server, with what it is given at its start (0228)', () => {
     STARTS,
   )
 
-  // Watched failing with main.ts saying the Entra sentences alone.
+  // Watched failing with main.ts saying the sentences and listening.
   test(
-    'says at every start which connection goes to its database without TLS, or to whoever answers',
+    'refuses a connection without TLS, or that takes any certificate, unless its host is loopback or the operator allows it',
     async () => {
       const postgres = { kind: 'postgres', host: 'db.example', port: 5432, database: 'erp', user: 'formancy', password: 'env:ERP_PASSWORD', schemas: ['sales'] }
-      const run = await start({}, [
+      const unprotected = [
         { id: 'plain', ...postgres, tls: { enabled: false } },
         { id: 'any', ...postgres, tls: { trustServerCertificate: true } },
         { id: 'checked', ...postgres },
-      ])
-      expect(run.listening, run.stderr).toBe(true)
-      expect(run.lines.filter((line) => line.level === 40).map((line) => line.msg)).toEqual([
+      ]
+      const refused = await start({}, unprotected)
+      expect([refused.listening, refused.code]).toEqual([false, 1])
+      expect(refused.stderr).toContain('Connection plain does not use TLS and its host is not loopback')
+      expect(refused.stderr).toContain('Connection any takes any certificate and its host is not loopback')
+
+      const allowed = await start({ FORMANCY_DATA_ALLOW_UNPROTECTED_TLS: 'true' }, unprotected)
+      expect(allowed.listening, allowed.stderr).toBe(true)
+      expect(allowed.lines.filter((line) => line.level === 40).map((line) => line.msg)).toEqual([
         'Connection plain does not use TLS: every row it reads and writes crosses the network as it is.',
         'Connection any takes any certificate: whoever answers at its address is taken for the database.',
+        "The host identity key is a shared secret (HS256). A production deployment should verify with RS256, ES256 or EdDSA, or a key set of those, so a copy of the server's configuration cannot mint tokens.",
       ])
+
+      const loopback = await start({}, [
+        { id: 'plain', ...postgres, host: '127.0.0.1', tls: { enabled: false } },
+        { id: 'any', ...postgres, host: 'localhost', tls: { trustServerCertificate: true } },
+        { id: 'v6', ...postgres, host: '::1', tls: { enabled: false } },
+      ])
+      expect(loopback.listening, loopback.stderr).toBe(true)
+
+      const bad = await start({ FORMANCY_DATA_ALLOW_UNPROTECTED_TLS: 'yes' })
+      expect([bad.listening, bad.code]).toEqual([false, 1])
+      expect(bad.stderr.trim()).toBe('FORMANCY_DATA_ALLOW_UNPROTECTED_TLS is true or false; it is "yes".')
     },
     STARTS,
   )

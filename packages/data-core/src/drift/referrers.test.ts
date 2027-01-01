@@ -206,6 +206,30 @@ describe('diffSnapshots: what refers to the tables a delete reaches', () => {
     expect(revoked.writable.delete).toBe(false)
   })
 
+  // A cascade ignores row security on the table it reaches (0051 P5). When
+  // that appears after publication, delete is stopped where the policy lets
+  // somebody delete (0254). The root's own change stays for review.
+  // Watched failing with the change left for review and delete allowed.
+  test('row security that appeared on a table the delete reaches stops delete', () => {
+    const base = snapshot(lined(), { facts: true })
+    const secured = drift(
+      (objects) => {
+        lined()(objects)
+        object(objects, 'order_line').rowSecurity = 'applies'
+      },
+      { facts: true, policy: ACCEPTING },
+      ORDER,
+      base,
+    )
+    expect(only(secured)).toMatchObject({
+      kind: 'row-security-changed',
+      severity: 'blocking',
+      subject: { kind: 'object', object: LINES },
+      message: expect.stringMatching(/sales\.order_line, which a delete of sales\.order reaches/),
+    })
+    expect(secured.writable.delete).toBe(false)
+  })
+
   // Out of sight is not nothing: a key onto the lines behind a gap may
   // cascade on, and the delete would follow it unasked.
   test('a referenced-by gap on a table the delete reaches stops delete', () => {

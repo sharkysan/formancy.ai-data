@@ -54,6 +54,12 @@ export interface DataServerOptions {
    */
   trustedProxies?: readonly string[]
   /**
+   * Whether a key set file failed its last read again (0251). Absent, `/health`
+   * answers as before. True, it answers 503 with `identityKeysStale: true`,
+   * so an orchestrator notices; the previous set still verifies tokens.
+   */
+  identityKeysStale?: () => boolean
+  /**
    * The administrator's plane: connections, discovery, proposals, publication
    * and drift. Absent, none of those routes exist — a server without a store
    * answers 404 for them rather than pretending. Its audit sink is required:
@@ -341,7 +347,12 @@ export async function createDataServer(options: DataServerOptions): Promise<Fast
 
   // An orchestrator polls this every few seconds; limiting it would mark a
   // healthy server unhealthy exactly when it is busiest.
-  app.get('/health', { config: { rateLimit: false } }, async () => ({ status: 'ok' }))
+  app.get('/health', { config: { rateLimit: false } }, async (_request, reply) => {
+    if (options.identityKeysStale?.() === true) {
+      return reply.code(503).send({ status: 'unhealthy', identityKeysStale: true })
+    }
+    return { status: 'ok' }
+  })
 
   app.get('/v1/whoami', async (request, reply) => {
     const identity = await authenticate(request)

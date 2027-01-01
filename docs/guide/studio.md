@@ -226,6 +226,13 @@ ship-order: still allowed" or blocked, and a regeneration taken up keeps
 the actions and their words
 ([0163](../decisions/0163-the-studio-binds-a-routine-as-an-action-offering-each-parameter-only-what-the-generator-binds-and-says-what-it-does-before-it-is-granted.md)).
 
+On the Policy step, a role that may update or delete must also be able to
+read, so its write names the version it read
+([0255](../decisions/0255-a-role-that-may-update-must-be-able-to-read.md)).
+A grant of delete is refused when the snapshot says row security applies, or
+cannot be established, on a table past the root the delete reaches
+([0254](../decisions/0254-a-delete-is-refused-when-a-table-it-reaches-has-row-security-the-snapshot-records.md)).
+
 On the Policy step, under what a delete also does, "Who may delete chosen
 records together" holds a box for each role given delete, none ticked: a
 role ticked may delete up to a page of the records it chose on the host

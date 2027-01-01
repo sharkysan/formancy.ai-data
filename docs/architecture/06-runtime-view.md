@@ -193,8 +193,11 @@ moment can both succeed, and nothing deletes a draft (0065).
    audience, `exp` and `sub`, the algorithm pinned and no URL fetched
    ([0014](../decisions/0014-host-identity-is-verified-offline.md)). With
    `FORMANCY_DATA_IDENTITY_KEYS_FILE` the key is chosen by kid from a set
-   `identity-file.ts` reads again on SIGHUP, the old set kept if refused
-   ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md)).
+   `identity-file.ts` reads again on SIGHUP, the old set kept if refused,
+   and `/health` answering 503 with `identityKeysStale` until a later read
+   succeeds
+   ([0059](../decisions/0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md),
+   [0251](../decisions/0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md)).
    A refusal is 401, logged by jose's code, never with the token. The
    token's `sub`, roles and mapped claims become the `PolicyContext`, and
    nothing in a body or a query does (0011).
@@ -290,7 +293,7 @@ limits are worked out from the stylesheets' heights, not measured (0145);
 a host with no
 backend cannot hold a
 signing secret (0014); a key file refused on SIGHUP is said in an `error`
-line (0059).
+line, and `/health` answers 503 with `identityKeysStale` (0059, 0251).
 
 ## 6.5 A page of records, sorted, searched and filtered
 

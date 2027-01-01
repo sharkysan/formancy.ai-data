@@ -1,6 +1,6 @@
 # 0228 — What a server is given is read strictly, and what it leaves unprotected is said at its start
 
-- **Status:** accepted; extends [0014](0014-host-identity-is-verified-offline.md) and [0059](0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md): a PEM's key is held to what a set's is; [0023](0023-the-audit-trail-is-operational-not-evidence.md): the audit key has a least length
+- **Status:** accepted; extends [0014](0014-host-identity-is-verified-offline.md) and [0059](0059-the-host-identity-key-is-a-set-selected-by-kid-and-read-again-on-sighup.md): a PEM's key is held to what a set's is; [0023](0023-the-audit-trail-is-operational-not-evidence.md): the audit key has a least length; amended by [0250](0250-a-connection-without-tls-or-that-trusts-any-certificate-stops-the-server-unless-its-host-is-loopback-or-the-operator-allows-it.md): a warning at start is no longer enough for a host that is not loopback
 - **Date:** 2026-12-26
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/server-start.test.mjs`, over the built server's start: an

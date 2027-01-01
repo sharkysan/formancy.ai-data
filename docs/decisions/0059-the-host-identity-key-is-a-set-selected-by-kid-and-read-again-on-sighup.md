@@ -1,6 +1,6 @@
 # 0059 — The host identity key is a set selected by kid, read again from its file on SIGHUP, and nothing is fetched
 
-- **Status:** accepted; extended by [0228](0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md): a PEM's key is held to what a set's is
+- **Status:** accepted; extended by [0228](0228-what-a-server-is-given-is-read-strictly-and-what-it-leaves-unprotected-is-said-at-its-start.md): a PEM's key is held to what a set's is; amended by [0251](0251-a-failed-key-set-reload-keeps-the-previous-set-and-health-says-the-keys-are-stale.md): a failed reload still leaves the previous set in force, and `/health` now says so
 - **Date:** 2026-10-13
 - **Deciders:** Daniel Bacher
 - **Verified by:**
