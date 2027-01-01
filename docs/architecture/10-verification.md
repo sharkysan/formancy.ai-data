@@ -1010,9 +1010,11 @@ and each of these fails on the change that breaks what it holds:
   `scripts/release-report/workflows.test.mjs`, which holds
   `.github/workflows/ci.yml`, `.github/workflows/gates.yml` and
   `.github/workflows/release.yml` to the shape a release depends on: every job
-  collects and uploads, `report` needs them all, third-party actions pinned
-  to a commit, in the release GitHub's own too
-  ([0226](../decisions/0226-a-release-runs-actions-pinned-to-commits-from-a-commit-main-has-and-no-checkout-keeps-its-token.md)), no token
+  collects and uploads, `report` needs them all, every action of CI, the
+  gates, the security workflow, the CLA check and the release pinned to a
+  commit
+  ([0226](../decisions/0226-a-release-runs-actions-pinned-to-commits-from-a-commit-main-has-and-no-checkout-keeps-its-token.md),
+  [0259](../decisions/0259-ci-the-security-workflow-and-the-cla-check-run-actions-pinned-to-commits.md)), no token
   left behind a checkout, no secret passed to the gates, nothing but GitHub's own
   actions and one script in a job whose identity npm takes
   ([0230](../decisions/0230-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)),
@@ -1052,7 +1054,7 @@ and each of these fails on the change that breaks what it holds:
   refuses at start about the Entra connections in its allowlist
   ([0074](../decisions/0074-a-sql-server-connection-may-log-in-as-an-entra-principal-and-no-test-logs-in-as-one.md));
   `scripts/web-policies.test.mjs` for the studio's and the host page's
-  Content-Security-Policies: each is 0069's with its named allowances and
+  Content-Security-Policies: each is 0069's, with nothing more, and
   holds exactly what its built page loads, `deploy/web/nginx.conf`'s map is
   what the module writes, every location that serves files has a policy
   and every other answers with no page, and nothing in the file keeps the
@@ -1256,10 +1258,12 @@ state; each gate ends a pass with an inline script put in the page, which
 must be refused and heard with nothing heard before it that no check
 read, so a page served under no policy, or a listener that hears nothing,
 fails; a refusal whose report is still on its way when a document's last
-read is made is heard by nothing; and the host page's gate fails,
-once a run, when the page without its one allowance no longer has AG
-Grid's style elements refused
-([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md)).
+read is made is heard by nothing
+([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md),
+[0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
+The host gate's picture of a grid is Playwright's screenshot, without the
+style WebKit injects to sync animations, which `style-src 'self'` refuses
+([0261](../decisions/0261-the-host-gate-reads-grid-pixels-without-the-style-webkit-injects-for-a-screenshot.md)).
 The host page's gate starts PostgreSQL alone, because layout, focus and
 colour do not depend on the engine.
 

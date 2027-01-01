@@ -100,7 +100,7 @@ class Container {
   }
 }
 
-/** A sign-in as a script sends it, Origin set by hand and no cookie, as RELEASING.md's own curl does: each one a new name, so a new Durable Object. */
+/** A sign-in as the page's fetch sends it, Origin and Sec-Fetch-Site set and no cookie unless given: each one a new name, so a new Durable Object. */
 const signIn = (stand, cookie, address) =>
   worker.fetch(
     new Request(`https://formancy.ai${PREFIX}/session`, {
@@ -108,6 +108,7 @@ const signIn = (stand, cookie, address) =>
       headers: {
         origin: 'https://formancy.ai',
         'content-type': 'application/json',
+        'sec-fetch-site': 'same-origin',
         ...(cookie === undefined ? {} : { cookie }),
         ...(address === undefined ? {} : { 'cf-connecting-ip': address }),
       },

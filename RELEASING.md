@@ -310,9 +310,9 @@ token and never deploy.
   for other than by a path relative to the page, a file in `assets/` with
   no hash or that the page never loads, no `THIRD-PARTY-NOTICES.txt` --
   or does not fit the Content-Security-Policy of
-  `scripts/live-demo-headers.mjs`, which is the examples page's with
-  `'unsafe-inline'` added to `style-src` for the style elements AG Grid
-  injects, and nothing else.
+  `scripts/live-demo-headers.mjs`, which is the examples page's, with
+  nothing added
+  ([0258](docs/decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
 
 Then it stages the build under `data/demo/` with the `_headers` file beside
 it, and deploys with the pinned Wrangler and `--containers-rollout=immediate`,
@@ -365,7 +365,8 @@ and the result recorded in 0070, as 0069's were:
    own headers, and the path without its slash a 307 to it.
 3. What `max_instances` answers: eleven sign-ins with no cookie, one after
    another within five minutes, each starting a server of its own --
-   `curl -s -X POST https://formancy.ai/data/demo/session -H 'Origin: https://formancy.ai' -H 'Content-Type: application/json' -d '{"persona":"vera"}' -o /dev/null -w '%{http_code} %{time_total}\n'`
+   `curl -s -X POST https://formancy.ai/data/demo/session -H 'Origin: https://formancy.ai' -H 'Content-Type: application/json' -H 'Sec-Fetch-Site: same-origin' -d '{"persona":"vera"}' -o /dev/null -w '%{http_code} %{time_total}\n'`
+   (a sign-in without `Sec-Fetch-Site` is refused, 0260)
    -- and what the eleventh answered, and how long it took. Between them
    `curl -s https://formancy.ai/data/demo/session` says how many places are
    `free` by the demo's own count (0221): one fewer with each, and never null.

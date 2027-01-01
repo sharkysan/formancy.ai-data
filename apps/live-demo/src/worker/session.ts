@@ -84,15 +84,16 @@ const UNKNOWN: SignInRefusal = {
 /**
  * Whether `request` comes from the demo's own page: its Origin is the
  * request's own, its body is declared JSON -- which a form on another site
- * cannot send without a preflight this Worker never grants -- and a browser
- * that marks where a request came from marks it same-origin.
+ * cannot send without a preflight this Worker never grants -- and the
+ * browser marks it same-origin. A request with no `Sec-Fetch-Site` is
+ * refused: every browser the live demo is for sends it (0260).
  */
 function fromThePage(request: Request): boolean {
   const declared = request.headers.get('content-type') ?? ''
   const at = declared.indexOf(';')
   const type = (at === -1 ? declared : declared.slice(0, at)).trim().toLowerCase()
   const site = request.headers.get('sec-fetch-site')
-  return request.headers.get('origin') === new URL(request.url).origin && type === 'application/json' && (site === null || site === 'same-origin')
+  return request.headers.get('origin') === new URL(request.url).origin && type === 'application/json' && site === 'same-origin'
 }
 
 /** The body as UTF-8 text, or undefined past `limit` bytes or for bytes that are not UTF-8: read no further than the limit, and the rest cancelled. */

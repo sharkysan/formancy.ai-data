@@ -14,9 +14,7 @@
 // on the sign-in, where it also measured contrast and target size and left
 // no contrast undecided, and finds no violation with an order open, where
 // the host page's own gate decides what axe cannot behind AG Grid's layers.
-// The sign-in does not scroll sideways at 320 pixels. And the reason for
-// the policy's one allowance: the same page under the examples page's
-// policy reports AG Grid's style elements refused. And, as another visitor
+// The sign-in does not scroll sideways at 320 pixels. And, as another visitor
 // in a Swiss German browser, that the page, the people the Worker names and
 // the forms the image published are in German, and in English once they
 // choose it (0244); everything else is read in English.
@@ -33,8 +31,8 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { ACCESSIBILITY_TAGS } from '@formancy/conformance'
-import { contentSecurityPolicy, POLICY } from '../../../../scripts/demo-headers.mjs'
-import { answerTo, foreignProblem, guardRequests } from '../../../../scripts/browser-gate.mjs'
+import { contentSecurityPolicy } from '../../../../scripts/demo-headers.mjs'
+import { foreignProblem, guardRequests } from '../../../../scripts/browser-gate.mjs'
 import { LIVE_POLICY } from '../../../../scripts/live-demo-headers.mjs'
 import { dataRows, searchFor } from './measure.mjs'
 
@@ -365,22 +363,6 @@ export async function demoPass({ origin, prefix, check, timed }) {
     check('the page asked no other origin for anything', foreignProblem(guard.foreign()))
     check('the page reported no policy violation', (await violationsOf(page)).join('; ') || null)
     check('the page logged no error', errors.splice(0).join('; ') || null)
-
-    // The one allowance, watched being needed: the page under the examples
-    // page's policy, signed in again on the same server, its grid drawn.
-    await page.route(address, async (route) => {
-      const original = await answerTo(route)
-      await route.fulfill({ response: original, headers: { ...original.headers(), 'content-security-policy': contentSecurityPolicy(POLICY) } })
-    })
-    await page.goto(address)
-    await signInAsClara(page)
-    await openOrders(page, { again: true })
-    const refused = await violationsOf(page)
-    check(
-      "under the examples page's policy, AG Grid's style elements are refused",
-      refused.some((violation) => violation.startsWith('style-src-elem refused inline')) ? null : `the page reported ${JSON.stringify(refused)}`,
-    )
-    errors.splice(0)
 
     await germanPass({ browser, address, check, timed })
   } finally {

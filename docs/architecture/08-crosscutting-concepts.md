@@ -1157,11 +1157,11 @@ which allows nothing a directive does not name, nothing inline and nothing
 evaluated, and scripts, styles, fonts and fetches from the page's own
 origin alone, where the build's files and faces are (0072). A page that
 needs more names it as an allowance, one source in one directive with
-why, which `policyProblems` refuses unless it is named. Two pages need
-one, the same: `'unsafe-inline'` in `style-src` for the style elements AG
-Grid creates, in the live demo
-([0070](../decisions/0070-the-live-demo-runs-the-real-server-and-postgresql-in-a-cloudflare-container-of-each-visitors-own.md))
-and in the composed stack's host page; the studio needs none
+why, which `policyProblems` refuses unless it is named. No page needs
+one: the host page and the live demo load AG Grid's static CSS and inject
+no style
+([0258](../decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)),
+and the studio never did
 ([0083](../decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md)).
 The examples page and the live demo are sent their policies by the
 `_headers` file their deploys write; the studio and the host page by
@@ -1172,11 +1172,12 @@ is sent in production and fail on anything the browser refuses under it:
 the examples page's, the studio's and the host page's in every browser,
 each also putting an inline script in the page at the end of a pass that
 must be refused and heard (`scripts/browser-gate.mjs`'s listener and
-`canary`), and the host page's failing once a run when, without its
-allowance, AG Grid's style elements are no longer refused; the live
-demo's in Chromium alone (`apps/host/scripts/browser/demo.mjs`), which
-shows its allowance needed too. In
-`pnpm test:repo`, `scripts/demo.test.mjs`, `scripts/live-demo.test.mjs`
+`canary`); the live demo's in Chromium alone
+(`apps/host/scripts/browser/demo.mjs`). The host gate's screenshot of a
+grid does not put a style into the page: WebKit's Playwright would, and
+`style-src 'self'` would refuse it
+([0261](../decisions/0261-the-host-gate-reads-grid-pixels-without-the-style-webkit-injects-for-a-screenshot.md)).
+In `pnpm test:repo`, `scripts/demo.test.mjs`, `scripts/live-demo.test.mjs`
 and `scripts/web-policies.test.mjs` hold each policy to what its built
 page loads and to what its deploy or nginx.conf sends.
 

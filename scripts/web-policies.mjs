@@ -46,19 +46,15 @@ function page(location, app, allowed) {
 export const STUDIO_ALLOWED = Object.freeze({})
 
 /**
- * The host page's policy allows one source beyond 0069's: `'unsafe-inline'`
- * in style-src, for the style elements AG Grid Community creates to apply
- * its theme, as the live demo's policy does for the same page (0070).
- * Under 0069's policy those elements, and nothing else, were refused in
- * Chromium and Firefox on 2026-10-17, and the grid drew unstyled; the host
- * page's gate fails once a run when they no longer are (0083).
- * Everything else is 0069's: scripts from the page's own origin and nothing
- * inline or evaluated -- AG Grid's evaluator of column expressions given as
- * strings builds a function from one, and the host page gives none, which
- * the gate would hear refused -- and img-src, font-src and connect-src
- * still keep an injected style from loading anything from another host.
+ * The host page's policy allows nothing beyond 0069's. AG Grid Community
+ * 37 loads its theme from `ag-grid-community/css/ag-grid.css` when given a
+ * `staticCssTheme`, and injects no style element; the room's parameters
+ * are custom properties on the well (0258). Scripts stay from the page's
+ * own origin and nothing inline or evaluated -- AG Grid's evaluator of
+ * column expressions given as strings builds a function from one, and the
+ * host page gives none, which the gate would hear refused.
  */
-export const HOST_ALLOWED = Object.freeze({ 'style-src': Object.freeze(["'unsafe-inline'"]) })
+export const HOST_ALLOWED = Object.freeze({})
 
 /** The pages, by the location nginx.conf serves each at. */
 export const WEB_PAGES = Object.freeze({

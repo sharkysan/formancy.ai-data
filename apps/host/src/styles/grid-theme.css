@@ -1,0 +1,58 @@
+/* AG Grid's Quartz parameters for the room (grid-theme.ts, 0047, 0256).
+ * The grid loads ag-grid-community/css/ag-grid.css and injects no style, so
+ * these custom properties are how the room recolours it. Set on the well,
+ * which is the popup parent too (record-grid.tsx). grid-theme.test.ts holds
+ * each declaration to ROOM_GRID. Nothing here selects an AG Grid class. */
+
+.grid-bench {
+  --ag-background-color: var(--glass);
+  --ag-foreground-color: var(--text);
+  --ag-accent-color: var(--client);
+  --ag-border-color: var(--edge);
+  --ag-text-color: var(--text);
+  --ag-cell-text-color: var(--text);
+  --ag-subtle-text-color: var(--muted);
+  --ag-icon-color: var(--muted);
+  --ag-invalid-color: var(--invalid);
+  --ag-chrome-background-color: color-mix(in srgb, var(--ag-background-color), var(--ag-foreground-color) 4%);
+  --ag-header-background-color: color-mix(in srgb, var(--ag-background-color), var(--ag-foreground-color) 4%);
+  --ag-header-text-color: var(--muted);
+  --ag-header-sort-index-text-color: var(--muted);
+  --ag-header-cell-hover-background-color: color-mix(in srgb, var(--ag-background-color), var(--ag-foreground-color) 8%);
+  --ag-row-hover-color: color-mix(in srgb, var(--ag-background-color), var(--ag-foreground-color) 6%);
+  --ag-odd-row-background-color: var(--glass);
+  --ag-selected-row-background-color: var(--chosen);
+  --ag-range-selection-border-color: var(--server);
+  --ag-cell-editing-border: solid 2px var(--client);
+  --ag-cell-editing-shadow: none;
+  --ag-input-background-color: var(--glass);
+  --ag-input-text-color: var(--text);
+  --ag-input-border: solid 1px var(--edge-strong);
+  --ag-input-focus-border: solid 2px var(--server);
+  --ag-input-invalid-border: solid 2px var(--invalid);
+  --ag-focus-shadow: 0px 0px 0px 2px var(--server);
+  --ag-font-family: var(--sans);
+  --ag-header-font-family: var(--sans);
+  --ag-font-size: 14px;
+  --ag-data-font-size: 14px;
+  --ag-header-font-size: 13px;
+  --ag-header-font-weight: 600;
+  --ag-spacing: 6px;
+  --ag-row-height: 32px;
+  --ag-header-height: 36px;
+  --ag-cell-horizontal-padding: 12px;
+  --ag-wrapper-border: solid var(--ag-border-width) var(--ag-border-color);
+  --ag-wrapper-border-radius: 12px;
+  --ag-border-radius: 8px;
+  --ag-row-border: solid 1px var(--edge);
+  --ag-column-border: none;
+  --ag-header-row-border: solid var(--ag-border-width) var(--ag-border-color);
+  --ag-header-column-border: none;
+  --ag-browser-color-scheme: light;
+}
+
+/* The everyday page's list reaches its lane's edges, which are ruled (0210). */
+.grid-bench.edgeless {
+  --ag-wrapper-border: none;
+  --ag-wrapper-border-radius: 0px;
+}

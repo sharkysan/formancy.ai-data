@@ -166,7 +166,7 @@ describe('the session', () => {
     const unknown = await readSignIn(
       new Request(`${DEMO_ORIGIN}${PREFIX}/session`, {
         method: 'POST',
-        headers: { origin: DEMO_ORIGIN, 'content-type': 'application/json' },
+        headers: { origin: DEMO_ORIGIN, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
         body: JSON.stringify({ persona: 'nobody' }),
       }),
     )

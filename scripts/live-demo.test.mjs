@@ -245,40 +245,40 @@ describe("the live demo's headers (0070)", () => {
   const base = liveDemoBase()
   const rules = liveHeaderRules(base)
 
-  // The examples page's policy with one source added in one directive: the
-  // style elements AG Grid injects need 'unsafe-inline' in style-src. Every
-  // other directive is 0069's, scripts above all; a second loosening is a
-  // change to the record, not to this file.
-  test("is the examples page's policy with 'unsafe-inline' in style-src, and nothing else", () => {
-    expect(LIVE_ALLOWED).toEqual({ 'style-src': ["'unsafe-inline'"] })
-    expect(LIVE_POLICY).toEqual({ ...POLICY, 'style-src': [...POLICY['style-src'], "'unsafe-inline'"] })
+  // The examples page's policy, with nothing added: the host page loads AG
+  // Grid's static CSS and injects no style (0258). Scripts stay 'self'.
+  test("is the examples page's policy, and nothing else", () => {
+    expect(LIVE_ALLOWED).toEqual({})
+    expect(LIVE_POLICY).toEqual(POLICY)
     expect(contentSecurityPolicy(LIVE_POLICY)).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     )
+    expect(contentSecurityPolicy(LIVE_POLICY)).not.toMatch(/script-src[^;]*'unsafe-inline'/)
+    expect(contentSecurityPolicy(LIVE_POLICY)).not.toMatch(/script-src[^;]*'unsafe-eval'/)
   })
 
   // The host page's index.html and the stylesheets it draws with, as they
   // are before the build: the hosts the policy names are the ones it loads,
   // and data: images only because the theme draws them. What the built page
   // holds is what scripts/live-demo.mjs checks at deploy, against the same
-  // policy and allowance.
-  test('names exactly the hosts the host page loads, with its one allowance and no other', () => {
+  // policy.
+  test('names exactly the hosts the host page loads, with no allowance', () => {
     const html = read('apps', 'host', 'index.html')
     const styles = join(hostApp, 'src', 'styles')
     const stylesheets = [
       readFileSync(createRequire(join(hostApp, 'package.json')).resolve('@formancy/themes/blueprint.css'), 'utf8'),
+      readFileSync(createRequire(join(hostApp, 'package.json')).resolve('ag-grid-community/css/ag-grid.css'), 'utf8'),
       read('apps', 'host', 'src', 'host.css'),
       ...readdirSync(styles).map((file) => readFileSync(join(styles, file), 'utf8')),
     ]
     const page = { html, stylesheets, address: liveDemoUrl() }
     expect(policyProblems(LIVE_POLICY, page, { allowed: LIVE_ALLOWED })).toEqual([])
-    // Without the allowance it is a loose policy like any other, and the
-    // allowance is no licence for the page itself to carry a style.
-    expect(policyProblems(LIVE_POLICY, page)).toEqual(["style-src allows 'unsafe-inline'"])
     expect(
       policyProblems(LIVE_POLICY, { ...page, html: html.replace('<div id="root">', '<div id="root" style="color: red">') }, { allowed: LIVE_ALLOWED }),
-    ).toEqual(['index.html has an inline style, which style-src allows only for what a script injects'])
-    expect(policyProblems(LIVE_POLICY, page, { allowed: { 'script-src': ["'unsafe-inline'"] } })).toEqual(["style-src allows 'unsafe-inline'"])
+    ).toEqual(['index.html has an inline style, which style-src refuses'])
+    expect(policyProblems({ ...LIVE_POLICY, 'style-src': [...LIVE_POLICY['style-src'], "'unsafe-inline'"] }, page)).toEqual([
+      "style-src allows 'unsafe-inline'",
+    ])
   })
 
   // The file Workers Static Assets read, parsed back as Cloudflare's
@@ -348,7 +348,11 @@ describe("the live demo's build checks (0070)", () => {
       const fine = build(files)
       directories.push(fine)
       expect(await buildProblems(fine, liveDemoUrl(), page)).toEqual([])
-      expect((await buildProblems(fine, liveDemoUrl(), { ...page, allowed: {} })).join('\n')).toContain("style-src allows 'unsafe-inline'")
+      expect(
+        (await buildProblems(fine, liveDemoUrl(), { ...page, policy: { ...LIVE_POLICY, 'style-src': [...LIVE_POLICY['style-src'], "'unsafe-inline'"] } })).join(
+          '\n',
+        ),
+      ).toContain("style-src allows 'unsafe-inline'")
       const absolute = build({ ...files, 'index.html': html.replace('./assets/index-yOTureDI.js', '/assets/index-yOTureDI.js') })
       const unloaded = build({ ...files, 'assets/index-DzQepO-y.js': 'export {}' })
       const noNotices = build(Object.fromEntries(Object.entries(files).filter(([name]) => name !== NOTICES_FILE)))

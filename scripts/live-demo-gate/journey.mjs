@@ -240,6 +240,20 @@ export async function apiJourney({ origin, stand, check, timed }) {
       ? null
       : `answered ${String(foreign.status)} ${foreign.text}`,
   )
+  // A request with no Sec-Fetch-Site is not the page's: curl and a browser
+  // too old to send it start nothing (0260).
+  const unmarked = await fetch(new URL('/data/demo/session', origin), {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ persona: 'clara' }),
+  })
+  const unmarkedBody = await unmarked.json()
+  check(
+    'a sign-in with no Sec-Fetch-Site is refused and starts nothing',
+    unmarked.status === 403 && unmarkedBody?.code === 'cross-origin-refused' && stand.objects.size === 0
+      ? null
+      : `answered ${String(unmarked.status)} ${JSON.stringify(unmarkedBody)}`,
+  )
 
   // The first sign-in starts the visitor's own container: the cold start.
   const first = await timed('Sign-in, cold: POST session to its answer, through the Worker', () => a.signIn('clara'))

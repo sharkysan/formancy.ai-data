@@ -334,9 +334,9 @@ This is an evaluation stack on your own machine, not a production deployment:
   nginx sends no-sniff, no-referrer and no-framing headers, and the studio
   and the host page each their own policy: nothing inline or evaluated,
   and nothing from another host. A script element a browser extension
-  writes into either page is refused, and the browser's console says so;
-  the host page's policy allows inline styles, for AG Grid's
-  ([0083](./decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md)).
+  writes into either page is refused, and the browser's console says so
+  ([0083](./decisions/0083-the-studio-and-the-host-page-are-served-under-a-content-security-policy-each.md),
+  [0258](./decisions/0258-the-host-page-and-the-live-demo-keep-style-src-self-because-ag-grid-loads-static-css.md)).
   No Permissions-Policy, and no policy on `/v1`'s answers.
 
 What a real deployment changes:

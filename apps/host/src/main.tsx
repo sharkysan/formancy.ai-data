@@ -11,6 +11,8 @@ import '@fontsource/ibm-plex-mono/500.css'
 import '@formancy/themes/blueprint.css'
 // The admin's palette, from formancy rather than copied (0096).
 import '@formancy/themes/room.css'
+// AG Grid 37's static CSS: the grid injects no style, so style-src stays 'self' (0258).
+import 'ag-grid-community/css/ag-grid.css'
 import './host.css'
 import { DEMO_LANGUAGES, DEMO_START, demoBase, demoSession } from './demo.js'
 import { Host } from './host.js'

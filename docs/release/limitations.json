@@ -2263,7 +2263,7 @@
       ]
     },
     "0070": {
-      "reviewed": "sha256:5cc4d7e882eab81d2e3db44b55c4eef1e12357cd04550065defd55156c1f48f4",
+      "reviewed": "sha256:e140b81f70308bccf28c7ead6ced22808391ad4aa13eaa211ab74f30129bdbbb",
       "limitations": [
         {
           "area": "operations",
@@ -2305,10 +2305,6 @@
         {
           "area": "operations",
           "says": "With observability off, Cloudflare keeps no log of the live demo's Worker or containers, so a failed start is diagnosed by reproducing it, with the line it writes to the Worker's live log (0086)."
-        },
-        {
-          "area": "operations",
-          "says": "The live demo's Content-Security-Policy allows inline styles, for the style elements AG Grid injects, where the examples page's allows none."
         },
         {
           "area": "operations",
@@ -2717,15 +2713,11 @@
       "none": "Test support for this repository's suites: data-fixtures is never published, and nobody who installs, integrates or operates the module starts its containers or reads how one that failed to start is reported."
     },
     "0083": {
-      "reviewed": "sha256:60748bc82fc24c97efbf6bfe06ef44129ff990d1fc8b3005b7a7721de5cacbec",
+      "reviewed": "sha256:cdfe45bcdac2d705f793a80c321ae1c0c9c7ab1914fa3917f749d83785f01490",
       "limitations": [
         {
           "area": "host",
           "says": "A script injected into the composed stack's studio or host page -- by a browser extension that writes a script element, a proxy in front that adds an inline one, or a page that wraps the host page -- does not run under the page's Content-Security-Policy, and only the browser's console says so."
-        },
-        {
-          "area": "host",
-          "says": "The host page's policy allows inline styles, for the style elements AG Grid creates, where the studio's allows none: a style injected into the host page can restyle it, though it can load nothing from another host."
         },
         {
           "area": "host",
@@ -6483,7 +6475,7 @@
       ]
     },
     "0226": {
-      "reviewed": "sha256:b8eba8c0e601ac2c8fd2b4f4d184cbb15f4e51415a19fefad23a775eb5e2e49c",
+      "reviewed": "sha256:8ab3e100c8b33d0e8ecff13590f91bbc27c8e46faeb35ca8a42c5baed3639e28",
       "none": "Its costs -- a pull request more now and then for an action's commit, and a release of an older line refused until the rule is changed -- fall on the maintainer; what a user installs is the same bytes."
     },
     "0227": {
@@ -6884,6 +6876,33 @@
           "heldBy": "packages/data-server/src/routes/runtime-update-without-read.test.ts"
         }
       ]
+    },
+    "0258": {
+      "reviewed": "sha256:1a8b6fcf92d7523225002beb68517b2e2e7f4317b3c573d0e030e50cb2b0866b",
+      "limitations": [
+        {
+          "area": "host",
+          "says": "The host page's stylesheet includes AG Grid's static CSS, which the Theming API used to inject, and the room's grid parameters are written in ROOM_GRID and again in styles/grid-theme.css, held to each other by grid-theme.test.ts."
+        }
+      ]
+    },
+    "0259": {
+      "reviewed": "sha256:889a3a785e305ff58a4759d87caa3e81f72b3e776ec6d3fce32dfa3f559a86bf",
+      "none": "Its costs -- a pull request more now and then for an action's commit, which Dependabot opens -- fall on the maintainer; what a user installs is the same bytes."
+    },
+    "0260": {
+      "reviewed": "sha256:d47252c244d0d4c8fcc83a99b928b6b17d6fa765c54cc5dcb25245f8a2f7d456",
+      "limitations": [
+        {
+          "area": "access",
+          "says": "A browser too old to send Sec-Fetch-Site cannot start a live demo server.",
+          "heldBy": "apps/live-demo/src/worker/session.test.ts"
+        }
+      ]
+    },
+    "0261": {
+      "reviewed": "sha256:229627ed22cc9d170d5d3474a5e185040949206e46acfd77e52ef50139ec6d0f",
+      "none": "Its cost -- a Playwright release that moves WebKit's animation-sync toggle fails the host gate until the picture is taken another way -- falls on contributors; the page and its policy are unchanged."
     }
   }
 }
